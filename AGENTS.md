@@ -28,7 +28,8 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
 - Conventions physiques : pile 6 V idéale (`pos` = +), lampe 60 Ω (0,1 A nominal),
   luminosité ∝ (I/I_nom)², interrupteur fermé 0,01 Ω, court-circuit si I(pile) > 1 A.
   Dans le plan de schéma, deux fils qui partagent un point de grille sont connectés.
-- Le dépôt n'est pas encore versionné (git non initialisé, en attente de la convenance de l'utilisateur).
+- Le dépôt est versionné en git (branche `main`) : committer des changements
+  vérifiés (tsc + tests + build) au fil de l'avancement, messages en français.
 
 ## Règles de travail
 - Le stack est validé (voir ci-dessus) ; ne pas l'échanger sans accord explicite de l'utilisateur.
