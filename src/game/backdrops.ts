@@ -14,7 +14,7 @@ export type BackdropName = (typeof BACKDROPS)[number];
 
 export const BACKDROP_LABELS: Record<BackdropName, string> = {
   atelier: 'Atelier',
-  espace: 'Espace',
+  espace: 'Nuit étoilée',
   piscine: 'Piscine',
   escalade: 'Escalade',
   labo: 'Laboratoire',
@@ -124,6 +124,55 @@ function tilesTexture(bg: string, grout: string, size = 64): THREE.CanvasTexture
       for (let x = 0; x < 512; x += size) {
         c.fillRect(x + 2, y + 2, size - 4, size - 4);
       }
+    }
+  });
+}
+
+/** Petit générateur pseudo-aléatoire déterministe (textures reproductibles). */
+function makeRnd(seed: number): () => number {
+  let s = seed;
+  return () => {
+    s = (s * 1103515245 + 12345) & 0x7fffffff;
+    return s / 0x7fffffff;
+  };
+}
+
+/** Herbe de nuit : brins denses verts sombre, un peu plus clairs par endroits. */
+function grassTexture(): THREE.CanvasTexture {
+  return canvasTexture(256, 256, (c) => {
+    c.fillStyle = '#2c4620';
+    c.fillRect(0, 0, 256, 256);
+    const rnd = makeRnd(4242);
+    for (let i = 0; i < 3200; i++) {
+      const x = rnd() * 256;
+      const y = rnd() * 256;
+      const h = 80 + rnd() * 35;
+      const l = 12 + rnd() * 26;
+      c.strokeStyle = `hsl(${h}, ${36 + rnd() * 22}%, ${l}%)`;
+      c.beginPath();
+      c.moveTo(x, y);
+      c.lineTo(x + (rnd() - 0.5) * 2.6, y - 2 - rnd() * 3.6);
+      c.stroke();
+    }
+  });
+}
+
+/** Eau de piscine : fond turquoise strié de caustiques claires. */
+function waterTexture(): THREE.CanvasTexture {
+  return canvasTexture(256, 256, (c) => {
+    c.fillStyle = '#2f9fc4';
+    c.fillRect(0, 0, 256, 256);
+    const rnd = makeRnd(999);
+    for (let i = 0; i < 110; i++) {
+      const x = rnd() * 256;
+      const y = rnd() * 256;
+      const light = 60 + rnd() * 30;
+      c.strokeStyle = `hsla(192, 80%, ${light}%, ${0.25 + rnd() * 0.35})`;
+      c.lineWidth = 1.2 + rnd() * 2.4;
+      c.beginPath();
+      c.moveTo(x, y);
+      c.bezierCurveTo(x + 14, y - 7, x + 30, y + 7, x + 44 + rnd() * 22, y);
+      c.stroke();
     }
   });
 }
@@ -488,8 +537,10 @@ export function applyBackdrop(scene: THREE.Scene, rig: LightRig, name: BackdropN
   const group = new THREE.Group();
   const textures: THREE.Texture[] = [];
   let stars: THREE.Points | null = null;
-  let bubbles: THREE.Points | null = null;
-  let bubbleSpeed: number[] = [];
+  let waterTex: THREE.Texture | null = null;
+  let flies: THREE.Points | null = null;
+  let fireflyPhase: Float32Array | null = null;
+  let fireflyBase: Float32Array | null = null;
 
   switch (name) {
     case 'atelier': {
@@ -508,10 +559,19 @@ export function applyBackdrop(scene: THREE.Scene, rig: LightRig, name: BackdropN
       break;
     }
     case 'espace': {
-      scene.background = new THREE.Color(0x04060d);
-      group.add(floorDisc(new THREE.MeshStandardMaterial({ color: 0x0b0e16, roughness: 1 })));
-      const positions = new Float32Array(700 * 3);
-      for (let i = 0; i < 700; i++) {
+      // Nuit étoilée : un champ herbeux sous le ciel, la boîte posée à même
+      // le sol (support vide côté scène).
+      scene.background = new THREE.Color(0x030510);
+      scene.fog = new THREE.Fog(0x05080f, 9, 24);
+      const grass = grassTexture();
+      grass.wrapS = grass.wrapT = THREE.RepeatWrapping;
+      grass.repeat.set(9, 9);
+      textures.push(grass);
+      const ground = floorDisc(new THREE.MeshStandardMaterial({ map: grass, roughness: 1 }), 9);
+      ground.position.y = -0.027; // sous la boîte : l'herbe tient lieu de support
+      group.add(ground);
+      const positions = new Float32Array(900 * 3);
+      for (let i = 0; i < 900; i++) {
         const r = 11 + Math.random() * 7;
         const theta = Math.random() * Math.PI * 2;
         const phi = Math.acos(2 * Math.random() - 1);
@@ -523,48 +583,103 @@ export function applyBackdrop(scene: THREE.Scene, rig: LightRig, name: BackdropN
       geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
       stars = new THREE.Points(
         geo,
-        new THREE.PointsMaterial({ color: 0xcfe0ff, size: 0.055, sizeAttenuation: true }),
+        new THREE.PointsMaterial({
+          color: 0xd6e4ff,
+          size: 0.11,
+          sizeAttenuation: true,
+          fog: false,
+        }),
       );
       group.add(stars);
-      rig.hemi.color.set(0x9fb4ff);
-      rig.hemi.groundColor.set(0x10131f);
-      rig.hemi.intensity = 0.75;
-      rig.sun.color.set(0xdfe9ff);
-      rig.sun.intensity = 1.6;
+      // Lune basse, près de l'horizon, visible quand on relève la caméra
+      const moonPos = new THREE.Vector3(-2.6, 1.5, -9.5);
+      const moon = new THREE.Mesh(
+        new THREE.SphereGeometry(0.5, 24, 24),
+        new THREE.MeshBasicMaterial({ color: 0xfff4d6, fog: false }),
+      );
+      moon.position.copy(moonPos);
+      group.add(moon);
+      const halo = new THREE.Mesh(
+        new THREE.SphereGeometry(0.95, 24, 24),
+        new THREE.MeshBasicMaterial({
+          color: 0xfff4d6,
+          transparent: true,
+          opacity: 0.14,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          fog: false,
+        }),
+      );
+      halo.position.copy(moonPos);
+      group.add(halo);
+      // Lucioles qui flottent au-dessus de l'herbe
+      const nFire = 26;
+      const fireflies = new Float32Array(nFire * 3);
+      fireflyPhase = new Float32Array(nFire * 3);
+      for (let i = 0; i < nFire; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const r = 0.8 + Math.random() * 2.2;
+        fireflies[i * 3] = Math.cos(a) * r;
+        fireflies[i * 3 + 1] = 0.15 + Math.random() * 1.0;
+        fireflies[i * 3 + 2] = Math.sin(a) * r;
+        for (let k = 0; k < 3; k++) fireflyPhase[i * 3 + k] = Math.random() * Math.PI * 2;
+      }
+      fireflyBase = fireflies.slice();
+      const fireGeo = new THREE.BufferGeometry();
+      fireGeo.setAttribute('position', new THREE.BufferAttribute(fireflies, 3));
+      flies = new THREE.Points(
+        fireGeo,
+        new THREE.PointsMaterial({
+          color: 0xd8ff8a,
+          size: 0.05,
+          sizeAttenuation: true,
+          transparent: true,
+          opacity: 0.9,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          fog: false,
+        }),
+      );
+      group.add(flies);
+      rig.hemi.color.set(0xa9bfe8);
+      rig.hemi.groundColor.set(0x0e1a10);
+      rig.hemi.intensity = 0.7;
+      rig.sun.color.set(0xd9e4ff);
+      rig.sun.intensity = 1.0;
       break;
     }
     case 'piscine': {
-      scene.background = backgroundGradient('#8fdcf5', '#2196c8');
-      scene.fog = new THREE.Fog(0x4db6d9, 8, 22);
-      group.add(
-        floorDisc(new THREE.MeshStandardMaterial({ color: 0x9fd9ec, roughness: 0.35 })),
+      // Sur l'eau, pas dedans : la boîte flotte sur une bouée (support côté
+      // scène), sous un ciel clair au-dessus du bassin.
+      scene.background = backgroundGradient('#cdeffd', '#8ed8f2');
+      scene.fog = new THREE.Fog(0xbfe6f6, 12, 30);
+      const water = waterTexture();
+      water.wrapS = water.wrapT = THREE.RepeatWrapping;
+      water.repeat.set(5, 5);
+      textures.push(water);
+      const sea = floorDisc(
+        new THREE.MeshStandardMaterial({ map: water, roughness: 0.18, metalness: 0.3 }),
+        11,
       );
-      const n = 140;
-      const positions = new Float32Array(n * 3);
-      for (let i = 0; i < n; i++) {
-        positions[i * 3] = (Math.random() - 0.5) * 11;
-        positions[i * 3 + 1] = FLOOR_Y + Math.random() * 5.8;
-        positions[i * 3 + 2] = (Math.random() - 0.5) * 11;
-        bubbleSpeed.push(0.12 + Math.random() * 0.4);
-      }
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-      bubbles = new THREE.Points(
-        geo,
-        new THREE.PointsMaterial({
-          color: 0xffffff,
-          size: 0.07,
-          sizeAttenuation: true,
-          transparent: true,
-          opacity: 0.55,
-        }),
+      // Surface à peu près au centre du boudin de la bouée (rayon 0,3,
+      // dessus à -0,025) : la bouée semble à moitié enfoncée dans l'eau.
+      sea.position.y = -0.3;
+      group.add(sea);
+      // Tour de plage : dalle claire qui ceinture le bassin à hauteur d'eau.
+      const deck = new THREE.Mesh(
+        new THREE.RingGeometry(10.4, 14, 48),
+        new THREE.MeshStandardMaterial({ color: 0xe6dfcd, roughness: 0.9 }),
       );
-      group.add(bubbles);
-      rig.hemi.color.set(0xe6f9ff);
-      rig.hemi.groundColor.set(0x6fb9d8);
-      rig.hemi.intensity = 1.25;
-      rig.sun.color.set(0xeafcff);
-      rig.sun.intensity = 1.4;
+      deck.rotation.x = -Math.PI / 2;
+      deck.position.y = -0.285; // la dalle affleure la surface
+      deck.receiveShadow = true;
+      group.add(deck);
+      waterTex = water;
+      rig.hemi.color.set(0xf2fbff);
+      rig.hemi.groundColor.set(0x7fc4de);
+      rig.hemi.intensity = 1.35;
+      rig.sun.color.set(0xfff8e8);
+      rig.sun.intensity = 1.6;
       break;
     }
     case 'escalade': {
@@ -618,14 +733,24 @@ export function applyBackdrop(scene: THREE.Scene, rig: LightRig, name: BackdropN
   scene.add(group);
 
   return {
-    animate(_elapsed: number, dt: number): void {
+    animate(elapsed: number, dt: number): void {
       if (stars) stars.rotation.y += dt * 0.012;
-      if (bubbles) {
-        const pos = bubbles.geometry.getAttribute('position') as THREE.BufferAttribute;
+      if (waterTex) {
+        // reflection des caustiques qui glisse doucement sur le bassin
+        waterTex.offset.x += dt * 0.015;
+        waterTex.offset.y += dt * 0.006;
+      }
+      if (flies && fireflyPhase && fireflyBase) {
+        // lucioles : dérive lente autour de leur position de repos
+        const pos = flies.geometry.getAttribute('position') as THREE.BufferAttribute;
+        const arr = pos.array as Float32Array;
         for (let i = 0; i < pos.count; i++) {
-          let y = pos.getY(i) + bubbleSpeed[i] * dt;
-          if (y > 5.6) y = FLOOR_Y + 0.1;
-          pos.setY(i, y);
+          for (let k = 0; k < 3; k++) {
+            const phase = fireflyPhase[i * 3 + k] ?? 0;
+            const amp = k === 1 ? 0.05 : 0.09;
+            arr[i * 3 + k] =
+              (fireflyBase[i * 3 + k] ?? 0) + Math.sin(elapsed * (0.4 + 0.13 * k) + phase) * amp;
+          }
         }
         pos.needsUpdate = true;
       }

@@ -475,28 +475,174 @@ export function createScene3D(
   tray.add(edge);
 
   // --- table en bois sur laquelle repose la boîte noire -----------------------
-  const tableGroup = new THREE.Group();
-  const tableTop = new THREE.Mesh(
-    new THREE.BoxGeometry(2.55, 0.1, 1.75),
-    new THREE.MeshStandardMaterial({ color: 0x9a6b3f, roughness: 0.68 }),
-  );
-  tableTop.position.y = -0.075; // le dessus affleure le dessous du plateau
-  tableTop.castShadow = true;
-  tableTop.receiveShadow = true;
-  tableGroup.add(tableTop);
-  const legTop = -0.125; // sous le plateau de la table
-  const legH = legTop - FLOOR_Y;
-  const legGeo = new THREE.BoxGeometry(0.09, legH, 0.09);
-  const legMat = new THREE.MeshStandardMaterial({ color: COLORS.wood, roughness: 0.82 });
-  for (const sx of [-1, 1]) {
-    for (const sz of [-1, 1]) {
-      const leg = new THREE.Mesh(legGeo, legMat);
-      leg.position.set(sx * 1.15, (legTop + FLOOR_Y) / 2, sz * 0.72);
-      leg.castShadow = true;
-      tableGroup.add(leg);
+  // --- support sous la boîte ------------------------------------------------
+  // Dépend du décor : table en bois (atelier, noir), paillasse de labo, pile
+  // de tapis de bloc, bouée sur l'eau… ou rien du tout (à même le sol, vue
+  // nuit étoilée). Son dessus affleure toujours le dessous du plateau.
+  const SUPPORT_TOP = -0.025;
+
+  function woodTable(): THREE.Group {
+    const g = new THREE.Group();
+    const tableTop = new THREE.Mesh(
+      new THREE.BoxGeometry(2.55, 0.1, 1.75),
+      new THREE.MeshStandardMaterial({ color: 0x9a6b3f, roughness: 0.68 }),
+    );
+    tableTop.position.y = SUPPORT_TOP - 0.05;
+    tableTop.castShadow = true;
+    tableTop.receiveShadow = true;
+    g.add(tableTop);
+    const legTop = SUPPORT_TOP - 0.1; // sous le plateau de la table
+    const legH = legTop - FLOOR_Y;
+    const legGeo = new THREE.BoxGeometry(0.09, legH, 0.09);
+    const legMat = new THREE.MeshStandardMaterial({ color: COLORS.wood, roughness: 0.82 });
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        const leg = new THREE.Mesh(legGeo, legMat);
+        leg.position.set(sx * 1.15, (legTop + FLOOR_Y) / 2, sz * 0.72);
+        leg.castShadow = true;
+        g.add(leg);
+      }
+    }
+    return g;
+  }
+
+  function labBench(): THREE.Group {
+    const g = new THREE.Group();
+    // plateau supérieur : plan de travail stratifié noir, résistant aux produits
+    const top = new THREE.Mesh(
+      new THREE.BoxGeometry(2.55, 0.06, 1.75),
+      new THREE.MeshStandardMaterial({ color: 0x2f3437, roughness: 0.55 }),
+    );
+    top.position.y = SUPPORT_TOP - 0.03;
+    top.castShadow = true;
+    top.receiveShadow = true;
+    g.add(top);
+    // caisse façon meuble technique : corps clair, plinthe sombre, portes
+    const bodyBottom = FLOOR_Y + 0.1;
+    const body = new THREE.Mesh(
+      new THREE.BoxGeometry(2.35, top.position.y - 0.03 - bodyBottom, 1.6),
+      new THREE.MeshStandardMaterial({ color: 0xd7d8d0, roughness: 0.75 }),
+    );
+    body.position.y = (top.position.y - 0.03 + bodyBottom) / 2;
+    body.castShadow = true;
+    g.add(body);
+    const plinth = new THREE.Mesh(
+      new THREE.BoxGeometry(2.25, 0.1, 1.5),
+      new THREE.MeshStandardMaterial({ color: 0x3a3f42, roughness: 0.85 }),
+    );
+    plinth.position.y = FLOOR_Y + 0.05;
+    g.add(plinth);
+    const doorMat = new THREE.MeshStandardMaterial({ color: 0xc9ccc4, roughness: 0.65 });
+    const handleMat = new THREE.MeshStandardMaterial({ color: 0x8d9296, roughness: 0.4, metalness: 0.6 });
+    for (const rowY of [SUPPORT_TOP - 0.35, SUPPORT_TOP - 0.92]) {
+      for (const sx of [-1, 1]) {
+        const door = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.5, 0.02), doorMat);
+        door.position.set(sx * 0.58, rowY, 0.81);
+        g.add(door);
+        const handle = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.02, 0.025), handleMat);
+        handle.position.set(sx * 0.58, rowY + 0.16, 0.83);
+        g.add(handle);
+      }
+    }
+    return g;
+  }
+
+  function padPile(): THREE.Group {
+    // Empilement de tapis de chute stockés : cinq matelas colorés, légèrement
+    // décalés et tournés, du sol jusqu'au dessous du plateau.
+    const g = new THREE.Group();
+    const h = (SUPPORT_TOP - FLOOR_Y) / 5;
+    const colors = [0x35566f, 0x9b3a2b, 0x43744f, 0x3f4f63, 0x9b4a2b];
+    for (let i = 0; i < 5; i++) {
+      const w = 2.4 - i * 0.09;
+      const d = 1.58 - i * 0.06;
+      const pad = new THREE.Mesh(
+        new THREE.BoxGeometry(w, h, d),
+        new THREE.MeshStandardMaterial({ color: colors[i]!, roughness: 0.98 }),
+      );
+      pad.position.set(((i * 7919) % 7) * 0.006 - 0.02, FLOOR_Y + h * (i + 0.5), ((i * 104729) % 5) * 0.008 - 0.016);
+      pad.rotation.y = (((i * 6151) % 11) - 5) * 0.007;
+      pad.castShadow = true;
+      pad.receiveShadow = true;
+      g.add(pad);
+    }
+    return g;
+  }
+
+  function buoy(): THREE.Group {
+    // Bouée de piscine gonflée, cerclée rouge et blanc : la boîte flotte dessus,
+    // le boudin est à moitié enfoncé dans l'eau (surface vers -0.06).
+    const g = new THREE.Group();
+    const RING = 1.05;
+    const TUBE = 0.3;
+    const tex = new THREE.CanvasTexture(
+      (() => {
+        const c = document.createElement('canvas');
+        c.width = 768;
+        c.height = 96;
+        const ctx = c.getContext('2d')!;
+        const bands = 12;
+        for (let i = 0; i < bands; i++) {
+          ctx.fillStyle = i % 2 === 0 ? '#c8352b' : '#f4f1ea';
+          ctx.fillRect((i * 768) / bands, 0, 768 / bands, 96);
+        }
+        // ombrage bas du boudin pour donner du volume au gonflé
+        const shade = ctx.createLinearGradient(0, 0, 0, 96);
+        shade.addColorStop(0, 'rgba(255,255,255,0.25)');
+        shade.addColorStop(0.5, 'rgba(0,0,0,0)');
+        shade.addColorStop(1, 'rgba(0,0,0,0.3)');
+        ctx.fillStyle = shade;
+        ctx.fillRect(0, 0, 768, 96);
+        return c;
+      })(),
+    );
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = THREE.RepeatWrapping;
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(RING, TUBE, 16, 56),
+      new THREE.MeshStandardMaterial({ map: tex, roughness: 0.35, metalness: 0.05 }),
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = SUPPORT_TOP - TUBE; // le dessus du boudin porte la boîte
+    ring.castShadow = true;
+    g.add(ring);
+    return g;
+  }
+
+  function buildSupport(name: BackdropName): THREE.Group {
+    switch (name) {
+      case 'labo':
+        return labBench();
+      case 'escalade':
+        return padPile();
+      case 'piscine':
+        return buoy();
+      case 'espace':
+        return new THREE.Group(); // à même le sol (herbe du décor)
+      default:
+        return woodTable();
     }
   }
-  scene.add(tableGroup);
+
+  let supportGroup: THREE.Group | null = null;
+  function applySupport(name: BackdropName): void {
+    if (supportGroup) {
+      scene.remove(supportGroup);
+      supportGroup.traverse((o) => {
+        if (o instanceof THREE.Mesh) {
+          o.geometry.dispose();
+          const mats = Array.isArray(o.material) ? o.material : [o.material];
+          for (const m of mats) {
+            if (m instanceof THREE.MeshStandardMaterial && m.map) m.map.dispose();
+            m.dispose();
+          }
+        }
+      });
+    }
+    supportGroup = buildSupport(name);
+    scene.add(supportGroup);
+  }
+  applySupport(opts.backdrop);
 
   const pickables: THREE.Object3D[] = [];
   const components = new Map<string, ComponentParts>();
@@ -559,10 +705,14 @@ export function createScene3D(
   const wireKey = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`);
 
   // Les fils révélés coulent SOUS le plateau : piqués droit depuis chaque
-  // borne, ils longent le dessous de la base, à peine au-dessus de la table,
+  // borne, ils longent le dessous de la base, à peine au-dessus du support,
   // puis remontent à l'autre borne. Le plateau s'envole pendant l'animation
-  // d'ouverture et les dévoile.
-  const WIRE_UNDER_Y = -0.004; // axe des tubes ; leur dessous ≈ -0.016, table à -0.025
+  // d'ouverture et les dévoile. Pour limiter les croisements et éviter
+  // qu'ils se traversent, chaque fil a sa « couche » (léger décalage en Y),
+  // ses descentes restent près de ses propres bornes et ses ondulations
+  // s'écartent alternativement d'un côté et de l'autre.
+  const WIRE_UNDER_Y = -0.0025; // axe de la couche du haut
+  const WIRE_R = 0.01; // rayon des tubes
 
   function terminalWorldPos(id: string): THREE.Vector3 | null {
     scene.updateMatrixWorld(true);
@@ -582,6 +732,29 @@ export function createScene3D(
     return null;
   }
 
+  // Pinces crocodile qui terminent chaque fil : mâchoires métalliques qui
+  // serrent la borne, corps manchonné à la couleur du fil.
+  const jawMat = new THREE.MeshStandardMaterial({ color: 0xc6cad0, roughness: 0.35, metalness: 0.85 });
+  const jawGeo = new THREE.BoxGeometry(0.03, 0.005, 0.021);
+  const clipGeo = new THREE.BoxGeometry(0.048, 0.024, 0.027);
+  function addClip(wireMat: THREE.Material, pos: THREE.Vector3, toward: THREE.Vector3): void {
+    const clip = new THREE.Group();
+    const body = new THREE.Mesh(clipGeo, wireMat);
+    body.position.x = 0.026;
+    clip.add(body);
+    for (const s of [1, -1]) {
+      const jaw = new THREE.Mesh(jawGeo, jawMat);
+      jaw.position.set(-0.006, s * 0.009, 0);
+      jaw.rotation.z = -s * 0.25; // mâchoires entrouvertes, posées sur la borne
+      clip.add(jaw);
+    }
+    const dir = toward.clone().normalize();
+    clip.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), dir);
+    // les mâchoires (côté -X local) mordent sur la borne, le corps suit le fil
+    clip.position.copy(pos).addScaledVector(dir, 0.02);
+    revealGroup.add(clip);
+  }
+
   function buildRevealWires(links: [string, string][]): void {
     const WIRE_COLORS = [0x9c2f24, 0x27405e, 0x2c2c30, 0x6b4a1e];
     links.forEach(([a, b], i) => {
@@ -590,8 +763,16 @@ export function createScene3D(
       if (!pa || !pb) return;
       const dir = pb.clone().sub(pa);
       const len = Math.hypot(dir.x, dir.z);
-      // Le fil gonfle doucement vers l'extérieur du plateau, comme un fil
-      // posé sans raideur sous la base.
+      const layerY = WIRE_UNDER_Y - (i % 3) * 0.0038;
+      // Les points de piqué restent près de leur borne (≈ 6 cm) : les
+      // descentes restent dans le quartier de leurs composants et ne balaient
+      // pas le milieu du plateau où passent les autres fils.
+      const drop = Math.min(0.14, 0.06 / Math.max(len, 0.001));
+      const dropA = pa.clone().lerp(pb, drop).setY(layerY);
+      const dropB = pb.clone().lerp(pa, drop).setY(layerY);
+      // Le fil gonfle vers l'extérieur pour les numéros pairs, vers
+      // l'intérieur pour les impairs : deux fils qui se frôlent passent l'un
+      // à côté de l'autre plutôt l'un sur l'autre.
       const midFlat = new THREE.Vector3((pa.x + pb.x) / 2, 0, (pa.z + pb.z) / 2);
       let lateral = new THREE.Vector3(-dir.z, 0, dir.x).normalize();
       const outward = new THREE.Vector3(midFlat.x, 0, midFlat.z);
@@ -600,16 +781,10 @@ export function createScene3D(
         if (outward.dot(lateral) < 0) lateral.multiplyScalar(-1);
         lateral = outward;
       }
-      const sway = 0.035 + len * 0.1 + (i % 3) * 0.01;
-      const mid = pa.clone().lerp(pb, 0.5).add(lateral.multiplyScalar(sway));
-      const pts = [
-        pa.clone(),
-        pa.clone().lerp(pb, 0.12).setY(WIRE_UNDER_Y),
-        mid.setY(WIRE_UNDER_Y),
-        pa.clone().lerp(pb, 0.88).setY(WIRE_UNDER_Y),
-        pb.clone(),
-      ];
-      const curve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.6);
+      const sway = (0.04 + len * 0.11 + (i % 3) * 0.014) * (i % 2 === 0 ? 1 : -1);
+      const mid = pa.clone().lerp(pb, 0.5).add(lateral.multiplyScalar(sway)).setY(layerY);
+      const pts = [pa.clone(), dropA.clone(), mid.clone(), dropB.clone(), pb.clone()];
+      const curve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.5);
       const mat = new THREE.MeshStandardMaterial({
         color: WIRE_COLORS[i % WIRE_COLORS.length],
         roughness: 0.75,
@@ -617,9 +792,11 @@ export function createScene3D(
         emissive: 0xffffff,
         emissiveIntensity: 0,
       });
-      const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 56, 0.0115, 10, false), mat);
+      const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 56, WIRE_R, 10, false), mat);
       tube.renderOrder = 5;
       revealGroup.add(tube);
+      addClip(mat, pa, dropA.clone().sub(pa));
+      addClip(mat, pb, dropB.clone().sub(pb));
       revealWireMats.set(wireKey(a, b), mat);
     });
   }
@@ -857,6 +1034,7 @@ export function createScene3D(
     setBackdrop(name) {
       backdrop?.dispose();
       backdrop = applyBackdrop(scene, rig, name);
+      applySupport(name); // le support change avec le décor
       ensureRunning();
     },
     resetView,
