@@ -1,0 +1,238 @@
+import './style.css';
+import { LEVELS } from './levels';
+import { Board } from './game/board';
+import { createScene3D } from './game/scene3d';
+import type { Scene3D } from './game/scene3d';
+import { BACKDROPS, BACKDROP_LABELS, type BackdropName } from './game/backdrops';
+import { simulate } from './game/solver';
+import { initialSimState, parseTerminal } from './game/types';
+import type { SimState } from './game/types';
+import type { Schematic } from './game/graph';
+import { validateSchematic } from './game/validate';
+
+interface Progress {
+  level: number;
+  solved: string[];
+  schemas: Record<string, Schematic>;
+  backdrop?: BackdropName;
+}
+
+const STORAGE_KEY = 'jeu-sacha.v1';
+
+function loadProgress(): Progress {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const p = JSON.parse(raw) as Partial<Progress>;
+      return {
+        level: typeof p.level === 'number' ? p.level : 0,
+        solved: Array.isArray(p.solved) ? p.solved : [],
+        schemas: p.schemas && typeof p.schemas === 'object' ? p.schemas : {},
+        backdrop: BACKDROPS.includes(p.backdrop as BackdropName) ? (p.backdrop as BackdropName) : 'atelier',
+      };
+    }
+  } catch {
+    // Progression corrompue : on repart de zéro.
+  }
+  return { level: 0, solved: [], schemas: {}, backdrop: 'atelier' };
+}
+
+function saveProgress(): void {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+}
+
+const progress = loadProgress();
+
+const $ = (id: string): HTMLElement => document.getElementById(id)!;
+const scenePane = $('scene');
+const titleEl = $('level-title');
+const promptEl = $('prompt');
+const statusEl = $('status');
+const warningEl = $('warning');
+const hintBtn = $('hint-btn') as HTMLButtonElement;
+const hintList = $('hint-list');
+const nextBtn = $('next-level-btn') as HTMLButtonElement;
+const validateBtn = $('validate-btn') as HTMLButtonElement;
+
+let idx = Math.min(Math.max(progress.level, 0), LEVELS.length - 1);
+let scene: Scene3D | null = null;
+let simState: SimState = { closed: {}, present: {} };
+let hintsShown = 0;
+let solved = false;
+let messageTimer = 0;
+
+const board = new Board($('board') as unknown as SVGSVGElement, $('board-toolbar'), {
+  onChange: () => {
+    progress.schemas[currentLevel().id] = board.exportSchematic();
+    saveProgress();
+    setStatus('', '');
+  },
+  onMessage: (msg) => setStatus(msg, 'warn'),
+});
+
+function currentLevel() {
+  return LEVELS[idx];
+}
+
+function setStatus(text: string, cls: 'ok' | 'warn' | ''): void {
+  statusEl.textContent = text;
+  statusEl.className = cls;
+}
+
+/** Emplacements sur le plateau : piles en haut, interrupteurs en bas, lampes au centre. */
+function componentPos(kindIndex: number, kindCount: number, kind: string): [number, number, number] {
+  const spread = (step: number): number => (kindIndex - (kindCount - 1) / 2) * step;
+  if (kind === 'battery') return [-0.55 + spread(0.8), 0, 0.34];
+  if (kind === 'switch') return [-0.35 + kindIndex * 0.75, 0, -0.34];
+  return [spread(0.52), 0, 0.02];
+}
+
+function refresh(): void {
+  const level = currentLevel();
+  const result = simulate(level, simState);
+  const states: Record<string, { closed?: boolean; screwed?: boolean }> = {};
+  for (const c of level.components) {
+    if (c.kind === 'switch') states[c.id] = { closed: simState.closed[c.id] ?? false };
+    if (c.kind === 'lamp') states[c.id] = { screwed: simState.present[c.id] ?? true };
+  }
+  scene?.updateState(states, result.currents);
+  warningEl.hidden = !result.shortCircuit;
+}
+
+function buildScene(): void {
+  const level = currentLevel();
+  scene?.dispose();
+  scene = createScene3D(scenePane as HTMLElement, {
+    backdrop: progress.backdrop ?? 'atelier',
+    onToggleSwitch: (id) => {
+      simState.closed[id] = !simState.closed[id];
+      refresh();
+    },
+    onToggleLamp: (id) => {
+      simState.present[id] = !simState.present[id];
+      refresh();
+    },
+    onComponentClick: () => {
+      if (!solved) setStatus('Continue à observer : quand ton schéma est prêt, clique « Vérifier le schéma ».', '');
+    },
+  });
+  const counts: Record<string, number> = {};
+  for (const c of level.components) counts[c.kind] = (counts[c.kind] ?? 0) + 1;
+  const seen: Record<string, number> = {};
+  for (const c of level.components) {
+    const i = seen[c.kind] ?? 0;
+    seen[c.kind] = i + 1;
+    const pos = componentPos(i, counts[c.kind] ?? 1, c.kind);
+    if (c.kind === 'lamp') scene.registerLamp(c, pos, () => {});
+    else if (c.kind === 'switch') scene.registerSwitch(c, pos, () => {});
+    else scene.registerBattery(c, pos, [1, 0, 0]);
+  }
+  if (solved) scene.revealWires(level.links.map(([a, b]) => [a, b] as [string, string]));
+  refresh();
+}
+
+function setLevel(next: number): void {
+  idx = Math.min(Math.max(next, 0), LEVELS.length - 1);
+  progress.level = idx;
+  saveProgress();
+
+  const level = currentLevel();
+  solved = progress.solved.includes(level.id);
+  hintsShown = 0;
+  titleEl.textContent = `${idx + 1}/${LEVELS.length} — ${level.title}`;
+  promptEl.textContent = level.prompt;
+  hintList.replaceChildren();
+  hintBtn.hidden = false;
+  validateBtn.hidden = solved;
+  ($('level-prev') as HTMLButtonElement).disabled = idx === 0;
+  ($('level-next') as HTMLButtonElement).disabled = idx === LEVELS.length - 1;
+
+  simState = initialSimState(level);
+  board.load(progress.schemas[level.id] ?? null);
+  buildScene();
+
+  if (solved) {
+    setStatus('Défi réussi : compare le câblage révélé avec ton schéma.', 'ok');
+    nextBtn.hidden = idx === LEVELS.length - 1;
+  } else {
+    setStatus('', '');
+    nextBtn.hidden = true;
+  }
+}
+
+function validate(): void {
+  if (solved) return;
+  const level = currentLevel();
+  const schematic = board.exportSchematic();
+  if (schematic.components.length === 0) {
+    setStatus('Trace d’abord un schéma : pose une pile, des lampes, puis relie-les.', 'warn');
+    return;
+  }
+  const status = validateSchematic(schematic, level);
+  if (status === 'ok') {
+    solved = true;
+    if (!progress.solved.includes(level.id)) progress.solved.push(level.id);
+    saveProgress();
+    validateBtn.hidden = true;
+    nextBtn.hidden = idx === LEVELS.length - 1;
+    setStatus('Bravo, c’est le bon schéma ! La boîte s’ouvre : le câblage est posé sur le plateau.', 'ok');
+    scene?.revealWires(level.links.map(([a, b]) => [a, b] as [string, string]));
+    return;
+  }
+  if (status === 'count') {
+    setStatus('Les composants ne correspondent pas : compte les piles, interrupteurs et lampes de la boîte.', 'warn');
+  } else if (status === 'dangling') {
+    setStatus('Ton schéma n’est pas une boucle fermée : une borne n’est reliée à rien. Deux bornes qui se touchent sont déjà reliées.', 'warn');
+  } else {
+    setStatus('Pas encore ça : compare les cheminements du courant (série ou branchements) avec tes observations.', 'warn');
+  }
+  window.clearTimeout(messageTimer);
+}
+
+function showHint(): void {
+  const level = currentLevel();
+  if (hintsShown >= level.hints.length) return;
+  const hint = level.hints[hintsShown]!;
+  hintsShown++;
+  const li = document.createElement('li');
+  li.textContent = hint.text;
+  hintList.appendChild(li);
+  if (hint.reveal === 'wire') {
+    const link = level.links[hintsShown - 1] ?? level.links[0];
+    if (link) {
+      parseTerminal(link[0]!);
+      scene?.flashWire(link[0]!, link[1]!);
+    }
+  } else if (hint.reveal === 'all' && !solved) {
+    setStatus('Indice : voici un début de câblage. À toi de finir le schéma !', '');
+    scene?.revealWires(level.links.map(([a, b]) => [a, b] as [string, string]));
+  }
+  if (hintsShown >= level.hints.length) hintBtn.hidden = true;
+}
+
+// --- décor ------------------------------------------------------------------
+
+const backdropSelect = $('backdrop-select') as HTMLSelectElement;
+for (const name of BACKDROPS) {
+  const opt = document.createElement('option');
+  opt.value = name;
+  opt.textContent = BACKDROP_LABELS[name];
+  backdropSelect.appendChild(opt);
+}
+backdropSelect.value = progress.backdrop ?? 'atelier';
+backdropSelect.addEventListener('change', () => {
+  const name = backdropSelect.value as BackdropName;
+  progress.backdrop = name;
+  saveProgress();
+  scene?.setBackdrop(name);
+});
+
+// --- fils des boutons ---------------------------------------------------------
+
+$('level-prev').addEventListener('click', () => setLevel(idx - 1));
+$('level-next').addEventListener('click', () => setLevel(idx + 1));
+validateBtn.addEventListener('click', validate);
+hintBtn.addEventListener('click', showHint);
+nextBtn.addEventListener('click', () => setLevel(idx + 1));
+
+setLevel(idx);

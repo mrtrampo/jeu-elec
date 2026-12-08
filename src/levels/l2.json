@@ -1,0 +1,22 @@
+{
+  "id": "l2",
+  "title": "Les deux interrupteurs",
+  "prompt": "La lampe ne s'allume que si les DEUX interrupteurs sont appuyés. Avec un seul interrupteur fermé, elle reste éteinte. Trace le schéma du circuit caché.",
+  "components": [
+    { "id": "B1", "kind": "battery", "terms": ["pos", "neg"] },
+    { "id": "S1", "kind": "switch", "terms": ["a", "b"], "initialClosed": false },
+    { "id": "S2", "kind": "switch", "terms": ["a", "b"], "initialClosed": false },
+    { "id": "L1", "kind": "lamp", "label": "A", "terms": ["a", "b"] }
+  ],
+  "links": [
+    ["B1.pos", "S1.a"],
+    ["S1.b", "S2.a"],
+    ["S2.b", "L1.a"],
+    ["L1.b", "B1.neg"]
+  ],
+  "hints": [
+    { "text": "Essaie les quatre combinaisons : aucun interrupteur, seulement celui de gauche, seulement celui de droite, puis les deux." },
+    { "text": "Si un seul des deux suffit à couper le courant, c'est qu'ils sont l'un à la suite de l'autre sur la même boucle. Voici un premier fil.", "reveal": "wire" },
+    { "text": "Câblage révélé : les deux interrupteurs sont en série sur la même boucle que la lampe. En série, l'ordre des éléments n'a pas d'importance.", "reveal": "all" }
+  ]
+}

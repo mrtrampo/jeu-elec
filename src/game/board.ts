@@ -1,0 +1,873 @@
+import type { ComponentKind } from './types';
+import { componentTerminals, ptKey, samePoint, wireUnitSegments } from './graph';
+import type { PlacedComponent, Point, Schematic, Wire } from './graph';
+
+// ---------------------------------------------------------------------------
+// Éditeur de schéma (SVG). Outils : poser un composant, tracer un fil
+// (sans jamais le faire passer sur un fil ou un symbole existants), gomme
+// avec surbrillance de la cible, et sélection pour déplacer un composant.
+// Deux bornes posées sur la même case sont considérées comme reliées.
+// ---------------------------------------------------------------------------
+
+const COLS = 10;
+const ROWS = 7;
+const CELL = 44;
+const MARGIN = 30;
+const WIDTH = MARGIN * 2 + (COLS - 1) * CELL;
+const HEIGHT = MARGIN * 2 + (ROWS - 1) * CELL;
+/** L'espace de routage déborde d'un cran autour de la grille. */
+const RING = 1;
+
+type Tool = ComponentKind | 'wire' | 'erase' | 'select';
+
+const TOOLS: Array<{ tool: Tool; label: string; hint: string }> = [
+  { tool: 'battery', label: 'Pile', hint: 'Poser une pile' },
+  { tool: 'lamp', label: 'Lampe', hint: 'Poser une lampe' },
+  { tool: 'switch', label: 'Interrupteur', hint: 'Poser un interrupteur' },
+  { tool: 'wire', label: 'Fil', hint: 'Relier deux bornes' },
+  { tool: 'erase', label: 'Gomme', hint: 'Effacer un élément' },
+  { tool: 'select', label: 'Déplacer', hint: 'Sélectionner et déplacer un composant' },
+];
+
+interface Options {
+  onChange(s: Schematic): void;
+  onMessage?(msg: string): void;
+}
+
+interface Hover {
+  kind: 'component' | 'wire';
+  /** id du composant, ou index du segment de fil */
+  ref: string | number;
+}
+
+export class Board {
+  private svg: SVGSVGElement;
+  private opts: Options;
+  private tool: Tool = 'battery';
+  private rot: 0 | 1 | 2 | 3 = 0;
+  private components: PlacedComponent[] = [];
+  private wires: Wire[] = [];
+  private nextIds: Record<ComponentKind, number> = { battery: 1, lamp: 1, switch: 1 };
+
+  private selId: string | null = null;
+  private hover: Hover | null = null;
+  private wireStart: Point | null = null;
+  private drag: {
+    id: string;
+    moved: boolean;
+    valid: boolean;
+    snapshot: { x: number; y: number; rot: 0 | 1 | 2 | 3 };
+    wires: Wire[];
+  } | null = null;
+  private cursor: Point | null = null;
+
+  private gGrid!: SVGGElement;
+  private gWires!: SVGGElement;
+  private gComps!: SVGGElement;
+  private gOverlay!: SVGGElement;
+  private buttons = new Map<Tool, HTMLButtonElement>();
+
+  constructor(svg: SVGSVGElement, toolbar: HTMLElement, opts: Options) {
+    this.svg = svg;
+    this.opts = opts;
+    // Taille fixe en pixels CSS : si le SVG « portait » la hauteur de la
+    // colonne, chaque redimensionnement déclencherait le ResizeObserver
+    // suivant (→ boucle infinie qui rend la page inactive, surtout en HiDPI).
+    svg.classList.add('fixed');
+    svg.setAttribute('width', String(WIDTH));
+    svg.setAttribute('height', String(HEIGHT));
+    svg.setAttribute('viewBox', `0 0 ${WIDTH} ${HEIGHT}`);
+    for (const [name, cls] of [
+      ['grid', 'g-grid'],
+      ['wires', 'g-wires'],
+      ['comps', 'g-comps'],
+      ['overlay', 'g-overlay'],
+    ] as const) {
+      const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      g.setAttribute('class', cls);
+      svg.appendChild(g);
+      if (name === 'grid') this.gGrid = g;
+      if (name === 'wires') this.gWires = g;
+      if (name === 'comps') this.gComps = g;
+      if (name === 'overlay') this.gOverlay = g;
+    }
+    this.drawGrid();
+    this.buildToolbar(toolbar);
+    this.bindEvents();
+    this.render();
+  }
+
+  // --- API publique ---------------------------------------------------------
+
+  exportSchematic(): Schematic {
+    return {
+      components: this.components.map((c) => ({ ...c })),
+      wires: this.wires.map((w) => ({ a: { ...w.a }, b: { ...w.b } })),
+    };
+  }
+
+  load(s: Schematic | null): void {
+    this.components = s ? s.components.map((c) => ({ ...c })) : [];
+    this.wires = s ? s.wires.map((w) => ({ a: { ...w.a }, b: { ...w.b } })) : [];
+    this.selId = null;
+    this.hover = null;
+    this.wireStart = null;
+    this.drag = null;
+    for (const c of this.components) {
+      this.nextIds[c.kind] = Math.max(this.nextIds[c.kind], this.maxIdOf(c.kind) + 1);
+    }
+    this.render();
+  }
+
+  private maxIdOf(kind: ComponentKind): number {
+    let max = 0;
+    for (const c of this.components) {
+      if (c.kind !== kind) continue;
+      const m = /(\d+)$/.exec(c.id);
+      if (m) max = Math.max(max, Number(m[1]));
+    }
+    return max;
+  }
+
+  // --- barre d'outils --------------------------------------------------------
+
+  private buildToolbar(toolbar: HTMLElement): void {
+    toolbar.replaceChildren();
+    for (const { tool, label, hint } of TOOLS) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'tool';
+      btn.textContent = label;
+      btn.title = hint;
+      btn.addEventListener('click', () => this.setTool(tool));
+      toolbar.appendChild(btn);
+      this.buttons.set(tool, btn);
+    }
+    const rotateBtn = document.createElement('button');
+    rotateBtn.type = 'button';
+    rotateBtn.className = 'tool';
+    rotateBtn.textContent = '⟳ Tourner';
+    rotateBtn.title = 'Tourner le symbole (r)';
+    rotateBtn.addEventListener('click', () => this.rotate());
+    toolbar.appendChild(rotateBtn);
+    const clearBtn = document.createElement('button');
+    clearBtn.type = 'button';
+    clearBtn.className = 'tool danger';
+    clearBtn.textContent = 'Tout effacer';
+    clearBtn.addEventListener('click', () => {
+      this.components = [];
+      this.wires = [];
+      this.selId = null;
+      this.emit();
+    });
+    toolbar.appendChild(clearBtn);
+    this.setTool(this.tool);
+  }
+
+  private setTool(tool: Tool): void {
+    this.tool = tool;
+    this.wireStart = null;
+    if (tool !== 'select') this.selId = null;
+    this.hover = null;
+    for (const [t, btn] of this.buttons) btn.classList.toggle('active', t === tool);
+    this.svg.dataset['tool'] = tool;
+    this.render();
+  }
+
+  private rotate(): void {
+    if (this.selId) {
+      this.rotateComponent(this.selId);
+      return;
+    }
+    this.rot = ((this.rot + 1) % 4) as 0 | 1 | 2 | 3;
+    this.render();
+  }
+
+  // --- coordonnées ------------------------------------------------------------
+
+  private cellOf(evt: PointerEvent | MouseEvent): Point {
+    const rect = this.svg.getBoundingClientRect();
+    const sx = WIDTH / rect.width;
+    const sy = HEIGHT / rect.height;
+    const x = (evt.clientX - rect.left) * sx;
+    const y = (evt.clientY - rect.top) * sy;
+    const gx = Math.round((x - MARGIN) / CELL);
+    const gy = Math.round((y - MARGIN) / CELL);
+    return {
+      x: Math.max(-RING, Math.min(COLS - 1 + RING, gx)),
+      y: Math.max(-RING, Math.min(ROWS - 1 + RING, gy)),
+    };
+  }
+
+  private inGrid(p: Point): boolean {
+    return p.x >= 0 && p.y >= 0 && p.x < COLS && p.y < ROWS;
+  }
+
+  private px(p: Point): [number, number] {
+    return [MARGIN + p.x * CELL, MARGIN + p.y * CELL];
+  }
+
+  // --- occupation -------------------------------------------------------------
+
+  /** Cases d'un composant : ancre + deux bornes. */
+  private compCells(c: PlacedComponent): Point[] {
+    const t = componentTerminals(c);
+    return [{ x: c.x, y: c.y }, t.a, t.b];
+  }
+
+  /** Cases interdites au routage : symboles et fils existants. */
+  private occupiedCells(excludeWiresAt?: Point[]): Set<string> {
+    const occ = new Set<string>();
+    const except = new Set((excludeWiresAt ?? []).map(ptKey));
+    for (const c of this.components) {
+      for (const p of this.compCells(c)) occ.add(ptKey(p));
+    }
+    for (const [p, q] of wireUnitSegments({ components: [], wires: this.wires })) {
+      if (!except.has(ptKey(p))) occ.add(ptKey(p));
+      if (!except.has(ptKey(q))) occ.add(ptKey(q));
+    }
+    return occ;
+  }
+
+  /** Un emplacement de composant est libre si aucune case ne chevauche un autre composant. */
+  private placementFree(cells: Point[], ignoreId?: string): boolean {
+    const taken = new Set<string>();
+    for (const c of this.components) {
+      if (c.id === ignoreId) continue;
+      for (const p of this.compCells(c)) taken.add(ptKey(p));
+    }
+    return cells.every((p) => this.inGrid(p) && !taken.has(ptKey(p)));
+  }
+
+  // --- recherche de chemin de fil (sans superposition) -------------------------
+
+  /**
+   * Chemin horizontal/vertical entre deux points, évitant fils et symboles.
+   * Retourne la suite de sommets (début et fin inclus), ou null si tout chemin
+   * passe sur quelque chose — le fil n'est alors pas tracé.
+   */
+  private findPath(start: Point, end: Point): Point[] | null {
+    if (samePoint(start, end)) return null;
+    const occ = this.occupiedCells([start, end]);
+    const allowed = (p: Point): boolean =>
+      p.x >= -RING &&
+      p.y >= -RING &&
+      p.x <= COLS - 1 + RING &&
+      p.y <= ROWS - 1 + RING &&
+      (!occ.has(ptKey(p)) || samePoint(p, start) || samePoint(p, end));
+
+    // tout droit d'abord
+    if ((start.x === end.x || start.y === end.y) && this.pathClear(start, end, allowed)) {
+      return [start, end];
+    }
+    // coudes en L puis BFS complet
+    for (const corner of [
+      { x: end.x, y: start.y },
+      { x: start.x, y: end.y },
+    ]) {
+      if (
+        this.pathClear(start, corner, allowed) &&
+        this.pathClear(corner, end, allowed) &&
+        allowed(corner)
+      ) {
+        return [start, corner, end];
+      }
+    }
+    const prev = new Map<string, string>();
+    const key = ptKey;
+    const queue: Point[] = [start];
+    const seen = new Set<string>([key(start)]);
+    const dirs = [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ];
+    while (queue.length > 0) {
+      const cur = queue.shift()!;
+      if (samePoint(cur, end)) {
+        // reconstruction
+        const path: Point[] = [];
+        let k = key(end);
+        let guard = 0;
+        while (guard++ < 10000) {
+          const [x, y] = k.split(',').map(Number);
+          path.push({ x: x!, y: y! });
+          if (k === key(start)) break;
+          const pk = prev.get(k);
+          if (pk === undefined) return null;
+          k = pk;
+        }
+        path.reverse();
+        return this.simplify(path);
+      }
+      for (const [dx, dy] of dirs) {
+        const nxt = { x: cur.x + dx, y: cur.y + dy };
+        const nk = key(nxt);
+        if (seen.has(nk) || !allowed(nxt)) continue;
+        seen.add(nk);
+        prev.set(nk, key(cur));
+        queue.push(nxt);
+      }
+    }
+    return null;
+  }
+
+  /** Tous les points intéremédiaires d'un segment droit sont-ils autorisés ? */
+  private pathClear(a: Point, b: Point, allowed: (p: Point) => boolean): boolean {
+    if (a.x !== b.x && a.y !== b.y) return false;
+    const dx = Math.sign(b.x - a.x);
+    const dy = Math.sign(b.y - a.y);
+    let p = { x: a.x + dx, y: a.y + dy };
+    while (!(p.x === b.x && p.y === b.y)) {
+      if (!allowed(p)) return false;
+      p = { x: p.x + dx, y: p.y + dy };
+      if (Math.abs(p.x - b.x) + Math.abs(p.y - b.y) > 500) return false;
+    }
+    return true;
+  }
+
+  /** Fusionne les alignements pour stocker des segments droits. */
+  private simplify(path: Point[]): Point[] {
+    if (path.length <= 2) return path;
+    const out: Point[] = [path[0]!];
+    for (let i = 1; i < path.length - 1; i++) {
+      const a = out[out.length - 1]!;
+      const b = path[i]!;
+      const c = path[i + 1]!;
+      const col = (b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x);
+      if (col !== 0) out.push(b);
+    }
+    out.push(path[path.length - 1]!);
+    return out;
+  }
+
+  // --- édition -------------------------------------------------------------
+
+  private terminalsAt(p: Point): { comp: PlacedComponent; which: 'a' | 'b' }[] {
+    const out: { comp: PlacedComponent; which: 'a' | 'b' }[] = [];
+    for (const c of this.components) {
+      const t = componentTerminals(c);
+      if (samePoint(t.a, p)) out.push({ comp: c, which: 'a' });
+      if (samePoint(t.b, p)) out.push({ comp: c, which: 'b' });
+    }
+    return out;
+  }
+
+  private componentAt(p: Point): PlacedComponent | null {
+    for (const c of this.components) {
+      if (this.compCells(c).some((q) => samePoint(q, p))) return c;
+    }
+    return null;
+  }
+
+  /** Segment de fil dont une unité contient le point (pour la gomme). */
+  private wireAt(p: Point): number {
+    for (let i = 0; i < this.wires.length; i++) {
+      const w = this.wires[i]!;
+      if (w.a.x === w.b.x && w.a.x === p.x) {
+        const [lo, hi] = w.a.y < w.b.y ? [w.a.y, w.b.y] : [w.b.y, w.a.y];
+        if (p.y >= lo && p.y <= hi) return i;
+      }
+      if (w.a.y === w.b.y && w.a.y === p.y) {
+        const [lo, hi] = w.a.x < w.b.x ? [w.a.x, w.b.x] : [w.b.x, w.a.x];
+        if (p.x >= lo && p.x <= hi) return i;
+      }
+    }
+    return -1;
+  }
+
+  private eraseTarget(p: Point): Hover | null {
+    const comp = this.componentAt(p);
+    if (comp) return { kind: 'component', ref: comp.id };
+    const wi = this.wireAt(p);
+    if (wi >= 0) return { kind: 'wire', ref: wi };
+    return null;
+  }
+
+  private erase(target: Hover): void {
+    if (target.kind === 'component') {
+      const id = target.ref as string;
+      const comp = this.components.find((c) => c.id === id);
+      if (!comp) return;
+      const t = componentTerminals(comp);
+      // points partagés avec un autre composant : les fils qui y restent relient l'autre borne
+      const shared = (p: Point): boolean =>
+        this.components.some((c) => c.id !== id && this.compCells(c).some((q) => samePoint(q, p)));
+      const isShared = shared(t.a) || shared(t.b);
+      this.components = this.components.filter((c) => c.id !== id);
+      this.wires = this.wires.filter((w) => {
+        const atA = samePoint(w.a, t.a) || samePoint(w.b, t.a);
+        const atB = samePoint(w.a, t.b) || samePoint(w.b, t.b);
+        if (!atA && !atB) return true;
+        return isShared && ((atA && shared(t.a)) || (atB && shared(t.b)));
+      });
+      if (this.selId === id) this.selId = null;
+    } else {
+      this.wires.splice(target.ref as number, 1);
+    }
+    this.hover = null;
+    this.emit();
+  }
+
+  private placeComponent(kind: ComponentKind, at: Point): void {
+    const candidate: PlacedComponent = {
+      id: `${kind === 'battery' ? 'B' : kind === 'lamp' ? 'L' : 'S'}${this.nextIds[kind]}`,
+      kind,
+      x: at.x,
+      y: at.y,
+      rot: this.rot,
+    };
+    if (!this.placementFree(this.compCells(candidate))) {
+      this.opts.onMessage?.('Emplacement occupé : laisse de la place pour le symbole.');
+      return;
+    }
+    this.nextIds[kind] = this.maxIdOf(kind) + 1;
+    this.components.push(candidate);
+    this.emit();
+  }
+
+  private rotateComponent(id: string): void {
+    const comp = this.components.find((c) => c.id === id);
+    if (!comp) return;
+    const rotated: PlacedComponent = { ...comp, rot: ((comp.rot + 1) % 4) as 0 | 1 | 2 | 3 };
+    if (!this.placementFree(this.compCells(rotated), id)) {
+      this.opts.onMessage?.('Impossible de tourner ici : la place manque.');
+      return;
+    }
+    if (!this.tryMoveComponent(comp, { x: comp.x, y: comp.y, rot: rotated.rot })) {
+      this.opts.onMessage?.('Impossible de tourner ici : un fil ne pourrait pas suivre.');
+      return;
+    }
+    this.emit();
+  }
+
+  private deleteSelected(): void {
+    if (!this.selId) return;
+    this.erase({ kind: 'component', ref: this.selId });
+    this.selId = null;
+  }
+
+  private dropWire(start: Point, end: Point): void {
+    if (samePoint(start, end)) {
+      this.opts.onMessage?.('Ces deux bornes se touchent : elles sont déjà reliées !');
+      return;
+    }
+    const path = this.findPath(start, end);
+    if (!path) {
+      this.opts.onMessage?.('Impossible de tracer ce fil sans le faire passer sur un autre élément : déplace des symboles ou efface un fil.');
+      return;
+    }
+    for (let i = 0; i < path.length - 1; i++) {
+      this.wires.push({ a: { ...path[i]! }, b: { ...path[i + 1]! } });
+    }
+    this.emit();
+  }
+
+  private emit(): void {
+    this.render();
+    this.opts.onChange(this.exportSchematic());
+  }
+
+  // --- événements ------------------------------------------------------------
+
+  private bindEvents(): void {
+    const el = this.svg;
+    // Chromium démarre un drag natif (la SVG est « image » pour lui) dès que le
+    // curseur bouge après un pointerdown : cela déclenche un pointercancel et
+    // avale le pointerup, ce qui plantait le traçage de fils. On l'interdit.
+    el.setAttribute('draggable', 'false');
+    el.addEventListener('dragstart', (e) => e.preventDefault());
+    el.addEventListener('pointerdown', (e) => {
+      el.setPointerCapture(e.pointerId);
+      const p = this.cellOf(e);
+      if (this.tool === 'erase') {
+        const target = this.eraseTarget(p);
+        if (target) this.erase(target);
+        return;
+      }
+      if (this.tool === 'select') {
+        const comp = this.componentAt(p);
+        if (comp) {
+          this.selId = comp.id;
+          this.drag = {
+            id: comp.id,
+            moved: false,
+            valid: true,
+            snapshot: { x: comp.x, y: comp.y, rot: comp.rot },
+            wires: this.wires.map((w) => ({ a: { ...w.a }, b: { ...w.b } })),
+          };
+        } else {
+          this.selId = null;
+        }
+        this.render();
+        return;
+      }
+      if (this.tool === 'wire') {
+        if (!this.inGrid(p)) return;
+        const anchor = this.normalizeJunction(p);
+        if (!anchor) return;
+        this.wireStart = anchor;
+        return;
+      }
+      // outils de pose
+      if (this.inGrid(p)) this.placeComponent(this.tool, p);
+    });
+    el.addEventListener('pointermove', (e) => {
+      const p = this.cellOf(e);
+      this.cursor = p;
+      if (this.drag) {
+        this.dragStep(p);
+        this.render();
+        return;
+      }
+      if (this.tool === 'erase') {
+        const target = this.eraseTarget(p);
+        const changed =
+          (target === null) !== (this.hover === null) ||
+          (target !== null &&
+            this.hover !== null &&
+            (target.kind !== this.hover.kind || target.ref !== this.hover.ref));
+        this.hover = target;
+        if (changed) this.render();
+        return;
+      }
+      this.render();
+    });
+    el.addEventListener('pointerup', (e) => {
+      const p = this.cellOf(e);
+      if (this.drag) {
+        const changed = this.dragEnd(p);
+        if (changed) this.emit();
+        else this.render();
+        return;
+      }
+      if (this.wireStart) {
+        const start = this.wireStart;
+        this.wireStart = null;
+        const end = this.normalizeJunction(p) ?? p;
+        if (this.inGrid(p)) this.dropWire(start, end);
+        this.render();
+      }
+    });
+    // Un drag natif ou un geste annulé ne doit pas laisser de départ de fil ni
+    // de composant à moitié déplacé.
+    el.addEventListener('pointercancel', () => {
+      if (this.drag) {
+        this.restoreSnapshot(this.drag);
+        this.drag = null;
+        this.render();
+      }
+      if (this.wireStart) {
+        this.wireStart = null;
+        this.render();
+      }
+    });
+    el.addEventListener('pointerleave', () => {
+      if (this.hover) {
+        this.hover = null;
+        this.render();
+      }
+      this.cursor = null;
+      if (this.tool !== 'wire') this.render();
+    });
+    window.addEventListener('keydown', (e) => {
+      if ((e.target as HTMLElement | null)?.closest('input, textarea, select')) return;
+      if (e.key === 'r' || e.key === 'R') {
+        this.rotate();
+      } else if (e.key === 'Delete' || e.key === 'Backspace') {
+        if (this.selId) {
+          e.preventDefault();
+          this.deleteSelected();
+        }
+      } else if (e.key === 'Escape') {
+        this.selId = null;
+        this.wireStart = null;
+        this.render();
+      }
+    });
+  }
+
+  /**
+   * Glissement en cours : on repart de l'instantané, puis on applique le
+   * déplacement seulement si la case d'arrivée est libre.
+   */
+  private dragStep(to: Point): void {
+    const d = this.drag;
+    if (!d) return;
+    this.restoreSnapshot(d);
+    const comp = this.components.find((c) => c.id === d.id);
+    if (!comp) return;
+    if (samePoint({ x: comp.x, y: comp.y }, to) && !d.moved) return;
+    const moved: PlacedComponent = { ...comp, x: to.x, y: to.y };
+    d.valid =
+      this.placementFree(this.compCells(moved), d.id) &&
+      this.tryMoveComponent(comp, { x: to.x, y: to.y, rot: comp.rot });
+    if (d.valid && !samePoint({ x: d.snapshot.x, y: d.snapshot.y }, to)) d.moved = true;
+  }
+
+  /** Relâchement : reviens à la position d'origine si la case finale est prise. */
+  private dragEnd(to: Point): boolean {
+    const d = this.drag;
+    this.drag = null;
+    if (!d) return false;
+    if (!d.moved) return false;
+    if (!d.valid) {
+      this.restoreSnapshot(d);
+      this.opts.onMessage?.('Je ne peux pas poser ce composant ici : la place est prise.');
+      return true;
+    }
+    void to;
+    return true;
+  }
+
+  private restoreSnapshot(d: NonNullable<Board['drag']>): void {
+    const comp = this.components.find((c) => c.id === d.id);
+    if (comp) {
+      comp.x = d.snapshot.x;
+      comp.y = d.snapshot.y;
+      comp.rot = d.snapshot.rot;
+    }
+    this.wires = d.wires.map((w) => ({ a: { ...w.a }, b: { ...w.b } }));
+  }
+
+  /**
+   * Déplace ou tourne un composant et redessine les fils accrochés à ses
+   * bornes : chaque fil concerné est recalculé à angle droit par findPath —
+   * jamais tendu en diagonale — et le déplacement est refusé si l'un d'eux
+   * ne peut pas suivre sans chevaucher un autre élément.
+   */
+  private tryMoveComponent(
+    comp: PlacedComponent,
+    to: { x: number; y: number; rot: 0 | 1 | 2 | 3 },
+  ): boolean {
+    const oldT = componentTerminals(comp);
+    const moved: PlacedComponent = { ...comp, x: to.x, y: to.y, rot: to.rot };
+    const newT = componentTerminals(moved);
+    // Une borne partagée avec un autre composant ne « déménage » pas :
+    // les fils qui y restent relient toujours l'autre composant.
+    const shared = (p: Point): boolean =>
+      this.components.some(
+        (c) => c.id !== comp.id && this.compCells(c).some((q) => samePoint(q, p)),
+      );
+    const moveA = !samePoint(oldT.a, newT.a) && !shared(oldT.a);
+    const moveB = !samePoint(oldT.b, newT.b) && !shared(oldT.b);
+    if (!moveA && !moveB) {
+      comp.x = to.x;
+      comp.y = to.y;
+      comp.rot = to.rot;
+      return true;
+    }
+    const remap = (p: Point): Point => {
+      if (moveA && samePoint(p, oldT.a)) return newT.a;
+      if (moveB && samePoint(p, oldT.b)) return newT.b;
+      return p;
+    };
+    const detached: { a: Point; b: Point }[] = [];
+    const kept = this.wires.filter((w) => {
+      const hit =
+        (moveA && (samePoint(w.a, oldT.a) || samePoint(w.b, oldT.a))) ||
+        (moveB && (samePoint(w.a, oldT.b) || samePoint(w.b, oldT.b)));
+      if (hit) detached.push({ a: remap(w.a), b: remap(w.b) });
+      return !hit;
+    });
+    // Le composant est posé à sa nouvelle place AVANT le recalcul des fils :
+    // findPath doit le voir là où il arrive (et non là qu'il quitte).
+    const savedWires = this.wires;
+    const saved = { x: comp.x, y: comp.y, rot: comp.rot };
+    comp.x = to.x;
+    comp.y = to.y;
+    comp.rot = to.rot;
+    this.wires = kept;
+    for (const d of detached) {
+      const path = this.findPath(d.a, d.b);
+      if (!path) {
+        comp.x = saved.x;
+        comp.y = saved.y;
+        comp.rot = saved.rot;
+        this.wires = savedWires;
+        return false;
+      }
+      for (let i = 0; i < path.length - 1; i++) {
+        this.wires.push({ a: { ...path[i]! }, b: { ...path[i + 1]! } });
+      }
+    }
+    return true;
+  }
+
+  /** Un point de départ de fil doit être une borne ou un point déjà connecté (nœud). */
+  private normalizeJunction(p: Point): Point | null {
+    if (this.terminalsAt(p).length > 0) return p;
+    for (const [a, b] of wireUnitSegments({ components: [], wires: this.wires })) {
+      if (samePoint(a, p) || samePoint(b, p)) return p;
+    }
+    if (this.inGrid(p)) return p;
+    return null;
+  }
+
+  // --- rendu -------------------------------------------------------------------
+
+  private drawGrid(): void {
+    for (let x = 0; x < COLS; x++) {
+      for (let y = 0; y < ROWS; y++) {
+        const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        const [cx, cy] = this.px({ x, y });
+        dot.setAttribute('cx', String(cx));
+        dot.setAttribute('cy', String(cy));
+        dot.setAttribute('r', '1.6');
+        dot.setAttribute('class', 'grid-dot');
+        this.gGrid.appendChild(dot);
+      }
+    }
+  }
+
+  private render(): void {
+    this.gWires.replaceChildren();
+    this.gComps.replaceChildren();
+    this.gOverlay.replaceChildren();
+
+    this.wires.forEach((w, i) => {
+      const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      const [x1, y1] = this.px(w.a);
+      const [x2, y2] = this.px(w.b);
+      line.setAttribute('x1', String(x1));
+      line.setAttribute('y1', String(y1));
+      line.setAttribute('x2', String(x2));
+      line.setAttribute('y2', String(y2));
+      line.setAttribute('class', `wire${this.hover?.kind === 'wire' && this.hover.ref === i ? ' erase-hover' : ''}`);
+      this.gWires.appendChild(line);
+    });
+
+    for (const c of this.components) this.drawComponent(this.gComps, c, false);
+
+    // surbrillance gomme
+    if (this.hover?.kind === 'component') {
+      const comp = this.components.find((x) => x.id === this.hover!.ref);
+      if (comp) this.drawComponent(this.gOverlay, comp, true);
+    }
+    // sélection + fantôme de déplacement
+    if (this.selId) {
+      const comp = this.components.find((x) => x.id === this.selId);
+      if (comp) {
+        for (const p of this.compCells(comp)) this.drawMarker(this.gOverlay, p, 'sel-ring');
+      }
+    }
+    if (this.drag && this.drag.moved) {
+      const comp = this.components.find((x) => x.id === this.drag!.id);
+      if (comp && !this.drag.valid) this.drawComponent(this.gOverlay, comp, true, 'move-bad');
+    }
+    // prévisualisation de pose
+    if (
+      this.cursor &&
+      this.inGrid(this.cursor) &&
+      !this.drag &&
+      !this.wireStart &&
+      (this.tool === 'battery' || this.tool === 'lamp' || this.tool === 'switch')
+    ) {
+      const preview: PlacedComponent = { id: '', kind: this.tool, x: this.cursor.x, y: this.cursor.y, rot: this.rot };
+      this.drawComponent(this.gOverlay, preview, false, 'ghost');
+    }
+    // départ de fil + aperçu du chemin
+    if (this.wireStart && this.cursor) {
+      this.drawMarker(this.gOverlay, this.wireStart, 'sel-ring');
+      const end = this.normalizeJunction(this.cursor) ?? this.cursor;
+      const path = this.findPath(this.wireStart, end);
+      if (path && !samePoint(path[0]!, path[path.length - 1]!)) {
+        for (let i = 0; i < path.length - 1; i++) {
+          const [x1, y1] = this.px(path[i]!);
+          const [x2, y2] = this.px(path[i + 1]!);
+          const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+          line.setAttribute('x1', String(x1));
+          line.setAttribute('y1', String(y1));
+          line.setAttribute('x2', String(x2));
+          line.setAttribute('y2', String(y2));
+          line.setAttribute('class', 'wire-preview');
+          this.gOverlay.appendChild(line);
+        }
+      }
+    }
+  }
+
+  private drawMarker(g: SVGGElement, p: Point, cls: string): void {
+    const [cx, cy] = this.px(p);
+    const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    c.setAttribute('cx', String(cx));
+    c.setAttribute('cy', String(cy));
+    c.setAttribute('r', '9');
+    c.setAttribute('class', cls);
+    g.appendChild(c);
+  }
+
+  private drawComponent(
+    g: SVGGElement,
+    c: PlacedComponent,
+    highlight: boolean,
+    extraCls = '',
+  ): void {
+    const grp = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    const [cx, cy] = this.px({ x: c.x, y: c.y });
+    grp.setAttribute('transform', `translate(${cx} ${cy}) rotate(${c.rot * 90})`);
+    grp.setAttribute(
+      'class',
+      `sym sym-${c.kind}${highlight ? ' erase-hover' : ''}${extraCls ? ` ${extraCls}` : ''}`,
+    );
+    const line = (x1: number, y1: number, x2: number, y2: number, cls = 'lead'): void => {
+      const el = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      el.setAttribute('x1', String(x1 * CELL));
+      el.setAttribute('y1', String(y1 * CELL));
+      el.setAttribute('x2', String(x2 * CELL));
+      el.setAttribute('y2', String(y2 * CELL));
+      el.setAttribute('class', cls);
+      grp.appendChild(el);
+    };
+    const HALF = CELL; // distance borne ↔ centre
+    if (c.kind === 'battery') {
+      line(-1, 0, -0.22, 0);
+      line(0.22, 0, 1, 0);
+      line(-0.22, -0.42, -0.22, 0.42, 'plate-long'); // pôle +
+      line(0.22, -0.22, 0.22, 0.22, 'plate-short');
+      const plus = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      plus.setAttribute('x', String(-0.42 * CELL));
+      plus.setAttribute('y', String(-0.34 * CELL));
+      plus.setAttribute('class', 'pole');
+      plus.textContent = '+';
+      grp.appendChild(plus);
+    } else if (c.kind === 'lamp') {
+      line(-1, 0, -0.34, 0);
+      line(0.34, 0, 1, 0);
+      const circ = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      circ.setAttribute('r', String(0.34 * CELL));
+      circ.setAttribute('class', 'lamp-circle');
+      grp.appendChild(circ);
+      line(-0.24, -0.24, 0.24, 0.24, 'lamp-cross');
+      line(-0.24, 0.24, 0.24, -0.24, 'lamp-cross');
+    } else {
+      line(-1, 0, -0.34, 0);
+      line(0.34, 0, 1, 0);
+      const pivot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      pivot.setAttribute('cx', String(-0.34 * CELL));
+      pivot.setAttribute('cy', '0');
+      pivot.setAttribute('r', '3.4');
+      pivot.setAttribute('class', 'pivot');
+      grp.appendChild(pivot);
+      line(-0.34, 0, 0.3, -0.5, 'knife');
+      const contact = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      contact.setAttribute('cx', String(0.34 * CELL));
+      contact.setAttribute('cy', '0');
+      contact.setAttribute('r', '3.4');
+      contact.setAttribute('class', 'pivot');
+      grp.appendChild(contact);
+    }
+    void HALF;
+    // bornes
+    for (const dx of [-1, 1]) {
+      const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      dot.setAttribute('cx', String(dx * CELL));
+      dot.setAttribute('cy', '0');
+      dot.setAttribute('r', '3.6');
+      dot.setAttribute('class', 'terminal');
+      grp.appendChild(dot);
+    }
+    g.appendChild(grp);
+  }
+}

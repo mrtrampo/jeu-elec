@@ -1,0 +1,20 @@
+{
+  "id": "l1",
+  "title": "La première lampe",
+  "prompt": "Dans la boîte se cachent une pile, un interrupteur et une lampe. Appuie sur l'interrupteur : la lampe s'allume. Trace le schéma normalisé du circuit caché.",
+  "components": [
+    { "id": "B1", "kind": "battery", "terms": ["pos", "neg"] },
+    { "id": "S1", "kind": "switch", "terms": ["a", "b"], "initialClosed": false },
+    { "id": "L1", "kind": "lamp", "label": "A", "terms": ["a", "b"] }
+  ],
+  "links": [
+    ["B1.pos", "S1.a"],
+    ["S1.b", "L1.a"],
+    ["L1.b", "B1.neg"]
+  ],
+  "hints": [
+    { "text": "Actionne l'interrupteur et observe la lampe : allumée quand il est fermé, éteinte quand il est ouvert." },
+    { "text": "Le courant fait une seule boucle. Voici un premier fil du câblage caché.", "reveal": "wire" },
+    { "text": "Câblage révélé : une seule boucle, pile → interrupteur → lampe → pile. À toi de retrouver cet enchaînement dans ton schéma.", "reveal": "all" }
+  ]
+}

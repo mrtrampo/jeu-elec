@@ -1,0 +1,792 @@
+import * as THREE from 'three';
+import type { ComponentDef } from './types';
+import { applyBackdrop, type Backdrop, type BackdropName, type LightRig } from './backdrops';
+
+/** Interface d'affichage 3D : la scène Three.js est pilotée depuis main.ts. */
+export interface Scene3D {
+  registerLamp(def: ComponentDef, pos: [number, number, number], onAction: () => void): void;
+  registerSwitch(def: ComponentDef, pos: [number, number, number], onAction: () => void): void;
+  registerBattery(
+    def: ComponentDef,
+    pos: [number, number, number],
+    orientation: [number, number, number],
+  ): void;
+  /** Applique l'état logique (interrupteurs fermés, ampoules vissées, courants). */
+  updateState(states: Record<string, { closed?: boolean; screwed?: boolean }>, currents: Record<string, number>): void;
+  /** Fait clignoter les fils de la liaison révélée, puis met à jour l'état. */
+  flashWire(a: string, b: string): void;
+  /** Ouvre la boîte : les fils cachés sont posés SUR le plateau. */
+  revealWires(links: [string, string][]): void;
+  /** Change le décor d'ambiance. */
+  setBackdrop(name: BackdropName): void;
+  /** Composant sous le curseur (pour l'invite de clic), ou null. */
+  pickInfo(clientX: number, clientY: number): { kind: string; id: string } | null;
+  dispose(): void;
+}
+
+const NOMINAL_CURRENT = 0.1;
+/** Luminosité perçue : puissance relative (I / I_nom)². */
+function brightness(current: number): number {
+  const r = Math.abs(current) / NOMINAL_CURRENT;
+  return Math.min(1, r * r);
+}
+
+const COLORS = {
+  tray: 0x8a5a33,
+  trayEdge: 0x5e3a1d,
+  socket: 0xd8d2c6,
+  brass: 0xc8a24a,
+  copper: 0xb0673a,
+  zinc: 0x8f969c,
+  porcelain: 0xe9e3d5,
+  wood: 0x6e4a26,
+  glass: 0xcfe3e0,
+  acid: 0xcfe0c0,
+  wire: 0x9c2f24,
+};
+
+// Les ampoules se vissent verticalement : le bulbe est maintenu par un écrou.
+export const BULB_Y_REST = 0.07;
+export const BULB_Y_OUT = 0.34;
+
+interface LampParts {
+  kind: 'lamp';
+  bulb: THREE.Group;
+  filamentMat: THREE.MeshStandardMaterial;
+  glowMat: THREE.MeshBasicMaterial;
+  light: THREE.PointLight;
+  progress: number;
+  target: number;
+  onAction: () => void;
+}
+
+interface SwitchParts {
+  kind: 'switch';
+  pivot: THREE.Group;
+  progress: number;
+  target: number;
+  onAction: () => void;
+}
+
+interface BatteryParts {
+  kind: 'battery';
+}
+
+type ComponentParts = LampParts | SwitchParts | BatteryParts;
+
+interface Animated {
+  update(dt: number): void;
+}
+
+function makeCyl(
+  rTop: number,
+  rBottom: number,
+  h: number,
+  mat: THREE.Material,
+  x = 0,
+  y = 0,
+  z = 0,
+): THREE.Mesh {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBottom, h, 24), mat);
+  m.position.set(x, y, z);
+  return m;
+}
+
+function makeBox(w: number, h: number, d: number, mat: THREE.Material, x = 0, y = 0, z = 0): THREE.Mesh {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  m.position.set(x, y, z);
+  return m;
+}
+
+/** Borne de raccord : socle porcelaine + poteau laiton ; sert de cible de clic. */
+function makeTerminal(
+  id: string,
+  dir: [number, number, number],
+  polarity: '+' | '-' | null,
+): THREE.Group {
+  const g = new THREE.Group();
+  const porcelain = new THREE.MeshStandardMaterial({ color: COLORS.porcelain, roughness: 0.55 });
+  const brass = new THREE.MeshStandardMaterial({ color: COLORS.brass, metalness: 0.85, roughness: 0.3 });
+  g.add(makeCyl(0.034, 0.04, 0.035, porcelain, 0, 0.018, 0));
+  g.add(makeCyl(0.013, 0.013, 0.05, brass, 0, 0.055, 0));
+  g.add(makeCyl(0.02, 0.02, 0.012, brass, 0, 0.082, 0));
+  if (polarity) {
+    const sign = new THREE.Mesh(
+      new THREE.TorusGeometry(0.028, 0.006, 10, 22),
+      new THREE.MeshStandardMaterial({
+        color: polarity === '+' ? 0xc23b2e : 0x263238,
+        roughness: 0.5,
+      }),
+    );
+    sign.rotation.x = Math.PI / 2;
+    sign.position.y = 0.036;
+    g.add(sign);
+  }
+  g.userData['terminal'] = id;
+  g.userData['wireAnchor'] = new THREE.Vector3(dir[0] * 0.1, 0.09, dir[2] * 0.1);
+  return g;
+}
+
+function makeLabel(text: string): THREE.Sprite {
+  const canvas = document.createElement('canvas');
+  canvas.width = 96;
+  canvas.height = 48;
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = 'rgba(20,20,24,0.78)';
+  ctx.beginPath();
+  ctx.roundRect(6, 6, 84, 36, 8);
+  ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 26px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, 48, 25);
+  const tex = new THREE.CanvasTexture(canvas);
+  const sprite = new THREE.Sprite(
+    new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }),
+  );
+  sprite.scale.set(0.18, 0.09, 1);
+  sprite.renderOrder = 20;
+  return sprite;
+}
+
+/** Ampoule à filament : douelle porcelaine, capot, bulbe en verre, stem, filament. */
+function makeLamp(def: ComponentDef): { group: THREE.Group; parts: LampParts } {
+  const group = new THREE.Group();
+  const socket = new THREE.Group();
+  const porcelain = new THREE.MeshStandardMaterial({ color: COLORS.socket, roughness: 0.45 });
+  const brass = new THREE.MeshStandardMaterial({ color: COLORS.brass, metalness: 0.9, roughness: 0.25 });
+  const darkBrass = new THREE.MeshStandardMaterial({ color: 0x8a6a2a, metalness: 0.85, roughness: 0.45 });
+
+  // douille : embase + collier fileté
+  socket.add(makeCyl(0.09, 0.1, 0.05, porcelain, 0, 0.025, 0));
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.062, 0.055, 20, 1, true), darkBrass);
+  collar.position.y = 0.075;
+  socket.add(collar);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.058, 0.008, 10, 24), brass);
+  ring.rotation.x = Math.PI / 2;
+  ring.position.y = 0.103;
+  socket.add(ring);
+
+  // groupe « ampoule » (vis / dévisse) : capot + bulbe + filament
+  const bulb = new THREE.Group();
+  bulb.position.y = BULB_Y_REST;
+
+  const shell = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.05, 0.06, 20), brass);
+  shell.position.y = 0.03;
+  bulb.add(shell);
+  const tip = makeCyl(0.016, 0.02, 0.014, brass, 0, 0.062, 0);
+  bulb.add(tip);
+
+  // bulbe en verre (profil tourné, forme ED classique)
+  const profile = [
+    new THREE.Vector2(0.03, 0.055),
+    new THREE.Vector2(0.045, 0.085),
+    new THREE.Vector2(0.066, 0.12),
+    new THREE.Vector2(0.072, 0.155),
+    new THREE.Vector2(0.058, 0.195),
+    new THREE.Vector2(0.03, 0.22),
+    new THREE.Vector2(0.0, 0.228),
+  ];
+  const glassMat = new THREE.MeshStandardMaterial({
+    color: COLORS.glass,
+    transparent: true,
+    opacity: 0.24,
+    roughness: 0.05,
+    metalness: 0.1,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
+  const glass = new THREE.Mesh(new THREE.LatheGeometry(profile, 28), glassMat);
+  bulb.add(glass);
+
+  // tige de verre + plateaux
+  const stemMat = new THREE.MeshStandardMaterial({ color: 0xe8f2ef, roughness: 0.2, transparent: true, opacity: 0.7 });
+  bulb.add(makeCyl(0.008, 0.011, 0.09, stemMat, 0, 0.1, 0));
+  bulb.add(makeCyl(0.026, 0.026, 0.006, stemMat, 0, 0.146, 0));
+
+  // fils de support + filament en zigzag (source de lumière)
+  const wireMat = new THREE.MeshStandardMaterial({ color: 0x5a5a5a, metalness: 0.7, roughness: 0.4 });
+  bulb.add(makeCyl(0.0025, 0.0025, 0.055, wireMat, -0.017, 0.175, 0));
+  bulb.add(makeCyl(0.0025, 0.0025, 0.055, wireMat, 0.017, 0.175, 0));
+  const filamentPts: THREE.Vector3[] = [];
+  const nZig = 9;
+  for (let i = 0; i <= nZig; i++) {
+    const t = i / nZig;
+    filamentPts.push(
+      new THREE.Vector3(-0.017 + t * 0.034, 0.2 + (i % 2 === 0 ? 0.007 : 0.018), 0),
+    );
+  }
+  const filamentCurve = new THREE.CatmullRomCurve3(filamentPts);
+  const filamentMat = new THREE.MeshStandardMaterial({
+    color: 0x775544,
+    emissive: 0xffa032,
+    emissiveIntensity: 0.05,
+    roughness: 0.6,
+  });
+  const filament = new THREE.Mesh(new THREE.TubeGeometry(filamentCurve, 40, 0.0032, 6, false), filamentMat);
+  bulb.add(filament);
+
+  // halo additif (légèrement au-dessus du filament)
+  const glowMat = new THREE.MeshBasicMaterial({
+    color: 0xffc76b,
+    transparent: true,
+    opacity: 0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const glow = new THREE.Mesh(new THREE.SphereGeometry(0.05, 14, 10), glowMat);
+  glow.position.y = 0.16;
+  bulb.add(glow);
+
+  const light = new THREE.PointLight(0xffc978, 0, 2.6, 1.6);
+  light.position.y = 0.16;
+  bulb.add(light);
+
+  // étiquette L1 / L2, hors groupe animé, bien lisible au-dessus
+  const label = makeLabel(def.label ?? def.id);
+  label.position.set(0, BULB_Y_OUT + 0.3, 0);
+  group.add(socket, bulb, label);
+
+  const terminals = def.terms.map((t, i) =>
+    makeTerminal(t, i === 0 ? [-1, 0, 0] : [1, 0, 0], null),
+  );
+  terminals[0]!.position.set(-0.1, 0.045, 0);
+  terminals[1]!.position.set(0.1, 0.045, 0);
+  group.add(...terminals);
+
+  group.userData['interactive'] = { kind: 'lamp', id: def.id, action: 'toggle-screw' };
+
+  return {
+    group,
+    parts: { kind: 'lamp', bulb, filamentMat, glowMat, light, progress: 1, target: 1, onAction: () => {} },
+  };
+}
+
+/** Gros interrupteur à levier « à l'ancienne » sur socle céramique. */
+function makeSwitch(def: ComponentDef): { group: THREE.Group; parts: SwitchParts } {
+  const group = new THREE.Group();
+  const porcelain = new THREE.MeshStandardMaterial({ color: COLORS.porcelain, roughness: 0.5 });
+  const brass = new THREE.MeshStandardMaterial({ color: COLORS.brass, metalness: 0.9, roughness: 0.22 });
+  const woodHandle = new THREE.MeshStandardMaterial({ color: COLORS.wood, roughness: 0.65 });
+
+  // deux socles céramique
+  group.add(makeCyl(0.07, 0.08, 0.07, porcelain, -0.15, 0.035, 0));
+  group.add(makeCyl(0.07, 0.08, 0.07, porcelain, 0.15, 0.035, 0));
+  // plaque de montage entre les socles
+  group.add(makeBox(0.42, 0.025, 0.14, woodHandle, 0, 0.013, 0));
+
+  // plots de raccordement extérieurs
+  const t0 = makeTerminal(def.terms[0]!, [-1, 0, 0], null);
+  t0.position.set(-0.21, 0.07, 0);
+  const t1 = makeTerminal(def.terms[1]!, [1, 0, 0], null);
+  t1.position.set(0.21, 0.07, 0);
+  group.add(t0, t1);
+  // connexions internes courtes (plot → mécanisme)
+  group.add(makeBox(0.09, 0.014, 0.016, brass, -0.155, 0.085, 0));
+  group.add(makeBox(0.09, 0.014, 0.016, brass, 0.155, 0.085, 0));
+
+  // charnière (lame pivotant autour de l'axe Z au-dessus du plot gauche)
+  const pivot = new THREE.Group();
+  pivot.position.set(-0.15, 0.108, 0);
+  const jaws = new THREE.Group();
+  for (const s of [-1, 1]) {
+    jaws.add(makeBox(0.035, 0.07, 0.012, brass, -0.004, 0.035, s * 0.022));
+  }
+  pivot.add(jaws);
+  // laison
+  const lever = new THREE.Group();
+  lever.add(makeBox(0.3, 0.024, 0.03, brass, 0.15, 0, 0));
+  const handle = makeBox(0.085, 0.036, 0.044, woodHandle, 0.33, 0, 0);
+  lever.add(handle);
+  pivot.add(lever);
+  group.add(pivot);
+
+  // contact fixe (lame en cuivre à encoche) côté droit
+  group.add(makeBox(0.03, 0.085, 0.05, brass, 0.15, 0.12, 0));
+  const clipL = makeBox(0.03, 0.03, 0.012, brass, 0.15, 0.155, -0.028);
+  const clipR = makeBox(0.03, 0.03, 0.012, brass, 0.15, 0.155, 0.028);
+  group.add(clipL, clipR);
+
+  group.userData['interactive'] = { kind: 'switch', id: def.id, action: 'toggle' };
+  const parts: SwitchParts = { kind: 'switch', pivot, progress: 1, target: 1, onAction: () => {} };
+  return { group, parts };
+}
+
+/** Pile de Volta : socle bois, trois bacques de verre (zinc + cuivre), barrettes. */
+function makeBattery(def: ComponentDef): { group: THREE.Group; parts: BatteryParts } {
+  const group = new THREE.Group();
+  const wood = new THREE.MeshStandardMaterial({ color: COLORS.wood, roughness: 0.72 });
+  const zinc = new THREE.MeshStandardMaterial({ color: COLORS.zinc, metalness: 0.85, roughness: 0.38 });
+  const copper = new THREE.MeshStandardMaterial({ color: COLORS.copper, metalness: 0.9, roughness: 0.32 });
+  const glassMat = new THREE.MeshStandardMaterial({
+    color: COLORS.glass,
+    transparent: true,
+    opacity: 0.22,
+    roughness: 0.05,
+    metalness: 0.1,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
+  const acidMat = new THREE.MeshStandardMaterial({
+    color: COLORS.acid,
+    transparent: true,
+    opacity: 0.55,
+    roughness: 0.2,
+  });
+
+  group.add(makeBox(0.66, 0.05, 0.22, wood, 0, 0.025, 0));
+
+  const cellX = [-0.2, 0, 0.2];
+  for (let i = 0; i < cellX.length; i++) {
+    const x = cellX[i]!;
+    // bacque de verre + électrolyte
+    const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.058, 0.17, 22, 1, true), glassMat);
+    jar.position.set(x, 0.135, 0);
+    group.add(jar);
+    const bottom = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.058, 0.01, 22), glassMat);
+    bottom.position.set(x, 0.055, 0);
+    group.add(bottom);
+    const acid = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.05, 0.13, 20), acidMat);
+    acid.position.set(x, 0.12, 0);
+    group.add(acid);
+    // électrodes
+    group.add(makeBox(0.012, 0.23, 0.055, zinc, x - 0.026, 0.175, 0));
+    group.add(makeBox(0.012, 0.23, 0.055, copper, x + 0.026, 0.175, 0));
+    // barrette de liaison vers la bacque suivante (zinc(i+1) ← cuivre(i))
+    if (i < cellX.length - 1) {
+      const next = cellX[i + 1]!;
+      const strap = makeBox(next - x - 0.05, 0.014, 0.02, copper, (x + next) / 2, 0.285, 0);
+      group.add(strap);
+    }
+  }
+  // liaisons bornes ← première/dernière électrode
+  group.add(makeBox(0.06, 0.014, 0.02, zinc, -0.25, 0.285, 0));
+  group.add(makeBox(0.06, 0.014, 0.02, copper, 0.25, 0.285, 0));
+
+  // bornes extérieures : (−) côté zinc, (+) côté cuivre
+  const [tNeg, tPos] = def.terms;
+  const neg = makeTerminal(tNeg!, [-1, 0, 0], '-');
+  neg.position.set(-0.31, 0.05, 0);
+  const pos = makeTerminal(tPos!, [1, 0, 0], '+');
+  pos.position.set(0.31, 0.05, 0);
+  group.add(neg, pos);
+
+  group.userData['interactive'] = { kind: 'battery', id: def.id, action: 'none' };
+  return { group, parts: { kind: 'battery' } };
+}
+
+export function createScene3D(
+  container: HTMLElement,
+  opts: {
+    onToggleSwitch(id: string): void;
+    onToggleLamp(id: string): void;
+    onComponentClick(id: string): void;
+    render?: (elapsed: number, dt: number) => void;
+    backdrop: BackdropName;
+  },
+): Scene3D {
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  // Le canvas est en position absolute : il ne contribue pas à la mise en page,
+  // sinon sa hauteur « portée » par le contenu déclenche une boucle ResizeObserver.
+  Object.assign(renderer.domElement.style, {
+    position: 'absolute',
+    inset: '0',
+    width: '100%',
+    height: '100%',
+    display: 'block',
+    cursor: 'default',
+  } as Partial<CSSStyleDeclaration>);
+  container.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  const rig: LightRig = {
+    hemi: new THREE.HemisphereLight(0xfff3e0, 0x8d7a63, 1.0),
+    sun: new THREE.DirectionalLight(0xfff1dc, 1.5),
+  };
+  rig.sun.position.set(2.4, 3.4, 1.6);
+  rig.sun.castShadow = true;
+  rig.sun.shadow.mapSize.set(2048, 2048);
+  rig.sun.shadow.camera.near = 0.5;
+  rig.sun.shadow.camera.far = 12;
+  rig.sun.shadow.camera.left = -1.8;
+  rig.sun.shadow.camera.right = 1.8;
+  rig.sun.shadow.camera.top = 1.8;
+  rig.sun.shadow.camera.bottom = -1.8;
+  scene.add(rig.hemi, rig.sun);
+
+  let backdrop: Backdrop | null = null;
+
+  const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 80);
+  const orbit = { theta: Math.PI / 2, phi: 0.8, radius: 3.1 };
+  const target = new THREE.Vector3(0, 0.12, 0);
+
+  function updateCamera(): void {
+    camera.position.set(
+      target.x + orbit.radius * Math.sin(orbit.phi) * Math.cos(orbit.theta),
+      target.y + orbit.radius * Math.cos(orbit.phi),
+      target.z + orbit.radius * Math.sin(orbit.phi) * Math.sin(orbit.theta),
+    );
+    camera.lookAt(target);
+  }
+
+  const trayGroup = new THREE.Group();
+  scene.add(trayGroup);
+  const trayMat = new THREE.MeshStandardMaterial({ color: COLORS.tray, roughness: 0.6 });
+  const tray = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.09, 1.15), trayMat);
+  tray.position.y = 0.02;
+  tray.receiveShadow = true;
+  trayGroup.add(tray);
+  const edge = new THREE.LineSegments(
+    new THREE.EdgesGeometry(tray.geometry),
+    new THREE.LineBasicMaterial({ color: COLORS.trayEdge }),
+  );
+  edge.position.copy(tray.position);
+  trayGroup.add(edge);
+
+  const pickables: THREE.Object3D[] = [];
+  const components = new Map<string, ComponentParts>();
+  const animated = new Set<Animated>();
+
+  function push(list: THREE.Object3D[], obj: THREE.Object3D, recursive = false): void {
+    if (obj instanceof THREE.Mesh || obj instanceof THREE.Points) list.push(obj);
+    if (recursive) {
+      for (const c of obj.children) push(list, c, true);
+    }
+  }
+
+  function registerLamp(def: ComponentDef, pos: [number, number, number], onAction: () => void): void {
+    const { group, parts } = makeLamp(def);
+    group.position.set(...pos);
+    parts.onAction = onAction;
+    trayGroup.add(group);
+    push(pickables, group, true);
+    components.set(def.id, parts);
+  }
+
+  function registerSwitch(def: ComponentDef, pos: [number, number, number], onAction: () => void): void {
+    const { group, parts } = makeSwitch(def);
+    group.position.set(...pos);
+    parts.onAction = onAction;
+    trayGroup.add(group);
+    push(pickables, group, true);
+    components.set(def.id, parts);
+  }
+
+  function registerBattery(
+    def: ComponentDef,
+    pos: [number, number, number],
+    _orientation: [number, number, number],
+  ): void {
+    const { group, parts } = makeBattery(def);
+    group.position.set(...pos);
+    trayGroup.add(group);
+    push(pickables, group, true);
+    components.set(def.id, parts);
+  }
+
+  const revealGroup = new THREE.Group();
+  revealGroup.name = 'revealed-wires';
+  scene.add(revealGroup);
+  const revealWireMats = new Map<string, THREE.MeshStandardMaterial>();
+  const wireKey = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`);
+
+  // Les fils révélés sont posés SUR le plateau : ils partent du sommet de la
+  // borne, longent la surface (avec un léger flou latéral naturel), puis
+  // remontent à l'autre borne.
+  const TRAY_TOP = 0.067;
+
+  function terminalWorldPos(id: string): THREE.Vector3 | null {
+    scene.updateMatrixWorld(true);
+    for (const o of pickables) {
+      let cur: THREE.Object3D | null = o;
+      while (cur) {
+        if (cur.userData['terminal'] === id) {
+          const anchor = cur.userData['wireAnchor'] as THREE.Vector3 | undefined;
+          const p = new THREE.Vector3();
+          if (anchor) cur.localToWorld(p.copy(anchor));
+          else cur.getWorldPosition(p);
+          return p;
+        }
+        cur = cur.parent;
+      }
+    }
+    return null;
+  }
+
+  function buildRevealWires(links: [string, string][]): void {
+    const WIRE_COLORS = [0x9c2f24, 0x27405e, 0x2c2c30, 0x6b4a1e];
+    links.forEach(([a, b], i) => {
+      const pa = terminalWorldPos(a);
+      const pb = terminalWorldPos(b);
+      if (!pa || !pb) return;
+      const dir = pb.clone().sub(pa);
+      const len = Math.hypot(dir.x, dir.z);
+      // Le fil gonfle vers l'extérieur du plateau : il longe les composants
+      // sans les traverser, comme un vrai fil posé sur l'établi.
+      const midFlat = new THREE.Vector3((pa.x + pb.x) / 2, 0, (pa.z + pb.z) / 2);
+      let lateral = new THREE.Vector3(-dir.z, 0, dir.x).normalize();
+      const outward = new THREE.Vector3(midFlat.x, 0, midFlat.z);
+      if (outward.lengthSq() > 1e-6) {
+        outward.normalize();
+        if (outward.dot(lateral) < 0) lateral.multiplyScalar(-1);
+        lateral = outward;
+      }
+      const sway = 0.05 + len * 0.16 + (i % 3) * 0.012;
+      const mid = pa.clone().lerp(pb, 0.5).add(lateral.multiplyScalar(sway));
+      const pts = [
+        pa.clone(),
+        pa.clone().lerp(pb, 0.16).setY(TRAY_TOP + 0.011),
+        mid.setY(TRAY_TOP + 0.009),
+        pa.clone().lerp(pb, 0.84).setY(TRAY_TOP + 0.011),
+        pb.clone(),
+      ];
+      const curve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.6);
+      const mat = new THREE.MeshStandardMaterial({
+        color: WIRE_COLORS[i % WIRE_COLORS.length],
+        roughness: 0.75,
+        metalness: 0.1,
+        emissive: 0xffffff,
+        emissiveIntensity: 0,
+      });
+      const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 56, 0.0115, 10, false), mat);
+      tube.renderOrder = 5;
+      revealGroup.add(tube);
+      revealWireMats.set(wireKey(a, b), mat);
+    });
+  }
+
+  function flashWire(a: string, b: string): void {
+    updateStateImpl(lastStates, lastCurrents);
+    const mat = revealWireMats.get(wireKey(a, b));
+    if (mat) {
+      const t0 = performance.now();
+      const flash = () => {
+        const k = (performance.now() - t0) / 500;
+        mat.emissiveIntensity = k < 1 ? 0.7 * (1 - k) : 0;
+        renderer.render(scene, camera);
+        if (k < 1) requestAnimationFrame(flash);
+      };
+      requestAnimationFrame(flash);
+    }
+  }
+
+  function revealWires(links: [string, string][]): void {
+    buildRevealWires(links);
+    // La base s'entrouvre puis s'envole, mais les fils, eux, restent SUR le plateau.
+    const base = tray as THREE.Mesh;
+    const mat = base.material as THREE.MeshStandardMaterial;
+    const t0 = performance.now();
+    const startY = base.position.y;
+    const open = () => {
+      const k = Math.min(1, (performance.now() - t0) / 900);
+      const s = k * k * (3 - 2 * k);
+      if (s > 0.6) {
+        mat.transparent = true;
+        mat.opacity = Math.max(0.25, 1 - s * 0.75);
+      }
+      base.position.y = startY - s * 0.9 + Math.max(0, s - 0.55) * 1.7;
+      // La boucle principale (tick) est peut-être à l'arrêt (scène au repos) :
+      // c'est cette animation qui dessine ses propres images.
+      renderer.render(scene, camera);
+      if (k < 1) requestAnimationFrame(open);
+    };
+    requestAnimationFrame(open);
+  }
+
+  let lastStates: Record<string, { closed?: boolean; screwed?: boolean }> = {};
+  let lastCurrents: Record<string, number> = {};
+
+  function updateStateImpl(
+    states: Record<string, { closed?: boolean; screwed?: boolean }>,
+    currents: Record<string, number>,
+  ): void {
+    lastStates = states;
+    lastCurrents = currents;
+    for (const [id, parts] of components) {
+      const st = states[id] ?? {};
+      if (parts.kind === 'switch') {
+        parts.target = st.closed ? 0 : 1;
+      } else if (parts.kind === 'lamp') {
+        parts.target = st.screwed === false ? 0 : 1;
+        const p = currents[id] ?? 0;
+        const bright = brightness(p);
+        const lit = p !== 0 && (st.screwed ?? true);
+        parts.light.intensity = lit ? 3.2 * bright + 0.1 : 0;
+        parts.filamentMat.emissiveIntensity = lit ? 0.4 + 3 * bright : 0.05;
+        parts.glowMat.opacity = lit ? 0.65 * bright : 0;
+      }
+    }
+  }
+
+  const clock = new THREE.Clock();
+  let raf = 0;
+  let prevTime = 0;
+  function tick(): void {
+    const dt = Math.min(0.05, clock.getDelta());
+    const elapsed = clock.elapsedTime;
+    let animating = false;
+    for (const parts of components.values()) {
+      if (parts.kind === 'battery') continue;
+      const k = Math.min(1, dt * 9);
+      parts.progress += (parts.target - parts.progress) * k;
+      if (Math.abs(parts.target - parts.progress) > 0.001) animating = true;
+      else parts.progress = parts.target;
+      if (parts.kind === 'lamp') {
+        parts.bulb.position.y = BULB_Y_REST + (1 - parts.progress) * (BULB_Y_OUT - BULB_Y_REST);
+        parts.bulb.rotation.y = (1 - parts.progress) * Math.PI * 4;
+      } else if (parts.kind === 'switch') {
+        parts.pivot.rotation.z = parts.progress * 1.05;
+      }
+    }
+    for (const a of animated) a.update(dt);
+    backdrop?.animate?.(elapsed, dt);
+    opts.render?.(elapsed, dt);
+    if (Math.abs(elapsed - prevTime) > 1) {
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      if (w > 0 && h > 0 && resizeTo(w, h)) animating = true;
+    }
+    renderer.render(scene, camera);
+    if (!animating && !opts.render) return;
+    raf = requestAnimationFrame(tick);
+  }
+  function ensureRunning(): void {
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(tick);
+  }
+
+  function resizeTo(w: number, h: number): boolean {
+    if (w === 0 || h === 0) return false;
+    const cw = Math.floor(w);
+    const ch = Math.floor(h);
+    if (cw === lastW && ch === lastH) return false;
+    lastW = cw;
+    lastH = ch;
+    renderer.setSize(cw, ch, false);
+    camera.aspect = cw / ch;
+    camera.updateProjectionMatrix();
+    return true;
+  }
+  let lastW = 0;
+  let lastH = 0;
+  resizeTo(container.clientWidth, container.clientHeight);
+  const ro = new ResizeObserver((entries) => {
+    for (const entry of entries) {
+      const { width, height } = entry.contentRect;
+      // setSize vide le tampon de dessin : sans nouvelle frame, le canvas
+      // resterait transparent (le fond CSS de #scene apparaîtrait à nu).
+      if (resizeTo(width, height)) ensureRunning();
+    }
+  });
+  ro.observe(container);
+
+  const raycaster = new THREE.Raycaster();
+  function pick(clientX: number, clientY: number): THREE.Object3D | null {
+    const rect = renderer.domElement.getBoundingClientRect();
+    const ndc = new THREE.Vector2(
+      ((clientX - rect.left) / rect.width) * 2 - 1,
+      -((clientY - rect.top) / rect.height) * 2 + 1,
+    );
+    raycaster.setFromCamera(ndc, camera);
+    const hits = raycaster.intersectObjects(pickables, false);
+    if (hits.length === 0) return null;
+    let obj: THREE.Object3D | null = hits[0]!.object;
+    while (obj && !obj.userData['interactive']) obj = obj.parent;
+    return obj;
+  }
+
+  let dragging: { mode: 'orbit'; x: number; y: number } | null = null;
+  const downPos = { x: 0, y: 0 };
+  let moved = false;
+
+  function onPointerDown(e: PointerEvent): void {
+    dragging = { mode: 'orbit', x: e.clientX, y: e.clientY };
+    downPos.x = e.clientX;
+    downPos.y = e.clientY;
+    moved = false;
+    renderer.domElement.setPointerCapture(e.pointerId);
+  }
+  function onPointerMove(e: PointerEvent): void {
+    if (!dragging) {
+      const hit = pick(e.clientX, e.clientY);
+      renderer.domElement.style.cursor = hit && hit.userData['interactive'] ? 'pointer' : 'default';
+      return;
+    }
+    const dx = e.clientX - dragging.x;
+    const dy = e.clientY - dragging.y;
+    if (Math.abs(e.clientX - downPos.x) + Math.abs(e.clientY - downPos.y) > 6) moved = true;
+    orbit.theta -= dx * 0.006;
+    orbit.phi = Math.max(0.12, Math.min(1.5, orbit.phi - dy * 0.006));
+    dragging.x = e.clientX;
+    dragging.y = e.clientY;
+    updateCamera();
+    ensureRunning();
+  }
+  function onPointerUp(e: PointerEvent): void {
+    if (dragging && !moved) {
+      const hit = pick(e.clientX, e.clientY);
+      if (hit) {
+        const info = hit.userData['interactive'] as { kind: string; id: string };
+        if (info.kind === 'switch') opts.onToggleSwitch(info.id);
+        else if (info.kind === 'lamp') opts.onToggleLamp(info.id);
+        else opts.onComponentClick(info.id);
+      }
+    }
+    dragging = null;
+    renderer.domElement.releasePointerCapture(e.pointerId);
+  }
+  function onWheel(e: WheelEvent): void {
+    e.preventDefault();
+    orbit.radius = Math.max(1.6, Math.min(6.5, orbit.radius + e.deltaY * 0.0022));
+    updateCamera();
+    ensureRunning();
+  }
+
+  updateCamera();
+  ensureRunning();
+
+  const dom = renderer.domElement;
+  dom.addEventListener('pointerdown', onPointerDown);
+  dom.addEventListener('pointermove', onPointerMove);
+  dom.addEventListener('pointerup', onPointerUp);
+  dom.addEventListener('wheel', onWheel, { passive: false });
+
+  return {
+    registerLamp,
+    registerSwitch,
+    registerBattery,
+    updateState(states, currents) {
+      updateStateImpl(states, currents);
+      ensureRunning();
+    },
+    flashWire,
+    revealWires,
+    setBackdrop(name) {
+      backdrop?.dispose();
+      backdrop = applyBackdrop(scene, rig, name);
+      ensureRunning();
+    },
+    pickInfo(clientX, clientY) {
+      const obj = pick(clientX, clientY);
+      if (!obj) return null;
+      const info = obj.userData['interactive'] as { kind: string; id: string } | undefined;
+      if (!info || info.kind === 'battery') return null;
+      return { kind: info.kind, id: info.id };
+    },
+    dispose() {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+      dom.removeEventListener('pointerdown', onPointerDown);
+      dom.removeEventListener('pointermove', onPointerMove);
+      dom.removeEventListener('pointerup', onPointerUp);
+      dom.removeEventListener('wheel', onWheel);
+      backdrop?.dispose();
+      renderer.dispose();
+      container.removeChild(dom);
+    },
+  } as Scene3D;
+}

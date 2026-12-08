@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Jeu Sacha — La boîte noire de l'électricité</title>
+  </head>
+  <body>
+    <header>
+      <h1>La boîte noire de l'électricité</h1>
+      <nav class="level-nav">
+        <button id="level-prev" type="button" aria-label="Niveau précédent">◀</button>
+        <span id="level-title"></span>
+        <button id="level-next" type="button" aria-label="Niveau suivant">▶</button>
+      </nav>
+    </header>
+
+    <main>
+      <section id="scene-pane" aria-label="Boîte noire interactive">
+        <div id="scene"></div>
+        <label class="backdrop-picker">
+          Ambiance
+          <select id="backdrop-select"></select>
+        </label>
+        <p class="hint3d">Clique sur les interrupteurs et les ampoules pour tester. Fais glisser pour tourner autour de la boîte.</p>
+        <p id="warning" class="warn" hidden>⚠️ Court-circuit ! Le courant sort de la pile sans traverser de lampe.</p>
+      </section>
+
+      <section id="schema-pane" aria-label="Zone de tracé du schéma">
+        <p id="prompt" class="prompt"></p>
+        <div id="board-toolbar" class="toolbar" role="toolbar" aria-label="Outils du schéma"></div>
+        <svg id="board" xmlns="http://www.w3.org/2000/svg"></svg>
+        <p class="hint3d">Choisis un symbole, clique sur une intersection de la grille pour le poser (« r » pour le tourner), puis relie les bornes avec l'outil Fil.</p>
+        <div class="actions">
+          <button id="validate-btn" type="button" class="primary">Vérifier le schéma</button>
+          <button id="next-level-btn" type="button" class="primary" hidden>Niveau suivant ▶</button>
+          <span id="status" role="status"></span>
+        </div>
+        <div class="hints">
+          <button id="hint-btn" type="button">💡 Un indice</button>
+          <ol id="hint-list"></ol>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      Expérimente avec la boîte (interrupteurs, visser/dévisser les ampoules), puis trace le schéma
+      normalisé du circuit caché. Les essais sont libres : aucun point perdu.
+    </footer>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

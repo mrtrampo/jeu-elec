@@ -1,0 +1,371 @@
+:root {
+  --ink: #263238;
+  --paper: #f5f7f8;
+  --card: #ffffff;
+  --accent: #1565c0;
+  --ok: #2e7d32;
+  --warn: #b26a00;
+  --line: #cfd8dc;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  background: var(--card);
+  border-bottom: 1px solid var(--line);
+}
+
+header h1 {
+  font-size: 18px;
+  margin: 0;
+}
+
+.level-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.level-nav span {
+  min-width: 220px;
+  text-align: center;
+  font-weight: 600;
+}
+
+main {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 14px;
+  align-items: stretch;
+}
+
+#scene-pane,
+#schema-pane {
+  flex: 1 1 460px;
+  min-width: 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+}
+
+#scene {
+  position: relative;
+  flex: 1;
+  min-height: 380px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #eaf1f6;
+}
+
+#scene canvas {
+  /* Hors flux : le canvas ne doit jamais influencer la taille du conteneur
+     (sinon l'ResizeObserver de Scene3D s'emballe sur écrans HiDPI). */
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+
+#board {
+  width: 100%;
+  height: auto;
+  background: #ffffff;
+  border-radius: 8px;
+}
+
+.prompt {
+  font-size: 15px;
+  line-height: 1.45;
+  margin: 0;
+  min-height: 2.9em;
+}
+
+.hint3d {
+  font-size: 12px;
+  color: #607d8b;
+  margin: 0;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+button {
+  min-height: 40px;
+  padding: 8px 14px;
+  font-size: 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #eceff1;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  background: #dfe5e8;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+button.tool.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+button.danger {
+  color: #b71c1c;
+}
+
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+#status {
+  font-size: 14px;
+}
+
+#status.ok {
+  color: var(--ok);
+  font-weight: 600;
+}
+
+#status.warn {
+  color: var(--warn);
+  font-weight: 600;
+}
+
+#warning {
+  margin: 0;
+  color: var(--warn);
+  font-weight: 600;
+}
+
+.hints {
+  border-top: 1px dashed var(--line);
+  padding-top: 8px;
+}
+
+.hints ol {
+  margin: 8px 0 0;
+  padding-left: 20px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+footer {
+  padding: 10px 16px 18px;
+  font-size: 13px;
+  color: #546e7a;
+}
+
+/* --- plan de schéma (SVG) --- */
+
+#board {
+  max-width: 100%;
+  cursor: default;
+  /* Empêche le navigateur de traiter le plan de schéma comme une image
+     déplaçable (drag natif Chromium : pointercancel + perte du pointerup). */
+  user-select: none;
+  -webkit-user-drag: none;
+  touch-action: none;
+}
+
+/* Couches purement visuelles : jamais sous les doigts ni la souris. */
+#board .sel-ring,
+#board .wire-preview,
+#board .ghost {
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+#board[data-tool='wire'],
+#board[data-tool='battery'],
+#board[data-tool='lamp'],
+#board[data-tool='switch'] {
+  cursor: crosshair;
+}
+
+#board[data-tool='erase'] {
+  cursor: cell;
+}
+
+#board[data-tool='select'] {
+  cursor: grab;
+}
+
+.grid-dot {
+  fill: #b0bec5;
+}
+
+.wire {
+  stroke: #263238;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.sym .lead,
+.sym .plate-long,
+.sym .plate-short,
+.sym .knife {
+  stroke: #263238;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.sym .plate-long {
+  stroke-width: 3.6;
+}
+
+.sym .plate-short {
+  stroke-width: 6.5;
+}
+
+.sym .lamp-circle {
+  fill: none;
+  stroke: #263238;
+  stroke-width: 3;
+}
+
+.sym .lamp-cross {
+  stroke: #263238;
+  stroke-width: 2.4;
+}
+
+.sym .pivot {
+  fill: #263238;
+}
+
+.sym .terminal {
+  fill: #ef6c00;
+}
+
+.sym .pole {
+  font: bold 15px sans-serif;
+  fill: #b71c1c;
+}
+
+/* surbrillance gomme : la cible survolée devient rouge */
+.wire.erase-hover {
+  stroke: #e53935;
+  stroke-width: 5;
+}
+
+.sym.erase-hover .lead,
+.sym.erase-hover .plate-long,
+.sym.erase-hover .plate-short,
+.sym.erase-hover .knife,
+.sym.erase-hover .lamp-circle,
+.sym.erase-hover .lamp-cross {
+  stroke: #e53935;
+}
+
+.sym.erase-hover .pivot,
+.sym.erase-hover .terminal {
+  fill: #e53935;
+}
+
+.sym.erase-hover {
+  filter: drop-shadow(0 0 4px rgba(229, 57, 53, 0.8));
+}
+
+.sym.ghost {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.sym.move-bad .lead,
+.sym.move-bad .plate-long,
+.sym.move-bad .plate-short,
+.sym.move-bad .knife,
+.sym.move-bad .lamp-circle,
+.sym.move-bad .lamp-cross {
+  stroke: #e53935;
+}
+
+.sym.move-bad .terminal,
+.sym.move-bad .pivot {
+  fill: #e53935;
+}
+
+.sel-ring {
+  fill: rgba(21, 101, 192, 0.16);
+  stroke: #1565c0;
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
+}
+
+.wire-preview {
+  stroke: #1565c0;
+  stroke-width: 3;
+  stroke-dasharray: 6 4;
+  fill: none;
+}
+
+/* --- sélecteur d'ambiance 3D --- */
+
+#scene-pane {
+  position: relative;
+}
+
+.backdrop-picker {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  z-index: 5;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 12px;
+  color: #eceff1;
+  background: rgba(18, 22, 28, 0.55);
+  padding: 4px 8px;
+  border-radius: 8px;
+}
+
+.backdrop-picker select {
+  min-height: 26px;
+  padding: 2px 6px;
+  font-size: 12px;
+  border-radius: 6px;
+  border: 1px solid #78909c;
+  background: #fff;
+  color: var(--ink);
+  cursor: pointer;
+}
