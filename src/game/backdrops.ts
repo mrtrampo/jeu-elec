@@ -129,13 +129,14 @@ function tilesTexture(bg: string, grout: string, size = 64): THREE.CanvasTexture
 }
 
 /**
- * Mur d'escalade : grands panneaux de contreplaqué (veines + vis dans les
- * joints), grille de T-nuts, volumes pastel ombrés, prises colorées avec boulon,
- * et voies repérées au scratch (gaffer). Aléatoire déterministe (congruentiel).
+ * Panneaux de salle de bloc : grands panneaux de contreplaqué (veines, joints,
+ * vis), grille de T-nuts, voies peintes en pastel et voies au scratch (gaffer).
+ * Les volumes et prises sont, eux, de la vraie 3D (voir `gymRoom`).
+ * Aléatoire déterministe (congruentiel).
  */
-function climbingWall(): THREE.CanvasTexture {
+function gymPanelTexture(): THREE.CanvasTexture {
   return canvasTexture(2048, 1024, (c) => {
-    let seed = 20260107;
+    let seed = 20261208;
     const rnd = (): number => {
       seed = (seed * 1664525 + 1013904223) % 4294967296;
       return seed / 4294967296;
@@ -185,99 +186,36 @@ function climbingWall(): THREE.CanvasTexture {
       }
     }
 
-    // --- volumes pastel inclinés, ombrés, vissés aux angles ------------------
-    const volumes = [
-      { x: 120, y: 90, w: 480, h: 420, rot: -0.05, color: '#7fa9c4' },
-      { x: 900, y: 340, w: 430, h: 480, rot: 0.06, color: '#d98d5f' },
-      { x: 1520, y: 70, w: 450, h: 390, rot: -0.04, color: '#9fb877' },
-      { x: 1650, y: 680, w: 390, h: 300, rot: 0.05, color: '#b58ac6' },
-      { x: 300, y: 700, w: 380, h: 280, rot: 0.04, color: '#d9c05f' },
+    // --- voies peintes en pastel (zones de couleur sur le bois) --------------
+    const lanes = [
+      { x: 20, w: 380, hue: 'rgba(127, 169, 196,' },
+      { x: 470, w: 300, hue: 'rgba(217, 141, 95,' },
+      { x: 850, w: 380, hue: 'rgba(159, 184, 119,' },
+      { x: 1310, w: 330, hue: 'rgba(181, 138, 198,' },
+      { x: 1720, w: 300, hue: 'rgba(217, 192, 95,' },
     ];
-    for (const v of volumes) {
-      c.save();
-      c.globalAlpha = 0.72;
-      c.translate(v.x + v.w / 2, v.y + v.h / 2);
-      c.rotate(v.rot);
-      // ombre portée du volume sur le mur
-      c.fillStyle = 'rgba(40, 24, 8, 0.35)';
-      c.beginPath();
-      c.roundRect(-v.w / 2 + 16, -v.h / 2 + 18, v.w, v.h, 30);
-      c.fill();
-      // panneau
-      c.fillStyle = v.color;
-      c.beginPath();
-      c.roundRect(-v.w / 2, -v.h / 2, v.w, v.h, 30);
-      c.fill();
-      // clair en haut, foncé en bas (panneau incliné vers le joueur)
-      const shade = c.createLinearGradient(0, -v.h / 2, 0, v.h / 2);
-      shade.addColorStop(0, 'rgba(255,255,255,0.22)');
-      shade.addColorStop(0.55, 'rgba(255,255,255,0)');
-      shade.addColorStop(1, 'rgba(20,12,4,0.28)');
-      c.fillStyle = shade;
-      c.fill();
-      // T-nuts aux angles du volume
-      c.fillStyle = 'rgba(30, 18, 6, 0.55)';
-      for (const sx of [-1, 1]) {
-        for (const sy of [-1, 1]) {
-          c.beginPath();
-          c.arc(sx * (v.w / 2 - 22), sy * (v.h / 2 - 22), 5, 0, Math.PI * 2);
-          c.fill();
-        }
-      }
-      c.restore();
-    }
-
-    // --- prises colorées : ombre + bombé + boulon ----------------------------
-    const holdColors = ['#e64a3b', '#2f80c3', '#f2c33c', '#4caf6d', '#8e44ad', '#f57c1f', '#009688', '#d81b8c'];
-    for (let i = 0; i < 210; i++) {
-      const x = 24 + rnd() * (2048 - 48);
-      const y = 24 + rnd() * (1024 - 48);
-      const r = 9 + rnd() * 15;
-      const rot = rnd() * Math.PI;
-      const elong = 0.75 + rnd() * 0.55; // prise ronde ou allongée (pince)
-      const color = holdColors[i % holdColors.length]!;
-      c.save();
-      c.translate(x, y);
-      c.rotate(rot);
-      // ombre portée
-      c.fillStyle = 'rgba(28, 16, 5, 0.38)';
-      c.beginPath();
-      c.ellipse(3.5, 5, r * elong, r, 0, 0, Math.PI * 2);
-      c.fill();
-      // corps avec dégradé bombé (lumière en haut-gauche)
-      const g = c.createRadialGradient(-r * 0.35 * elong, -r * 0.4, r * 0.15, 0, 0, r * 1.15);
-      g.addColorStop(0, 'rgba(255,255,255,0.85)');
-      g.addColorStop(0.25, color);
-      g.addColorStop(1, 'rgba(0,0,0,0.5)');
-      c.save();
-      c.scale(elong, 1);
+    for (const l of lanes) {
+      const g = c.createLinearGradient(0, 0, 0, 1024);
+      g.addColorStop(0, `${l.hue} 0.16)`);
+      g.addColorStop(0.5, `${l.hue} 0.34)`);
+      g.addColorStop(1, `${l.hue} 0.12)`);
       c.fillStyle = g;
-      c.beginPath();
-      c.arc(0, 0, r, 0, Math.PI * 2);
-      // ergot asymétrique : petite bosse qui « accroche »
-      c.arc(r * 0.55, -r * 0.55, r * 0.55, 0, Math.PI * 2);
-      c.fill();
-      c.restore();
-      // boulon d'acier au centre
-      c.fillStyle = '#57554f';
-      c.beginPath();
-      c.arc(0, 0, Math.max(1.8, r * 0.18), 0, Math.PI * 2);
-      c.fill();
-      c.fillStyle = '#c9c6bd';
-      c.beginPath();
-      c.arc(-r * 0.05, -r * 0.05, Math.max(0.8, r * 0.08), 0, Math.PI * 2);
-      c.fill();
-      c.restore();
+      c.fillRect(l.x, 0, l.w, 1024);
+      // liseré peint délimitant la voie
+      c.fillStyle = 'rgba(255,255,255,0.18)';
+      c.fillRect(l.x, 0, 4, 1024);
+      c.fillRect(l.x + l.w - 4, 0, 4, 1024);
     }
 
-    // --- voies au scratch (gaffer) : deux couleurs, tracés sinueux -----------
+    // --- voies au scratch (gaffer) : tracés sinueux ---------------------------
     const routes = [
-      { base: 430, color: '#d3312f', wobble: 90 },
-      { base: 1330, color: '#1e66c8', wobble: 120 },
+      { base: 210, color: '#d3312f' },
+      { base: 1040, color: '#1e66c8' },
+      { base: 1860, color: '#2f9e44' },
     ];
     for (const route of routes) {
-      for (let y = 1000; y > 16; y -= 46) {
-        const x = route.base + Math.sin(y * 0.011) * route.wobble + (rnd() - 0.5) * 14;
+      for (let y = 1000; y > 84; y -= 46) {
+        const x = route.base + Math.sin(y * 0.011) * 70 + (rnd() - 0.5) * 14;
         c.save();
         c.translate(x, y);
         c.rotate((rnd() - 0.5) * 0.5);
@@ -291,13 +229,207 @@ function climbingWall(): THREE.CanvasTexture {
 
     // --- ombrage d'ambiance : plafond sombre en haut, sol assombri en bas ----
     const ao = c.createLinearGradient(0, 0, 0, 1024);
-    ao.addColorStop(0, 'rgba(18, 12, 6, 0.38)');
+    ao.addColorStop(0, 'rgba(18, 12, 6, 0.42)');
     ao.addColorStop(0.16, 'rgba(18, 12, 6, 0)');
     ao.addColorStop(0.8, 'rgba(18, 12, 6, 0)');
-    ao.addColorStop(1, 'rgba(18, 12, 6, 0.45)');
+    ao.addColorStop(1, 'rgba(18, 12, 6, 0.5)');
     c.fillStyle = ao;
     c.fillRect(0, 0, 2048, 1024);
   });
+}
+
+/** Ajoute une boîte (w×h×d) au groupe et la retourne. */
+function addBox(
+  group: THREE.Group,
+  w: number,
+  h: number,
+  d: number,
+  mat: THREE.Material,
+  x: number,
+  y: number,
+  z: number,
+): THREE.Mesh {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  m.position.set(x, y, z);
+  group.add(m);
+  return m;
+}
+
+/**
+ * Salle d'escalade immersive : pièce close (quatre murs de panneaux, plafond
+ * sombre à poutrelles et rampes LED), volumes pastel vissés sur les murs dont
+ * un auto-bevant traversant, retombée en retrait en haut du mur principal,
+ * kick noir au pied, et ~190 prises colorées boulonnées (un seul
+ * InstancedMesh). La caméra (rayon max 5.2, y max ≈ 5.3) reste dans la pièce.
+ */
+function gymRoom(group: THREE.Group, textures: THREE.Texture[]): void {
+  let seed = 7717;
+  const rnd = (): number => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
+  };
+  const HALF = 5.9; // demi-largeur de la salle
+  const CEIL = 5.6; // plafond : au-dessus de la portée max de la caméra
+
+  // --- murs fermés (panneaux texturés, simple face vers l'intérieur) ---------
+  const panelTex = gymPanelTexture();
+  textures.push(panelTex);
+  const wallMat = new THREE.MeshStandardMaterial({
+    map: panelTex,
+    // Les murs « s'éclairent eux-mêmes » : sous une lumière hémisphérique,
+    // un plan vertical reçoit peu de lumière et vire au bleu froid sinon.
+    emissiveMap: panelTex,
+    emissive: 0xffffff,
+    emissiveIntensity: 0.42,
+    roughness: 0.92,
+    side: THREE.DoubleSide,
+  });
+  const wallH = CEIL - FLOOR_Y;
+  const addWall = (x: number, z: number, ry: number): void => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(HALF * 2, wallH), wallMat);
+    m.position.set(x, FLOOR_Y + wallH / 2, z);
+    m.rotation.y = ry;
+    group.add(m);
+  };
+  addWall(0, -HALF, 0);
+  addWall(0, HALF, Math.PI);
+  addWall(-HALF, 0, Math.PI / 2);
+  addWall(HALF, 0, -Math.PI / 2);
+
+  // --- plafond industriel : dalle sombre, poutrelles, rampes LED ------------
+  const ceil = new THREE.Mesh(
+    new THREE.PlaneGeometry(HALF * 2, HALF * 2),
+    new THREE.MeshStandardMaterial({ color: 0x272c34, roughness: 0.95, side: THREE.DoubleSide }),
+  );
+  ceil.rotation.x = Math.PI / 2;
+  ceil.position.y = CEIL;
+  group.add(ceil);
+  const beamMat = new THREE.MeshStandardMaterial({ color: 0x40474f, roughness: 0.55, metalness: 0.5 });
+  for (const bx of [-4.4, -1.5, 1.5, 4.4]) {
+    addBox(group, HALF * 2, 0.16, 0.16, beamMat, bx, CEIL - 0.16, 0);
+  }
+  const ledMat = new THREE.MeshBasicMaterial({ color: 0xeef5ff });
+  for (const lx of [-2.95, 0, 2.95]) {
+    addBox(group, 9.6, 0.035, 0.2, ledMat, lx, CEIL - 0.3, 0);
+  }
+  // Lumière indirecte des rampes : sans elles, les murs verticaux restent
+  // noirs (hemi + soleil n'éclairent que les surfaces horizontales).
+  for (const px of [-2.8, 2.8]) {
+    const fill = new THREE.PointLight(0xeaf2ff, 20, 16, 1.7);
+    fill.position.set(px, CEIL - 0.55, 0);
+    group.add(fill);
+  }
+
+  // --- kick noir au pied des murs (transition sol ↔ mur) ---------------------
+  const kickMat = new THREE.MeshStandardMaterial({ color: 0x232a33, roughness: 0.9 });
+  addBox(group, HALF * 2, 0.55, 0.26, kickMat, 0, FLOOR_Y + 0.27, -HALF + 0.2);
+  addBox(group, 0.26, 0.55, HALF * 2, kickMat, -HALF + 0.2, FLOOR_Y + 0.27, 0);
+  addBox(group, 0.26, 0.55, HALF * 2, kickMat, HALF - 0.2, FLOOR_Y + 0.27, 0);
+
+  // --- volumes pastel vissés sur les murs ------------------------------------
+  const volumes: { mesh: THREE.Mesh; hw: number; hh: number; hd: number }[] = [];
+  const addVolume = (
+    w: number,
+    h: number,
+    d: number,
+    x: number,
+    y: number,
+    z: number,
+    rx: number,
+    ry: number,
+    color: number,
+  ): void => {
+    const m = addBox(
+      group, w, h, d,
+      new THREE.MeshStandardMaterial({ color, roughness: 0.85 }),
+      x, y, z,
+    );
+    m.rotation.set(rx, ry, 0);
+    m.updateMatrix();
+    volumes.push({ mesh: m, hw: w / 2, hh: h / 2, hd: d / 2 });
+  };
+  // rx > 0 : le haut du volume s'écarte du mur (pris dans le mur par sa base)
+  addVolume(6.6, 1.35, 0.55, -1.3, 3.4, -5.33, 0.5, 0.02, 0xd98d5f); // auto-bevant
+  addVolume(1.6, 1.7, 0.6, 2.5, 1.55, -5.55, 0.14, 0.3, 0x7fa9c4);
+  addVolume(1.2, 2.3, 0.55, -3.6, 1.1, -5.55, 0, -0.26, 0x9fb877);
+  addVolume(1.35, 1.35, 0.5, 0.1, 0.75, -5.58, 0.18, 0.12, 0xd9c05f);
+  addVolume(1.4, 1.9, 0.55, -5.55, 1.45, -1.9, 0, Math.PI / 2 - 0.2, 0xb58ac6);
+  addVolume(1.5, 1.4, 0.5, 5.55, 1.2, 1.4, 0, -Math.PI / 2 + 0.15, 0xd98d5f);
+
+  // --- retombée (soffit) : le haut du mur principal plombe sur la salle ------
+  const soffit = addBox(
+    group, HALF * 2, 0.28, 2.1,
+    new THREE.MeshStandardMaterial({ color: 0x6f5438, roughness: 0.9 }),
+    0, 4.86, -HALF + 1.06,
+  );
+  soffit.rotation.x = -0.42; // bas vers la salle, haut contre le mur
+
+  // --- prises boulonnées : un seul InstancedMesh -----------------------------
+  const holdGeo = new THREE.IcosahedronGeometry(1, 0);
+  const holdMat = new THREE.MeshStandardMaterial({ roughness: 0.6, metalness: 0.05 });
+  const palette = [
+    '#e64a3b', '#2f80c3', '#f2c33c', '#4caf6d', '#8e44ad',
+    '#f57c1f', '#009688', '#d81b8c', '#e8e4da', '#2a2f36',
+  ].map((s) => new THREE.Color(s));
+  const mats: THREE.Matrix4[] = [];
+  const cols: THREE.Color[] = [];
+  const translation = (x: number, y: number, z: number): THREE.Matrix4 =>
+    new THREE.Matrix4().makeTranslation(x, y, z);
+  /** Pose une prise sur la surface `surf` (repère où +z est la normale). */
+  const pushHold = (surf: THREE.Matrix4, u: number, v: number, halfDepth: number): void => {
+    const s = 0.045 + rnd() * 0.04;
+    const crimp = rnd() < 0.4; // arête (aplatie) ou goutte d'eau (ronde)
+    const local = new THREE.Matrix4().makeRotationZ(rnd() * Math.PI * 2);
+    local.scale(new THREE.Vector3(s * (crimp ? 1.35 : 1), s * (crimp ? 0.75 : 1), s * 0.55));
+    const at = translation(u, v, halfDepth + s * 0.28).multiply(local);
+    mats.push(new THREE.Matrix4().multiplyMatrices(surf, at));
+    cols.push(palette[Math.floor(rnd() * palette.length)]!);
+  };
+  // mur principal : 5 voies qui serpentent du tapis au soffit
+  for (let lane = 0; lane < 5; lane++) {
+    const cx = -4.9 + lane * 2.45;
+    const phase = rnd() * 6.28;
+    for (let i = 0; i < 15; i++) {
+      const y = -0.55 + i * 0.36 + (rnd() - 0.5) * 0.14;
+      const x = cx + Math.sin(y * 0.9 + phase) * 0.62 + (rnd() - 0.5) * 0.3;
+      pushHold(translation(x, y, -HALF + 0.02), 0, 0, 0.02);
+    }
+  }
+  // murs latéraux : semis lâche
+  for (const side of [-1, 1]) {
+    const ry = side < 0 ? Math.PI / 2 : -Math.PI / 2;
+    const surf0 = translation(side * (HALF - 0.02), 0, 0).multiply(
+      new THREE.Matrix4().makeRotationY(ry),
+    );
+    for (let i = 0; i < 26; i++) {
+      const y = -0.5 + rnd() * 4.4;
+      const z = -4.6 + rnd() * 9.2;
+      pushHold(
+        translation(0, y, z).premultiply(surf0),
+        0, 0, 0.02,
+      );
+    }
+  }
+  // faces des volumes (l'auto-bevant, plus grand, est plus équipé)
+  for (const v of volumes) {
+    const n = v.hw > 3 ? 24 : 11;
+    for (let i = 0; i < n; i++) {
+      pushHold(
+        v.mesh.matrix,
+        (rnd() * 2 - 1) * v.hw * 0.86,
+        (rnd() * 2 - 1) * v.hh * 0.8,
+        v.hd,
+      );
+    }
+  }
+  const holds = new THREE.InstancedMesh(holdGeo, holdMat, mats.length);
+  for (let i = 0; i < mats.length; i++) {
+    holds.setMatrixAt(i, mats[i]!);
+    holds.setColorAt(i, cols[i]!);
+  }
+  holds.instanceMatrix.needsUpdate = true;
+  if (holds.instanceColor) holds.instanceColor.needsUpdate = true;
+  group.add(holds);
 }
 
 /**
@@ -436,10 +568,10 @@ export function applyBackdrop(scene: THREE.Scene, rig: LightRig, name: BackdropN
       break;
     }
     case 'escalade': {
-      scene.background = new THREE.Color(0x93a1a9);
-      const wall = climbingWall();
-      textures.push(wall);
-      group.add(cycWall(wall, 6, 8.2));
+      // Pièce close : la salle elle-même remplace fond + mur cyclorama.
+      scene.background = new THREE.Color(0x2a3238);
+      scene.fog = new THREE.Fog(0x9fb2bd, 11, 30);
+      gymRoom(group, textures);
       const pads = padsTexture();
       pads.wrapS = pads.wrapT = THREE.RepeatWrapping;
       pads.repeat.set(4, 4);
@@ -449,9 +581,9 @@ export function applyBackdrop(scene: THREE.Scene, rig: LightRig, name: BackdropN
       );
       rig.hemi.color.set(0xf4f8fa);
       rig.hemi.groundColor.set(0x5c7484);
-      rig.hemi.intensity = 1.1;
-      rig.sun.color.set(0xffffff);
-      rig.sun.intensity = 1.35;
+      rig.hemi.intensity = 1.0;
+      rig.sun.color.set(0xf3f7ff);
+      rig.sun.intensity = 1.3;
       break;
     }
     case 'labo': {
@@ -506,6 +638,7 @@ export function applyBackdrop(scene: THREE.Scene, rig: LightRig, name: BackdropN
           const mats = Array.isArray(o.material) ? o.material : [o.material];
           for (const m of mats) m.dispose();
         }
+        if (o instanceof THREE.Light) o.dispose();
       });
       for (const t of textures) t.dispose();
       if (scene.background instanceof THREE.Texture) scene.background.dispose();

@@ -117,11 +117,14 @@ export function componentCounts(s: Schematic): Record<ComponentKind, number> {
  */
 export function schematicToNetGraph(s: Schematic): NetGraph {
   const uf = new UnionFind();
-  const touch = new Map<string, string[]>(); // clé composant → clés des 2 bornes
-  for (const c of s.components) {
+  // Clé par indice de position, non par id : les schémas sauvegardés par les
+  // premières versions pouvaient contenir des id en double (deux lampes « L1 »),
+  // ce qui faisait fusionner leurs bornes dans la validation.
+  const touch = new Map<number, [string, string]>(); // indice → clés des 2 bornes
+  s.components.forEach((c, i) => {
     const t = componentTerminals(c);
-    const ka = `c:${c.id}:a`;
-    const kb = `c:${c.id}:b`;
+    const ka = `c${i}:a`;
+    const kb = `c${i}:b`;
     uf.add(ka);
     uf.add(kb);
     // ancrage géométrique : la clé de la borne est fusionnée avec le point
@@ -129,8 +132,8 @@ export function schematicToNetGraph(s: Schematic): NetGraph {
     uf.union(ka, ptKey(t.a));
     uf.add(ptKey(t.b));
     uf.union(kb, ptKey(t.b));
-    touch.set(c.id, [ka, kb]);
-  }
+    touch.set(i, [ka, kb]);
+  });
   for (const [p, q] of wireUnitSegments(s)) {
     uf.add(ptKey(p));
     uf.add(ptKey(q));
@@ -149,13 +152,13 @@ export function schematicToNetGraph(s: Schematic): NetGraph {
   };
   const edges: Edge[] = [];
   let batteryNodes: [number, number] = [-1, -1];
-  for (const c of s.components) {
-    const [ka, kb] = touch.get(c.id)!;
+  s.components.forEach((c, i) => {
+    const [ka, kb] = touch.get(i)!;
     const u = nodeId(ka);
     const v = nodeId(kb);
     edges.push({ u, v, kind: c.kind });
     if (c.kind === 'battery') batteryNodes = [u, v];
-  }
+  });
   return { nodeCount: nodeOf.size, edges, batteryNodes };
 }
 

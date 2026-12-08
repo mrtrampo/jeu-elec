@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { ComponentDef } from './types';
+import { terminalRef } from './types';
 import { applyBackdrop, FLOOR_Y, type Backdrop, type BackdropName, type LightRig } from './backdrops';
 
 /** Interface d'affichage 3D : la scène Three.js est pilotée depuis main.ts. */
@@ -251,7 +252,7 @@ function makeLamp(def: ComponentDef): { group: THREE.Group; parts: LampParts } {
   group.add(socket, bulb, label);
 
   const terminals = def.terms.map((t, i) =>
-    makeTerminal(t, i === 0 ? [-1, 0, 0] : [1, 0, 0], null),
+    makeTerminal(terminalRef(def.id, t), i === 0 ? [-1, 0, 0] : [1, 0, 0], null),
   );
   terminals[0]!.position.set(-0.1, 0.045, 0);
   terminals[1]!.position.set(0.1, 0.045, 0);
@@ -279,9 +280,9 @@ function makeSwitch(def: ComponentDef): { group: THREE.Group; parts: SwitchParts
   group.add(makeBox(0.42, 0.025, 0.14, woodHandle, 0, 0.013, 0));
 
   // plots de raccordement extérieurs
-  const t0 = makeTerminal(def.terms[0]!, [-1, 0, 0], null);
+  const t0 = makeTerminal(terminalRef(def.id, def.terms[0]!), [-1, 0, 0], null);
   t0.position.set(-0.21, 0.07, 0);
-  const t1 = makeTerminal(def.terms[1]!, [1, 0, 0], null);
+  const t1 = makeTerminal(terminalRef(def.id, def.terms[1]!), [1, 0, 0], null);
   t1.position.set(0.21, 0.07, 0);
   group.add(t0, t1);
   // connexions internes courtes (plot → mécanisme)
@@ -366,11 +367,13 @@ function makeBattery(def: ComponentDef): { group: THREE.Group; parts: BatteryPar
   group.add(makeBox(0.06, 0.014, 0.02, zinc, -0.25, 0.285, 0));
   group.add(makeBox(0.06, 0.014, 0.02, copper, 0.25, 0.285, 0));
 
-  // bornes extérieures : (−) côté zinc, (+) côté cuivre
-  const [tNeg, tPos] = def.terms;
-  const neg = makeTerminal(tNeg!, [-1, 0, 0], '-');
+  // bornes extérieures : (−) côté zinc à gauche, (+) côté cuivre à droite,
+  // quel que soit l'ordre des bornes dans la définition du composant.
+  const tPlus = def.terms.find((t) => t === 'pos') ?? def.terms[1]!;
+  const tMinus = def.terms.find((t) => t !== 'pos') ?? def.terms[0]!;
+  const neg = makeTerminal(terminalRef(def.id, tMinus), [-1, 0, 0], '-');
   neg.position.set(-0.31, 0.05, 0);
-  const pos = makeTerminal(tPos!, [1, 0, 0], '+');
+  const pos = makeTerminal(terminalRef(def.id, tPlus), [1, 0, 0], '+');
   pos.position.set(0.31, 0.05, 0);
   group.add(neg, pos);
 
@@ -405,6 +408,10 @@ export function createScene3D(
   container.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
+  if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV) {
+    // Hook de test (dev uniquement, élagué au build) : inspecter la scène en E2E.
+    (window as unknown as Record<string, unknown>)['__scene'] = scene;
+  }
   const rig: LightRig = {
     hemi: new THREE.HemisphereLight(0xfff3e0, 0x8d7a63, 1.0),
     sun: new THREE.DirectionalLight(0xfff1dc, 1.5),

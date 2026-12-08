@@ -422,8 +422,10 @@ export class Board {
       this.opts.onMessage?.('Emplacement occupé : laisse de la place pour le symbole.');
       return;
     }
-    this.nextIds[kind] = this.maxIdOf(kind) + 1;
     this.components.push(candidate);
+    // maxIdOf après le push : l'id du composant qui vient d'être posé compte
+    // aussi, sinon le suivant porterait le même identifiant.
+    this.nextIds[kind] = this.maxIdOf(kind) + 1;
     this.emit();
   }
 
