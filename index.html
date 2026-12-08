@@ -18,10 +18,13 @@
     <main>
       <section id="scene-pane" aria-label="Boîte noire interactive">
         <div id="scene"></div>
-        <label class="backdrop-picker">
-          Ambiance
-          <select id="backdrop-select"></select>
-        </label>
+        <div class="scene-tools">
+          <label class="backdrop-picker">
+            Ambiance
+            <select id="backdrop-select"></select>
+          </label>
+          <button id="reset-view-btn" type="button" title="Recentrer la caméra sur la boîte">🎯 Vue initiale</button>
+        </div>
         <p class="hint3d">Clique sur les interrupteurs et les ampoules pour tester. Fais glisser pour tourner autour de la boîte.</p>
         <p id="warning" class="warn" hidden>⚠️ Court-circuit ! Le courant sort de la pile sans traverser de lampe.</p>
       </section>

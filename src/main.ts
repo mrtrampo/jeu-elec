@@ -79,12 +79,16 @@ function setStatus(text: string, cls: 'ok' | 'warn' | ''): void {
   statusEl.className = cls;
 }
 
-/** Emplacements sur le plateau : piles en haut, interrupteurs en bas, lampes au centre. */
+/** Emplacements sur le plateau : pile à l'avant, lampes au centre, interrupteurs au fond. */
 function componentPos(kindIndex: number, kindCount: number, kind: string): [number, number, number] {
-  const spread = (step: number): number => (kindIndex - (kindCount - 1) / 2) * step;
-  if (kind === 'battery') return [-0.55 + spread(0.8), 0, 0.34];
-  if (kind === 'switch') return [-0.35 + kindIndex * 0.75, 0, -0.34];
-  return [spread(0.52), 0, 0.02];
+  // le pas se resserre si les éléments sont trop nombreux pour la largeur du plateau
+  const spread = (step: number): number => {
+    const s = kindCount > 1 ? Math.min(step, 1.6 / (kindCount - 1)) : step;
+    return (kindIndex - (kindCount - 1) / 2) * s;
+  };
+  if (kind === 'battery') return [-0.55, 0, 0.34];
+  if (kind === 'switch') return [spread(0.68), 0, -0.34];
+  return [spread(0.56), 0, 0.02];
 }
 
 function refresh(): void {
@@ -234,5 +238,6 @@ $('level-next').addEventListener('click', () => setLevel(idx + 1));
 validateBtn.addEventListener('click', validate);
 hintBtn.addEventListener('click', showHint);
 nextBtn.addEventListener('click', () => setLevel(idx + 1));
+$('reset-view-btn').addEventListener('click', () => scene?.resetView());
 
 setLevel(idx);

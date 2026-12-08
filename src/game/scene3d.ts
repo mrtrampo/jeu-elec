@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { ComponentDef } from './types';
-import { applyBackdrop, type Backdrop, type BackdropName, type LightRig } from './backdrops';
+import { applyBackdrop, FLOOR_Y, type Backdrop, type BackdropName, type LightRig } from './backdrops';
 
 /** Interface d'affichage 3D : la scène Three.js est pilotée depuis main.ts. */
 export interface Scene3D {
@@ -19,6 +19,8 @@ export interface Scene3D {
   revealWires(links: [string, string][]): void;
   /** Change le décor d'ambiance. */
   setBackdrop(name: BackdropName): void;
+  /** Ramène doucement la caméra à sa vue initiale (face, légèrement plongée). */
+  resetView(): void;
   /** Composant sous le curseur (pour l'invite de clic), ou null. */
   pickInfo(clientX: number, clientY: number): { kind: string; id: string } | null;
   dispose(): void;
@@ -421,8 +423,16 @@ export function createScene3D(
   let backdrop: Backdrop | null = null;
 
   const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 80);
-  const orbit = { theta: Math.PI / 2, phi: 0.8, radius: 3.1 };
+  const DEFAULT_ORBIT = { theta: Math.PI / 2, phi: 0.92, radius: 3.1 };
+  const orbit = { ...DEFAULT_ORBIT };
   const target = new THREE.Vector3(0, 0.12, 0);
+
+  /** Animation maison « vue initiale » (la boucle rAF s'arrête au repos). */
+  let viewAnim: {
+    t: number;
+    dur: number;
+    from: { theta: number; phi: number; radius: number; dTheta: number };
+  } | null = null;
 
   function updateCamera(): void {
     camera.position.set(
@@ -431,6 +441,18 @@ export function createScene3D(
       target.z + orbit.radius * Math.sin(orbit.phi) * Math.sin(orbit.theta),
     );
     camera.lookAt(target);
+  }
+
+  /** Ramène l'orbite à la vue initiale en tournant par le chemin le plus court. */
+  function resetView(): void {
+    let dTheta = DEFAULT_ORBIT.theta - orbit.theta;
+    dTheta = ((((dTheta + Math.PI) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) - Math.PI;
+    viewAnim = {
+      t: 0,
+      dur: 0.7,
+      from: { theta: orbit.theta, phi: orbit.phi, radius: orbit.radius, dTheta },
+    };
+    ensureRunning();
   }
 
   const trayGroup = new THREE.Group();
@@ -447,6 +469,30 @@ export function createScene3D(
   edge.position.copy(tray.position);
   trayGroup.add(edge);
 
+  // --- table en bois sur laquelle repose la boîte noire -----------------------
+  const tableGroup = new THREE.Group();
+  const tableTop = new THREE.Mesh(
+    new THREE.BoxGeometry(2.55, 0.1, 1.75),
+    new THREE.MeshStandardMaterial({ color: 0x9a6b3f, roughness: 0.68 }),
+  );
+  tableTop.position.y = -0.075; // le dessus affleure le dessous du plateau
+  tableTop.castShadow = true;
+  tableTop.receiveShadow = true;
+  tableGroup.add(tableTop);
+  const legTop = -0.125; // sous le plateau de la table
+  const legH = legTop - FLOOR_Y;
+  const legGeo = new THREE.BoxGeometry(0.09, legH, 0.09);
+  const legMat = new THREE.MeshStandardMaterial({ color: COLORS.wood, roughness: 0.82 });
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      const leg = new THREE.Mesh(legGeo, legMat);
+      leg.position.set(sx * 1.15, (legTop + FLOOR_Y) / 2, sz * 0.72);
+      leg.castShadow = true;
+      tableGroup.add(leg);
+    }
+  }
+  scene.add(tableGroup);
+
   const pickables: THREE.Object3D[] = [];
   const components = new Map<string, ComponentParts>();
   const animated = new Set<Animated>();
@@ -458,10 +504,21 @@ export function createScene3D(
     }
   }
 
+  /** Les composants projettent une ombre sur le plateau (pas les verre/halo transparents). */
+  function castShadows(obj: THREE.Object3D): void {
+    obj.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return;
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      if (mats.some((m) => m.transparent)) return;
+      o.castShadow = true;
+    });
+  }
+
   function registerLamp(def: ComponentDef, pos: [number, number, number], onAction: () => void): void {
     const { group, parts } = makeLamp(def);
     group.position.set(...pos);
     parts.onAction = onAction;
+    castShadows(group);
     trayGroup.add(group);
     push(pickables, group, true);
     components.set(def.id, parts);
@@ -471,6 +528,7 @@ export function createScene3D(
     const { group, parts } = makeSwitch(def);
     group.position.set(...pos);
     parts.onAction = onAction;
+    castShadows(group);
     trayGroup.add(group);
     push(pickables, group, true);
     components.set(def.id, parts);
@@ -483,6 +541,7 @@ export function createScene3D(
   ): void {
     const { group, parts } = makeBattery(def);
     group.position.set(...pos);
+    castShadows(group);
     trayGroup.add(group);
     push(pickables, group, true);
     components.set(def.id, parts);
@@ -644,6 +703,17 @@ export function createScene3D(
     }
     for (const a of animated) a.update(dt);
     backdrop?.animate?.(elapsed, dt);
+    if (viewAnim) {
+      viewAnim.t += dt;
+      const p = Math.min(1, viewAnim.t / viewAnim.dur);
+      const e = p * p * (3 - 2 * p); // lissage entrée-sortie
+      orbit.theta = viewAnim.from.theta + viewAnim.from.dTheta * e;
+      orbit.phi = viewAnim.from.phi + (DEFAULT_ORBIT.phi - viewAnim.from.phi) * e;
+      orbit.radius = viewAnim.from.radius + (DEFAULT_ORBIT.radius - viewAnim.from.radius) * e;
+      updateCamera();
+      if (p >= 1) viewAnim = null;
+      else animating = true;
+    }
     opts.render?.(elapsed, dt);
     if (Math.abs(elapsed - prevTime) > 1) {
       const w = container.clientWidth;
@@ -704,6 +774,7 @@ export function createScene3D(
   let moved = false;
 
   function onPointerDown(e: PointerEvent): void {
+    viewAnim = null; // la main du joueur reprend le dessus
     dragging = { mode: 'orbit', x: e.clientX, y: e.clientY };
     downPos.x = e.clientX;
     downPos.y = e.clientY;
@@ -741,12 +812,16 @@ export function createScene3D(
   }
   function onWheel(e: WheelEvent): void {
     e.preventDefault();
-    orbit.radius = Math.max(1.6, Math.min(6.5, orbit.radius + e.deltaY * 0.0022));
+    viewAnim = null;
+    orbit.radius = Math.max(1.6, Math.min(5.2, orbit.radius + e.deltaY * 0.0022));
     updateCamera();
     ensureRunning();
   }
 
   updateCamera();
+  // Le décor d'ambiance doit être posé dès la création de la scène (pas
+  // seulement quand le joueur change de décor) : sinon fond noir et sol absent.
+  backdrop = applyBackdrop(scene, rig, opts.backdrop);
   ensureRunning();
 
   const dom = renderer.domElement;
@@ -770,6 +845,7 @@ export function createScene3D(
       backdrop = applyBackdrop(scene, rig, name);
       ensureRunning();
     },
+    resetView,
     pickInfo(clientX, clientY) {
       const obj = pick(clientX, clientY);
       if (!obj) return null;

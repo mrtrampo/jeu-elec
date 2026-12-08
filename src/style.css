@@ -344,11 +344,19 @@ footer {
   position: relative;
 }
 
-.backdrop-picker {
+.scene-tools {
   position: absolute;
   top: 20px;
   right: 20px;
   z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-end;
+}
+
+.backdrop-picker,
+#reset-view-btn {
   display: flex;
   gap: 6px;
   align-items: center;
@@ -357,6 +365,15 @@ footer {
   background: rgba(18, 22, 28, 0.55);
   padding: 4px 8px;
   border-radius: 8px;
+}
+
+#reset-view-btn {
+  cursor: pointer;
+  border: 1px solid rgba(236, 239, 241, 0.25);
+}
+
+#reset-view-btn:hover {
+  background: rgba(48, 58, 70, 0.8);
 }
 
 .backdrop-picker select {
