@@ -1,0 +1,47 @@
+{
+  "id": "l5",
+  "title": "La lampe éternelle",
+  "prompt": "Dans cette boîte, aucun interrupteur… et pourtant la lampe est allumée en permanence. Trouve et dessine le schéma de ce circuit tout simple.",
+  "components": [
+    {
+      "id": "B1",
+      "kind": "battery",
+      "terms": [
+        "pos",
+        "neg"
+      ]
+    },
+    {
+      "id": "LA",
+      "kind": "lamp",
+      "label": "A",
+      "terms": [
+        "a",
+        "b"
+      ]
+    }
+  ],
+  "links": [
+    [
+      "B1.pos",
+      "LA.a"
+    ],
+    [
+      "LA.b",
+      "B1.neg"
+    ]
+  ],
+  "hints": [
+    {
+      "text": "Pas besoin d'appuyer quoi que ce soit : le courant sort de la pile, traverse la lampe, puis revient à la pile par un seul chemin."
+    },
+    {
+      "text": "Une boucle fermée suffit : un fil entre une borne de la pile et la lampe. Voici ce fil.",
+      "reveal": "wire"
+    },
+    {
+      "text": "Câblage révélé : la pile reliée directement à la lampe, en une seule boucle fermée. C’est le circuit le plus simple qui existe.",
+      "reveal": "all"
+    }
+  ]
+}

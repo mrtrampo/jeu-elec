@@ -1,0 +1,94 @@
+{
+  "id": "l23",
+  "title": "La veilleuse",
+  "prompt": "Deux lampes sont allumées en permanence ; la troisième s’allume avec un interrupteur. Trace le schéma.",
+  "components": [
+    {
+      "id": "B1",
+      "kind": "battery",
+      "terms": [
+        "pos",
+        "neg"
+      ]
+    },
+    {
+      "id": "S1",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
+      "id": "LA",
+      "kind": "lamp",
+      "label": "A",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LB",
+      "kind": "lamp",
+      "label": "B",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LC",
+      "kind": "lamp",
+      "label": "C",
+      "terms": [
+        "a",
+        "b"
+      ]
+    }
+  ],
+  "links": [
+    [
+      "B1.pos",
+      "LA.a"
+    ],
+    [
+      "LA.b",
+      "S1.a"
+    ],
+    [
+      "S1.b",
+      "B1.neg"
+    ],
+    [
+      "B1.pos",
+      "LB.a"
+    ],
+    [
+      "LB.b",
+      "B1.neg"
+    ],
+    [
+      "B1.pos",
+      "LC.a"
+    ],
+    [
+      "LC.b",
+      "B1.neg"
+    ]
+  ],
+  "hints": [
+    {
+      "text": "B et C ne s’éteignent jamais : chacune sur sa branche directe. A seule possède un bouton."
+    },
+    {
+      "text": "Trois branches en dérivation, mais une seule contient un interrupteur, en série avec SA lampe. Voici un premier fil.",
+      "reveal": "wire"
+    },
+    {
+      "text": "Câblage révélé : (A + S1) ∥ B ∥ C. L’interrupteur ne commande que sa lampe.",
+      "reveal": "all"
+    }
+  ]
+}

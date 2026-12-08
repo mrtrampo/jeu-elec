@@ -1,0 +1,107 @@
+{
+  "id": "l30",
+  "title": "La pyramide",
+  "prompt": "S1 commande tout. Quand il est fermé, A est nettement plus brillante, pendant que B, C et D restent faibles. Trace le schéma.",
+  "components": [
+    {
+      "id": "B1",
+      "kind": "battery",
+      "terms": [
+        "pos",
+        "neg"
+      ]
+    },
+    {
+      "id": "S1",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
+      "id": "LA",
+      "kind": "lamp",
+      "label": "A",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LB",
+      "kind": "lamp",
+      "label": "B",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LC",
+      "kind": "lamp",
+      "label": "C",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LD",
+      "kind": "lamp",
+      "label": "D",
+      "terms": [
+        "a",
+        "b"
+      ]
+    }
+  ],
+  "links": [
+    [
+      "B1.pos",
+      "S1.a"
+    ],
+    [
+      "S1.b",
+      "LA.a"
+    ],
+    [
+      "LA.b",
+      "LB.a"
+    ],
+    [
+      "LB.b",
+      "B1.neg"
+    ],
+    [
+      "LA.b",
+      "LC.a"
+    ],
+    [
+      "LC.b",
+      "B1.neg"
+    ],
+    [
+      "LA.b",
+      "LD.a"
+    ],
+    [
+      "LD.b",
+      "B1.neg"
+    ]
+  ],
+  "hints": [
+    {
+      "text": "Tout le courant traverse S1 puis A avant de se séparer en trois branches faibles."
+    },
+    {
+      "text": "S1 et A sur le chemin principal, puis trois branches : B, C et D en parallèle. Voici un premier fil.",
+      "reveal": "wire"
+    },
+    {
+      "text": "Câblage révélé : pile → S1 → A, puis dérivation triple B ∥ C ∥ D. A reçoit tout le courant : elle brille plus fort.",
+      "reveal": "all"
+    }
+  ]
+}

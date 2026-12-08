@@ -1,0 +1,86 @@
+{
+  "id": "l7",
+  "title": "Double sécurité",
+  "prompt": "Deux lampes et deux interrupteurs ! Les lampes ne brillent (faiblement) que si les DEUX interrupteurs sont fermés. Trace le schéma.",
+  "components": [
+    {
+      "id": "B1",
+      "kind": "battery",
+      "terms": [
+        "pos",
+        "neg"
+      ]
+    },
+    {
+      "id": "S1",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
+      "id": "S2",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
+      "id": "LA",
+      "kind": "lamp",
+      "label": "A",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LB",
+      "kind": "lamp",
+      "label": "B",
+      "terms": [
+        "a",
+        "b"
+      ]
+    }
+  ],
+  "links": [
+    [
+      "B1.pos",
+      "S1.a"
+    ],
+    [
+      "S1.b",
+      "S2.a"
+    ],
+    [
+      "S2.b",
+      "LA.a"
+    ],
+    [
+      "LA.b",
+      "LB.a"
+    ],
+    [
+      "LB.b",
+      "B1.neg"
+    ]
+  ],
+  "hints": [
+    {
+      "text": "Un seul interrupteur fermé : rien. Les deux fermés : les deux lampes s’allument faiblement. Dévisse une lampe : l’autre s’éteint."
+    },
+    {
+      "text": "Tout est sur une seule boucle : les deux interrupteurs et les deux lampes, bout à bout. Voici un premier fil.",
+      "reveal": "wire"
+    },
+    {
+      "text": "Câblage révélé : une grande boucle en série. Un seul interrupteur ouvert suffit à tout couper, et les deux lampes se partagent le courant.",
+      "reveal": "all"
+    }
+  ]
+}

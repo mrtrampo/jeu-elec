@@ -1,0 +1,90 @@
+{
+  "id": "l11",
+  "title": "Commandes séparées",
+  "prompt": "Deux interrupteurs, deux lampes : chaque interrupteur commande SA lampe, sans jamais toucher l’autre. Trace le schéma.",
+  "components": [
+    {
+      "id": "B1",
+      "kind": "battery",
+      "terms": [
+        "pos",
+        "neg"
+      ]
+    },
+    {
+      "id": "S1",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
+      "id": "S2",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
+      "id": "LA",
+      "kind": "lamp",
+      "label": "A",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LB",
+      "kind": "lamp",
+      "label": "B",
+      "terms": [
+        "a",
+        "b"
+      ]
+    }
+  ],
+  "links": [
+    [
+      "B1.pos",
+      "LA.a"
+    ],
+    [
+      "LA.b",
+      "S1.a"
+    ],
+    [
+      "S1.b",
+      "B1.neg"
+    ],
+    [
+      "B1.pos",
+      "LB.a"
+    ],
+    [
+      "LB.b",
+      "S2.a"
+    ],
+    [
+      "S2.b",
+      "B1.neg"
+    ]
+  ],
+  "hints": [
+    {
+      "text": "S1 fermé : seule A. S2 fermé : seule B. Les deux fermés : les deux brillent à pleine lumière. Deux montages identiques côte à côte."
+    },
+    {
+      "text": "Chaque lampe possède sa branche ET son interrupteur dans cette même branche. Voici un premier fil.",
+      "reveal": "wire"
+    },
+    {
+      "text": "Câblage révélé : deux branches en dérivation, chacune avec sa lampe et son interrupteur en série.",
+      "reveal": "all"
+    }
+  ]
+}

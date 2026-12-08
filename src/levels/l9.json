@@ -1,0 +1,64 @@
+{
+  "id": "l9",
+  "title": "Deux routes indépendantes",
+  "prompt": "Deux lampes brillent à pleine lumière. Dévisse-en une : l’autre continue d’éclairer aussi fort. Trace le schéma du circuit caché.",
+  "components": [
+    {
+      "id": "B1",
+      "kind": "battery",
+      "terms": [
+        "pos",
+        "neg"
+      ]
+    },
+    {
+      "id": "LA",
+      "kind": "lamp",
+      "label": "A",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LB",
+      "kind": "lamp",
+      "label": "B",
+      "terms": [
+        "a",
+        "b"
+      ]
+    }
+  ],
+  "links": [
+    [
+      "B1.pos",
+      "LA.a"
+    ],
+    [
+      "LA.b",
+      "B1.neg"
+    ],
+    [
+      "B1.pos",
+      "LB.a"
+    ],
+    [
+      "LB.b",
+      "B1.neg"
+    ]
+  ],
+  "hints": [
+    {
+      "text": "Dévisse A : B reste à pleine lumière, et inversement. Chacune reçoit le courant complet de la pile."
+    },
+    {
+      "text": "Le courant se sépare en deux routes parallèles entre les mêmes deux points. Voici un premier fil.",
+      "reveal": "wire"
+    },
+    {
+      "text": "Câblage révélé : les deux lampes sont en dérivation entre les bornes de la pile. Chacune possède sa propre boucle.",
+      "reveal": "all"
+    }
+  ]
+}

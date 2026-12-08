@@ -1,0 +1,77 @@
+{
+  "id": "l14",
+  "title": "Deux fois une",
+  "prompt": "Trois lampes : A et B forment un tandem qui brille faiblement, C brille fortement toute seule. Dévisse A : B s’éteint, mais C continue à pleine lumière. Trace le schéma.",
+  "components": [
+    {
+      "id": "B1",
+      "kind": "battery",
+      "terms": [
+        "pos",
+        "neg"
+      ]
+    },
+    {
+      "id": "LA",
+      "kind": "lamp",
+      "label": "A",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LB",
+      "kind": "lamp",
+      "label": "B",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LC",
+      "kind": "lamp",
+      "label": "C",
+      "terms": [
+        "a",
+        "b"
+      ]
+    }
+  ],
+  "links": [
+    [
+      "B1.pos",
+      "LA.a"
+    ],
+    [
+      "LA.b",
+      "LB.a"
+    ],
+    [
+      "LB.b",
+      "B1.neg"
+    ],
+    [
+      "B1.pos",
+      "LC.a"
+    ],
+    [
+      "LC.b",
+      "B1.neg"
+    ]
+  ],
+  "hints": [
+    {
+      "text": "Deux groupes indépendants : le tandem A-B (faible, car il se partage la tension) et C toute seule (forte)."
+    },
+    {
+      "text": "Une branche contient deux lampes en série, l’autre branche une seule lampe ; les deux branches sont en dérivation. Voici un premier fil.",
+      "reveal": "wire"
+    },
+    {
+      "text": "Câblage révélé : (A en série B) en dérivation avec C. Le tandem se partage la tension : chacun est plus faible que C toute seule.",
+      "reveal": "all"
+    }
+  ]
+}

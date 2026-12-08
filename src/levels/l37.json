@@ -1,0 +1,90 @@
+{
+  "id": "l37",
+  "title": "Le détour",
+  "prompt": "Fermer l’interrupteur éteint B, tandis que A et C brillent davantage. Trace le schéma.",
+  "components": [
+    {
+      "id": "B1",
+      "kind": "battery",
+      "terms": [
+        "pos",
+        "neg"
+      ]
+    },
+    {
+      "id": "S1",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
+      "id": "LA",
+      "kind": "lamp",
+      "label": "A",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LB",
+      "kind": "lamp",
+      "label": "B",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LC",
+      "kind": "lamp",
+      "label": "C",
+      "terms": [
+        "a",
+        "b"
+      ]
+    }
+  ],
+  "links": [
+    [
+      "B1.pos",
+      "LA.a"
+    ],
+    [
+      "LA.b",
+      "LB.a"
+    ],
+    [
+      "LB.b",
+      "LC.a"
+    ],
+    [
+      "LC.b",
+      "B1.neg"
+    ],
+    [
+      "S1.a",
+      "LB.a"
+    ],
+    [
+      "S1.b",
+      "LB.b"
+    ]
+  ],
+  "hints": [
+    {
+      "text": "Les trois lampes sont sur le même chemin — mais l’interrupteur forme un pont au-dessus de B : fermé, le courant l’emprunte et évite B."
+    },
+    {
+      "text": "A, B, C en série sur la boucle ; et S1 monté en parallèle SUR B uniquement, comme un pont qui l’enjambe. Voici un premier fil.",
+      "reveal": "wire"
+    },
+    {
+      "text": "Câblage révélé : A — B — C en série, avec S1 en parallèle sur B. Fermé, il court-circuite B : elle s’éteint, et A et C reçoivent un courant plus fort.",
+      "reveal": "all"
+    }
+  ]
+}

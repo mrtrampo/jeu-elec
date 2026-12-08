@@ -1,0 +1,137 @@
+{
+  "id": "l33",
+  "title": "Le grand tableau",
+  "prompt": "Quatre lampes, trois interrupteurs : trois sont commandées séparément, une est libre comme l’air. Trace le schéma.",
+  "components": [
+    {
+      "id": "B1",
+      "kind": "battery",
+      "terms": [
+        "pos",
+        "neg"
+      ]
+    },
+    {
+      "id": "S1",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
+      "id": "S2",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
+      "id": "S3",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
+      "id": "LA",
+      "kind": "lamp",
+      "label": "A",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LB",
+      "kind": "lamp",
+      "label": "B",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LC",
+      "kind": "lamp",
+      "label": "C",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LD",
+      "kind": "lamp",
+      "label": "D",
+      "terms": [
+        "a",
+        "b"
+      ]
+    }
+  ],
+  "links": [
+    [
+      "B1.pos",
+      "LA.a"
+    ],
+    [
+      "LA.b",
+      "S1.a"
+    ],
+    [
+      "S1.b",
+      "B1.neg"
+    ],
+    [
+      "B1.pos",
+      "LB.a"
+    ],
+    [
+      "LB.b",
+      "S2.a"
+    ],
+    [
+      "S2.b",
+      "B1.neg"
+    ],
+    [
+      "B1.pos",
+      "LC.a"
+    ],
+    [
+      "LC.b",
+      "S3.a"
+    ],
+    [
+      "S3.b",
+      "B1.neg"
+    ],
+    [
+      "B1.pos",
+      "LD.a"
+    ],
+    [
+      "LD.b",
+      "B1.neg"
+    ]
+  ],
+  "hints": [
+    {
+      "text": "Quatre branches en parallèle ; l’une d’elles n’a pas d’interrupteur : c’est la lampe toujours allumée."
+    },
+    {
+      "text": "Quatre branches dérivées : (A + S1), (B + S2), (C + S3) et D toute seule. Voici un premier fil.",
+      "reveal": "wire"
+    },
+    {
+      "text": "Câblage révélé : quatre branches parallèles, dont trois commandées par leur propre interrupteur.",
+      "reveal": "all"
+    }
+  ]
+}

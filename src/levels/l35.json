@@ -1,0 +1,77 @@
+{
+  "id": "l35",
+  "title": "Cache-cache",
+  "prompt": "Étrange : fermer l’interrupteur ÉTEINT la lampe B… et A se met à briller beaucoup plus fort. Trace le schéma.",
+  "components": [
+    {
+      "id": "B1",
+      "kind": "battery",
+      "terms": [
+        "pos",
+        "neg"
+      ]
+    },
+    {
+      "id": "S1",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
+      "id": "LA",
+      "kind": "lamp",
+      "label": "A",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LB",
+      "kind": "lamp",
+      "label": "B",
+      "terms": [
+        "a",
+        "b"
+      ]
+    }
+  ],
+  "links": [
+    [
+      "B1.pos",
+      "LA.a"
+    ],
+    [
+      "LA.b",
+      "LB.a"
+    ],
+    [
+      "LB.b",
+      "B1.neg"
+    ],
+    [
+      "LA.b",
+      "S1.a"
+    ],
+    [
+      "S1.b",
+      "B1.neg"
+    ]
+  ],
+  "hints": [
+    {
+      "text": "L’interrupteur est « à côté » de B : le courant peut l’éviter. Une lampe court-circuitée n’est pas détruite — elle n’est simplement plus traversée."
+    },
+    {
+      "text": "A est sur le chemin principal ; ensuite B et S1 sont en parallèle. Fermer S1 crée un détour sans résistance. Voici un premier fil.",
+      "reveal": "wire"
+    },
+    {
+      "text": "Câblage révélé : A en série, puis B ∥ S1. Fermé, S1 court-circuite B : tout le courant passe par lui, A brille davantage.",
+      "reveal": "all"
+    }
+  ]
+}

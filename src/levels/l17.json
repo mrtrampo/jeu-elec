@@ -1,0 +1,90 @@
+{
+  "id": "l17",
+  "title": "La sentinelle",
+  "prompt": "Un interrupteur et trois lampes : S1 commande tout. Quand il est fermé, A brille fortement pendant que B et C restent faibles. Trace le schéma.",
+  "components": [
+    {
+      "id": "B1",
+      "kind": "battery",
+      "terms": [
+        "pos",
+        "neg"
+      ]
+    },
+    {
+      "id": "S1",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
+      "id": "LA",
+      "kind": "lamp",
+      "label": "A",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LB",
+      "kind": "lamp",
+      "label": "B",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LC",
+      "kind": "lamp",
+      "label": "C",
+      "terms": [
+        "a",
+        "b"
+      ]
+    }
+  ],
+  "links": [
+    [
+      "B1.pos",
+      "S1.a"
+    ],
+    [
+      "S1.b",
+      "LA.a"
+    ],
+    [
+      "LA.b",
+      "LB.a"
+    ],
+    [
+      "LB.b",
+      "B1.neg"
+    ],
+    [
+      "LA.b",
+      "LC.a"
+    ],
+    [
+      "LC.b",
+      "B1.neg"
+    ]
+  ],
+  "hints": [
+    {
+      "text": "S1 fermé, compare les lampes : A est nettement plus brillante que B et C, qui sont faibles mais indépendantes."
+    },
+    {
+      "text": "S1 ET A sont tous les deux sur le chemin commun, puis vient la séparation entre B et C. Voici un premier fil.",
+      "reveal": "wire"
+    },
+    {
+      "text": "Câblage révélé : pile → S1 → A, puis B et C en dérivation, puis retour à la pile.",
+      "reveal": "all"
+    }
+  ]
+}

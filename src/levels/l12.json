@@ -1,0 +1,81 @@
+{
+  "id": "l12",
+  "title": "Le triplett",
+  "prompt": "Trois lampes brillent à pleine lumière. Dévisse-en une : les deux autres continuent. Trace le schéma.",
+  "components": [
+    {
+      "id": "B1",
+      "kind": "battery",
+      "terms": [
+        "pos",
+        "neg"
+      ]
+    },
+    {
+      "id": "LA",
+      "kind": "lamp",
+      "label": "A",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LB",
+      "kind": "lamp",
+      "label": "B",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LC",
+      "kind": "lamp",
+      "label": "C",
+      "terms": [
+        "a",
+        "b"
+      ]
+    }
+  ],
+  "links": [
+    [
+      "B1.pos",
+      "LA.a"
+    ],
+    [
+      "LA.b",
+      "B1.neg"
+    ],
+    [
+      "B1.pos",
+      "LB.a"
+    ],
+    [
+      "LB.b",
+      "B1.neg"
+    ],
+    [
+      "B1.pos",
+      "LC.a"
+    ],
+    [
+      "LC.b",
+      "B1.neg"
+    ]
+  ],
+  "hints": [
+    {
+      "text": "Encore plus d’indépendance : dévisse une à une les trois ampoules, les autres ne bronchent pas."
+    },
+    {
+      "text": "Trois routes séparées entre les deux bornes de la pile : trois branches en dérivation. Voici un premier fil.",
+      "reveal": "wire"
+    },
+    {
+      "text": "Câblage révélé : trois branches parallèles. C’est le montage des lampes de la maison : indépendantes et à pleine tension.",
+      "reveal": "all"
+    }
+  ]
+}

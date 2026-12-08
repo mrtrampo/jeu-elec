@@ -1,0 +1,107 @@
+{
+  "id": "l42",
+  "title": "La forteresse",
+  "prompt": "S1 est le patron : ouvert, rien ne brille. Fermé, A brille plutôt fort pendant que B et C restent faibles. Et S2 ? Ferme-le : A s’éteint… mais B et C se mettent à briller ! Trace le schéma.",
+  "components": [
+    {
+      "id": "B1",
+      "kind": "battery",
+      "terms": [
+        "pos",
+        "neg"
+      ]
+    },
+    {
+      "id": "S1",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
+      "id": "S2",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
+      "id": "LA",
+      "kind": "lamp",
+      "label": "A",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LB",
+      "kind": "lamp",
+      "label": "B",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LC",
+      "kind": "lamp",
+      "label": "C",
+      "terms": [
+        "a",
+        "b"
+      ]
+    }
+  ],
+  "links": [
+    [
+      "B1.pos",
+      "S1.a"
+    ],
+    [
+      "S1.b",
+      "LA.a"
+    ],
+    [
+      "LA.b",
+      "LB.a"
+    ],
+    [
+      "LB.b",
+      "B1.neg"
+    ],
+    [
+      "LA.b",
+      "LC.a"
+    ],
+    [
+      "LC.b",
+      "B1.neg"
+    ],
+    [
+      "S2.a",
+      "LA.a"
+    ],
+    [
+      "S2.b",
+      "LA.b"
+    ]
+  ],
+  "hints": [
+    {
+      "text": "Deux phénomènes distincts : S2 est « assis » sur A, qu’il peut court-circuiter ; et B et C, elles, forment un duo qui se partage le courant."
+    },
+    {
+      "text": "S1 sur le chemin principal, puis la lampe A enjambée par S2, et enfin B et C en parallèle. Voici un premier fil.",
+      "reveal": "wire"
+    },
+    {
+      "text": "Câblage révélé : S1 — (A avec S2 en parallèle sur elle) — puis B ∥ C. Fermé, S2 détourne le courant : A s’éteint et toute la tension profite à B et C.",
+      "reveal": "all"
+    }
+  ]
+}

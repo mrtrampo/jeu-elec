@@ -1,0 +1,124 @@
+{
+  "id": "l41",
+  "title": "Cascade",
+  "prompt": "Un interrupteur éteint C sans éteindre D ; l’autre éteint TOUT, sauf la lampe A. Trace le schéma.",
+  "components": [
+    {
+      "id": "B1",
+      "kind": "battery",
+      "terms": [
+        "pos",
+        "neg"
+      ]
+    },
+    {
+      "id": "S1",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
+      "id": "S2",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
+      "id": "LA",
+      "kind": "lamp",
+      "label": "A",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LB",
+      "kind": "lamp",
+      "label": "B",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LC",
+      "kind": "lamp",
+      "label": "C",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LD",
+      "kind": "lamp",
+      "label": "D",
+      "terms": [
+        "a",
+        "b"
+      ]
+    }
+  ],
+  "links": [
+    [
+      "B1.pos",
+      "LA.a"
+    ],
+    [
+      "LA.b",
+      "LB.a"
+    ],
+    [
+      "LB.b",
+      "B1.neg"
+    ],
+    [
+      "LA.b",
+      "LC.a"
+    ],
+    [
+      "LC.b",
+      "LD.a"
+    ],
+    [
+      "LD.b",
+      "B1.neg"
+    ],
+    [
+      "S1.a",
+      "LC.a"
+    ],
+    [
+      "S1.b",
+      "LC.b"
+    ],
+    [
+      "S2.a",
+      "LC.a"
+    ],
+    [
+      "S2.b",
+      "LD.b"
+    ]
+  ],
+  "hints": [
+    {
+      "text": "Deux détours à deux échelles : l’un enjambe seulement C (D continue), l’autre enjambe tout le bloc après A (B comprise)."
+    },
+    {
+      "text": "Après A : B d’un côté, le tandem C-D de l’autre. S1 est en parallèle sur C ; S2 est en parallèle sur le bloc entier. Voici un premier fil.",
+      "reveal": "wire"
+    },
+    {
+      "text": "Câblage révélé : A — [ B ∥ (C + D) ], avec S1 sur C et S2 sur tout le bloc. Deux niveaux de court-circuit !",
+      "reveal": "all"
+    }
+  ]
+}

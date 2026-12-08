@@ -1,0 +1,77 @@
+{
+  "id": "l10",
+  "title": "Un interrupteur, une lampe",
+  "prompt": "Un seul interrupteur dans cette boîte… et il n’éteint qu’UNE des deux lampes : l’autre reste allumée en permanence. Trace le schéma.",
+  "components": [
+    {
+      "id": "B1",
+      "kind": "battery",
+      "terms": [
+        "pos",
+        "neg"
+      ]
+    },
+    {
+      "id": "S1",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
+      "id": "LA",
+      "kind": "lamp",
+      "label": "A",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LB",
+      "kind": "lamp",
+      "label": "B",
+      "terms": [
+        "a",
+        "b"
+      ]
+    }
+  ],
+  "links": [
+    [
+      "B1.pos",
+      "LA.a"
+    ],
+    [
+      "LA.b",
+      "S1.a"
+    ],
+    [
+      "S1.b",
+      "B1.neg"
+    ],
+    [
+      "B1.pos",
+      "LB.a"
+    ],
+    [
+      "LB.b",
+      "B1.neg"
+    ]
+  ],
+  "hints": [
+    {
+      "text": "L’interrupteur n’éteint que la lampe A. Pour commander une seule lampe, il doit se trouver sur SON chemin, pas sur le chemin commun."
+    },
+    {
+      "text": "A et B sont en dérivation, et l’interrupteur est en série uniquement dans la branche de A. Voici un premier fil.",
+      "reveal": "wire"
+    },
+    {
+      "text": "Câblage révélé : deux branches parallèles ; l’interrupteur est dans la branche de A, donc seul A lui obéit. B est reliée directement à la pile.",
+      "reveal": "all"
+    }
+  ]
+}
