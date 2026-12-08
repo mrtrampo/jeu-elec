@@ -7,6 +7,9 @@ import type { PlacedComponent, Point, Schematic, Wire } from './graph';
 // (sans jamais le faire passer sur un fil ou un symbole existants), gomme
 // avec surbrillance de la cible, et sélection pour déplacer un composant.
 // Deux bornes posées sur la même case sont considérées comme reliées.
+// Un symbole posé sur un fil le remplace ; poser un symbole à cheval sur un
+// symbole identique le déplace ; au déplacement, les fils suivent si possible,
+// sinon ils restent en place.
 // ---------------------------------------------------------------------------
 
 const COLS = 10;
@@ -56,6 +59,8 @@ export class Board {
     id: string;
     moved: boolean;
     valid: boolean;
+    /** false si les fils n'ont pas pu suivre la dernière position essayée. */
+    rewired: boolean;
     snapshot: { x: number; y: number; rot: 0 | 1 | 2 | 3 };
     wires: Wire[];
   } | null = null;
@@ -435,13 +440,38 @@ export class Board {
       rot: this.rot,
     };
     if (!this.placementFree(candidate)) {
-      this.opts.onMessage?.('Emplacement occupé : laisse de la place pour le symbole.');
+      this.moveOverlappedIdentical(kind, candidate);
       return;
     }
     this.components.push(candidate);
+    // Le symbole posé sur un fil le remplace : la portion cachée disparaît.
+    this.wires = this.cutWiresUnder(candidate, this.wires);
     // maxIdOf après le push : l'id du composant qui vient d'être posé compte
     // aussi, sinon le suivant porterait le même identifiant.
     this.nextIds[kind] = this.maxIdOf(kind) + 1;
+    this.emit();
+  }
+
+  /**
+   * Poser un symbole à cheval sur un symbole identique déjà dessiné se lit
+   * comme une volonté de déplacer celui-ci à cet emplacement (même outil,
+   * même orientation que la prévisualisation). On refuse si deux symboles
+   * identiques sont chevauchés (la cible serait ambiguë) ou si l'arrivée est
+   * tenue par d'autres symboles.
+   */
+  private moveOverlappedIdentical(kind: ComponentKind, candidate: PlacedComponent): void {
+    const candKeys = new Set(this.compCells(candidate).map(ptKey));
+    const over = this.components.filter((c) =>
+      c.kind === kind ? this.compCells(c).some((q) => candKeys.has(ptKey(q))) : false,
+    );
+    const comp = over.length === 1 ? over[0]! : null;
+    if (!comp || !this.placementFree(candidate, comp.id)) {
+      this.report('Emplacement occupé : laisse de la place pour le symbole.');
+      return;
+    }
+    if (!this.tryMoveComponent(comp, { x: candidate.x, y: candidate.y, rot: candidate.rot })) {
+      this.report('Déplacé : des fils n’ont pas pu suivre, ils restent en place.');
+    }
     this.emit();
   }
 
@@ -450,12 +480,11 @@ export class Board {
     if (!comp) return;
     const rotated: PlacedComponent = { ...comp, rot: ((comp.rot + 1) % 4) as 0 | 1 | 2 | 3 };
     if (!this.placementFree(rotated, id)) {
-      this.opts.onMessage?.('Impossible de tourner ici : la place manque.');
+      this.report('Impossible de tourner ici : la place manque.');
       return;
     }
     if (!this.tryMoveComponent(comp, { x: comp.x, y: comp.y, rot: rotated.rot })) {
-      this.opts.onMessage?.('Impossible de tourner ici : un fil ne pourrait pas suivre.');
-      return;
+      this.report('Tourné : des fils n’ont pas pu suivre, ils restent en place.');
     }
     this.emit();
   }
@@ -468,12 +497,12 @@ export class Board {
 
   private dropWire(start: Point, end: Point): void {
     if (samePoint(start, end)) {
-      this.opts.onMessage?.('Ces deux bornes se touchent : elles sont déjà reliées !');
+      this.report('Ces deux bornes se touchent : elles sont déjà reliées !');
       return;
     }
     const path = this.findPath(start, end);
     if (!path) {
-      this.opts.onMessage?.('Impossible de tracer ce fil sans le faire passer sur un autre élément : déplace des symboles ou efface un fil.');
+      this.report('Impossible de tracer ce fil sans le faire passer sur un autre élément : déplace des symboles ou efface un fil.');
       return;
     }
     for (let i = 0; i < path.length - 1; i++) {
@@ -485,6 +514,24 @@ export class Board {
   private emit(): void {
     this.render();
     this.opts.onChange(this.exportSchematic());
+    this.flushMsgs();
+  }
+
+  /**
+   * Messages destinés à la barre de statut. Ils sont mis en file puis libérés
+   * après tout changement d'état : le callback onChange vide la barre, un
+   * message envoyé juste avant serait aussitôt effacé.
+   */
+  private pendingMsgs: string[] = [];
+
+  private report(msg: string): void {
+    this.pendingMsgs.push(msg);
+  }
+
+  private flushMsgs(): void {
+    const msgs = this.pendingMsgs;
+    this.pendingMsgs = [];
+    for (const m of msgs) this.opts.onMessage?.(m);
   }
 
   // --- événements ------------------------------------------------------------
@@ -512,6 +559,7 @@ export class Board {
             id: comp.id,
             moved: false,
             valid: true,
+            rewired: true,
             snapshot: { x: comp.x, y: comp.y, rot: comp.rot },
             wires: this.wires.map((w) => ({ a: { ...w.a }, b: { ...w.b } })),
           };
@@ -530,6 +578,7 @@ export class Board {
       }
       // outils de pose
       if (this.inGrid(p)) this.placeComponent(this.tool, p);
+      this.flushMsgs();
     });
     el.addEventListener('pointermove', (e) => {
       const p = this.cellOf(e);
@@ -567,6 +616,7 @@ export class Board {
         if (this.inGrid(p)) this.dropWire(start, end);
         this.render();
       }
+      this.flushMsgs();
     });
     // Un drag natif ou un geste annulé ne doit pas laisser de départ de fil ni
     // de composant à moitié déplacé.
@@ -603,6 +653,7 @@ export class Board {
         this.wireStart = null;
         this.render();
       }
+      this.flushMsgs();
     });
   }
 
@@ -618,9 +669,12 @@ export class Board {
     if (!comp) return;
     if (samePoint({ x: comp.x, y: comp.y }, to) && !d.moved) return;
     const moved: PlacedComponent = { ...comp, x: to.x, y: to.y };
-    d.valid =
-      this.placementFree(moved, d.id) &&
-      this.tryMoveComponent(comp, { x: to.x, y: to.y, rot: comp.rot });
+    d.valid = this.placementFree(moved, d.id);
+    // La case est-elle libre ? Si oui, le composant bouge toujours ; les fils
+    // suivent si possible, sinon ils restent en place (mémorisé pour lâcher).
+    d.rewired = d.valid
+      ? this.tryMoveComponent(comp, { x: to.x, y: to.y, rot: comp.rot })
+      : true;
     if (d.valid && !samePoint({ x: d.snapshot.x, y: d.snapshot.y }, to)) d.moved = true;
   }
 
@@ -632,8 +686,11 @@ export class Board {
     if (!d.moved) return false;
     if (!d.valid) {
       this.restoreSnapshot(d);
-      this.opts.onMessage?.('Je ne peux pas poser ce composant ici : la place est prise.');
+      this.report('Je ne peux pas poser ce composant ici : la place est prise.');
       return true;
+    }
+    if (!d.rewired) {
+      this.report('Déplacé : des fils n’ont pas pu suivre, ils restent en place.');
     }
     void to;
     return true;
@@ -652,8 +709,9 @@ export class Board {
   /**
    * Déplace ou tourne un composant et redessine les fils accrochés à ses
    * bornes : chaque fil concerné est recalculé à angle droit par findPath —
-   * jamais tendu en diagonale — et le déplacement est refusé si l'un d'eux
-   * ne peut pas suivre sans chevaucher un autre élément.
+   * jamais tendu en diagonale. Si l'un d'eux ne peut pas suivre sans
+   * chevaucher un autre élément, le composant est quand même déplacé et tous
+   * les fils restent où ils étaient. Retourne true si les fils ont pu suivre.
    */
   private tryMoveComponent(
     comp: PlacedComponent,
@@ -670,10 +728,11 @@ export class Board {
       );
     const moveA = !samePoint(oldT.a, newT.a) && !shared(oldT.a);
     const moveB = !samePoint(oldT.b, newT.b) && !shared(oldT.b);
+    comp.x = to.x;
+    comp.y = to.y;
+    comp.rot = to.rot;
     if (!moveA && !moveB) {
-      comp.x = to.x;
-      comp.y = to.y;
-      comp.rot = to.rot;
+      this.wires = this.cutWiresUnder(comp, this.wires);
       return true;
     }
     const remap = (p: Point): Point => {
@@ -689,21 +748,16 @@ export class Board {
       if (hit) detached.push({ a: remap(w.a), b: remap(w.b) });
       return !hit;
     });
-    // Le composant est posé à sa nouvelle place AVANT le recalcul des fils :
-    // findPath doit le voir là où il arrive (et non là qu'il quitte).
+    // Le composant est déjà posé à sa nouvelle place : findPath le voit là où
+    // il arrive, et les fils cachés sous son nouvel empreinte sont remplacés.
     const savedWires = this.wires;
-    const saved = { x: comp.x, y: comp.y, rot: comp.rot };
-    comp.x = to.x;
-    comp.y = to.y;
-    comp.rot = to.rot;
-    this.wires = kept;
+    this.wires = this.cutWiresUnder(comp, kept);
     for (const d of detached) {
       const path = this.findPath(d.a, d.b);
       if (!path) {
-        comp.x = saved.x;
-        comp.y = saved.y;
-        comp.rot = saved.rot;
-        this.wires = savedWires;
+        // Impossible de tout recalculer : les fils restent en place, seul le
+        // composant a bougé (sous son empreinte, la portion remplacée tombe).
+        this.wires = this.cutWiresUnder(comp, savedWires);
         return false;
       }
       for (let i = 0; i < path.length - 1; i++) {
@@ -711,6 +765,58 @@ export class Board {
       }
     }
     return true;
+  }
+
+  /**
+   * Un symbole posé sur des fils les remplace : les portions cachées sous son
+   * empreinte (ancre + bornes) disparaissent, les segments longs sont coupés
+   * aux bords de l'empreinte. Restent les amorces venues de l'extérieur
+   * aboutir sur l'une de ses bornes — c'est ainsi que le symbole se branche
+   * au câblage existant.
+   */
+  private cutWiresUnder(comp: PlacedComponent, wires: Wire[]): Wire[] {
+    const t = componentTerminals(comp);
+    const cells = new Set(this.compCells(comp).map(ptKey));
+    const isTerminal = (p: Point): boolean => samePoint(p, t.a) || samePoint(p, t.b);
+    // Un pas d'une case est conservé s'il est hors empreinte, ou s'il y entre
+    // précisément par une borne du symbole (amorce de branchement).
+    const unitKept = (p: Point, q: Point): boolean => {
+      const pIn = cells.has(ptKey(p));
+      const qIn = cells.has(ptKey(q));
+      if (!pIn && !qIn) return true;
+      if (pIn && qIn) return false;
+      return isTerminal(pIn ? p : q);
+    };
+    const out: Wire[] = [];
+    for (const w of wires) {
+      if ((w.a.x === w.b.x && w.a.y === w.b.y) || (w.a.x !== w.b.x && w.a.y !== w.b.y)) {
+        out.push(w);
+        continue;
+      }
+      const dx = Math.sign(w.b.x - w.a.x);
+      const dy = Math.sign(w.b.y - w.a.y);
+      let runStart = w.a;
+      let cur = w.a;
+      let open = false;
+      const close = (end: Point): void => {
+        if (!samePoint(runStart, end)) out.push({ a: { ...runStart }, b: { ...end } });
+        open = false;
+      };
+      while (!samePoint(cur, w.b)) {
+        const nxt = { x: cur.x + dx, y: cur.y + dy };
+        if (unitKept(cur, nxt)) {
+          if (!open) {
+            runStart = cur;
+            open = true;
+          }
+        } else if (open) {
+          close(cur);
+        }
+        cur = nxt;
+      }
+      if (open) close(w.b);
+    }
+    return out;
   }
 
   /** Un point de départ de fil doit être une borne ou un point déjà connecté (nœud). */

@@ -714,17 +714,21 @@ export function createScene3D(
   const WIRE_UNDER_Y = -0.0025; // axe de la couche du haut
   const WIRE_R = 0.01; // rayon des tubes
 
-  function terminalWorldPos(id: string): THREE.Vector3 | null {
+  /**
+   * Point de l'espace local d'une borne (défaut : l'ancre d'attache du fil)
+   * exprimé en coordonnées monde.
+   */
+  function terminalPoint(id: string, local?: THREE.Vector3): THREE.Vector3 | null {
     scene.updateMatrixWorld(true);
     for (const o of pickables) {
       let cur: THREE.Object3D | null = o;
       while (cur) {
         if (cur.userData['terminal'] === id) {
-          const anchor = cur.userData['wireAnchor'] as THREE.Vector3 | undefined;
-          const p = new THREE.Vector3();
-          if (anchor) cur.localToWorld(p.copy(anchor));
-          else cur.getWorldPosition(p);
-          return p;
+          const p =
+            local?.clone() ??
+            (cur.userData['wireAnchor'] as THREE.Vector3 | undefined)?.clone() ??
+            new THREE.Vector3();
+          return cur.localToWorld(p);
         }
         cur = cur.parent;
       }
@@ -732,8 +736,10 @@ export function createScene3D(
     return null;
   }
 
-  // Pinces crocodile qui terminent chaque fil : mâchoires métalliques qui
-  // serrent la borne, corps manchonné à la couleur du fil.
+  // Pinces crocodile qui terminent chaque fil : les mâchoires mordent la
+  // tête de la borne (le capot laiton), le corps manchonné à la couleur du
+  // fil part dans l'axe vers le point de piqué. `pos` = centre du capot de la
+  // borne, `toward` = direction horizontale sortie du fil (opposée à la borne).
   const jawMat = new THREE.MeshStandardMaterial({ color: 0xc6cad0, roughness: 0.35, metalness: 0.85 });
   const jawGeo = new THREE.BoxGeometry(0.03, 0.005, 0.021);
   const clipGeo = new THREE.BoxGeometry(0.048, 0.024, 0.027);
@@ -745,22 +751,36 @@ export function createScene3D(
     for (const s of [1, -1]) {
       const jaw = new THREE.Mesh(jawGeo, jawMat);
       jaw.position.set(-0.006, s * 0.009, 0);
-      jaw.rotation.z = -s * 0.25; // mâchoires entrouvertes, posées sur la borne
+      jaw.rotation.z = -s * 0.25; // mâchoires entrouvertes, englobant le capot
       clip.add(jaw);
     }
     const dir = toward.clone().normalize();
     clip.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), dir);
-    // les mâchoires (côté -X local) mordent sur la borne, le corps suit le fil
+    // mors côté -X local sur le capot, corps et fil fuyant côté +X
     clip.position.copy(pos).addScaledVector(dir, 0.02);
     revealGroup.add(clip);
   }
 
+  const CAP_TOP = 0.082; // hauteur du capot d'une borne, dans son repère local
+
   function buildRevealWires(links: [string, string][]): void {
     const WIRE_COLORS = [0x9c2f24, 0x27405e, 0x2c2c30, 0x6b4a1e];
     links.forEach(([a, b], i) => {
-      const pa = terminalWorldPos(a);
-      const pb = terminalWorldPos(b);
-      if (!pa || !pb) return;
+      // Le fil naît et meurt sur les pinces elles-mêmes : pince accrochée au
+      // capot de chaque borne, tube partant du talon de la pince.
+      const capA = terminalPoint(a, new THREE.Vector3(0, CAP_TOP, 0));
+      const capB = terminalPoint(b, new THREE.Vector3(0, CAP_TOP, 0));
+      const anchorA = terminalPoint(a);
+      const anchorB = terminalPoint(b);
+      if (!capA || !capB || !anchorA || !anchorB) return;
+      const dirA = anchorA.clone().sub(capA).setY(0);
+      if (dirA.lengthSq() < 1e-9) dirA.set(1, 0, 0);
+      dirA.normalize();
+      const dirB = anchorB.clone().sub(capB).setY(0);
+      if (dirB.lengthSq() < 1e-9) dirB.set(1, 0, 0);
+      dirB.normalize();
+      const pa = capA.clone().addScaledVector(dirA, 0.072);
+      const pb = capB.clone().addScaledVector(dirB, 0.072);
       const dir = pb.clone().sub(pa);
       const len = Math.hypot(dir.x, dir.z);
       const layerY = WIRE_UNDER_Y - (i % 3) * 0.0038;
@@ -795,8 +815,8 @@ export function createScene3D(
       const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 56, WIRE_R, 10, false), mat);
       tube.renderOrder = 5;
       revealGroup.add(tube);
-      addClip(mat, pa, dropA.clone().sub(pa));
-      addClip(mat, pb, dropB.clone().sub(pb));
+      addClip(mat, capA, dirA);
+      addClip(mat, capB, dirB);
       revealWireMats.set(wireKey(a, b), mat);
     });
   }
