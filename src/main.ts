@@ -179,7 +179,7 @@ function validate(): void {
     saveProgress();
     validateBtn.hidden = true;
     nextBtn.hidden = idx === LEVELS.length - 1;
-    setStatus('Bravo, c’est le bon schéma ! La boîte s’ouvre : le câblage est posé sur le plateau.', 'ok');
+    setStatus('Bravo, c’est le bon schéma ! La boîte s’ouvre : le câblage apparaît sous le plateau.', 'ok');
     scene?.revealWires(level.links.map(([a, b]) => [a, b] as [string, string]));
     return;
   }

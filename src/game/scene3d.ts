@@ -469,12 +469,10 @@ export function createScene3D(
   tray.position.y = 0.02;
   tray.receiveShadow = true;
   trayGroup.add(tray);
-  const edge = new THREE.LineSegments(
-    new THREE.EdgesGeometry(tray.geometry),
-    new THREE.LineBasicMaterial({ color: COLORS.trayEdge }),
-  );
-  edge.position.copy(tray.position);
-  trayGroup.add(edge);
+  const edgeMat = new THREE.LineBasicMaterial({ color: COLORS.trayEdge });
+  const edge = new THREE.LineSegments(new THREE.EdgesGeometry(tray.geometry), edgeMat);
+  // Enfant du plateau : le liseré suit le plateau quand il s'envole à la révélation.
+  tray.add(edge);
 
   // --- table en bois sur laquelle repose la boîte noire -----------------------
   const tableGroup = new THREE.Group();
@@ -560,10 +558,11 @@ export function createScene3D(
   const revealWireMats = new Map<string, THREE.MeshStandardMaterial>();
   const wireKey = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`);
 
-  // Les fils révélés sont posés SUR le plateau : ils partent du sommet de la
-  // borne, longent la surface (avec un léger flou latéral naturel), puis
-  // remontent à l'autre borne.
-  const TRAY_TOP = 0.067;
+  // Les fils révélés coulent SOUS le plateau : piqués droit depuis chaque
+  // borne, ils longent le dessous de la base, à peine au-dessus de la table,
+  // puis remontent à l'autre borne. Le plateau s'envole pendant l'animation
+  // d'ouverture et les dévoile.
+  const WIRE_UNDER_Y = -0.004; // axe des tubes ; leur dessous ≈ -0.016, table à -0.025
 
   function terminalWorldPos(id: string): THREE.Vector3 | null {
     scene.updateMatrixWorld(true);
@@ -591,8 +590,8 @@ export function createScene3D(
       if (!pa || !pb) return;
       const dir = pb.clone().sub(pa);
       const len = Math.hypot(dir.x, dir.z);
-      // Le fil gonfle vers l'extérieur du plateau : il longe les composants
-      // sans les traverser, comme un vrai fil posé sur l'établi.
+      // Le fil gonfle doucement vers l'extérieur du plateau, comme un fil
+      // posé sans raideur sous la base.
       const midFlat = new THREE.Vector3((pa.x + pb.x) / 2, 0, (pa.z + pb.z) / 2);
       let lateral = new THREE.Vector3(-dir.z, 0, dir.x).normalize();
       const outward = new THREE.Vector3(midFlat.x, 0, midFlat.z);
@@ -601,13 +600,13 @@ export function createScene3D(
         if (outward.dot(lateral) < 0) lateral.multiplyScalar(-1);
         lateral = outward;
       }
-      const sway = 0.05 + len * 0.16 + (i % 3) * 0.012;
+      const sway = 0.035 + len * 0.1 + (i % 3) * 0.01;
       const mid = pa.clone().lerp(pb, 0.5).add(lateral.multiplyScalar(sway));
       const pts = [
         pa.clone(),
-        pa.clone().lerp(pb, 0.16).setY(TRAY_TOP + 0.011),
-        mid.setY(TRAY_TOP + 0.009),
-        pa.clone().lerp(pb, 0.84).setY(TRAY_TOP + 0.011),
+        pa.clone().lerp(pb, 0.12).setY(WIRE_UNDER_Y),
+        mid.setY(WIRE_UNDER_Y),
+        pa.clone().lerp(pb, 0.88).setY(WIRE_UNDER_Y),
         pb.clone(),
       ];
       const curve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.6);
@@ -642,19 +641,27 @@ export function createScene3D(
 
   function revealWires(links: [string, string][]): void {
     buildRevealWires(links);
-    // La base s'entrouvre puis s'envole, mais les fils, eux, restent SUR le plateau.
-    const base = tray as THREE.Mesh;
-    const mat = base.material as THREE.MeshStandardMaterial;
+    // Le plateau se soulève, bascule, puis devient fantôme : les fils roulés
+    // dessous restent apparents au-dessus de la table.
+    const mat = tray.material as THREE.MeshStandardMaterial;
     const t0 = performance.now();
-    const startY = base.position.y;
+    const startY = tray.position.y;
     const open = () => {
-      const k = Math.min(1, (performance.now() - t0) / 900);
+      const k = Math.min(1, (performance.now() - t0) / 1100);
       const s = k * k * (3 - 2 * k);
-      if (s > 0.6) {
+      // D'abord le plateau quitte les fils, ensuite il s'efface.
+      const lift = Math.min(1, s / 0.8);
+      tray.position.y = startY + lift * (0.5 + 0.3 * s);
+      tray.position.z = lift * 0.28;
+      tray.rotation.x = -lift * 0.75;
+      if (s > 0.4) {
+        // Le plateau finit par disparaître entièrement : il « s'envole ».
+        const o = Math.max(0, 1 - (s - 0.4) * 1.8);
         mat.transparent = true;
-        mat.opacity = Math.max(0.25, 1 - s * 0.75);
+        mat.opacity = o;
+        edgeMat.transparent = true;
+        edgeMat.opacity = o;
       }
-      base.position.y = startY - s * 0.9 + Math.max(0, s - 0.55) * 1.7;
       // La boucle principale (tick) est peut-être à l'arrêt (scène au repos) :
       // c'est cette animation qui dessine ses propres images.
       renderer.render(scene, camera);

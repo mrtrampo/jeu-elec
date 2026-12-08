@@ -229,14 +229,30 @@ export class Board {
     return occ;
   }
 
-  /** Un emplacement de composant est libre si aucune case ne chevauche un autre composant. */
-  private placementFree(cells: Point[], ignoreId?: string): boolean {
-    const taken = new Set<string>();
+  /**
+   * Un emplacement est libre si aucune case ne chevauche un autre symbole —
+   * SAUF deux bornes posées sur la même case : accolées, elles sont reliées
+   * (comme un vrai branchement où deux cosses partagent un connecteur).
+   * Les ancres (centres des symboles) ne partagent jamais une case.
+   */
+  private placementFree(comp: PlacedComponent, ignoreId?: string): boolean {
+    const t = componentTerminals(comp);
+    const anchors = new Set<string>();
+    const terminals = new Set<string>();
     for (const c of this.components) {
       if (c.id === ignoreId) continue;
-      for (const p of this.compCells(c)) taken.add(ptKey(p));
+      anchors.add(ptKey({ x: c.x, y: c.y }));
+      const ct = componentTerminals(c);
+      terminals.add(ptKey(ct.a));
+      terminals.add(ptKey(ct.b));
     }
-    return cells.every((p) => this.inGrid(p) && !taken.has(ptKey(p)));
+    return this.compCells(comp).every((p) => {
+      if (!this.inGrid(p)) return false;
+      const k = ptKey(p);
+      if (anchors.has(k)) return false;
+      if (terminals.has(k)) return samePoint(p, t.a) || samePoint(p, t.b);
+      return true;
+    });
   }
 
   // --- recherche de chemin de fil (sans superposition) -------------------------
@@ -418,7 +434,7 @@ export class Board {
       y: at.y,
       rot: this.rot,
     };
-    if (!this.placementFree(this.compCells(candidate))) {
+    if (!this.placementFree(candidate)) {
       this.opts.onMessage?.('Emplacement occupé : laisse de la place pour le symbole.');
       return;
     }
@@ -433,7 +449,7 @@ export class Board {
     const comp = this.components.find((c) => c.id === id);
     if (!comp) return;
     const rotated: PlacedComponent = { ...comp, rot: ((comp.rot + 1) % 4) as 0 | 1 | 2 | 3 };
-    if (!this.placementFree(this.compCells(rotated), id)) {
+    if (!this.placementFree(rotated, id)) {
       this.opts.onMessage?.('Impossible de tourner ici : la place manque.');
       return;
     }
@@ -603,7 +619,7 @@ export class Board {
     if (samePoint({ x: comp.x, y: comp.y }, to) && !d.moved) return;
     const moved: PlacedComponent = { ...comp, x: to.x, y: to.y };
     d.valid =
-      this.placementFree(this.compCells(moved), d.id) &&
+      this.placementFree(moved, d.id) &&
       this.tryMoveComponent(comp, { x: to.x, y: to.y, rot: comp.rot });
     if (d.valid && !samePoint({ x: d.snapshot.x, y: d.snapshot.y }, to)) d.moved = true;
   }
