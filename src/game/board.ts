@@ -153,7 +153,7 @@ export class Board {
     rotateBtn.type = 'button';
     rotateBtn.className = 'tool';
     rotateBtn.textContent = '⟳ Tourner';
-    rotateBtn.title = 'Tourner le symbole (r)';
+    rotateBtn.title = 'Tourner le symbole (r, ou les flèches ← →)';
     rotateBtn.addEventListener('click', () => this.rotate());
     toolbar.appendChild(rotateBtn);
     const clearBtn = document.createElement('button');
@@ -180,12 +180,12 @@ export class Board {
     this.render();
   }
 
-  private rotate(): void {
+  private rotate(step: 1 | -1 = 1): void {
     if (this.selId) {
-      this.rotateComponent(this.selId);
+      this.rotateComponent(this.selId, step);
       return;
     }
-    this.rot = ((this.rot + 1) % 4) as 0 | 1 | 2 | 3;
+    this.rot = ((((this.rot + step) % 4) + 4) % 4) as 0 | 1 | 2 | 3;
     this.render();
   }
 
@@ -494,10 +494,13 @@ export class Board {
     return true;
   }
 
-  private rotateComponent(id: string): void {
+  private rotateComponent(id: string, step: 1 | -1 = 1): void {
     const comp = this.components.find((c) => c.id === id);
     if (!comp) return;
-    const rotated: PlacedComponent = { ...comp, rot: ((comp.rot + 1) % 4) as 0 | 1 | 2 | 3 };
+    const rotated: PlacedComponent = {
+      ...comp,
+      rot: ((((comp.rot + step) % 4) + 4) % 4) as 0 | 1 | 2 | 3,
+    };
     if (!this.placementFree(rotated, id)) {
       this.report('Impossible de tourner ici : la place manque.');
       return;
@@ -665,6 +668,12 @@ export class Board {
       if ((e.target as HTMLElement | null)?.closest('input, textarea, select')) return;
       if (e.key === 'r' || e.key === 'R') {
         this.rotate();
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault(); // sinon la page déroulante bouge au lieu de tourner
+        this.rotate(-1);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        this.rotate(1);
       } else if (e.key === 'Delete' || e.key === 'Backspace') {
         if (this.selId) {
           e.preventDefault();
