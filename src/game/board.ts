@@ -7,9 +7,10 @@ import type { PlacedComponent, Point, Schematic, Wire } from './graph';
 // (sans jamais le faire passer sur un fil ou un symbole existants), gomme
 // avec surbrillance de la cible, et sélection pour déplacer un composant.
 // Deux bornes posées sur la même case sont considérées comme reliées.
-// Un symbole posé sur un fil le remplace ; poser un symbole à cheval sur un
-// symbole identique le déplace ; au déplacement, les fils suivent si possible,
-// sinon ils restent en place.
+// Un symbole posé sur un fil le remplace ; faire mine de poser un symbole
+// sur un symbole identique le saisit (le geste en cours le déplace, « Suppr »
+// l'efface) ; au déplacement, les fils suivent si possible, sinon ils
+// restent en place.
 // ---------------------------------------------------------------------------
 
 const COLS = 10;
@@ -431,18 +432,25 @@ export class Board {
     this.emit();
   }
 
-  private placeComponent(kind: ComponentKind, at: Point): void {
-    const candidate: PlacedComponent = {
+  /** Symbole candidat (même orientation que la prévisualisation) que l'outil
+   * `kind` poserait en `at`. */
+  private candidateAt(kind: ComponentKind, at: Point): PlacedComponent {
+    return {
       id: `${kind === 'battery' ? 'B' : kind === 'lamp' ? 'L' : 'S'}${this.nextIds[kind]}`,
       kind,
       x: at.x,
       y: at.y,
       rot: this.rot,
     };
+  }
+
+  private placeComponent(kind: ComponentKind, at: Point): void {
+    const candidate = this.candidateAt(kind, at);
     if (!this.placementFree(candidate)) {
-      this.moveOverlappedIdentical(kind, candidate);
+      this.report('Emplacement occupé : laisse de la place pour le symbole.');
       return;
     }
+    this.selId = null;
     this.components.push(candidate);
     // Le symbole posé sur un fil le remplace : la portion cachée disparaît.
     this.wires = this.cutWiresUnder(candidate, this.wires);
@@ -453,26 +461,37 @@ export class Board {
   }
 
   /**
-   * Poser un symbole à cheval sur un symbole identique déjà dessiné se lit
-   * comme une volonté de déplacer celui-ci à cet emplacement (même outil,
-   * même orientation que la prévisualisation). On refuse si deux symboles
-   * identiques sont chevauchés (la cible serait ambiguë) ou si l'arrivée est
-   * tenue par d'autres symboles.
+   * Faire mine de poser un symbole à cheval sur un symbole identique déjà
+   * dessiné se lit comme une volonté de le saisir : le geste en cours devient
+   * un déplacement, comme avec l'outil Déplacer (et « Suppr » l'efface). Le
+   * candidat touche-t-il deux symboles identiques, la cible est ambiguë et le
+   * geste est annulé. Un candidat libre se pose normalement — y compris accolé
+   * borne contre borne à un symbole identique.
    */
-  private moveOverlappedIdentical(kind: ComponentKind, candidate: PlacedComponent): void {
+  private tryGrabIdentical(kind: ComponentKind, at: Point): boolean {
+    const candidate = this.candidateAt(kind, at);
+    if (this.placementFree(candidate)) return false;
     const candKeys = new Set(this.compCells(candidate).map(ptKey));
     const over = this.components.filter((c) =>
       c.kind === kind ? this.compCells(c).some((q) => candKeys.has(ptKey(q))) : false,
     );
-    const comp = over.length === 1 ? over[0]! : null;
-    if (!comp || !this.placementFree(candidate, comp.id)) {
-      this.report('Emplacement occupé : laisse de la place pour le symbole.');
-      return;
+    if (over.length === 0) return false;
+    if (over.length > 1) {
+      this.report('Deux symboles identiques se chevauchent : lequel voulais-tu saisir ?');
+      return true;
     }
-    if (!this.tryMoveComponent(comp, { x: candidate.x, y: candidate.y, rot: candidate.rot })) {
-      this.report('Déplacé : des fils n’ont pas pu suivre, ils restent en place.');
-    }
-    this.emit();
+    const comp = over[0]!;
+    this.selId = comp.id;
+    this.drag = {
+      id: comp.id,
+      moved: false,
+      valid: true,
+      rewired: true,
+      snapshot: { x: comp.x, y: comp.y, rot: comp.rot },
+      wires: this.wires.map((w) => ({ a: { ...w.a }, b: { ...w.b } })),
+    };
+    this.report('Symbole saisi : glisse pour le déplacer, « Suppr » pour l’effacer.');
+    return true;
   }
 
   private rotateComponent(id: string): void {
@@ -576,8 +595,11 @@ export class Board {
         this.wireStart = anchor;
         return;
       }
-      // outils de pose
-      if (this.inGrid(p)) this.placeComponent(this.tool, p);
+      // outils de pose : saisir un symbole identique chevauché passe avant la pose
+      if (this.inGrid(p)) {
+        if (this.tryGrabIdentical(this.tool, p)) this.render();
+        else this.placeComponent(this.tool, p);
+      }
       this.flushMsgs();
     });
     el.addEventListener('pointermove', (e) => {
