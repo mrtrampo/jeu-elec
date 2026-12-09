@@ -177,21 +177,48 @@ function makeLamp(def: ComponentDef): { group: THREE.Group; parts: LampParts } {
   const bulb = new THREE.Group();
   bulb.position.y = BULB_Y_REST;
 
-  const shell = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.05, 0.06, 20), brass);
+  const shell = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.04, 0.06, 20), darkBrass);
   shell.position.y = 0.03;
   bulb.add(shell);
+  // Filetage du capon : filet de laiton brillant roulé en spirale (les reliefs
+  // accrochent la lumière, le fond de rainure reste sombre), visible quand
+  // l'ampoule est dévissée ou en cours de révélation.
+  const threadPts: THREE.Vector3[] = [];
+  for (let i = 0; i <= 180; i++) {
+    const t = i / 180;
+    const a = t * 9 * Math.PI * 2;
+    threadPts.push(new THREE.Vector3(Math.cos(a) * 0.0425, 0.004 + t * 0.053, Math.sin(a) * 0.0425));
+  }
+  bulb.add(
+    new THREE.Mesh(
+      new THREE.TubeGeometry(new THREE.CatmullRomCurve3(threadPts), 220, 0.0028, 6, false),
+      brass,
+    ),
+  );
+  // Couronne isolante noir + plot de contact sous le capon, comme sur une vraie ampoule.
+  bulb.add(makeCyl(0.04, 0.04, 0.007, new THREE.MeshStandardMaterial({ color: 0x241f1a, roughness: 0.75 }), 0, -0.002, 0));
+  bulb.add(makeCyl(0.015, 0.015, 0.009, brass, 0, -0.01, 0));
   const tip = makeCyl(0.016, 0.02, 0.014, brass, 0, 0.062, 0);
   bulb.add(tip);
 
-  // bulbe en verre (profil tourné, forme ED classique)
+  // Bulbe en verre (profil tourné) : col court, épaules, puis globe sphérique
+  // au sommet arrondi — la silhouette des ampoules de lampe de poche.
   const profile = [
-    new THREE.Vector2(0.03, 0.055),
-    new THREE.Vector2(0.045, 0.085),
+    new THREE.Vector2(0.03, 0.052),
+    new THREE.Vector2(0.031, 0.066),
+    new THREE.Vector2(0.037, 0.078),
+    new THREE.Vector2(0.048, 0.09),
+    new THREE.Vector2(0.058, 0.104),
     new THREE.Vector2(0.066, 0.12),
-    new THREE.Vector2(0.072, 0.155),
-    new THREE.Vector2(0.058, 0.195),
-    new THREE.Vector2(0.03, 0.22),
-    new THREE.Vector2(0.0, 0.228),
+    new THREE.Vector2(0.071, 0.138),
+    new THREE.Vector2(0.073, 0.155),
+    new THREE.Vector2(0.0715, 0.172),
+    new THREE.Vector2(0.0665, 0.188),
+    new THREE.Vector2(0.0575, 0.202),
+    new THREE.Vector2(0.045, 0.214),
+    new THREE.Vector2(0.029, 0.223),
+    new THREE.Vector2(0.013, 0.2285),
+    new THREE.Vector2(0, 0.23),
   ];
   const glassMat = new THREE.MeshStandardMaterial({
     color: COLORS.glass,
@@ -202,7 +229,7 @@ function makeLamp(def: ComponentDef): { group: THREE.Group; parts: LampParts } {
     side: THREE.DoubleSide,
     depthWrite: false,
   });
-  const glass = new THREE.Mesh(new THREE.LatheGeometry(profile, 28), glassMat);
+  const glass = new THREE.Mesh(new THREE.LatheGeometry(profile, 40), glassMat);
   bulb.add(glass);
 
   // tige de verre + plateaux
