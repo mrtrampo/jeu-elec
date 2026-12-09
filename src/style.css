@@ -17,7 +17,7 @@
   /* Plan de schéma : encre + grille dans les tons du décor. */
   --schem-ink: #f4ead8;
   --schem-dim: rgba(244, 234, 216, 0.45);
-  --schem-grid: rgba(244, 234, 216, 0.22);
+  --schem-grid: rgba(244, 234, 216, 0.32);
   --schem-wire: #e8d9b8;
   --schem-accent: #ffc966;
   --schem-ok: #8ce89a;
@@ -30,12 +30,12 @@
 html[data-backdrop='atelier'] { color-scheme: dark; }
 html[data-backdrop='espace'] {
   --accent: #82b1ff; --accent-ink: #0a1430; --focus: #b3d4ff;
-  --schem-ink: #e8edff; --schem-dim: rgba(210, 222, 255, 0.45); --schem-grid: rgba(180, 200, 255, 0.16);
+  --schem-ink: #e8edff; --schem-dim: rgba(210, 222, 255, 0.45); --schem-grid: rgba(180, 200, 255, 0.26);
   --schem-wire: #cdd8ff; --schem-accent: #92b4ff; --schem-ok: #86e8c8; --schem-select: #ffd98a; --schem-hint: #ffd54f;
 }
 html[data-backdrop='piscine'] {
   --accent: #4dd8d0; --accent-ink: #00281f; --focus: #a8fff4;
-  --schem-ink: #eafffb; --schem-dim: rgba(200, 250, 245, 0.45); --schem-grid: rgba(140, 235, 225, 0.2);
+  --schem-ink: #eafffb; --schem-dim: rgba(200, 250, 245, 0.45); --schem-grid: rgba(140, 235, 225, 0.3);
   --schem-wire: #c9f2ec; --schem-accent: #5ee2da; --schem-ok: #aef58a; --schem-select: #ffd98a; --schem-hint: #ffe082;
 }
 html[data-backdrop='escalade'] {
@@ -45,13 +45,13 @@ html[data-backdrop='escalade'] {
 html[data-backdrop='labo'] {
   --panel: rgba(18, 30, 31, 0.62); --panel-strong: rgba(16, 27, 28, 0.82);
   --accent: #6fd8cf; --accent-ink: #042724; --focus: #b2fff6;
-  --schem-ink: #eefaf7; --schem-dim: rgba(200, 235, 230, 0.45); --schem-grid: rgba(120, 220, 210, 0.2);
+  --schem-ink: #eefaf7; --schem-dim: rgba(200, 235, 230, 0.45); --schem-grid: rgba(120, 220, 210, 0.3);
   --schem-wire: #d5efe9; --schem-accent: #7fd8cf; --schem-ok: #a4e88a; --schem-select: #ffd98a; --schem-hint: #ffe082;
 }
 html[data-backdrop='noir'] {
   --panel: rgba(10, 10, 11, 0.68); --panel-strong: rgba(8, 8, 9, 0.85);
   --accent: #e5e7ea; --accent-ink: #121317; --focus: #ffffff;
-  --schem-ink: #f3f4f6; --schem-dim: rgba(220, 222, 228, 0.42); --schem-grid: rgba(210, 212, 220, 0.18);
+  --schem-ink: #f3f4f6; --schem-dim: rgba(220, 222, 228, 0.42); --schem-grid: rgba(210, 212, 220, 0.28);
   --schem-wire: #e4e6ea; --schem-accent: #d8dade; --schem-select: #8fc7ff; --schem-hint: #ffd54f;
 }
 
@@ -70,11 +70,34 @@ body {
   font-family: 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', sans-serif;
   color: var(--ink);
   background: #000;
+  user-select: none; /* interface de jeu : on ne sélectionne pas le texte */
+}
+
+#prompt,
+.hints {
+  user-select: text;
 }
 
 button,
 select {
   font-family: inherit;
+}
+
+/* Icônes du HUD : traits à la couleur du texte. */
+.ic {
+  width: 1.05em;
+  height: 1.05em;
+  flex: none;
+  vertical-align: -0.18em;
+}
+
+.ic-brand {
+  color: var(--accent);
+  margin-right: 5px;
+  width: 1.15em;
+  height: 1.15em;
+  vertical-align: -0.22em;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6));
 }
 
 /* ---------------------------------------------------------------------------
@@ -91,6 +114,15 @@ select {
   display: block;
 }
 
+/* Vignette cinématographique : les bords s'assombrissent, la boîte ressort. */
+#scene::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(115% 95% at 50% 42%, transparent 56%, rgba(0, 0, 0, 0.42));
+}
+
 .hud-top,
 .hud-toast,
 .hud-warning,
@@ -103,7 +135,41 @@ select {
   background: var(--panel);
   backdrop-filter: blur(10px) saturate(1.15);
   -webkit-backdrop-filter: blur(10px) saturate(1.15);
-  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.35);
+  box-shadow:
+    0 10px 32px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+/* Entrée des panneaux, comme une interface de jeu qui se déploie. */
+@keyframes hud-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+.hud-top,
+.hud-scene-tools,
+.hud-schema {
+  animation: hud-in 0.45s ease-out backwards;
+}
+
+.hud-schema {
+  animation-delay: 0.08s;
+}
+
+.hud-scene-tools {
+  animation-delay: 0.16s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 /* Bandeau haut : titre discret + navigation de niveaux (criticité faible). */
@@ -119,10 +185,14 @@ select {
 }
 
 .hud-top h1 {
+  display: inline-flex;
+  align-items: center;
   font-size: 15px;
+  font-weight: 750;
   margin: 0;
   letter-spacing: 0.4px;
   text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
+  white-space: nowrap;
 }
 
 #prompt {
@@ -137,6 +207,16 @@ select {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.level-nav button {
+  width: 34px;
+  height: 32px;
+  padding: 0;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .level-nav span {
@@ -165,6 +245,32 @@ select {
 @keyframes toast-in {
   from { transform: translate(-50%, -8px); opacity: 0; }
   to { transform: translate(-50%, 0); opacity: 1; }
+}
+
+/* Le message passe au-dessus des autres panneaux, jamais sous le schéma. */
+.hud-toast,
+.hud-warning {
+  z-index: 9;
+}
+
+/* Barre de temps : figure le countdown avant l'effacement du toast. */
+#status:not(:empty):not(.ok)::after {
+  content: '';
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 4px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0.4;
+  transform-origin: left;
+  animation: toast-timer 9s linear forwards;
+}
+
+@keyframes toast-timer {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
 }
 
 #status.ok {
@@ -296,6 +402,25 @@ option {
   margin: 0 auto;
 }
 
+/* Curseur d'éditeur selon l'outil : viser, saisir, effacer. */
+#board {
+  cursor: crosshair;
+  touch-action: none;
+}
+
+#board[data-tool='select'] {
+  cursor: default;
+}
+
+#board[data-tool='select'] .sym,
+#board[data-tool='select'] .wire {
+  cursor: move;
+}
+
+#board[data-tool='erase'] {
+  cursor: cell;
+}
+
 /* Palette d'outils en colonne : vignette 3D + symbole CEI + nom. */
 .toolbar {
   display: flex;
@@ -304,6 +429,24 @@ option {
   flex: none;
   max-height: 100%;
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--chip-hover) transparent;
+}
+
+.toolbar::-webkit-scrollbar,
+.hints::-webkit-scrollbar {
+  width: 8px;
+}
+
+.toolbar::-webkit-scrollbar-thumb,
+.hints::-webkit-scrollbar-thumb {
+  background: var(--chip-hover);
+  border-radius: 8px;
+}
+
+.toolbar::-webkit-scrollbar-track,
+.hints::-webkit-scrollbar-track {
+  background: transparent;
 }
 
 .toolbar-sep {
@@ -321,14 +464,15 @@ option {
   padding: 6px 10px;
   border-radius: 12px;
   border: 1px solid var(--edge);
-  background: var(--chip);
+  background-color: var(--chip);
+  background-image: linear-gradient(rgba(255, 255, 255, 0.06), rgba(0, 0, 0, 0.16));
   color: var(--ink);
   cursor: pointer;
-  transition: background 0.12s ease, transform 0.06s ease, border-color 0.12s ease;
+  transition: background-color 0.12s ease, transform 0.06s ease, border-color 0.12s ease;
 }
 
 .tool-btn:hover {
-  background: var(--chip-hover);
+  background-color: var(--chip-hover);
   transform: translateY(-1px);
 }
 
@@ -339,9 +483,13 @@ option {
 
 .tool-btn.active {
   border-color: var(--accent);
-  background: var(--accent);
+  background-color: var(--accent);
+  background-image: linear-gradient(rgba(255, 255, 255, 0.22), rgba(0, 0, 0, 0.1));
   color: var(--accent-ink);
   font-weight: 700;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.25),
+    0 0 14px color-mix(in srgb, var(--accent) 45%, transparent);
 }
 
 /* Vignettes du bouton : 3D et symbole CEI côte à côte. */
@@ -408,19 +556,28 @@ button {
   border-radius: 10px;
   border: 1px solid var(--edge);
   background: var(--chip);
+  background-image: linear-gradient(rgba(255, 255, 255, 0.07), rgba(0, 0, 0, 0.14));
   color: var(--ink);
   padding: 8px 14px;
   font-size: 14px;
   cursor: pointer;
-  transition: background 0.12s ease, transform 0.06s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 2px 8px rgba(0, 0, 0, 0.25);
+  transition: background-color 0.12s ease, transform 0.06s ease, box-shadow 0.12s ease, filter 0.12s ease;
 }
 
 button:hover {
-  background: var(--chip-hover);
+  background-color: var(--chip-hover);
 }
 
 button:active {
   transform: translateY(1px);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.35);
 }
 
 button:focus-visible {
@@ -429,10 +586,12 @@ button:focus-visible {
 }
 
 button.primary {
-  background: var(--accent);
+  background-color: var(--accent);
+  background-image: linear-gradient(rgba(255, 255, 255, 0.24), rgba(0, 0, 0, 0.14));
   border-color: var(--accent);
   color: var(--accent-ink);
   font-weight: 700;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.18);
 }
 
 button.primary:hover {
@@ -440,12 +599,18 @@ button.primary:hover {
 }
 
 .btn-quiet {
-  background: transparent;
+  background-color: transparent;
+  background-image: none;
+  box-shadow: none;
 }
 
 button:disabled {
   opacity: 0.45;
   cursor: default;
+}
+
+button[hidden] {
+  display: none;
 }
 
 #status:empty {
@@ -455,12 +620,6 @@ button:disabled {
 #status.err {
   border-color: var(--danger);
   color: var(--danger);
-}
-
-#status.ok {
-  border-color: var(--ok);
-  color: var(--ok);
-  font-weight: 700;
 }
 
 .hints {
@@ -475,6 +634,20 @@ button:disabled {
 
 .hints li {
   margin: 4px 0;
+}
+
+.hints li::marker {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+select:hover {
+  background: var(--chip-hover);
+}
+
+select:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
 }
 
 .actions {

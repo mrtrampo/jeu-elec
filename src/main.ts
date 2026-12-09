@@ -88,7 +88,10 @@ function currentLevel() {
 
 function setStatus(text: string, cls: 'ok' | 'warn' | ''): void {
   statusEl.textContent = text;
-  statusEl.className = cls;
+  statusEl.className = cls ? `hud-toast ${cls}` : 'hud-toast';
+  // Barre de temps du toast : reflow forcé pour relancer l'animation à chaque
+  // message (sinon elle continuerait là où elle s'était arrêtée).
+  void statusEl.offsetWidth;
   // Toast de jeu : le message d'aide s'efface tout seul, mais les succès
   // (« ok ») restent affichés le temps de regarder la boîte s'ouvrir.
   window.clearTimeout(messageTimer);

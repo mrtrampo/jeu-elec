@@ -567,7 +567,11 @@ export function applyBackdrop(scene: THREE.Scene, rig: LightRig, name: BackdropN
       grass.wrapS = grass.wrapT = THREE.RepeatWrapping;
       grass.repeat.set(9, 9);
       textures.push(grass);
-      const ground = floorDisc(new THREE.MeshStandardMaterial({ map: grass, roughness: 1 }), 9);
+      // Teinte bleutée : une prairie de nuit, éclairée par la lune.
+      const ground = floorDisc(
+        new THREE.MeshStandardMaterial({ map: grass, color: 0x7d90bd, roughness: 1 }),
+        9,
+      );
       ground.position.y = -0.027; // sous la boîte : l'herbe tient lieu de support
       group.add(ground);
       const positions = new Float32Array(900 * 3);
@@ -641,11 +645,11 @@ export function applyBackdrop(scene: THREE.Scene, rig: LightRig, name: BackdropN
         }),
       );
       group.add(flies);
-      rig.hemi.color.set(0xa9bfe8);
-      rig.hemi.groundColor.set(0x0e1a10);
-      rig.hemi.intensity = 0.7;
-      rig.sun.color.set(0xd9e4ff);
-      rig.sun.intensity = 1.0;
+      rig.hemi.color.set(0x9fb6e6);
+      rig.hemi.groundColor.set(0x0a1222);
+      rig.hemi.intensity = 0.55;
+      rig.sun.color.set(0xcfe0ff);
+      rig.sun.intensity = 0.85;
       break;
     }
     case 'piscine': {

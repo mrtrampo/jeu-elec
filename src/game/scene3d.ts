@@ -395,6 +395,9 @@ export function createScene3D(
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  // Rendu « cinéma » : tones mapping filmique, plus de relief dans les lumières.
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.12;
   // Le canvas est en position absolute : il ne contribue pas à la mise en page,
   // sinon sa hauteur « portée » par le contenu déclenche une boucle ResizeObserver.
   Object.assign(renderer.domElement.style, {
@@ -404,6 +407,9 @@ export function createScene3D(
     height: '100%',
     display: 'block',
     cursor: 'default',
+    // Fondu d'ouverture : la scène apparaît une fois le premier rendu prêt.
+    opacity: '0',
+    transition: 'opacity 0.7s ease-out',
   } as Partial<CSSStyleDeclaration>);
   container.appendChild(renderer.domElement);
 
@@ -932,9 +938,14 @@ export function createScene3D(
       if (w > 0 && h > 0 && resizeTo(w, h)) animating = true;
     }
     renderer.render(scene, camera);
+    if (!revealed) {
+      revealed = true;
+      renderer.domElement.style.opacity = '1'; // fondu d'ouverture
+    }
     if (!animating && !opts.render) return;
     raf = requestAnimationFrame(tick);
   }
+  let revealed = false;
   function ensureRunning(): void {
     cancelAnimationFrame(raf);
     raf = requestAnimationFrame(tick);

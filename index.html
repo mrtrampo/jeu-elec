@@ -6,15 +6,50 @@
     <title>Jeu Sacha — La boîte noire de l'électricité</title>
   </head>
   <body>
+    <!-- Icônes communes du HUD (traits au couleur du texte). -->
+    <svg xmlns="http://www.w3.org/2000/svg" style="display: none" aria-hidden="true">
+      <symbol id="ic-check" viewBox="0 0 24 24">
+        <path d="M4 12.5 10 18 20 6" fill="none" stroke="currentColor" stroke-width="2.6"
+          stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="ic-bulb" viewBox="0 0 24 24">
+        <path
+          d="M9.2 21h5.6M12 3a6.4 6.4 0 0 1 3.6 11.7c-.6.45-1 1.1-1.1 1.8l-.1.8H9.6l-.1-.8c-.1-.7-.5-1.35-1.1-1.8A6.4 6.4 0 0 1 12 3Z"
+          fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+          stroke-linejoin="round" />
+      </symbol>
+      <symbol id="ic-target" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="7.2" fill="none" stroke="currentColor" stroke-width="2" />
+        <circle cx="12" cy="12" r="2.1" fill="none" stroke="currentColor" stroke-width="2" />
+        <path d="M12 1.8v3.6M12 18.6v3.6M1.8 12h3.6M18.6 12h3.6" stroke="currentColor"
+          stroke-width="2" stroke-linecap="round" />
+      </symbol>
+      <symbol id="ic-left" viewBox="0 0 24 24">
+        <path d="M15 4.5 7.5 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="2.6"
+          stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="ic-right" viewBox="0 0 24 24">
+        <path d="m9 4.5 7.5 7.5L9 19.5" fill="none" stroke="currentColor" stroke-width="2.6"
+          stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="ic-bolt" viewBox="0 0 24 24">
+        <path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12L13 2Z" fill="currentColor" />
+      </symbol>
+    </svg>
+
     <!-- La scène 3D occupe tout l'écran ; l'interface est posée par-dessus. -->
     <div id="scene" aria-label="Boîte noire interactive"></div>
 
     <header class="hud hud-top">
-      <h1>La boîte noire de l'électricité</h1>
+      <h1><svg class="ic ic-brand" aria-hidden="true"><use href="#ic-bolt" /></svg>La boîte noire de l'électricité</h1>
       <nav class="level-nav">
-        <button id="level-prev" type="button" aria-label="Niveau précédent">◀</button>
+        <button id="level-prev" type="button" aria-label="Niveau précédent">
+          <svg class="ic" aria-hidden="true"><use href="#ic-left" /></svg>
+        </button>
         <span id="level-title"></span>
-        <button id="level-next" type="button" aria-label="Niveau suivant">▶</button>
+        <button id="level-next" type="button" aria-label="Niveau suivant">
+          <svg class="ic" aria-hidden="true"><use href="#ic-right" /></svg>
+        </button>
       </nav>
       <p id="prompt"></p>
     </header>
@@ -27,7 +62,9 @@
         <span>Ambiance</span>
         <select id="backdrop-select"></select>
       </label>
-      <button id="reset-view-btn" type="button" title="Recentrer la caméra sur la boîte">🎯 Vue initiale</button>
+      <button id="reset-view-btn" type="button" title="Recentrer la caméra sur la boîte">
+        <svg class="ic" aria-hidden="true"><use href="#ic-target" /></svg><span>Vue initiale</span>
+      </button>
       <p class="hint3d">Clique sur les interrupteurs et les ampoules pour tester. Fais glisser pour tourner autour de la boîte.</p>
     </aside>
 
@@ -35,8 +72,12 @@
       <div class="schema-head">
         <h2>Mon schéma</h2>
         <div id="validate-row">
-          <button id="validate-btn" type="button" class="primary">Vérifier le schéma</button>
-          <button id="hint-btn" type="button" class="btn-quiet">💡 Indices <span id="hint-count"></span></button>
+          <button id="validate-btn" type="button" class="primary">
+            <svg class="ic" aria-hidden="true"><use href="#ic-check" /></svg><span>Vérifier le schéma</span>
+          </button>
+          <button id="hint-btn" type="button" class="btn-quiet">
+            <svg class="ic" aria-hidden="true"><use href="#ic-bulb" /></svg><span>Indices</span> <span id="hint-count"></span>
+          </button>
         </div>
       </div>
       <div id="board-wrap">
@@ -45,7 +86,9 @@
       </div>
       <ul id="hint-list" class="hints" hidden></ul>
       <div class="actions">
-        <button id="next-level-btn" type="button" class="primary" hidden>Niveau suivant →</button>
+        <button id="next-level-btn" type="button" class="primary" hidden>
+          <span>Niveau suivant</span><svg class="ic" aria-hidden="true"><use href="#ic-right" /></svg>
+        </button>
       </div>
     </section>
 
