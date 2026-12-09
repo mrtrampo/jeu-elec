@@ -44,9 +44,9 @@ function box(w: number, h: number, d: number, material: THREE.Material, x = 0, y
   return m;
 }
 
-function cord(from: THREE.Vector3, to: THREE.Vector3, material: THREE.Material): THREE.Mesh {
+function cord(from: THREE.Vector3, to: THREE.Vector3, material: THREE.Material, r = 0.018): THREE.Mesh {
   const dir = new THREE.Vector3().subVectors(to, from);
-  const geo = new THREE.CylinderGeometry(0.018, 0.018, dir.length(), 10);
+  const geo = new THREE.CylinderGeometry(r, r, dir.length(), 10);
   const m = new THREE.Mesh(geo, material);
   m.position.copy(from).addScaledVector(dir, 0.5);
   m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
@@ -118,11 +118,11 @@ function buildSwitch(): THREE.Group {
 function buildWire(): THREE.Group {
   const g = new THREE.Group();
   const copper = mat(0xc98a4b, { metalness: 0.8, roughness: 0.35 });
-  const insul = mat(0x0d47a1, { roughness: 0.5, metalness: 0.1 });
-  g.add(cord(new THREE.Vector3(-0.7, 0.3, 0), new THREE.Vector3(0.1, -0.05, 0), insul));
-  g.add(cord(new THREE.Vector3(0.1, -0.05, 0), new THREE.Vector3(0.68, 0.34, 0.05), insul));
-  g.add(cyl(0.045, 0.14, copper, -0.72, 0.38, 0).rotateZ(Math.PI / 2.6));
-  g.add(cyl(0.045, 0.14, copper, 0.7, 0.42, 0.05).rotateZ(-Math.PI / 2.6));
+  const insul = mat(0x4a8fd6, { roughness: 0.5, metalness: 0.1 });
+  g.add(cord(new THREE.Vector3(-0.7, 0.3, 0), new THREE.Vector3(0.1, -0.05, 0), insul, 0.07));
+  g.add(cord(new THREE.Vector3(0.1, -0.05, 0), new THREE.Vector3(0.68, 0.34, 0.05), insul, 0.07));
+  g.add(cyl(0.06, 0.16, copper, -0.74, 0.4, 0).rotateZ(Math.PI / 2.6));
+  g.add(cyl(0.06, 0.16, copper, 0.7, 0.44, 0.05).rotateZ(-Math.PI / 2.6));
   return g;
 }
 
@@ -160,6 +160,33 @@ function buildRotate(): THREE.Group {
   return g;
 }
 
+function buildErase(): THREE.Group {
+  const g = new THREE.Group();
+  const pink = mat(0xff8f86, { roughness: 0.55, metalness: 0.05 });
+  const cream = mat(0xfff3e0, { roughness: 0.65, metalness: 0 });
+  // Gomme d'écolier tenue en main : caoutchouc rose + bande de protection claire.
+  const body = new THREE.Group();
+  body.add(box(0.62, 0.42, 0.42, pink, 0.26, 0, 0));
+  body.add(box(0.42, 0.44, 0.44, cream, -0.36, 0, 0));
+  body.rotation.z = -Math.PI / 7;
+  g.add(body);
+  return g;
+}
+
+function buildClear(): THREE.Group {
+  const g = new THREE.Group();
+  const steel = mat(0xb9c4cb, { metalness: 0.65, roughness: 0.32 });
+  const dark = mat(0x5c7480, { metalness: 0.4, roughness: 0.5 });
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.24, 0.7, 20), steel);
+  body.position.y = -0.14;
+  g.add(body);
+  g.add(cyl(0.38, 0.09, dark, 0, 0.26, 0));
+  const handle = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.03, 10, 20, Math.PI), dark);
+  handle.position.y = 0.33;
+  g.add(handle);
+  return g;
+}
+
 const BUILDERS: Record<string, () => THREE.Group> = {
   battery: buildBattery,
   lamp: buildLamp,
@@ -167,6 +194,8 @@ const BUILDERS: Record<string, () => THREE.Group> = {
   wire: buildWire,
   select: buildSelect,
   rotate: buildRotate,
+  erase: buildErase,
+  clear: buildClear,
 };
 
 /**

@@ -460,7 +460,8 @@ option {
   background: transparent;
 }
 
-/* Rangée d'édition : au-dessus du plan (sélection, gomme, rotation, purge). */
+/* Rangée d'édition : au-dessus du plan (sélection, tourner, fil, gomme,
+   tout effacer) — les outils sans limite, toujours disponibles. */
 .toolbar-edit {
   flex-direction: row;
   flex-wrap: wrap;
@@ -468,9 +469,9 @@ option {
 
 .toolbar-edit .tool-btn {
   flex: 1 1 0;
-  min-width: 88px;
-  min-height: 42px;
-  padding: 5px 8px;
+  min-width: 76px;
+  min-height: 44px;
+  padding: 5px 6px;
   gap: 6px;
   font-size: 12.5px;
 }
@@ -480,12 +481,17 @@ option {
   text-align: center;
 }
 
-/* Palette de pose : sous le plan, en 2×2. Boutons « carte de jeu » : grand
+/* Le libellé le plus long garde son texte sur une ligne. */
+.toolbar-edit .tool-danger {
+  flex: 1.5 1 0;
+}
+
+/* Palette de pose : sous le plan, en 1×3. Boutons « carte de jeu » : grand
    symbole lisible d'un coup d'œil (≥ 48 px), nom en majuscules, états distincts
    au survol / à l'appui / en cours d'utilisation (bonnes pratiques UI jeu). */
 .toolbar-palette {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   gap: 10px;
   flex: none;
   max-height: none;

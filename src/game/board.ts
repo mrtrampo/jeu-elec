@@ -25,13 +25,11 @@ const RING = 1;
 
 type Tool = ComponentKind | 'wire' | 'erase' | 'select';
 
-const TOOLS: Array<{ tool: Tool; label: string; hint: string }> = [
+/** Composants à poser depuis la palette (quantités limitées par niveau). */
+const PALETTE_TOOLS: Array<{ tool: ComponentKind; label: string; hint: string }> = [
   { tool: 'battery', label: 'Pile', hint: 'Poser une pile' },
   { tool: 'lamp', label: 'Lampe', hint: 'Poser une lampe' },
   { tool: 'switch', label: 'Interrupteur', hint: 'Poser un interrupteur' },
-  { tool: 'wire', label: 'Fil', hint: 'Relier deux bornes' },
-  { tool: 'select', label: 'Sélection', hint: 'Déplacer un fil ou un symbole (glisser, ou clic puis clic)' },
-  { tool: 'erase', label: 'Gomme', hint: 'Effacer un élément' },
 ];
 
 interface Options {
@@ -217,58 +215,57 @@ export class Board {
   private buildToolbars(toolbars: { edit: HTMLElement; palette: HTMLElement }): void {
     toolbars.palette.replaceChildren();
     toolbars.edit.replaceChildren();
-    const thumbs: Record<string, string | null> = {
-      battery: Board.thumbFor('battery'),
-      lamp: Board.thumbFor('lamp'),
-      switch: Board.thumbFor('switch'),
-      wire: Board.thumbFor('wire'),
-      select: Board.thumbFor('select'),
-    };
-    for (const { tool, label, hint } of TOOLS) {
-      const isPalette = tool === 'battery' || tool === 'lamp' || tool === 'switch' || tool === 'wire';
-      // Palette : un seul grand symbole CEI, lisible d'un coup d'œil (la vignette
-      // 3D ferait doublon et resterait trop petite pour être utile).
+    // Palette de pose : un seul grand symbole CEI par bouton, lisible d'un coup
+    // d'œil (les quantités sont limitées par niveau, d'où la pastille).
+    for (const { tool, label, hint } of PALETTE_TOOLS) {
       const btn = this.toolBtn({
-        cls: isPalette ? 'tool-place' : undefined,
-        thumb: isPalette ? null : thumbs[tool],
-        sym: ['battery', 'lamp', 'switch', 'wire'].includes(tool) ? Board.symThumb(tool) : undefined,
+        cls: 'tool-place',
+        sym: Board.symThumb(tool),
         label,
         title: hint,
         onClick: () => this.setTool(tool),
       });
-      (isPalette ? toolbars.palette : toolbars.edit).appendChild(btn);
+      toolbars.palette.appendChild(btn);
       this.buttons.set(tool, btn);
-      if (tool === 'battery' || tool === 'lamp' || tool === 'switch') {
-        // Pastille du nombre restant à poser pour le niveau courant.
-        const badge = document.createElement('span');
-        badge.className = 'tool-badge';
-        badge.hidden = true;
-        btn.appendChild(badge);
-        this.paletteBtns.set(tool, { btn, badge });
-      }
+      // Pastille du nombre restant à poser pour le niveau courant.
+      const badge = document.createElement('span');
+      badge.className = 'tool-badge';
+      badge.hidden = true;
+      btn.appendChild(badge);
+      this.paletteBtns.set(tool, { btn, badge });
     }
-    toolbars.edit.appendChild(
-      this.toolBtn({
-        thumb: Board.thumbFor('rotate'),
-        label: 'Tourner',
-        title: 'Tourner le symbole (r, ou les flèches ← →)',
-        onClick: () => this.rotate(),
-      }),
-    );
-    toolbars.edit.appendChild(
-      this.toolBtn({
-        cls: 'tool-danger',
+    // Outils d'édition, toujours disponibles en nombre infini, dans l'ordre du
+    // geste : choisir → tourner → relier → gommer → tout effacer.
+    const edits: Array<{ thumb: string; label: string; hint: string; tool?: Tool; cls?: string; act?: () => void }> = [
+      { thumb: 'select', label: 'Sélection', hint: 'Déplacer un fil ou un symbole (glisser, ou clic puis clic)', tool: 'select' },
+      { thumb: 'rotate', label: 'Tourner', hint: 'Tourner le symbole (r, ou les flèches ← →)', act: () => this.rotate() },
+      { thumb: 'wire', label: 'Fil', hint: 'Relier deux bornes — sans limite', tool: 'wire' },
+      { thumb: 'erase', label: 'Gomme', hint: 'Effacer un élément', tool: 'erase' },
+      {
+        thumb: 'clear',
         label: 'Tout effacer',
-        title: 'Effacer tout le schéma',
-        onClick: () => {
+        hint: 'Effacer tout le schéma',
+        cls: 'tool-danger',
+        act: () => {
           this.components = [];
           this.wires = [];
           this.selId = null;
           this.selWire = null;
           this.emit();
         },
-      }),
-    );
+      },
+    ];
+    for (const e of edits) {
+      const btn = this.toolBtn({
+        cls: e.cls,
+        thumb: Board.thumbFor(e.thumb),
+        label: e.label,
+        title: e.hint,
+        onClick: e.act ?? (() => this.setTool(e.tool!)),
+      });
+      toolbars.edit.appendChild(btn);
+      if (e.tool) this.buttons.set(e.tool, btn);
+    }
     this.setTool(this.tool);
   }
 
