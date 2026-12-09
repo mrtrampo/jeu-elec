@@ -53,6 +53,7 @@ const hintBtn = $('hint-btn') as HTMLButtonElement;
 const hintCountEl = $('hint-count');
 const hintList = $('hint-list');
 const nextBtn = $('next-level-btn') as HTMLButtonElement;
+const restartBtn = $('restart-level-btn') as HTMLButtonElement;
 const validateBtn = $('validate-btn') as HTMLButtonElement;
 const schemaPanel = $('schema-panel');
 
@@ -214,10 +215,23 @@ function setLevel(next: number): void {
   if (solved) {
     setStatus('Défi réussi : compare le câblage révélé avec ton schéma.', 'ok');
     nextBtn.hidden = idx === LEVELS.length - 1;
+    restartBtn.hidden = false;
   } else {
     setStatus('', '');
     nextBtn.hidden = true;
+    restartBtn.hidden = true;
   }
+}
+
+/** Recommencer le niveau courant : schema vidé, boîte refermée, succes retiré
+ *  jusqu'à une nouvelle validation. */
+function restartLevel(): void {
+  const level = currentLevel();
+  delete progress.schemas[level.id];
+  progress.solved = progress.solved.filter((id) => id !== level.id);
+  saveProgress();
+  setLevel(idx);
+  setStatus('Niveau relancé : la boîte est refermée, à toi de rejouer !', '');
 }
 
 function validate(): void {
@@ -235,6 +249,7 @@ function validate(): void {
     saveProgress();
     validateBtn.hidden = true;
     nextBtn.hidden = idx === LEVELS.length - 1;
+    restartBtn.hidden = false;
     setStatus('Bravo, c’est le bon schéma ! La boîte s’ouvre : le câblage apparaît sous le plateau.', 'ok');
     scene?.revealWires(level.links.map(([a, b]) => [a, b] as [string, string]));
     return;
@@ -303,6 +318,7 @@ $('level-next').addEventListener('click', () => setLevel(idx + 1));
 validateBtn.addEventListener('click', validate);
 hintBtn.addEventListener('click', showHint);
 nextBtn.addEventListener('click', () => setLevel(idx + 1));
+restartBtn.addEventListener('click', restartLevel);
 $('reset-view-btn').addEventListener('click', () => scene?.resetView());
 
 setLevel(idx);

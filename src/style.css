@@ -425,7 +425,11 @@ option {
 }
 
 #board[data-tool='erase'] {
-  cursor: cell;
+  /* Curseur « gomme » : le geste explique l'effet mieux qu'une croix. */
+  cursor:
+    url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28"><g transform="rotate(-24 14 14)"><rect x="4.5" y="8.5" width="19" height="10" rx="2.5" fill="%23ff9d8a" stroke="%23241a12" stroke-width="2"/><rect x="4.5" y="14.9" width="19" height="3.6" rx="1.6" fill="%23fff3e0" stroke="%23241a12" stroke-width="1.4"/></g></svg>')
+      5 22,
+    cell;
 }
 
 /* Palette d'outils en colonne : vignette 3D + symbole CEI + nom. */
@@ -476,11 +480,13 @@ option {
   text-align: center;
 }
 
-/* Palette de pose : sous le plan, en 2×2, boutons bien visibles. */
+/* Palette de pose : sous le plan, en 2×2. Boutons « carte de jeu » : grand
+   symbole lisible d'un coup d'œil (≥ 48 px), nom en majuscules, états distincts
+   au survol / à l'appui / en cours d'utilisation (bonnes pratiques UI jeu). */
 .toolbar-palette {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  gap: 10px;
   flex: none;
   max-height: none;
   overflow: visible;
@@ -490,14 +496,30 @@ option {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
-  min-height: 62px;
-  padding: 8px 6px;
+  gap: 7px;
+  min-height: 92px;
+  padding: 10px 8px;
 }
 
 .toolbar-palette .tool-label {
   white-space: normal;
   text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+/* Le symbole CEI trône dans une « vignette papier » rappelant le plan. */
+.toolbar-palette .tool-icon {
+  width: 58px;
+  height: 58px;
+  border-radius: 10px;
+  border: 1px solid var(--edge);
+  background:
+    radial-gradient(140% 120% at 30% 0%, rgba(255, 255, 255, 0.05), rgba(0, 0, 0, 0.3)),
+    rgba(0, 0, 0, 0.42);
+  box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.38);
 }
 
 /* Pastille « nombre restant à poser » dans le coin du bouton de pose. */
@@ -535,6 +557,14 @@ option {
 .tool-btn:hover {
   background-color: var(--chip-hover);
   transform: translateY(-1px);
+}
+
+.tool-btn:active {
+  transform: translateY(1px) scale(0.98);
+}
+
+.tool-btn[aria-pressed='true'] {
+  border-color: color-mix(in srgb, var(--accent) 60%, var(--edge));
 }
 
 .tool-btn:focus-visible {
@@ -770,22 +800,58 @@ select:focus-visible {
   stroke-width: 3;
 }
 
-.sym-ghost {
-  opacity: 0.45;
+/* Aperçu translucide sous le curseur : ce que le prochain clic produirait
+   (pose d'un composant, déplacement du symbole saisi). Vert = possible,
+   rouge = impossible, bleu = saisie en cours — conventions des jeux de pose. */
+.sym.ghost {
   pointer-events: none;
+  opacity: 0.5;
 }
 
-.sym-ghost-ok {
+.sym.ghost-ok {
   stroke: var(--schem-ok);
 }
 
-.sym-ghost-bad {
+.sym.ghost-bad {
   stroke: var(--schem-danger);
 }
 
-.sym-ghost-move {
+.sym.ghost-move {
   stroke: var(--schem-select);
-  opacity: 0.9;
+  opacity: 0.85;
+}
+
+.sym.ghost-ok text {
+  fill: var(--schem-ok);
+}
+
+.sym.ghost-bad text {
+  fill: var(--schem-danger);
+}
+
+.sym.ghost-move text {
+  fill: var(--schem-select);
+}
+
+.sym.ghost text {
+  stroke: none;
+}
+
+/* Surbrillance gomme : l'élément qui partira au clic s'illumine en rouge. */
+.wire.erase-hover {
+  stroke: var(--schem-danger);
+  stroke-width: 5.5;
+  filter: drop-shadow(0 0 5px var(--schem-danger));
+}
+
+.sym.erase-hover {
+  stroke: var(--schem-danger);
+  filter: drop-shadow(0 0 5px var(--schem-danger));
+}
+
+.sym.erase-hover text {
+  fill: var(--schem-danger);
+  stroke: none;
 }
 
 .sym-error {

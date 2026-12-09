@@ -159,18 +159,18 @@ export class Board {
       kind === 'battery'
         ? '<line x1="16" y1="20" x2="16" y2="44"/><line x1="24" y1="26" x2="24" y2="38"/>' +
           '<line x1="36" y1="20" x2="36" y2="44"/><line x1="44" y1="26" x2="44" y2="38"/>' +
-          '<line x1="2" y1="32" x2="16" y2="32"/><line x1="44" y2="32" x2="58" y2="32"/>'
+          '<line x1="2" y1="32" x2="16" y2="32"/><line x1="44" y1="32" x2="58" y2="32"/>'
         : kind === 'lamp'
           ? '<circle cx="30" cy="32" r="12"/><line x1="21.5" y1="23.5" x2="38.5" y2="40.5"/>' +
             '<line x1="38.5" y1="23.5" x2="21.5" y2="40.5"/>' +
-            '<line x1="2" y1="32" x2="18" y2="32"/><line x1="42" y2="32" x2="58" y2="32"/>'
+            '<line x1="2" y1="32" x2="18" y2="32"/><line x1="42" y1="32" x2="58" y2="32"/>'
           : kind === 'switch'
             ? '<circle cx="18" cy="32" r="2.4"/><circle cx="44" cy="32" r="2.4"/>' +
               '<line x1="18" y1="32" x2="41" y2="19"/><line x1="2" y1="32" x2="18" y2="32"/>' +
               '<line x1="44" y1="32" x2="58" y2="32"/>'
             : '<line x1="4" y1="44" x2="26" y2="26"/><line x1="26" y1="26" x2="54" y2="40"/>';
     return (
-      '<svg width="22" height="22" viewBox="0 0 60 64" aria-hidden="true" class="cei">' +
+      '<svg width="100%" height="100%" viewBox="0 0 60 64" aria-hidden="true" class="cei">' +
       inner +
       '</svg>'
     );
@@ -226,9 +226,11 @@ export class Board {
     };
     for (const { tool, label, hint } of TOOLS) {
       const isPalette = tool === 'battery' || tool === 'lamp' || tool === 'switch' || tool === 'wire';
+      // Palette : un seul grand symbole CEI, lisible d'un coup d'œil (la vignette
+      // 3D ferait doublon et resterait trop petite pour être utile).
       const btn = this.toolBtn({
         cls: isPalette ? 'tool-place' : undefined,
-        thumb: thumbs[tool],
+        thumb: isPalette ? null : thumbs[tool],
         sym: ['battery', 'lamp', 'switch', 'wire'].includes(tool) ? Board.symThumb(tool) : undefined,
         label,
         title: hint,
@@ -278,6 +280,13 @@ export class Board {
   setComponentBudget(counts: Partial<Record<ComponentKind, number>> | null): void {
     this.budgetSet = counts !== null;
     this.budget = counts ?? {};
+    if (!this.budgetSet) {
+      // Fin de la limite (test ou niveau sans contrainte) : tout est reposé.
+      for (const { btn, badge } of this.paletteBtns.values()) {
+        btn.hidden = false;
+        badge.hidden = true;
+      }
+    }
     this.updatePalette();
     this.flushMsgs(); // un changement de niveau n'est pas un événement de la souris
   }
@@ -310,7 +319,11 @@ export class Board {
       this.selWire = null;
     }
     this.hover = null;
-    for (const [t, btn] of this.buttons) btn.classList.toggle('active', t === tool);
+    for (const [t, btn] of this.buttons) {
+      const on = t === tool;
+      btn.classList.toggle('active', on);
+      btn.setAttribute('aria-pressed', String(on));
+    }
     this.svg.dataset['tool'] = tool;
     this.opts.onToolChange?.(tool);
     this.render();
@@ -1268,24 +1281,31 @@ export class Board {
         this.gOverlay.appendChild(line);
       }
     }
-    // cible de dépôt pendant un glisser (outil Sélection)
+    // dépôt d'un fil en cours de glisser : anneau sur la case visée
     if (
       this.tool === 'select' &&
       this.cursor &&
       this.inGrid(this.cursor) &&
-      (this.dragId !== null || this.dragWire)
+      (this.dragWire || (this.dragId === null && this.selWire))
     ) {
       this.drawMarker(this.gOverlay, this.cursor, 'sel-ring drop-target');
     }
-    // prévisualisation de pose
-    if (
-      this.cursor &&
-      this.inGrid(this.cursor) &&
-      !this.wireStart &&
-      (this.tool === 'battery' || this.tool === 'lamp' || this.tool === 'switch')
-    ) {
-      const preview: PlacedComponent = { id: '', kind: this.tool, x: this.cursor.x, y: this.cursor.y, rot: this.rot };
-      this.drawComponent(this.gOverlay, preview, false, 'ghost');
+    // Aperçu translucide « ce que le clic produirait » : pose d'un composant,
+    // ou déplacement du symbole saisi (glisser maintenu comme clic-clic).
+    // Vert = case libre, rouge = impossible, bleu = symbole en cours de saisie.
+    if (this.cursor && this.inGrid(this.cursor) && !this.wireStart) {
+      const p = this.cursor;
+      if (this.tool === 'battery' || this.tool === 'lamp' || this.tool === 'switch') {
+        const prev: PlacedComponent = { id: '', kind: this.tool, x: p.x, y: p.y, rot: this.rot };
+        this.drawComponent(this.gOverlay, prev, false, this.placementFree(prev) ? 'ghost ghost-ok' : 'ghost ghost-bad');
+      } else if (this.tool === 'select') {
+        const moving = this.components.find((c) => c.id === (this.dragId ?? this.selId));
+        if (moving) {
+          const target: PlacedComponent = { ...moving, x: p.x, y: p.y };
+          const free = this.placementFree(target, moving.id);
+          this.drawComponent(this.gOverlay, target, false, free ? 'ghost ghost-move' : 'ghost ghost-bad');
+        }
+      }
     }
     // départ de fil + aperçu du chemin
     if (this.wireStart && this.cursor) {

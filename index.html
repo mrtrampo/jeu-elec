@@ -35,6 +35,12 @@
       <symbol id="ic-bolt" viewBox="0 0 24 24">
         <path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12L13 2Z" fill="currentColor" />
       </symbol>
+      <symbol id="ic-restart" viewBox="0 0 24 24">
+        <path d="M4.5 9A8 8 0 1 1 4 13.4" fill="none" stroke="currentColor" stroke-width="2.4"
+          stroke-linecap="round" />
+        <path d="M4.2 3.5v5.6h5.6" fill="none" stroke="currentColor" stroke-width="2.4"
+          stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
     </svg>
 
     <!-- La scène 3D occupe tout l'écran ; l'interface est posée par-dessus. -->
@@ -87,6 +93,9 @@
       <div id="tools-palette" class="toolbar toolbar-palette" role="toolbar" aria-label="Composants à poser"></div>
       <ul id="hint-list" class="hints" hidden></ul>
       <div class="actions">
+        <button id="restart-level-btn" type="button" class="btn-quiet" hidden>
+          <svg class="ic" aria-hidden="true"><use href="#ic-restart" /></svg><span>Recommencer</span>
+        </button>
         <button id="next-level-btn" type="button" class="primary" hidden>
           <span>Niveau suivant</span><svg class="ic" aria-hidden="true"><use href="#ic-right" /></svg>
         </button>
