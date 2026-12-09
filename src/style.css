@@ -1,37 +1,136 @@
 :root {
-  --ink: #263238;
-  --paper: #f5f7f8;
-  --card: #ffffff;
-  --accent: #1565c0;
-  --ok: #2e7d32;
-  --warn: #b26a00;
-  --line: #cfd8dc;
+  /* Thème clair par défaut (Atelier). Surchargé par [data-backdrop=...] ci-dessous. */
+  --ink: #eef3f7;
+  --ink-dim: rgba(226, 238, 246, 0.72);
+  --panel: rgba(18, 24, 30, 0.62);
+  --panel-strong: rgba(16, 22, 28, 0.8);
+  --edge: rgba(255, 255, 255, 0.14);
+  --accent: #ffb74d;
+  --accent-ink: #2b1d05;
+  --ok: #7ee08a;
+  --warn: #ff9e7a;
+  --danger: #ff8a75;
+  --chip: rgba(255, 255, 255, 0.1);
+  --chip-hover: rgba(255, 255, 255, 0.2);
+  --focus: #ffe082;
+
+  /* Plan de schéma : encre + grille dans les tons du décor. */
+  --schem-ink: #f4ead8;
+  --schem-dim: rgba(244, 234, 216, 0.45);
+  --schem-grid: rgba(244, 234, 216, 0.22);
+  --schem-wire: #e8d9b8;
+  --schem-accent: #ffc966;
+  --schem-ok: #8ce89a;
+  --schem-danger: #ff9d8a;
+  --schem-select: #79c8ff;
+  --schem-hint: #ffd54f;
+}
+
+/* Tons du HUD et du schéma par ambiance (ids = backdrops.ts). */
+html[data-backdrop='atelier'] { color-scheme: dark; }
+html[data-backdrop='espace'] {
+  --accent: #82b1ff; --accent-ink: #0a1430; --focus: #b3d4ff;
+  --schem-ink: #e8edff; --schem-dim: rgba(210, 222, 255, 0.45); --schem-grid: rgba(180, 200, 255, 0.16);
+  --schem-wire: #cdd8ff; --schem-accent: #92b4ff; --schem-ok: #86e8c8; --schem-select: #ffd98a; --schem-hint: #ffd54f;
+}
+html[data-backdrop='piscine'] {
+  --accent: #4dd8d0; --accent-ink: #00281f; --focus: #a8fff4;
+  --schem-ink: #eafffb; --schem-dim: rgba(200, 250, 245, 0.45); --schem-grid: rgba(140, 235, 225, 0.2);
+  --schem-wire: #c9f2ec; --schem-accent: #5ee2da; --schem-ok: #aef58a; --schem-select: #ffd98a; --schem-hint: #ffe082;
+}
+html[data-backdrop='escalade'] {
+  --accent: #ffab63; --accent-ink: #301300; --focus: #ffd0a8;
+  --schem-hint: #ffe082;
+}
+html[data-backdrop='labo'] {
+  --panel: rgba(18, 30, 31, 0.62); --panel-strong: rgba(16, 27, 28, 0.82);
+  --accent: #6fd8cf; --accent-ink: #042724; --focus: #b2fff6;
+  --schem-ink: #eefaf7; --schem-dim: rgba(200, 235, 230, 0.45); --schem-grid: rgba(120, 220, 210, 0.2);
+  --schem-wire: #d5efe9; --schem-accent: #7fd8cf; --schem-ok: #a4e88a; --schem-select: #ffd98a; --schem-hint: #ffe082;
+}
+html[data-backdrop='noir'] {
+  --panel: rgba(10, 10, 11, 0.68); --panel-strong: rgba(8, 8, 9, 0.85);
+  --accent: #e5e7ea; --accent-ink: #121317; --focus: #ffffff;
+  --schem-ink: #f3f4f6; --schem-dim: rgba(220, 222, 228, 0.42); --schem-grid: rgba(210, 212, 220, 0.18);
+  --schem-wire: #e4e6ea; --schem-accent: #d8dade; --schem-select: #8fc7ff; --schem-hint: #ffd54f;
 }
 
 * {
   box-sizing: border-box;
 }
 
+html,
+body {
+  height: 100%;
+  overflow: hidden; /* tout se passe dans l'écran, façon jeu */
+}
+
 body {
   margin: 0;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', sans-serif;
   color: var(--ink);
-  background: var(--paper);
+  background: #000;
 }
 
-header {
+button,
+select {
+  font-family: inherit;
+}
+
+/* ---------------------------------------------------------------------------
+   Scène 3D plein écran + calques d'interface par-dessus (HUD de jeu vidéo)
+   --------------------------------------------------------------------------- */
+
+#scene {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+}
+
+#scene canvas {
+  display: block;
+}
+
+.hud-top,
+.hud-toast,
+.hud-warning,
+.hud-scene-tools,
+.hud-schema {
+  position: fixed;
+  z-index: 5;
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  background: var(--panel);
+  backdrop-filter: blur(10px) saturate(1.15);
+  -webkit-backdrop-filter: blur(10px) saturate(1.15);
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.35);
+}
+
+/* Bandeau haut : titre discret + navigation de niveaux (criticité faible). */
+.hud-top {
+  top: 10px;
+  left: 12px;
+  right: 12px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 16px;
-  background: var(--card);
-  border-bottom: 1px solid var(--line);
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 8px 14px;
 }
 
-header h1 {
-  font-size: 18px;
+.hud-top h1 {
+  font-size: 15px;
   margin: 0;
+  letter-spacing: 0.4px;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
+}
+
+#prompt {
+  flex: 1 1 260px;
+  margin: 0;
+  font-size: 14.5px;
+  color: var(--ink-dim);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
 }
 
 .level-nav {
@@ -41,91 +140,307 @@ header h1 {
 }
 
 .level-nav span {
-  min-width: 220px;
+  min-width: 180px;
   text-align: center;
   font-weight: 600;
 }
 
-main {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px;
-  padding: 14px;
-  align-items: stretch;
+/* Messages : toast centré en haut, visible mais non bloquant. */
+.hud-toast {
+  top: 74px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: min(560px, 86vw);
+  padding: 8px 18px;
+  text-align: center;
+  font-size: 15px;
+  background: var(--panel-strong);
+  pointer-events: none;
 }
 
-#scene-pane,
-#schema-pane {
-  flex: 1 1 460px;
-  min-width: 320px;
+.hud-toast:not(:empty) {
+  animation: toast-in 0.22s ease-out;
+}
+
+@keyframes toast-in {
+  from { transform: translate(-50%, -8px); opacity: 0; }
+  to { transform: translate(-50%, 0); opacity: 1; }
+}
+
+#status.ok {
+  border-color: var(--ok);
+  color: var(--ok);
+  font-weight: 700;
+}
+
+/* Avertissements (court-circuit, échauffement) : très visibles. */
+.hud-warning {
+  top: 122px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: min(560px, 86vw);
+  margin: 0;
+  padding: 8px 18px;
+  color: #20120a;
+  background: var(--warn);
+  border-color: var(--warn);
+  font-weight: 600;
+}
+
+/* Panneau scène : ambiance + vue + aide 3D, en bas à gauche. */
+.hud-scene-tools {
+  left: 12px;
+  bottom: 12px;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 12px;
+  max-width: 280px;
+  padding: 10px 12px;
+  font-size: 13px;
 }
 
-#scene {
-  position: relative;
-  flex: 1;
-  min-height: 380px;
+.backdrop-picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+select {
   border-radius: 8px;
-  overflow: hidden;
-  background: #eaf1f6;
+  border: 1px solid var(--edge);
+  background: var(--chip);
+  color: var(--ink);
+  padding: 6px 8px;
 }
 
-#scene canvas {
-  /* Hors flux : le canvas ne doit jamais influencer la taille du conteneur
-     (sinon l'ResizeObserver de Scene3D s'emballe sur écrans HiDPI). */
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-  touch-action: none;
-}
-
-#board {
-  width: 100%;
-  height: auto;
-  background: #ffffff;
-  border-radius: 8px;
-}
-
-.prompt {
-  font-size: 15px;
-  line-height: 1.45;
-  margin: 0;
-  min-height: 2.9em;
+option {
+  color: #14202a;
 }
 
 .hint3d {
+  margin: 0;
   font-size: 12px;
-  color: #607d8b;
+  color: var(--ink-dim);
+}
+
+/* Panneau schéma : l'atelier de dessin, à droite, translucide. */
+.hud-schema {
+  right: 12px;
+  top: 72px;
+  bottom: 12px;
+  width: min(660px, 54vw);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+}
+
+/* Sur petits écrans : le panneau occupe la moitié basse. */
+@media (max-width: 980px) {
+  .hud-schema {
+    left: 8px;
+    right: 8px;
+    top: auto;
+    height: 58vh;
+    width: auto;
+  }
+  .hud-scene-tools {
+    display: none;
+  }
+}
+
+.schema-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.schema-head h2 {
+  font-size: 16px;
   margin: 0;
 }
 
+#validate-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#board-wrap {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  flex: 1;
+  min-height: 0;
+}
+
+/* Le plan de schéma : « papier » sombre teinté par l'ambiance. */
+.board {
+  position: relative;
+  overflow: hidden;
+  border-radius: 10px;
+  border: 1px solid var(--edge);
+  background: radial-gradient(120% 140% at 30% 0%, rgba(255, 255, 255, 0.05), rgba(0, 0, 0, 0.28)),
+    var(--panel-strong);
+  box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.35);
+  flex: 1;
+  min-width: 0;
+}
+
+.board svg {
+  display: block;
+  margin: 0 auto;
+}
+
+/* Palette d'outils en colonne : vignette 3D + symbole CEI + nom. */
 .toolbar {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   gap: 6px;
+  flex: none;
+  max-height: 100%;
+  overflow-y: auto;
 }
 
-button {
-  min-height: 40px;
-  padding: 8px 14px;
-  font-size: 14px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: #eceff1;
+.toolbar-sep {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--edge);
+}
+
+.tool-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--edge);
+  background: var(--chip);
   color: var(--ink);
   cursor: pointer;
+  transition: background 0.12s ease, transform 0.06s ease, border-color 0.12s ease;
 }
 
-button:hover:not(:disabled) {
-  background: #dfe5e8;
+.tool-btn:hover {
+  background: var(--chip-hover);
+  transform: translateY(-1px);
+}
+
+.tool-btn:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.tool-btn.active {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 700;
+}
+
+/* Vignettes du bouton : 3D et symbole CEI côte à côte. */
+.tool-icons {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.tool-icon {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.tool-icon svg {
+  display: block;
+}
+
+.tool-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  mix-blend-mode: screen;
+}
+
+.tool-icon--symbol {
+  border: 1px dashed var(--edge);
+  background: rgba(0, 0, 0, 0.22);
+}
+
+/* Le symbole CEI reprend l'encre du plan de schéma : lisible sur tous les tons. */
+.tool-icon--symbol svg.cei {
+  stroke: var(--schem-ink);
+  stroke-width: 4;
+  stroke-linecap: round;
+  fill: none;
+}
+
+.tool-label {
+  text-align: left;
+  white-space: nowrap;
+}
+
+.toolbar .tool-danger {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.toolbar .tool-danger:hover {
+  border-color: var(--danger);
+}
+
+/* --- Boutons et statut --------------------------------------------------- */
+
+button {
+  border-radius: 10px;
+  border: 1px solid var(--edge);
+  background: var(--chip);
+  color: var(--ink);
+  padding: 8px 14px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background 0.12s ease, transform 0.06s ease;
+}
+
+button:hover {
+  background: var(--chip-hover);
+}
+
+button:active {
+  transform: translateY(1px);
+}
+
+button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 700;
+}
+
+button.primary:hover {
+  filter: brightness(1.12);
+}
+
+.btn-quiet {
+  background: transparent;
 }
 
 button:disabled {
@@ -133,256 +448,182 @@ button:disabled {
   cursor: default;
 }
 
-button.tool.active {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #fff;
+#status:empty {
+  display: none;
 }
 
-button.danger {
-  color: #b71c1c;
+#status.err {
+  border-color: var(--danger);
+  color: var(--danger);
 }
 
-button.primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #fff;
-  font-weight: 600;
+#status.ok {
+  border-color: var(--ok);
+  color: var(--ok);
+  font-weight: 700;
+}
+
+.hints {
+  margin: 0;
+  padding: 8px 8px 8px 26px;
+  border-radius: 10px;
+  background: var(--panel);
+  font-size: 13.5px;
+  max-height: 150px;
+  overflow-y: auto;
+}
+
+.hints li {
+  margin: 4px 0;
 }
 
 .actions {
   display: flex;
-  align-items: center;
-  flex-wrap: wrap;
   gap: 10px;
+  justify-content: flex-end;
 }
 
-#status {
-  font-size: 14px;
-}
-
-#status.ok {
-  color: var(--ok);
-  font-weight: 600;
-}
-
-#status.warn {
-  color: var(--warn);
-  font-weight: 600;
-}
-
-#warning {
-  margin: 0;
-  color: var(--warn);
-  font-weight: 600;
-}
-
-.hints {
-  border-top: 1px dashed var(--line);
-  padding-top: 8px;
-}
-
-.hints ol {
-  margin: 8px 0 0;
-  padding-left: 20px;
-  font-size: 14px;
-  line-height: 1.5;
-}
-
-footer {
-  padding: 10px 16px 18px;
-  font-size: 13px;
-  color: #546e7a;
-}
-
-/* --- plan de schéma (SVG) --- */
-
-#board {
-  max-width: 100%;
-  cursor: default;
-  /* Empêche le navigateur de traiter le plan de schéma comme une image
-     déplaçable (drag natif Chromium : pointercancel + perte du pointerup). */
-  user-select: none;
-  -webkit-user-drag: none;
-  touch-action: none;
-}
-
-/* Couches purement visuelles : jamais sous les doigts ni la souris. */
-#board .sel-ring,
-#board .wire-preview,
-#board .ghost {
-  pointer-events: none;
-  -webkit-user-drag: none;
-}
-
-#board[data-tool='wire'],
-#board[data-tool='battery'],
-#board[data-tool='lamp'],
-#board[data-tool='switch'] {
-  cursor: crosshair;
-}
-
-#board[data-tool='erase'] {
-  cursor: cell;
-}
-
-#board[data-tool='select'] {
-  cursor: grab;
-}
+/* --- Plan du schéma : encre et grille dans les tons du décor --------------- */
 
 .grid-dot {
-  fill: #b0bec5;
+  fill: var(--schem-grid);
+}
+
+.frame {
+  fill: none;
+  stroke: var(--schem-dim);
+  stroke-width: 1.5;
 }
 
 .wire {
-  stroke: #263238;
-  stroke-width: 3;
+  stroke: var(--schem-wire);
+  stroke-width: 4;
   stroke-linecap: round;
 }
 
-.sym .lead,
-.sym .plate-long,
-.sym .plate-short,
-.sym .knife {
-  stroke: #263238;
+.wire-preview {
+  stroke: var(--schem-wire);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 7 6;
+  opacity: 0.75;
+  pointer-events: none;
+}
+
+.node {
+  fill: var(--schem-wire);
+}
+
+.node-power {
+  stroke: var(--schem-ink);
+  stroke-width: 2;
+}
+
+.sym {
+  stroke: var(--schem-ink);
   stroke-width: 3;
   stroke-linecap: round;
-}
-
-.sym .plate-long {
-  stroke-width: 3.6;
-}
-
-.sym .plate-short {
-  stroke-width: 6.5;
-}
-
-.sym .lamp-circle {
   fill: none;
-  stroke: #263238;
+}
+
+.sym text {
+  fill: var(--schem-ink);
+  stroke: none;
+  font: 600 13px sans-serif;
+}
+
+.sym-wire-stub {
   stroke-width: 3;
 }
 
-.sym .lamp-cross {
-  stroke: #263238;
-  stroke-width: 2.4;
-}
-
-.sym .pivot {
-  fill: #263238;
-}
-
-.sym .terminal {
-  fill: #ef6c00;
-}
-
-.sym .pole {
-  font: bold 15px sans-serif;
-  fill: #b71c1c;
-}
-
-/* surbrillance gomme : la cible survolée devient rouge */
-.wire.erase-hover {
-  stroke: #e53935;
-  stroke-width: 5;
-}
-
-.sym.erase-hover .lead,
-.sym.erase-hover .plate-long,
-.sym.erase-hover .plate-short,
-.sym.erase-hover .knife,
-.sym.erase-hover .lamp-circle,
-.sym.erase-hover .lamp-cross {
-  stroke: #e53935;
-}
-
-.sym.erase-hover .pivot,
-.sym.erase-hover .terminal {
-  fill: #e53935;
-}
-
-.sym.erase-hover {
-  filter: drop-shadow(0 0 4px rgba(229, 57, 53, 0.8));
-}
-
-.sym.ghost {
+.sym-ghost {
   opacity: 0.45;
   pointer-events: none;
 }
 
-.sym.move-bad .lead,
-.sym.move-bad .plate-long,
-.sym.move-bad .plate-short,
-.sym.move-bad .knife,
-.sym.move-bad .lamp-circle,
-.sym.move-bad .lamp-cross {
-  stroke: #e53935;
+.sym-ghost-ok {
+  stroke: var(--schem-ok);
 }
 
-.sym.move-bad .terminal,
-.sym.move-bad .pivot {
-  fill: #e53935;
+.sym-ghost-bad {
+  stroke: var(--schem-danger);
+}
+
+.sym-ghost-move {
+  stroke: var(--schem-select);
+  opacity: 0.9;
+}
+
+.sym-error {
+  stroke: var(--schem-danger);
 }
 
 .sel-ring {
-  fill: rgba(21, 101, 192, 0.16);
-  stroke: #1565c0;
-  stroke-width: 2;
-  stroke-dasharray: 4 3;
-}
-
-.wire-preview {
-  stroke: #1565c0;
-  stroke-width: 3;
-  stroke-dasharray: 6 4;
   fill: none;
+  stroke: var(--schem-select);
+  stroke-width: 2;
+  stroke-dasharray: 6 5;
+  pointer-events: none;
 }
 
-/* --- sélecteur d'ambiance 3D --- */
-
-#scene-pane {
-  position: relative;
+.terminal-dot {
+  fill: var(--schem-accent);
+  stroke: var(--schem-ink);
+  stroke-width: 1.5;
+  pointer-events: none;
 }
 
-.scene-tools {
-  position: absolute;
-  top: 20px;
-  right: 20px;
-  z-index: 5;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  align-items: flex-end;
+.terminal-pulse {
+  fill: none;
+  stroke: var(--schem-accent);
+  stroke-width: 2.5;
+  pointer-events: none;
+  animation: terminal-pulse 1.1s ease-out infinite;
 }
 
-.backdrop-picker,
-#reset-view-btn {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  font-size: 12px;
-  color: #eceff1;
-  background: rgba(18, 22, 28, 0.55);
-  padding: 4px 8px;
-  border-radius: 8px;
+@keyframes terminal-pulse {
+  0% {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  80%,
+  100% {
+    opacity: 0;
+    transform: scale(1.8);
+  }
 }
 
-#reset-view-btn {
-  cursor: pointer;
-  border: 1px solid rgba(236, 239, 241, 0.25);
+.reveal-wire {
+  fill: none;
+  stroke: var(--schem-hint);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1100;
+  stroke-dashoffset: 1100;
+  opacity: 0;
+  pointer-events: none;
 }
 
-#reset-view-btn:hover {
-  background: rgba(48, 58, 70, 0.8);
+.reveal-wire.revealing {
+  opacity: 0.95;
+  animation: wire-draw 1.4s ease forwards;
 }
 
-.backdrop-picker select {
-  min-height: 26px;
-  padding: 2px 6px;
-  font-size: 12px;
-  border-radius: 6px;
-  border: 1px solid #78909c;
-  background: #fff;
-  color: var(--ink);
-  cursor: pointer;
+@keyframes wire-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.reveal-node {
+  fill: var(--schem-hint);
+  stroke: var(--schem-ink);
+  stroke-width: 1.5;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.reveal-node.revealing {
+  opacity: 0.95;
 }

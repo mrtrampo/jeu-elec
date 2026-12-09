@@ -1,6 +1,7 @@
 import type { ComponentKind } from './types';
 import { componentTerminals, ptKey, samePoint, wireUnitSegments } from './graph';
 import type { PlacedComponent, Point, Schematic, Wire } from './graph';
+import { renderToolThumb } from './thumbs';
 
 // ---------------------------------------------------------------------------
 // Éditeur de schéma (SVG). Outils : poser un composant, tracer un fil
@@ -30,12 +31,14 @@ const TOOLS: Array<{ tool: Tool; label: string; hint: string }> = [
   { tool: 'switch', label: 'Interrupteur', hint: 'Poser un interrupteur' },
   { tool: 'wire', label: 'Fil', hint: 'Relier deux bornes' },
   { tool: 'erase', label: 'Gomme', hint: 'Effacer un élément' },
-  { tool: 'select', label: 'Déplacer', hint: 'Sélectionner et déplacer un composant' },
+  { tool: 'select', label: 'Sélection', hint: 'Sélectionner puis déplacer un fil ou un symbole (clic puis clic)' },
 ];
 
 interface Options {
   onChange(s: Schematic): void;
   onMessage?(msg: string): void;
+  /** Informé du changement d'outil (panneau qui se replie, HUD…). */
+  onToolChange?(tool: string): void;
 }
 
 interface Hover {
@@ -56,16 +59,9 @@ export class Board {
   private selId: string | null = null;
   private hover: Hover | null = null;
   private wireStart: Point | null = null;
-  private drag: {
-    id: string;
-    moved: boolean;
-    valid: boolean;
-    /** false si les fils n'ont pas pu suivre la dernière position essayée. */
-    rewired: boolean;
-    snapshot: { x: number; y: number; rot: 0 | 1 | 2 | 3 };
-    wires: Wire[];
-  } | null = null;
   private cursor: Point | null = null;
+  /** Run de fils sélectionné par l'outil Sélection (indices des segments). */
+  private selWire: number[] | null = null;
 
   private gGrid!: SVGGElement;
   private gWires!: SVGGElement;
@@ -116,9 +112,9 @@ export class Board {
     this.components = s ? s.components.map((c) => ({ ...c })) : [];
     this.wires = s ? s.wires.map((w) => ({ a: { ...w.a }, b: { ...w.b } })) : [];
     this.selId = null;
+    this.selWire = null;
     this.hover = null;
     this.wireStart = null;
-    this.drag = null;
     for (const c of this.components) {
       this.nextIds[c.kind] = Math.max(this.nextIds[c.kind], this.maxIdOf(c.kind) + 1);
     }
@@ -137,47 +133,157 @@ export class Board {
 
   // --- barre d'outils --------------------------------------------------------
 
+  /** Vignettes 3D des outils, rendues une seule fois (null = échec WebGL). */
+  private static thumbs = new Map<string, string | null>();
+  private static thumbFor(kind: string): string | null {
+    if (!Board.thumbs.has(kind)) Board.thumbs.set(kind, renderToolThumb(kind));
+    return Board.thumbs.get(kind) ?? null;
+  }
+
+  /** Vignette du symbole CEI, posée à côté de la vignette 3D. */
+  private static symThumb(kind: string): string {
+    const inner =
+      kind === 'battery'
+        ? '<line x1="16" y1="20" x2="16" y2="44"/><line x1="24" y1="26" x2="24" y2="38"/>' +
+          '<line x1="36" y1="20" x2="36" y2="44"/><line x1="44" y1="26" x2="44" y2="38"/>' +
+          '<line x1="2" y1="32" x2="16" y2="32"/><line x1="44" y2="32" x2="58" y2="32"/>'
+        : kind === 'lamp'
+          ? '<circle cx="30" cy="32" r="12"/><line x1="21.5" y1="23.5" x2="38.5" y2="40.5"/>' +
+            '<line x1="38.5" y1="23.5" x2="21.5" y2="40.5"/>' +
+            '<line x1="2" y1="32" x2="18" y2="32"/><line x1="42" y2="32" x2="58" y2="32"/>'
+          : kind === 'switch'
+            ? '<circle cx="18" cy="32" r="2.4"/><circle cx="44" cy="32" r="2.4"/>' +
+              '<line x1="18" y1="32" x2="41" y2="19"/><line x1="2" y1="32" x2="18" y2="32"/>' +
+              '<line x1="44" y1="32" x2="58" y2="32"/>'
+            : '<line x1="4" y1="44" x2="26" y2="26"/><line x1="26" y1="26" x2="54" y2="40"/>';
+    return (
+      '<svg width="22" height="22" viewBox="0 0 60 64" aria-hidden="true" class="cei">' +
+      inner +
+      '</svg>'
+    );
+  }
+
+  private toolBtn(opts: {
+    cls?: string;
+    thumb?: string | null;
+    sym?: string;
+    label: string;
+    title: string;
+    onClick: () => void;
+  }): HTMLButtonElement {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `tool-btn${opts.cls ? ` ${opts.cls}` : ''}`;
+    btn.title = opts.title;
+    const icons = document.createElement('span');
+    icons.className = 'tool-icons';
+    if (opts.thumb) {
+      const icon = document.createElement('span');
+      icon.className = 'tool-icon';
+      const img = document.createElement('img');
+      img.src = opts.thumb;
+      img.alt = '';
+      icon.appendChild(img);
+      icons.appendChild(icon);
+    }
+    if (opts.sym) {
+      const sym = document.createElement('span');
+      sym.className = 'tool-icon tool-icon--symbol';
+      sym.innerHTML = opts.sym;
+      icons.appendChild(sym);
+    }
+    const label = document.createElement('span');
+    label.className = 'tool-label';
+    label.textContent = opts.label;
+    btn.append(icons, label);
+    btn.addEventListener('click', opts.onClick);
+    return btn;
+  }
+
   private buildToolbar(toolbar: HTMLElement): void {
     toolbar.replaceChildren();
+    const thumbs: Record<string, string | null> = {
+      battery: Board.thumbFor('battery'),
+      lamp: Board.thumbFor('lamp'),
+      switch: Board.thumbFor('switch'),
+      wire: Board.thumbFor('wire'),
+      select: Board.thumbFor('select'),
+    };
     for (const { tool, label, hint } of TOOLS) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'tool';
-      btn.textContent = label;
-      btn.title = hint;
-      btn.addEventListener('click', () => this.setTool(tool));
+      const btn = this.toolBtn({
+        thumb: thumbs[tool],
+        sym: ['battery', 'lamp', 'switch', 'wire'].includes(tool) ? Board.symThumb(tool) : undefined,
+        label,
+        title: hint,
+        onClick: () => this.setTool(tool),
+      });
       toolbar.appendChild(btn);
       this.buttons.set(tool, btn);
     }
-    const rotateBtn = document.createElement('button');
-    rotateBtn.type = 'button';
-    rotateBtn.className = 'tool';
-    rotateBtn.textContent = '⟳ Tourner';
-    rotateBtn.title = 'Tourner le symbole (r, ou les flèches ← →)';
-    rotateBtn.addEventListener('click', () => this.rotate());
-    toolbar.appendChild(rotateBtn);
-    const clearBtn = document.createElement('button');
-    clearBtn.type = 'button';
-    clearBtn.className = 'tool danger';
-    clearBtn.textContent = 'Tout effacer';
-    clearBtn.addEventListener('click', () => {
-      this.components = [];
-      this.wires = [];
-      this.selId = null;
-      this.emit();
-    });
-    toolbar.appendChild(clearBtn);
+    const sep = document.createElement('div');
+    sep.className = 'toolbar-sep';
+    toolbar.appendChild(sep);
+    toolbar.appendChild(
+      this.toolBtn({
+        thumb: Board.thumbFor('rotate'),
+        label: 'Tourner',
+        title: 'Tourner le symbole (r, ou les flèches ← →)',
+        onClick: () => this.rotate(),
+      }),
+    );
+    toolbar.appendChild(
+      this.toolBtn({
+        cls: 'tool-danger',
+        label: 'Tout effacer',
+        title: 'Effacer tout le schéma',
+        onClick: () => {
+          this.components = [];
+          this.wires = [];
+          this.selId = null;
+          this.selWire = null;
+          this.emit();
+        },
+      }),
+    );
     this.setTool(this.tool);
   }
 
-  private setTool(tool: Tool): void {
+  setTool(tool: Tool): void {
     this.tool = tool;
     this.wireStart = null;
-    if (tool !== 'select') this.selId = null;
+    if (tool !== 'select') {
+      this.selId = null;
+      this.selWire = null;
+    }
     this.hover = null;
     for (const [t, btn] of this.buttons) btn.classList.toggle('active', t === tool);
     this.svg.dataset['tool'] = tool;
+    this.opts.onToolChange?.(tool);
     this.render();
+  }
+
+  /** Outil courant (pour le HUD). */
+  get currentTool(): string {
+    return this.tool;
+  }
+
+  /** Tourne l'élément en cours (bouton du panneau) : sélection ou prévisualisation. */
+  rotateCurrent(): void {
+    this.rotate(1);
+  }
+
+  /** Index du premier segment de fil dont la case `p` fait partie. */
+  private wireAtPoint(p: Point): number | null {
+    for (let i = 0; i < this.wires.length; i++) {
+      const w = this.wires[i]!;
+      if (w.a.y === w.b.y && w.a.y === p.y && p.x >= Math.min(w.a.x, w.b.x) && p.x <= Math.max(w.a.x, w.b.x)) {
+        return i;
+      }
+      if (w.a.x === w.b.x && w.a.x === p.x && p.y >= Math.min(w.a.y, w.b.y) && p.y <= Math.max(w.a.y, w.b.y)) {
+        return i;
+      }
+    }
+    return null;
   }
 
   private rotate(step: 1 | -1 = 1): void {
@@ -428,6 +534,7 @@ export class Board {
     } else {
       this.wires.splice(target.ref as number, 1);
     }
+    this.selWire = null;
     this.hover = null;
     this.emit();
   }
@@ -481,17 +588,189 @@ export class Board {
       return true;
     }
     const comp = over[0]!;
+    // L'outil Sélection prend le relais : la saisie est collante, on peut
+    // relâcher le clic puis cliquer ailleurs pour déplacer le symbole.
+    this.setTool('select');
     this.selId = comp.id;
-    this.drag = {
-      id: comp.id,
-      moved: false,
-      valid: true,
-      rewired: true,
-      snapshot: { x: comp.x, y: comp.y, rot: comp.rot },
-      wires: this.wires.map((w) => ({ a: { ...w.a }, b: { ...w.b } })),
-    };
-    this.report('Symbole saisi : glisse pour le déplacer, « Suppr » pour l’effacer.');
+    this.selWire = null;
+    this.report('Symbole saisi : clique une case libre pour le déplacer, « Suppr » pour l’effacer.');
+    this.render();
     return true;
+  }
+
+  // --- sélection et déplacement de fils (outil Sélection) --------------------
+
+  /**
+   * Run de fils contiguë contenant le segment `idx` : segments alignés
+   * d'un pas consécutifs, chaînés tant qu'un point n'est pas une borne de
+   * composant (les extrémités libres et les nœuds entre fils comptent).
+   */
+  private selWireRun(idx: number): number[] {
+    const wireAt = new Map<string, number[]>();
+    const push = (k: string, i: number) => {
+      const l = wireAt.get(k);
+      if (l) l.push(i);
+      else wireAt.set(k, [i]);
+    };
+    this.wires.forEach((w, i) => {
+      push(ptKey(w.a), i);
+      push(ptKey(w.b), i);
+    });
+    const term = new Set<string>();
+    for (const c of this.components) {
+      const t = componentTerminals(c);
+      term.add(ptKey(t.a));
+      term.add(ptKey(t.b));
+    }
+    const seg = this.wires[idx]!;
+    const horiz = seg.a.y === seg.b.y;
+    const fixed = (p: Point) => term.has(ptKey(p));
+    const group = new Set<number>([idx]);
+    const grow = (from: Point) => {
+      let cur = { ...from };
+      for (;;) {
+        if (fixed(cur)) break;
+        const through = (wireAt.get(ptKey(cur)) ?? []).filter((i) => {
+          if (group.has(i)) return false;
+          const w = this.wires[i]!;
+          const h = w.a.y === w.b.y;
+          return h === horiz && (horiz ? w.a.y === cur.y : w.a.x === cur.x);
+        });
+        if (through.length !== 1) break;
+        const other = through[0]!;
+        const w = this.wires[other]!;
+        group.add(other);
+        cur = samePoint(w.a, cur) ? { ...w.b } : { ...w.a };
+      }
+    };
+    grow(seg.a);
+    grow(seg.b);
+    return [...group].sort((p, q) => p - q);
+  }
+
+  /** Nombre d'extrémités de ce run branchées sur une borne de composant. */
+  private wireEndStatus(group: number[]): { n: number } {
+    const counts = new Map<string, number>();
+    const add = (p: Point) => {
+      const k = ptKey(p);
+      counts.set(k, (counts.get(k) ?? 0) + 1);
+    };
+    for (const i of group) {
+      const w = this.wires[i]!;
+      add(w.a);
+      add(w.b);
+    }
+    const term = new Set<string>();
+    for (const c of this.components) {
+      const t = componentTerminals(c);
+      term.add(ptKey(t.a));
+      term.add(ptKey(t.b));
+    }
+    let n = 0;
+    for (const [k, cnt] of counts) {
+      if (cnt === 1 && term.has(k)) n++;
+    }
+    return { n };
+  }
+
+  /** Translation d'un run de fils ; false si la destination est occupée. */
+  private moveWireRun(group: number[], dx: number, dy: number): boolean {
+    if (dx === 0 && dy === 0) return true;
+    const horiz = (() => {
+      const seg = this.wires[group[0]!]!;
+      return seg.a.y === seg.b.y;
+    })();
+    const moved = new Set(group);
+    const blocked = new Set<string>();
+    this.wires.forEach((w, i) => {
+      if (moved.has(i)) return;
+      const unit: Array<[Point, Point]> = [];
+      const sx = Math.sign(w.b.x - w.a.x);
+      const sy = Math.sign(w.b.y - w.a.y);
+      if (sx !== 0 || sy !== 0) {
+        let p = { ...w.a };
+        while (!samePoint(p, w.b)) {
+          const q = { x: p.x + sx, y: p.y + sy };
+          unit.push([p, q]);
+          p = q;
+        }
+      }
+      for (const [ua, ub] of unit) {
+        blocked.add(ptKey(ua));
+        blocked.add(ptKey({ x: (ua.x + ub.x) / 2, y: (ua.y + ub.y) / 2 }));
+      }
+    });
+    for (const c of this.components) for (const q of this.compCells(c)) blocked.add(ptKey(q));
+    for (const i of group) {
+      const w = this.wires[i]!;
+      const a = { x: w.a.x + dx, y: w.a.y + dy };
+      const b = { x: w.b.x + dx, y: w.b.y + dy };
+      const lo = horiz ? Math.min(a.x, b.x) : Math.min(a.y, b.y);
+      const hi = horiz ? Math.max(a.x, b.x) : Math.max(a.y, b.y);
+      for (let t = lo; t <= hi; t++) {
+        const p = horiz ? { x: t, y: a.y } : { x: a.x, y: t };
+        if (blocked.has(ptKey(p))) return false;
+      }
+    }
+    for (const i of group) {
+      const w = this.wires[i]!;
+      w.a = { x: w.a.x + dx, y: w.a.y + dy };
+      w.b = { x: w.b.x + dx, y: w.b.y + dy };
+    }
+    return true;
+  }
+
+  /** Deuxième clic de l'outil Sélection sur un fil sélectionné. */
+  private tryWireMove(p: Point): void {
+    const group = this.selWire;
+    if (!group) return;
+    const seg = this.wires[group[0]!]!;
+    const horiz = seg.a.y === seg.b.y;
+    const st = this.wireEndStatus(group);
+    // Un fil branché sur une borne de composant ne se déplace pas tout seul :
+    // c'est le composant (ou le re-rout) qui le ferait bouger.
+    if (st.n > 0) {
+      this.report('Ce fil est branché sur un composant : déplace le composant pour le faire suivre.');
+      return;
+    }
+    // Fil libre : translation perpendiculaire vers la case cliquée (le fil
+    // garde sa longueur). Sur sa propre ligne, il glisse le long de celle-ci.
+    const ends = this.runEnds(group, horiz);
+    const anchor = ends.min ?? ends.max;
+    if (!anchor) return;
+    let dx = 0;
+    let dy = 0;
+    if (horiz) {
+      dy = p.y - anchor.y;
+      if (dy === 0) dx = p.x - anchor.x;
+    } else {
+      dx = p.x - anchor.x;
+      if (dx === 0) dy = p.y - anchor.y;
+    }
+    if (dx === 0 && dy === 0) return;
+    if (!this.moveWireRun(group, dx, dy)) {
+      this.report('Impossible de déplacer ce fil : la place manque à cet endroit.');
+      return;
+    }
+    this.emit();
+  }
+
+  /** Extérieurs (premier/dernier point) d'un run aligné. */
+  private runEnds(
+    group: number[],
+    horiz: boolean,
+  ): { min: Point | null; max: Point | null } {
+    let min: Point | null = null;
+    let max: Point | null = null;
+    for (const i of group) {
+      const w = this.wires[i]!;
+      for (const p of [w.a, w.b]) {
+        const v = horiz ? p.x : p.y;
+        if (!min || v < (horiz ? min.x : min.y)) min = { ...p };
+        if (!max || v > (horiz ? max.x : max.y)) max = { ...p };
+      }
+    }
+    return { min, max };
   }
 
   private rotateComponent(id: string, step: 1 | -1 = 1): void {
@@ -512,6 +791,13 @@ export class Board {
   }
 
   private deleteSelected(): void {
+    if (this.selWire) {
+      const drop = new Set(this.selWire);
+      this.wires = this.wires.filter((_, i) => !drop.has(i));
+      this.selWire = null;
+      this.emit();
+      return;
+    }
     if (!this.selId) return;
     this.erase({ kind: 'component', ref: this.selId });
     this.selId = null;
@@ -574,21 +860,63 @@ export class Board {
         return;
       }
       if (this.tool === 'select') {
+        // Sélection collante « clic → clic » : un clic choisit l'élément,
+        // un second clic sur une destination libre le déplace (pas besoin de
+        // maintenir le bouton enfoncé).
         const comp = this.componentAt(p);
         if (comp) {
+          const already = this.selId === comp.id;
           this.selId = comp.id;
-          this.drag = {
-            id: comp.id,
-            moved: false,
-            valid: true,
-            rewired: true,
-            snapshot: { x: comp.x, y: comp.y, rot: comp.rot },
-            wires: this.wires.map((w) => ({ a: { ...w.a }, b: { ...w.b } })),
-          };
-        } else {
-          this.selId = null;
+          this.selWire = null;
+          this.report(
+            already
+              ? 'Clique une case libre pour déplacer ce symbole, « Suppr » pour l’effacer.'
+              : `Symbole ${comp.id} sélectionné.`,
+          );
+          this.render();
+          this.flushMsgs();
+          return;
         }
-        this.render();
+        const widx = this.wireAtPoint(p);
+        if (widx !== null) {
+          if (this.selWire && this.selWire.includes(widx)) {
+            this.tryWireMove(p); // seconde clic sur le tracé : décalage
+            this.render();
+            this.flushMsgs();
+            return;
+          }
+          this.selWire = this.selWireRun(widx);
+          this.selId = null;
+          this.report('Fil sélectionné : clique sur son tracé pour le déplacer, « Suppr » pour l’effacer.');
+          this.render();
+          this.flushMsgs();
+          return;
+        }
+        // Case libre : destination du déplacement en attente.
+        if (this.selId) {
+          const moving = this.components.find((c) => c.id === this.selId);
+          if (moving && this.inGrid(p)) {
+            if (this.placementFree({ ...moving, x: p.x, y: p.y }, moving.id)) {
+              if (!this.tryMoveComponent(moving, { x: p.x, y: p.y, rot: moving.rot })) {
+                this.report('Déplacé : des fils n’ont pas pu suivre, ils restent en place.');
+              }
+              this.selWire = null;
+              this.emit();
+            } else {
+              this.report('Cette case est occupée : clique une case libre.');
+              this.render();
+            }
+          } else {
+            this.selId = null;
+            this.render();
+          }
+        } else if (this.selWire) {
+          this.tryWireMove(p);
+          this.render();
+        } else {
+          this.render();
+        }
+        this.flushMsgs();
         return;
       }
       if (this.tool === 'wire') {
@@ -608,11 +936,6 @@ export class Board {
     el.addEventListener('pointermove', (e) => {
       const p = this.cellOf(e);
       this.cursor = p;
-      if (this.drag) {
-        this.dragStep(p);
-        this.render();
-        return;
-      }
       if (this.tool === 'erase') {
         const target = this.eraseTarget(p);
         const changed =
@@ -628,12 +951,6 @@ export class Board {
     });
     el.addEventListener('pointerup', (e) => {
       const p = this.cellOf(e);
-      if (this.drag) {
-        const changed = this.dragEnd(p);
-        if (changed) this.emit();
-        else this.render();
-        return;
-      }
       if (this.wireStart) {
         const start = this.wireStart;
         this.wireStart = null;
@@ -643,14 +960,8 @@ export class Board {
       }
       this.flushMsgs();
     });
-    // Un drag natif ou un geste annulé ne doit pas laisser de départ de fil ni
-    // de composant à moitié déplacé.
+    // Un geste annulé ne doit pas laisser de départ de fil en suspens.
     el.addEventListener('pointercancel', () => {
-      if (this.drag) {
-        this.restoreSnapshot(this.drag);
-        this.drag = null;
-        this.render();
-      }
       if (this.wireStart) {
         this.wireStart = null;
         this.render();
@@ -675,66 +986,18 @@ export class Board {
         e.preventDefault();
         this.rotate(1);
       } else if (e.key === 'Delete' || e.key === 'Backspace') {
-        if (this.selId) {
+        if (this.selId || this.selWire) {
           e.preventDefault();
           this.deleteSelected();
         }
       } else if (e.key === 'Escape') {
-        this.selId = null;
-        this.wireStart = null;
+        if (this.wireStart) this.wireStart = null;
+        else if (this.selWire) this.selWire = null;
+        else this.selId = null;
         this.render();
       }
       this.flushMsgs();
     });
-  }
-
-  /**
-   * Glissement en cours : on repart de l'instantané, puis on applique le
-   * déplacement seulement si la case d'arrivée est libre.
-   */
-  private dragStep(to: Point): void {
-    const d = this.drag;
-    if (!d) return;
-    this.restoreSnapshot(d);
-    const comp = this.components.find((c) => c.id === d.id);
-    if (!comp) return;
-    if (samePoint({ x: comp.x, y: comp.y }, to) && !d.moved) return;
-    const moved: PlacedComponent = { ...comp, x: to.x, y: to.y };
-    d.valid = this.placementFree(moved, d.id);
-    // La case est-elle libre ? Si oui, le composant bouge toujours ; les fils
-    // suivent si possible, sinon ils restent en place (mémorisé pour lâcher).
-    d.rewired = d.valid
-      ? this.tryMoveComponent(comp, { x: to.x, y: to.y, rot: comp.rot })
-      : true;
-    if (d.valid && !samePoint({ x: d.snapshot.x, y: d.snapshot.y }, to)) d.moved = true;
-  }
-
-  /** Relâchement : reviens à la position d'origine si la case finale est prise. */
-  private dragEnd(to: Point): boolean {
-    const d = this.drag;
-    this.drag = null;
-    if (!d) return false;
-    if (!d.moved) return false;
-    if (!d.valid) {
-      this.restoreSnapshot(d);
-      this.report('Je ne peux pas poser ce composant ici : la place est prise.');
-      return true;
-    }
-    if (!d.rewired) {
-      this.report('Déplacé : des fils n’ont pas pu suivre, ils restent en place.');
-    }
-    void to;
-    return true;
-  }
-
-  private restoreSnapshot(d: NonNullable<Board['drag']>): void {
-    const comp = this.components.find((c) => c.id === d.id);
-    if (comp) {
-      comp.x = d.snapshot.x;
-      comp.y = d.snapshot.y;
-      comp.rot = d.snapshot.rot;
-    }
-    this.wires = d.wires.map((w) => ({ a: { ...w.a }, b: { ...w.b } }));
   }
 
   /**
@@ -900,22 +1163,32 @@ export class Board {
       const comp = this.components.find((x) => x.id === this.hover!.ref);
       if (comp) this.drawComponent(this.gOverlay, comp, true);
     }
-    // sélection + fantôme de déplacement
+    // sélection + fil sélectionné (outil Sélection)
     if (this.selId) {
       const comp = this.components.find((x) => x.id === this.selId);
       if (comp) {
         for (const p of this.compCells(comp)) this.drawMarker(this.gOverlay, p, 'sel-ring');
       }
     }
-    if (this.drag && this.drag.moved) {
-      const comp = this.components.find((x) => x.id === this.drag!.id);
-      if (comp && !this.drag.valid) this.drawComponent(this.gOverlay, comp, true, 'move-bad');
+    if (this.selWire) {
+      for (const i of this.selWire) {
+        const w = this.wires[i];
+        if (!w) continue;
+        const [x1, y1] = this.px(w.a);
+        const [x2, y2] = this.px(w.b);
+        const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        line.setAttribute('x1', String(x1));
+        line.setAttribute('y1', String(y1));
+        line.setAttribute('x2', String(x2));
+        line.setAttribute('y2', String(y2));
+        line.setAttribute('class', 'sel-ring wire-sel');
+        this.gOverlay.appendChild(line);
+      }
     }
     // prévisualisation de pose
     if (
       this.cursor &&
       this.inGrid(this.cursor) &&
-      !this.drag &&
       !this.wireStart &&
       (this.tool === 'battery' || this.tool === 'lamp' || this.tool === 'switch')
     ) {

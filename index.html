@@ -6,50 +6,48 @@
     <title>Jeu Sacha — La boîte noire de l'électricité</title>
   </head>
   <body>
-    <header>
+    <!-- La scène 3D occupe tout l'écran ; l'interface est posée par-dessus. -->
+    <div id="scene" aria-label="Boîte noire interactive"></div>
+
+    <header class="hud hud-top">
       <h1>La boîte noire de l'électricité</h1>
       <nav class="level-nav">
         <button id="level-prev" type="button" aria-label="Niveau précédent">◀</button>
         <span id="level-title"></span>
         <button id="level-next" type="button" aria-label="Niveau suivant">▶</button>
       </nav>
+      <p id="prompt"></p>
     </header>
 
-    <main>
-      <section id="scene-pane" aria-label="Boîte noire interactive">
-        <div id="scene"></div>
-        <div class="scene-tools">
-          <label class="backdrop-picker">
-            Ambiance
-            <select id="backdrop-select"></select>
-          </label>
-          <button id="reset-view-btn" type="button" title="Recentrer la caméra sur la boîte">🎯 Vue initiale</button>
-        </div>
-        <p class="hint3d">Clique sur les interrupteurs et les ampoules pour tester. Fais glisser pour tourner autour de la boîte.</p>
-        <p id="warning" class="warn" hidden>⚠️ Court-circuit ! Le courant sort de la pile sans traverser de lampe.</p>
-      </section>
+    <div id="status" role="status" class="hud-toast"></div>
+    <p id="warning" class="hud-warning" role="alert"></p>
 
-      <section id="schema-pane" aria-label="Zone de tracé du schéma">
-        <p id="prompt" class="prompt"></p>
-        <div id="board-toolbar" class="toolbar" role="toolbar" aria-label="Outils du schéma"></div>
-        <svg id="board" xmlns="http://www.w3.org/2000/svg"></svg>
-        <p class="hint3d">Choisis un symbole, clique sur une intersection de la grille pour le poser (« r » ou les flèches ← → pour le tourner), puis relie les bornes avec l'outil Fil.</p>
-        <div class="actions">
+    <aside id="scene-tools" class="hud-scene-tools" aria-label="Ambiance et caméra">
+      <label class="backdrop-picker">
+        <span>Ambiance</span>
+        <select id="backdrop-select"></select>
+      </label>
+      <button id="reset-view-btn" type="button" title="Recentrer la caméra sur la boîte">🎯 Vue initiale</button>
+      <p class="hint3d">Clique sur les interrupteurs et les ampoules pour tester. Fais glisser pour tourner autour de la boîte.</p>
+    </aside>
+
+    <section id="schema-panel" class="hud-schema" aria-label="Zone de dessin du schéma">
+      <div class="schema-head">
+        <h2>Mon schéma</h2>
+        <div id="validate-row">
           <button id="validate-btn" type="button" class="primary">Vérifier le schéma</button>
-          <button id="next-level-btn" type="button" class="primary" hidden>Niveau suivant ▶</button>
-          <span id="status" role="status"></span>
+          <button id="hint-btn" type="button" class="btn-quiet">💡 Indices <span id="hint-count"></span></button>
         </div>
-        <div class="hints">
-          <button id="hint-btn" type="button">💡 Un indice</button>
-          <ol id="hint-list"></ol>
-        </div>
-      </section>
-    </main>
-
-    <footer>
-      Expérimente avec la boîte (interrupteurs, visser/dévisser les ampoules), puis trace le schéma
-      normalisé du circuit caché. Les essais sont libres : aucun point perdu.
-    </footer>
+      </div>
+      <div id="board-wrap">
+        <div id="board-toolbar" class="toolbar" role="toolbar" aria-label="Outils du schéma"></div>
+        <svg id="board" class="board" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+      <ul id="hint-list" class="hints" hidden></ul>
+      <div class="actions">
+        <button id="next-level-btn" type="button" class="primary" hidden>Niveau suivant →</button>
+      </div>
+    </section>
 
     <script type="module" src="/src/main.ts"></script>
   </body>

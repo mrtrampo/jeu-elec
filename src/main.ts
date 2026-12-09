@@ -50,6 +50,7 @@ const promptEl = $('prompt');
 const statusEl = $('status');
 const warningEl = $('warning');
 const hintBtn = $('hint-btn') as HTMLButtonElement;
+const hintCountEl = $('hint-count');
 const hintList = $('hint-list');
 const nextBtn = $('next-level-btn') as HTMLButtonElement;
 const validateBtn = $('validate-btn') as HTMLButtonElement;
@@ -68,6 +69,17 @@ const board = new Board($('board') as unknown as SVGSVGElement, $('board-toolbar
     setStatus('', '');
   },
   onMessage: (msg) => setStatus(msg, 'warn'),
+  onToolChange: (tool) => {
+    const names: Record<string, string> = {
+      battery: 'Outil Pile : clique la grille pour poser la pile.',
+      lamp: 'Outil Lampe : clique la grille pour poser une lampe.',
+      switch: 'Outil Interrupteur : clique la grille pour le poser.',
+      wire: 'Outil Fil : clique une borne, puis une autre.',
+      erase: 'Outil Gomme : clique un élément pour l’effacer.',
+      select: 'Outil Sélection : un clic choisit, un second clic déplace.',
+    };
+    if (names[tool]) setStatus(names[tool]!, '');
+  },
 });
 
 function currentLevel() {
@@ -77,6 +89,14 @@ function currentLevel() {
 function setStatus(text: string, cls: 'ok' | 'warn' | ''): void {
   statusEl.textContent = text;
   statusEl.className = cls;
+  // Toast de jeu : le message d'aide s'efface tout seul, mais les succès
+  // (« ok ») restent affichés le temps de regarder la boîte s'ouvrir.
+  window.clearTimeout(messageTimer);
+  if (text && cls !== 'ok') {
+    messageTimer = window.setTimeout(() => {
+      if (statusEl.textContent === text) setStatus('', '');
+    }, 9000);
+  }
 }
 
 /** Emplacements sur le plateau : pile à l'avant, lampes au centre, interrupteurs au fond. */
@@ -146,6 +166,7 @@ function setLevel(next: number): void {
   titleEl.textContent = `${idx + 1}/${LEVELS.length} — ${level.title}`;
   promptEl.textContent = level.prompt;
   hintList.replaceChildren();
+  hintCountEl.textContent = String(level.hints.length);
   hintBtn.hidden = false;
   validateBtn.hidden = solved;
   ($('level-prev') as HTMLButtonElement).disabled = idx === 0;
@@ -198,6 +219,7 @@ function showHint(): void {
   if (hintsShown >= level.hints.length) return;
   const hint = level.hints[hintsShown]!;
   hintsShown++;
+  hintCountEl.textContent = String(level.hints.length - hintsShown);
   const li = document.createElement('li');
   li.textContent = hint.text;
   hintList.appendChild(li);
@@ -223,12 +245,20 @@ for (const name of BACKDROPS) {
   opt.textContent = BACKDROP_LABELS[name];
   backdropSelect.appendChild(opt);
 }
+
+/** Le thème CSS (couleurs du HUD et du schéma) suit l'ambiance 3D. */
+function applyTheme(name: BackdropName): void {
+  document.documentElement.dataset['backdrop'] = name;
+}
+
 backdropSelect.value = progress.backdrop ?? 'atelier';
+applyTheme(backdropSelect.value as BackdropName);
 backdropSelect.addEventListener('change', () => {
   const name = backdropSelect.value as BackdropName;
   progress.backdrop = name;
   saveProgress();
   scene?.setBackdrop(name);
+  applyTheme(name);
 });
 
 // --- fils des boutons ---------------------------------------------------------
