@@ -63,25 +63,33 @@ let hintsShown = 0;
 let solved = false;
 let messageTimer = 0;
 
-const board = new Board($('board') as unknown as SVGSVGElement, $('board-toolbar'), {
-  onChange: () => {
-    progress.schemas[currentLevel().id] = board.exportSchematic();
-    saveProgress();
-    setStatus('', '');
+const board = new Board(
+  $('board') as unknown as SVGSVGElement,
+  { edit: $('tools-edit'), palette: $('tools-palette') },
+  {
+    onChange: () => {
+      progress.schemas[currentLevel().id] = board.exportSchematic();
+      saveProgress();
+      setStatus('', '');
+    },
+    onMessage: (msg) => setStatus(msg, 'warn'),
+    onToolChange: (tool) => {
+      const names: Record<string, string> = {
+        battery: 'Outil Pile : clique la grille pour poser la pile.',
+        lamp: 'Outil Lampe : clique la grille pour poser une lampe.',
+        switch: 'Outil Interrupteur : clique la grille pour le poser.',
+        wire: 'Outil Fil : clique une borne, puis une autre.',
+        erase: 'Outil Gomme : clique un élément pour l’effacer.',
+        select: 'Outil Sélection : fais glisser un élément, ou clique-le puis clique sa destination.',
+      };
+      if (names[tool]) setStatus(names[tool]!, '');
+    },
   },
-  onMessage: (msg) => setStatus(msg, 'warn'),
-  onToolChange: (tool) => {
-    const names: Record<string, string> = {
-      battery: 'Outil Pile : clique la grille pour poser la pile.',
-      lamp: 'Outil Lampe : clique la grille pour poser une lampe.',
-      switch: 'Outil Interrupteur : clique la grille pour le poser.',
-      wire: 'Outil Fil : clique une borne, puis une autre.',
-      erase: 'Outil Gomme : clique un élément pour l’effacer.',
-      select: 'Outil Sélection : un clic choisit, un second clic déplace.',
-    };
-    if (names[tool]) setStatus(names[tool]!, '');
-  },
-});
+);
+if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV) {
+  // Hook de test (dev uniquement, élagué au build) : piloter le plan en E2E.
+  (window as unknown as Record<string, unknown>)['__board'] = board;
+}
 
 function currentLevel() {
   return LEVELS[idx];
@@ -197,6 +205,10 @@ function setLevel(next: number): void {
 
   simState = initialSimState(level);
   board.load(progress.schemas[level.id] ?? null);
+  // La palette est limitée aux composants réellement présents dans la boîte.
+  const budget: Partial<Record<'battery' | 'lamp' | 'switch', number>> = {};
+  for (const c of level.components) budget[c.kind] = (budget[c.kind] ?? 0) + 1;
+  board.setComponentBudget(budget);
   buildScene();
 
   if (solved) {

@@ -379,9 +379,11 @@ option {
   position: relative;
   display: flex;
   align-items: flex-start;
+  justify-content: center;
   gap: 10px;
   flex: 1;
   min-height: 0;
+  container-type: size;
 }
 
 /* Le plan de schéma : « papier » sombre teinté par l'ambiance. */
@@ -393,8 +395,13 @@ option {
   background: radial-gradient(120% 140% at 30% 0%, rgba(255, 255, 255, 0.05), rgba(0, 0, 0, 0.28)),
     var(--panel-strong);
   box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.35);
-  flex: 1;
-  min-width: 0;
+  /* Le plan garde ses proportions : jamais étiré (les clics tombaient à côté
+     des cases), agrandi ou réduit selon la place disponible — en largeur comme
+     en hauteur — sans jamais passer sous les outils ni sous la palette. */
+  flex: none;
+  width: min(100cqi, calc(100cqh * 1.4074));
+  height: auto;
+  aspect-ratio: 456 / 324;
 }
 
 .board svg {
@@ -449,10 +456,64 @@ option {
   background: transparent;
 }
 
-.toolbar-sep {
-  height: 1px;
-  margin: 4px 6px;
-  background: var(--edge);
+/* Rangée d'édition : au-dessus du plan (sélection, gomme, rotation, purge). */
+.toolbar-edit {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+
+.toolbar-edit .tool-btn {
+  flex: 1 1 0;
+  min-width: 88px;
+  min-height: 42px;
+  padding: 5px 8px;
+  gap: 6px;
+  font-size: 12.5px;
+}
+
+.toolbar-edit .tool-label {
+  white-space: normal;
+  text-align: center;
+}
+
+/* Palette de pose : sous le plan, en 2×2, boutons bien visibles. */
+.toolbar-palette {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  flex: none;
+  max-height: none;
+  overflow: visible;
+}
+
+.toolbar-palette .tool-btn {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 62px;
+  padding: 8px 6px;
+}
+
+.toolbar-palette .tool-label {
+  white-space: normal;
+  text-align: center;
+}
+
+/* Pastille « nombre restant à poser » dans le coin du bouton de pose. */
+.tool-badge {
+  position: absolute;
+  top: 5px;
+  right: 7px;
+  min-width: 19px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 19px;
+  text-align: center;
 }
 
 .tool-btn {
@@ -737,6 +798,17 @@ select:focus-visible {
   stroke-width: 2;
   stroke-dasharray: 6 5;
   pointer-events: none;
+}
+
+/* Anneau plus nerveux sur la case visée pendant un glisser. */
+.drop-target {
+  stroke-width: 3;
+  stroke-dasharray: 4 4;
+}
+
+/* Symbole en cours de glisser : estompé, il « quitte » sa case. */
+.sym.dragging {
+  opacity: 0.45;
 }
 
 .terminal-dot {

@@ -30,8 +30,8 @@ const TOOLS: Array<{ tool: Tool; label: string; hint: string }> = [
   { tool: 'lamp', label: 'Lampe', hint: 'Poser une lampe' },
   { tool: 'switch', label: 'Interrupteur', hint: 'Poser un interrupteur' },
   { tool: 'wire', label: 'Fil', hint: 'Relier deux bornes' },
+  { tool: 'select', label: 'Sélection', hint: 'Déplacer un fil ou un symbole (glisser, ou clic puis clic)' },
   { tool: 'erase', label: 'Gomme', hint: 'Effacer un élément' },
-  { tool: 'select', label: 'Sélection', hint: 'Sélectionner puis déplacer un fil ou un symbole (clic puis clic)' },
 ];
 
 interface Options {
@@ -62,6 +62,15 @@ export class Board {
   private cursor: Point | null = null;
   /** Run de fils sélectionné par l'outil Sélection (indices des segments). */
   private selWire: number[] | null = null;
+  /** Élément en cours de glissement (outil Sélection, bouton maintenu). */
+  private dragId: string | null = null;
+  private dragWire = false;
+  /** La sélection visait déjà cet élément au moment de l'appui (second clic). */
+  private wasSelOnPress = false;
+  /** Nombre autorisé de chaque sorte de composant (niveau courant). */
+  private budget: Partial<Record<ComponentKind, number>> = {};
+  private budgetSet = false;
+  private paletteBtns = new Map<ComponentKind, { btn: HTMLButtonElement; badge: HTMLSpanElement }>();
 
   private gGrid!: SVGGElement;
   private gWires!: SVGGElement;
@@ -69,7 +78,11 @@ export class Board {
   private gOverlay!: SVGGElement;
   private buttons = new Map<Tool, HTMLButtonElement>();
 
-  constructor(svg: SVGSVGElement, toolbar: HTMLElement, opts: Options) {
+  constructor(
+    svg: SVGSVGElement,
+    toolbars: { edit: HTMLElement; palette: HTMLElement },
+    opts: Options,
+  ) {
     this.svg = svg;
     this.opts = opts;
     // Taille fixe en pixels CSS : si le SVG « portait » la hauteur de la
@@ -94,7 +107,7 @@ export class Board {
       if (name === 'overlay') this.gOverlay = g;
     }
     this.drawGrid();
-    this.buildToolbar(toolbar);
+    this.buildToolbars(toolbars);
     this.bindEvents();
     this.render();
   }
@@ -200,8 +213,10 @@ export class Board {
     return btn;
   }
 
-  private buildToolbar(toolbar: HTMLElement): void {
-    toolbar.replaceChildren();
+  /** Deux rangées d'outils : édition (au-dessus du plan) et palette (au-dessous). */
+  private buildToolbars(toolbars: { edit: HTMLElement; palette: HTMLElement }): void {
+    toolbars.palette.replaceChildren();
+    toolbars.edit.replaceChildren();
     const thumbs: Record<string, string | null> = {
       battery: Board.thumbFor('battery'),
       lamp: Board.thumbFor('lamp'),
@@ -210,20 +225,27 @@ export class Board {
       select: Board.thumbFor('select'),
     };
     for (const { tool, label, hint } of TOOLS) {
+      const isPalette = tool === 'battery' || tool === 'lamp' || tool === 'switch' || tool === 'wire';
       const btn = this.toolBtn({
+        cls: isPalette ? 'tool-place' : undefined,
         thumb: thumbs[tool],
         sym: ['battery', 'lamp', 'switch', 'wire'].includes(tool) ? Board.symThumb(tool) : undefined,
         label,
         title: hint,
         onClick: () => this.setTool(tool),
       });
-      toolbar.appendChild(btn);
+      (isPalette ? toolbars.palette : toolbars.edit).appendChild(btn);
       this.buttons.set(tool, btn);
+      if (tool === 'battery' || tool === 'lamp' || tool === 'switch') {
+        // Pastille du nombre restant à poser pour le niveau courant.
+        const badge = document.createElement('span');
+        badge.className = 'tool-badge';
+        badge.hidden = true;
+        btn.appendChild(badge);
+        this.paletteBtns.set(tool, { btn, badge });
+      }
     }
-    const sep = document.createElement('div');
-    sep.className = 'toolbar-sep';
-    toolbar.appendChild(sep);
-    toolbar.appendChild(
+    toolbars.edit.appendChild(
       this.toolBtn({
         thumb: Board.thumbFor('rotate'),
         label: 'Tourner',
@@ -231,7 +253,7 @@ export class Board {
         onClick: () => this.rotate(),
       }),
     );
-    toolbar.appendChild(
+    toolbars.edit.appendChild(
       this.toolBtn({
         cls: 'tool-danger',
         label: 'Tout effacer',
@@ -248,9 +270,41 @@ export class Board {
     this.setTool(this.tool);
   }
 
+  /**
+   * Nombre de chaque sorte de composant autorisé par le niveau. Les boutons
+   * de la palette disparaissent quand tout est posé, reparaissent à la
+   * suppression. `null` = sans limite (tests).
+   */
+  setComponentBudget(counts: Partial<Record<ComponentKind, number>> | null): void {
+    this.budgetSet = counts !== null;
+    this.budget = counts ?? {};
+    this.updatePalette();
+    this.flushMsgs(); // un changement de niveau n'est pas un événement de la souris
+  }
+
+  /** État des boutons de pose : masqués épuisés, pastille du nombre restant. */
+  private updatePalette(): void {
+    if (!this.budgetSet) return;
+    for (const [kind, { btn, badge }] of this.paletteBtns) {
+      const total = this.budget[kind] ?? 0;
+      const placed = this.components.filter((c) => c.kind === kind).length;
+      const left = total - placed;
+      btn.hidden = left <= 0;
+      badge.hidden = !(total > 1);
+      badge.textContent = String(left);
+      if (left <= 0 && this.tool === kind) {
+        // Plus rien à poser avec cet outil : on rebascule sur la sélection.
+        this.setTool('select');
+        this.report('Ils sont tous posés : continue avec le fil ou la sélection.');
+      }
+    }
+  }
+
   setTool(tool: Tool): void {
     this.tool = tool;
     this.wireStart = null;
+    this.dragId = null;
+    this.dragWire = false;
     if (tool !== 'select') {
       this.selId = null;
       this.selWire = null;
@@ -298,13 +352,13 @@ export class Board {
   // --- coordonnées ------------------------------------------------------------
 
   private cellOf(evt: PointerEvent | MouseEvent): Point {
-    const rect = this.svg.getBoundingClientRect();
-    const sx = WIDTH / rect.width;
-    const sy = HEIGHT / rect.height;
-    const x = (evt.clientX - rect.left) * sx;
-    const y = (evt.clientY - rect.top) * sy;
-    const gx = Math.round((x - MARGIN) / CELL);
-    const gy = Math.round((y - MARGIN) / CELL);
+    // Mapping exacte par la matrice de rendu : la boîte peut être plus large
+    // que le dessin (mise à l'échelle du « papier ») sans déformer la grille.
+    const ctm = this.svg.getScreenCTM();
+    if (!ctm) return { x: 0, y: 0 };
+    const p = new DOMPoint(evt.clientX, evt.clientY).matrixTransform(ctm.inverse());
+    const gx = Math.round((p.x - MARGIN) / CELL);
+    const gy = Math.round((p.y - MARGIN) / CELL);
     return {
       x: Math.max(-RING, Math.min(COLS - 1 + RING, gx)),
       y: Math.max(-RING, Math.min(ROWS - 1 + RING, gy)),
@@ -860,17 +914,18 @@ export class Board {
         return;
       }
       if (this.tool === 'select') {
-        // Sélection collante « clic → clic » : un clic choisit l'élément,
-        // un second clic sur une destination libre le déplace (pas besoin de
-        // maintenir le bouton enfoncé).
+        // Sélection « clic → clic » ou glisser : un appui choisit l'élément ;
+        // soit on le fait glisser jusqu'à une case libre, soit on relâche et
+        // un second clic sur la destination le déplace.
         const comp = this.componentAt(p);
         if (comp) {
           const already = this.selId === comp.id;
           this.selId = comp.id;
           this.selWire = null;
+          this.dragId = comp.id;
           this.report(
             already
-              ? 'Clique une case libre pour déplacer ce symbole, « Suppr » pour l’effacer.'
+              ? 'Fais-le glisser, ou clique une case libre pour le déplacer.'
               : `Symbole ${comp.id} sélectionné.`,
           );
           this.render();
@@ -879,15 +934,11 @@ export class Board {
         }
         const widx = this.wireAtPoint(p);
         if (widx !== null) {
-          if (this.selWire && this.selWire.includes(widx)) {
-            this.tryWireMove(p); // seconde clic sur le tracé : décalage
-            this.render();
-            this.flushMsgs();
-            return;
-          }
+          this.wasSelOnPress = !!this.selWire && this.selWire.includes(widx);
           this.selWire = this.selWireRun(widx);
           this.selId = null;
-          this.report('Fil sélectionné : clique sur son tracé pour le déplacer, « Suppr » pour l’effacer.');
+          this.dragWire = true;
+          this.report('Fil sélectionné : fais-le glisser, « Suppr » pour l’effacer.');
           this.render();
           this.flushMsgs();
           return;
@@ -895,18 +946,8 @@ export class Board {
         // Case libre : destination du déplacement en attente.
         if (this.selId) {
           const moving = this.components.find((c) => c.id === this.selId);
-          if (moving && this.inGrid(p)) {
-            if (this.placementFree({ ...moving, x: p.x, y: p.y }, moving.id)) {
-              if (!this.tryMoveComponent(moving, { x: p.x, y: p.y, rot: moving.rot })) {
-                this.report('Déplacé : des fils n’ont pas pu suivre, ils restent en place.');
-              }
-              this.selWire = null;
-              this.emit();
-            } else {
-              this.report('Cette case est occupée : clique une case libre.');
-              this.render();
-            }
-          } else {
+          if (moving && this.inGrid(p)) this.moveSelectedTo(p);
+          else {
             this.selId = null;
             this.render();
           }
@@ -951,6 +992,27 @@ export class Board {
     });
     el.addEventListener('pointerup', (e) => {
       const p = this.cellOf(e);
+      // Fin d'un glisser (outil Sélection) : on relâche sur la destination.
+      if (this.dragId !== null || this.dragWire) {
+        const id = this.dragId;
+        const wasSel = this.wasSelOnPress;
+        this.dragId = null;
+        this.dragWire = false;
+        if (id) {
+          const moving = this.components.find((c) => c.id === id);
+          if (moving && this.inGrid(p) && !(p.x === moving.x && p.y === moving.y)) {
+            this.moveSelectedTo(p);
+          }
+        } else if (this.selWire) {
+          const at = this.wireAtPoint(p);
+          const onRun = at !== null && this.selWire.includes(at);
+          // Glissé hors du tracé, ou second clic sur un fil déjà choisi : décalage.
+          if (!onRun || wasSel) this.tryWireMove(p);
+        }
+        this.render();
+        this.flushMsgs();
+        return;
+      }
       if (this.wireStart) {
         const start = this.wireStart;
         this.wireStart = null;
@@ -960,8 +1022,10 @@ export class Board {
       }
       this.flushMsgs();
     });
-    // Un geste annulé ne doit pas laisser de départ de fil en suspens.
+    // Un geste annulé ne doit pas laisser de départ de fil ou de glissement en suspens.
     el.addEventListener('pointercancel', () => {
+      this.dragId = null;
+      this.dragWire = false;
       if (this.wireStart) {
         this.wireStart = null;
         this.render();
@@ -991,6 +1055,8 @@ export class Board {
           this.deleteSelected();
         }
       } else if (e.key === 'Escape') {
+        this.dragId = null;
+        this.dragWire = false;
         if (this.wireStart) this.wireStart = null;
         else if (this.selWire) this.selWire = null;
         else this.selId = null;
@@ -998,6 +1064,22 @@ export class Board {
       }
       this.flushMsgs();
     });
+  }
+
+  /** Déplace le symbole sélectionné vers `p` (second clic ou fin de glisser). */
+  private moveSelectedTo(p: Point): void {
+    const moving = this.selId ? this.components.find((c) => c.id === this.selId) : undefined;
+    if (!moving) return;
+    if (this.placementFree({ ...moving, x: p.x, y: p.y }, moving.id)) {
+      if (!this.tryMoveComponent(moving, { x: p.x, y: p.y, rot: moving.rot })) {
+        this.report('Déplacé : des fils n’ont pas pu suivre, ils restent en place.');
+      }
+      this.selWire = null;
+      this.emit();
+    } else {
+      this.report('Cette case est occupée : choisis une case libre.');
+      this.render();
+    }
   }
 
   /**
@@ -1140,6 +1222,7 @@ export class Board {
   }
 
   private render(): void {
+    this.updatePalette();
     this.gWires.replaceChildren();
     this.gComps.replaceChildren();
     this.gOverlay.replaceChildren();
@@ -1156,7 +1239,7 @@ export class Board {
       this.gWires.appendChild(line);
     });
 
-    for (const c of this.components) this.drawComponent(this.gComps, c, false);
+    for (const c of this.components) this.drawComponent(this.gComps, c, false, this.dragId === c.id ? 'dragging' : '');
 
     // surbrillance gomme
     if (this.hover?.kind === 'component') {
@@ -1184,6 +1267,15 @@ export class Board {
         line.setAttribute('class', 'sel-ring wire-sel');
         this.gOverlay.appendChild(line);
       }
+    }
+    // cible de dépôt pendant un glisser (outil Sélection)
+    if (
+      this.tool === 'select' &&
+      this.cursor &&
+      this.inGrid(this.cursor) &&
+      (this.dragId !== null || this.dragWire)
+    ) {
+      this.drawMarker(this.gOverlay, this.cursor, 'sel-ring drop-target');
     }
     // prévisualisation de pose
     if (
