@@ -54,6 +54,7 @@ const hintCountEl = $('hint-count');
 const hintList = $('hint-list');
 const nextBtn = $('next-level-btn') as HTMLButtonElement;
 const validateBtn = $('validate-btn') as HTMLButtonElement;
+const schemaPanel = $('schema-panel');
 
 let idx = Math.min(Math.max(progress.level, 0), LEVELS.length - 1);
 let scene: Scene3D | null = null;
@@ -102,17 +103,35 @@ function setStatus(text: string, cls: 'ok' | 'warn' | ''): void {
   }
 }
 
-/** Emplacements sur le plateau : pile à l'avant, lampes au centre, interrupteurs au fond. */
+/** Emplacements sur le plateau : interrupteurs à l'avant (les plus manipulés),
+ *  lampes au centre, pile au fond. La face « avant » est celle tournée vers la caméra. */
 function componentPos(kindIndex: number, kindCount: number, kind: string): [number, number, number] {
   // le pas se resserre si les éléments sont trop nombreux pour la largeur du plateau
   const spread = (step: number): number => {
     const s = kindCount > 1 ? Math.min(step, 1.6 / (kindCount - 1)) : step;
     return (kindIndex - (kindCount - 1) / 2) * s;
   };
-  if (kind === 'battery') return [-0.55, 0, 0.34];
-  if (kind === 'switch') return [spread(0.68), 0, -0.34];
+  if (kind === 'battery') return [-0.55, 0, -0.34];
+  if (kind === 'switch') return [spread(0.68), 0, 0.34];
   return [spread(0.56), 0, 0.02];
 }
+
+/** Le panneau du schéma recouvre une partie de l'écran (à droite sur grand
+ *  écran, en bas sur petit écran) et le bandeau titre le haut : on recentre la
+ *  boîte 3D dans la zone réellement visible. */
+function updateViewFocus(): void {
+  const r = schemaPanel.getBoundingClientRect();
+  const head = document.querySelector('.hud-top')!.getBoundingClientRect();
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  const rightDock = r.height > h * 0.75; // panneau plein cadre → collé à droite
+  const bandTop = rightDock ? 0 : head.bottom; // sur petit écran, sous le bandeau
+  const bandBottom = rightDock ? h : r.top;
+  const cx = rightDock ? r.left / 2 : w / 2;
+  const cy = (bandTop + bandBottom) / 2;
+  scene?.setViewFocus(cx / w - 0.5, 0.5 - cy / h);
+}
+window.addEventListener('resize', updateViewFocus);
 
 function refresh(): void {
   const level = currentLevel();
@@ -156,6 +175,7 @@ function buildScene(): void {
   }
   if (solved) scene.revealWires(level.links.map(([a, b]) => [a, b] as [string, string]));
   refresh();
+  updateViewFocus(); // la nouvelle scène doit connaître la zone libre de l'écran
 }
 
 function setLevel(next: number): void {

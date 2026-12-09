@@ -22,6 +22,8 @@ export interface Scene3D {
   setBackdrop(name: BackdropName): void;
   /** Ramène doucement la caméra à sa vue initiale (face, légèrement plongée). */
   resetView(): void;
+  /** Recentre la boîte dans la zone visible : fractions de fenêtre (x vers la droite, y vers le haut). */
+  setViewFocus(x: number, y: number): void;
   /** Composant sous le curseur (pour l'invite de clic), ou null. */
   pickInfo(clientX: number, clientY: number): { kind: string; id: string } | null;
   dispose(): void;
@@ -439,6 +441,10 @@ export function createScene3D(
   const DEFAULT_ORBIT = { theta: Math.PI / 2, phi: 0.92, radius: 3.1 };
   const orbit = { ...DEFAULT_ORBIT };
   const target = new THREE.Vector3(0, 0.12, 0);
+  // Décalage d'écran de la boîte, en fractions de la fenêtre : le panneau du
+  // schéma recouvre une partie de l'écran, main.ts recentre la boîte dans la
+  // zone visible. x > 0 pousse l'image vers la droite, y > 0 vers le haut.
+  const focus = { x: 0, y: 0 };
 
   /** Animation maison « vue initiale » (la boucle rAF s'arrête au repos). */
   let viewAnim: {
@@ -454,6 +460,13 @@ export function createScene3D(
       target.z + orbit.radius * Math.sin(orbit.phi) * Math.sin(orbit.theta),
     );
     camera.lookAt(target);
+    // Translation latérale : la caméra se déplace à l'opposé pour que la boîte
+    // reste centrée dans la zone libre de l'écran (voir `focus`).
+    if (focus.x !== 0 || focus.y !== 0) {
+      const visH = 2 * orbit.radius * Math.tan((camera.fov * Math.PI) / 360);
+      camera.translateX(-focus.x * visH * camera.aspect);
+      camera.translateY(-focus.y * visH);
+    }
   }
 
   /** Ramène l'orbite à la vue initiale en tournant par le chemin le plus court. */
@@ -1069,6 +1082,12 @@ export function createScene3D(
       ensureRunning();
     },
     resetView,
+    setViewFocus(x, y) {
+      focus.x = x;
+      focus.y = y;
+      updateCamera();
+      ensureRunning();
+    },
     pickInfo(clientX, clientY) {
       const obj = pick(clientX, clientY);
       if (!obj) return null;
