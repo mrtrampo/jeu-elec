@@ -232,21 +232,21 @@ function makeLamp(def: ComponentDef): { group: THREE.Group; parts: LampParts } {
   const glass = new THREE.Mesh(new THREE.LatheGeometry(profile, 40), glassMat);
   bulb.add(glass);
 
-  // tige de verre + plateaux
+  // tige de verre + plateaux, centrés dans le globe
   const stemMat = new THREE.MeshStandardMaterial({ color: 0xe8f2ef, roughness: 0.2, transparent: true, opacity: 0.7 });
-  bulb.add(makeCyl(0.008, 0.011, 0.09, stemMat, 0, 0.1, 0));
-  bulb.add(makeCyl(0.026, 0.026, 0.006, stemMat, 0, 0.146, 0));
+  bulb.add(makeCyl(0.008, 0.011, 0.08, stemMat, 0, 0.09, 0));
+  bulb.add(makeCyl(0.026, 0.026, 0.006, stemMat, 0, 0.133, 0));
 
   // fils de support + filament en zigzag (source de lumière)
   const wireMat = new THREE.MeshStandardMaterial({ color: 0x5a5a5a, metalness: 0.7, roughness: 0.4 });
-  bulb.add(makeCyl(0.0025, 0.0025, 0.055, wireMat, -0.017, 0.175, 0));
-  bulb.add(makeCyl(0.0025, 0.0025, 0.055, wireMat, 0.017, 0.175, 0));
+  bulb.add(makeCyl(0.0025, 0.0025, 0.05, wireMat, -0.017, 0.158, 0));
+  bulb.add(makeCyl(0.0025, 0.0025, 0.05, wireMat, 0.017, 0.158, 0));
   const filamentPts: THREE.Vector3[] = [];
   const nZig = 9;
   for (let i = 0; i <= nZig; i++) {
     const t = i / nZig;
     filamentPts.push(
-      new THREE.Vector3(-0.017 + t * 0.034, 0.2 + (i % 2 === 0 ? 0.007 : 0.018), 0),
+      new THREE.Vector3(-0.017 + t * 0.034, 0.166 + (i % 2 === 0 ? 0.007 : 0.018), 0),
     );
   }
   const filamentCurve = new THREE.CatmullRomCurve3(filamentPts);
@@ -268,11 +268,11 @@ function makeLamp(def: ComponentDef): { group: THREE.Group; parts: LampParts } {
     depthWrite: false,
   });
   const glow = new THREE.Mesh(new THREE.SphereGeometry(0.05, 14, 10), glowMat);
-  glow.position.y = 0.16;
+  glow.position.y = 0.17;
   bulb.add(glow);
 
   const light = new THREE.PointLight(0xffc978, 0, 2.6, 1.6);
-  light.position.y = 0.16;
+  light.position.y = 0.17;
   bulb.add(light);
 
   // étiquette L1 / L2, hors groupe animé, bien lisible au-dessus
