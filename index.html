@@ -78,9 +78,9 @@
       <div class="schema-head">
         <h2>Mon schéma</h2>
         <div id="validate-row">
-          <button id="validate-btn" type="button" class="primary">
-            <svg class="ic" aria-hidden="true"><use href="#ic-check" /></svg><span>Vérifier le schéma</span>
-          </button>
+          <div id="check-state" class="check-state" data-state="count" aria-live="polite">
+            <svg class="ic" aria-hidden="true"><use href="#ic-check" /></svg><span id="check-state-label"></span>
+          </div>
           <button id="hint-btn" type="button" class="btn-quiet">
             <svg class="ic" aria-hidden="true"><use href="#ic-bulb" /></svg><span>Indices</span> <span id="hint-count"></span>
           </button>

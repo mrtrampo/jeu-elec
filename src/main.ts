@@ -6,8 +6,8 @@ import type { Scene3D } from './game/scene3d';
 import { BACKDROPS, BACKDROP_LABELS, type BackdropName } from './game/backdrops';
 import { simulate } from './game/solver';
 import { initialSimState, parseTerminal } from './game/types';
-import type { SimState } from './game/types';
-import type { Schematic } from './game/graph';
+import type { ComponentKind, SimState } from './game/types';
+import { componentCounts, type Schematic } from './game/graph';
 import { validateSchematic } from './game/validate';
 
 interface Progress {
@@ -54,7 +54,8 @@ const hintCountEl = $('hint-count');
 const hintList = $('hint-list');
 const nextBtn = $('next-level-btn') as HTMLButtonElement;
 const restartBtn = $('restart-level-btn') as HTMLButtonElement;
-const validateBtn = $('validate-btn') as HTMLButtonElement;
+const checkChip = $('check-state');
+const checkLabel = $('check-state-label');
 const schemaPanel = $('schema-panel');
 
 let idx = Math.min(Math.max(progress.level, 0), LEVELS.length - 1);
@@ -64,14 +65,21 @@ let hintsShown = 0;
 let solved = false;
 let messageTimer = 0;
 
+/** Nombre de composants de chaque sorte présents dans la boîte (= la solution). */
+let required: Record<ComponentKind, number> = { battery: 0, switch: 0, lamp: 0 };
+
+/** État affiché en continu par la pastille de vérification automatique. */
+type CheckState = 'count' | 'dangling' | 'topology' | 'ok';
+let checkState: CheckState = 'count';
+
 const board = new Board(
   $('board') as unknown as SVGSVGElement,
   { edit: $('tools-edit'), palette: $('tools-palette') },
   {
-    onChange: () => {
-      progress.schemas[currentLevel().id] = board.exportSchematic();
+    onChange: (schematic) => {
+      progress.schemas[currentLevel().id] = schematic;
       saveProgress();
-      setStatus('', '');
+      runCheck(schematic);
     },
     onMessage: (msg) => setStatus(msg, 'warn'),
     onToolChange: (tool) => {
@@ -168,7 +176,7 @@ function buildScene(): void {
       refresh();
     },
     onComponentClick: () => {
-      if (!solved) setStatus('Continue à observer : quand ton schéma est prêt, clique « Vérifier le schéma ».', '');
+      if (!solved) setStatus('Continue à observer : ton schéma se vérifie tout seul dès qu’il est complet.', '');
     },
   });
   const counts: Record<string, number> = {};
@@ -200,26 +208,29 @@ function setLevel(next: number): void {
   hintList.replaceChildren();
   hintCountEl.textContent = String(level.hints.length);
   hintBtn.hidden = false;
-  validateBtn.hidden = solved;
   ($('level-prev') as HTMLButtonElement).disabled = idx === 0;
   ($('level-next') as HTMLButtonElement).disabled = idx === LEVELS.length - 1;
 
   simState = initialSimState(level);
   board.load(progress.schemas[level.id] ?? null);
   // La palette est limitée aux composants réellement présents dans la boîte.
-  const budget: Partial<Record<'battery' | 'lamp' | 'switch', number>> = {};
-  for (const c of level.components) budget[c.kind] = (budget[c.kind] ?? 0) + 1;
-  board.setComponentBudget(budget);
+  required = { battery: 0, switch: 0, lamp: 0 };
+  for (const c of level.components) required[c.kind]++;
+  board.setComponentBudget(required);
   buildScene();
 
   if (solved) {
     setStatus('Défi réussi : compare le câblage révélé avec ton schéma.', 'ok');
     nextBtn.hidden = idx === LEVELS.length - 1;
     restartBtn.hidden = false;
+    setCheckState('ok', true);
   } else {
     setStatus('', '');
     nextBtn.hidden = true;
     restartBtn.hidden = true;
+    // Reprendre un schéma en cours : la pastille reflète l'état sans toast.
+    checkState = 'count';
+    runCheck(board.exportSchematic(), true);
   }
 }
 
@@ -234,34 +245,70 @@ function restartLevel(): void {
   setStatus('Niveau relancé : la boîte est refermée, à toi de rejouer !', '');
 }
 
-function validate(): void {
+/** Libellé court de la pastille + message explicatif (toast) par état. */
+const CHECK_UI: Record<CheckState, { label: string; toast: string }> = {
+  count: {
+    label: 'À compléter',
+    toast: 'Compte les composants de la boîte et pose-les tous sur la grille : le schéma se vérifie dès qu’il est complet.',
+  },
+  dangling: {
+    label: 'Boucle à fermer',
+    toast: 'Ton schéma n’est pas une boucle fermée : une borne n’est reliée à rien. Deux bornes qui se touchent sont déjà reliées.',
+  },
+  topology: {
+    label: 'Branchement à revoir',
+    toast: 'Pas encore ça : compare les cheminements du courant (série ou branchements) avec tes observations.',
+  },
+  ok: { label: 'Bon schéma !', toast: '' },
+};
+
+function setCheckState(next: CheckState, silent: boolean): void {
+  const changed = next !== checkState;
+  checkState = next;
+  checkChip.dataset['state'] = next;
+  checkLabel.textContent = CHECK_UI[next].label;
+  if (!changed || silent) return;
+  // Toast uniquement quand l'état *change* : le joueur n'est pas répété
+  // à chaque coup de fil alors que rien de nouveau n'est appris. Différé d'un
+  // tour de boucle : le message propre au geste (palette épuisée…) passe
+  // d'abord, l'explication du schéma — plus utile — a le dernier mot.
+  const toast = CHECK_UI[next].toast;
+  if (toast) {
+    window.setTimeout(() => {
+      if (checkState === next) setStatus(toast, 'warn');
+    }, 0);
+  }
+}
+
+/**
+ * Vérification automatique : appelée à chaque trait du plan.
+ * Tant que les composants de la boîte ne sont pas tous posés, rien n'est
+ * invalidé (« incomplet » silencieux) ; dès qu'ils y sont, chaque changement
+ * est confronté au comportement observé (validation topologique).
+ */
+function runCheck(schematic: Schematic, silent = false): void {
   if (solved) return;
   const level = currentLevel();
-  const schematic = board.exportSchematic();
-  if (schematic.components.length === 0) {
-    setStatus('Trace d’abord un schéma : pose une pile, des lampes, puis relie-les.', 'warn');
-    return;
+  const counts = componentCounts(schematic);
+  for (const kind of ['battery', 'switch', 'lamp'] as const) {
+    if (counts[kind] !== required[kind]) {
+      setCheckState('count', silent);
+      return;
+    }
   }
   const status = validateSchematic(schematic, level);
   if (status === 'ok') {
     solved = true;
     if (!progress.solved.includes(level.id)) progress.solved.push(level.id);
     saveProgress();
-    validateBtn.hidden = true;
     nextBtn.hidden = idx === LEVELS.length - 1;
     restartBtn.hidden = false;
     setStatus('Bravo, c’est le bon schéma ! La boîte s’ouvre : le câblage apparaît sous le plateau.', 'ok');
     scene?.revealWires(level.links.map(([a, b]) => [a, b] as [string, string]));
+    setCheckState('ok', true); // le toast « Bravo » suffit, pas de doublon
     return;
   }
-  if (status === 'count') {
-    setStatus('Les composants ne correspondent pas : compte les piles, interrupteurs et lampes de la boîte.', 'warn');
-  } else if (status === 'dangling') {
-    setStatus('Ton schéma n’est pas une boucle fermée : une borne n’est reliée à rien. Deux bornes qui se touchent sont déjà reliées.', 'warn');
-  } else {
-    setStatus('Pas encore ça : compare les cheminements du courant (série ou branchements) avec tes observations.', 'warn');
-  }
-  window.clearTimeout(messageTimer);
+  setCheckState(status === 'count' ? 'count' : status, silent);
 }
 
 function showHint(): void {
@@ -315,7 +362,6 @@ backdropSelect.addEventListener('change', () => {
 
 $('level-prev').addEventListener('click', () => setLevel(idx - 1));
 $('level-next').addEventListener('click', () => setLevel(idx + 1));
-validateBtn.addEventListener('click', validate);
 hintBtn.addEventListener('click', showHint);
 nextBtn.addEventListener('click', () => setLevel(idx + 1));
 restartBtn.addEventListener('click', restartLevel);

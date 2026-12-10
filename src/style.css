@@ -375,6 +375,42 @@ option {
   gap: 8px;
 }
 
+/* Pastille de vérification automatique : remplace l'ancien bouton « Vérifier ».
+   Elle affiche en continu l'état du schéma ; les couleurs suivent la gravité. */
+.check-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--edge);
+  background: var(--chip);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink-dim);
+  transition: color 0.2s, border-color 0.2s, background 0.2s;
+}
+
+.check-state[data-state='dangling'],
+.check-state[data-state='topology'] {
+  color: var(--warn);
+  border-color: var(--warn);
+  background: rgba(255, 158, 122, 0.12);
+}
+
+.check-state[data-state='ok'] {
+  color: var(--ok);
+  border-color: var(--ok);
+  background: rgba(126, 224, 138, 0.14);
+  animation: check-pop 0.3s ease-out;
+}
+
+@keyframes check-pop {
+  0% { transform: scale(0.85); }
+  60% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+
 #board-wrap {
   position: relative;
   display: flex;
