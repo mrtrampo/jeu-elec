@@ -184,14 +184,14 @@ function makeLamp(def: ComponentDef): { group: THREE.Group; parts: LampParts } {
   // accrochent la lumière, le fond de rainure reste sombre), visible quand
   // l'ampoule est dévissée ou en cours de révélation.
   const threadPts: THREE.Vector3[] = [];
-  for (let i = 0; i <= 180; i++) {
-    const t = i / 180;
-    const a = t * 9 * Math.PI * 2;
-    threadPts.push(new THREE.Vector3(Math.cos(a) * 0.0425, 0.004 + t * 0.053, Math.sin(a) * 0.0425));
+  for (let i = 0; i <= 132; i++) {
+    const t = i / 132;
+    const a = t * 6 * Math.PI * 2;
+    threadPts.push(new THREE.Vector3(Math.cos(a) * 0.0425, 0.004 + t * 0.054, Math.sin(a) * 0.0425));
   }
   bulb.add(
     new THREE.Mesh(
-      new THREE.TubeGeometry(new THREE.CatmullRomCurve3(threadPts), 220, 0.0028, 6, false),
+      new THREE.TubeGeometry(new THREE.CatmullRomCurve3(threadPts), 170, 0.0046, 6, false),
       brass,
     ),
   );
