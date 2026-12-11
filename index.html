@@ -63,11 +63,15 @@
         <button id="level-next" type="button" aria-label="Niveau suivant">
           <svg class="ic" aria-hidden="true"><use href="#ic-right" /></svg>
         </button>
+        <span id="reward-counter" class="reward-counter" title="Tes ampoules et badges gagnés depuis le début du jeu"
+          aria-label="Récompenses obtenues au total"><svg class="ic" aria-hidden="true"><use href="#ic-bulb" /></svg><span
+            id="reward-counter-n">0</span></span>
       </nav>
       <p id="prompt"></p>
     </header>
 
     <div id="status" role="status" class="hud-toast"></div>
+    <div id="reward-toast" class="reward-toast" aria-live="polite" hidden title="Cliquer pour fermer"></div>
     <p id="warning" class="hud-warning" role="alert"></p>
 
     <aside id="scene-tools" class="hud-scene-tools" aria-label="Ambiance et caméra">
@@ -98,6 +102,7 @@
         <svg id="board" class="board" xmlns="http://www.w3.org/2000/svg"></svg>
       </div>
       <div id="tools-palette" class="toolbar toolbar-palette" role="toolbar" aria-label="Composants à poser"></div>
+      <div id="reward-slots" class="reward-slots" aria-label="Récompenses du niveau : certaines sont déjà obtenues, d’autres restent à gagner"></div>
       <ul id="hint-list" class="hints" hidden></ul>
       <div class="actions">
         <button id="restart-level-btn" type="button" class="btn-quiet" hidden>

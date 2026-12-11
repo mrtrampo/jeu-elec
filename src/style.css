@@ -980,3 +980,119 @@ select:focus-visible {
 .reveal-node.revealing {
   opacity: 0.95;
 }
+
+/* --- récompenses de fin de niveau ----------------------------------------
+   L'or (#f4c95d) est constant quelle que soit l'ambiance : « obtenu » ne se
+   lit jamais à la couleur seule (icône + libellé + état textuel). */
+.reward-counter {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 6px;
+  padding: 2px 10px;
+  border: 1px solid rgba(244, 201, 93, 0.5);
+  border-radius: 999px;
+  color: #f4c95d;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.reward-counter .ic {
+  width: 14px;
+  height: 14px;
+}
+
+.reward-slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 2px 0;
+}
+
+/* Emplacement vide : neutre (pointillés), jamais rouge ni « échec ». */
+.reward-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border: 1.5px dashed rgba(238, 243, 247, 0.28);
+  border-radius: 999px;
+  color: var(--ink-dim);
+  font-size: 0.78rem;
+  cursor: help;
+}
+
+.reward-chip .ic {
+  width: 15px;
+  height: 15px;
+}
+
+.reward-chip.earned {
+  border-style: solid;
+  border-color: rgba(244, 201, 93, 0.75);
+  background: rgba(244, 201, 93, 0.12);
+  color: #f4c95d;
+}
+
+/* État lu par les lecteurs d'écran, caché à l'œil. */
+.reward-chip-state {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* L'attribut [hidden] doit l'emporter sur display:flex (sinon le toast
+   afficherait une boîte vide). */
+.reward-toast[hidden] {
+  display: none;
+}
+
+.reward-toast {
+  position: fixed;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  max-width: min(480px, 88vw);
+  padding: 10px 20px;
+  border: 1px solid rgba(244, 201, 93, 0.65);
+  border-radius: 14px;
+  background: var(--panel-strong);
+  backdrop-filter: blur(10px) saturate(1.15);
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.35);
+  color: #f4c95d;
+  text-align: center;
+  cursor: pointer;
+  animation: reward-pop 0.35s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+.reward-toast-hint {
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.reward-toast-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.88rem;
+}
+
+.reward-toast-item .ic {
+  width: 18px;
+  height: 18px;
+}
+
+@keyframes reward-pop {
+  from {
+    transform: translate(-50%, 14px) scale(0.92);
+    opacity: 0;
+  }
+}

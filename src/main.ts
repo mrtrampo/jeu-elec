@@ -9,15 +9,40 @@ import { initialSimState, parseTerminal } from './game/types';
 import type { ComponentKind, SimState } from './game/types';
 import { componentCounts, type Schematic } from './game/graph';
 import { validateSchematic } from './game/validate';
+import {
+  evaluateRewards,
+  mergeRewards,
+  rewardCount,
+  type RewardKey,
+  type StoredRewards,
+} from './game/rewards';
+import type { LevelDef } from './game/types';
 
 interface Progress {
   level: number;
   solved: string[];
   schemas: Record<string, Schematic>;
   backdrop?: BackdropName;
+  /** Récompenses acquises par niveau (définitives, même après « Recommencer »). */
+  rewards: Record<string, StoredRewards>;
 }
 
 const STORAGE_KEY = 'jeu-sacha.v1';
+
+const REWARD_KEYS: RewardKey[] = ['success', 'no-help', 'wire', 'norms'];
+
+/** Nettoie des récompenses venant de localStorage : clés connues, valeurs vraies. */
+function sanitizeRewards(raw: unknown): Record<string, StoredRewards> {
+  const out: Record<string, StoredRewards> = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const [id, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (!v || typeof v !== 'object') continue;
+    const r: StoredRewards = {};
+    for (const k of REWARD_KEYS) if ((v as Record<string, unknown>)[k] === true) r[k] = true;
+    out[id] = r;
+  }
+  return out;
+}
 
 function loadProgress(): Progress {
   try {
@@ -29,12 +54,13 @@ function loadProgress(): Progress {
         solved: Array.isArray(p.solved) ? p.solved : [],
         schemas: p.schemas && typeof p.schemas === 'object' ? p.schemas : {},
         backdrop: BACKDROPS.includes(p.backdrop as BackdropName) ? (p.backdrop as BackdropName) : 'atelier',
+        rewards: sanitizeRewards(p.rewards),
       };
     }
   } catch {
     // Progression corrompue : on repart de zéro.
   }
-  return { level: 0, solved: [], schemas: {}, backdrop: 'atelier' };
+  return { level: 0, solved: [], schemas: {}, backdrop: 'atelier', rewards: {} };
 }
 
 function saveProgress(): void {
@@ -57,6 +83,9 @@ const restartBtn = $('restart-level-btn') as HTMLButtonElement;
 const checkChip = $('check-state');
 const checkLabel = $('check-state-label');
 const schemaPanel = $('schema-panel');
+const rewardCounterN = $('reward-counter-n');
+const rewardSlots = $('reward-slots');
+const rewardToast = $('reward-toast');
 
 let idx = Math.min(Math.max(progress.level, 0), LEVELS.length - 1);
 let scene: Scene3D | null = null;
@@ -64,6 +93,10 @@ let simState: SimState = { closed: {}, present: {} };
 let hintsShown = 0;
 let solved = false;
 let messageTimer = 0;
+/** Un indice a été ouvert pendant l'essai courant (ampoule « Sans aide »). */
+let aidUsed = false;
+let celebrationTimer = 0;
+let rewardToastTimer = 0;
 
 /** Nombre de composants de chaque sorte présents dans la boîte (= la solution). */
 let required: Record<ComponentKind, number> = { battery: 0, switch: 0, lamp: 0 };
@@ -195,6 +228,95 @@ function buildScene(): void {
   updateViewFocus(); // la nouvelle scène doit connaître la zone libre de l'écran
 }
 
+/**
+ * Récompenses du niveau : quatre emplacements toujours visibles dans le
+ * panneau (critères annoncés à l'avance, état vide neutre — jamais rouge).
+ */
+interface RewardSpec {
+  key: RewardKey;
+  icon: 'bulb' | 'medal';
+  label: string;
+  /** Critère, affiché tant que la récompense n'est pas obtenue. */
+  criterion: string;
+}
+
+const REWARD_NAMES: Record<RewardKey, string> = {
+  success: 'Ampoule « Réussi »',
+  'no-help': 'Ampoule « Sans aide »',
+  wire: 'Badge « Économie de fils »',
+  norms: 'Badge « Aux normes »',
+};
+
+function rewardSpecs(level: LevelDef): RewardSpec[] {
+  const specs: RewardSpec[] = [
+    { key: 'success', icon: 'bulb', label: 'Réussi', criterion: 'Ampoule : trouve le bon schéma.' },
+    { key: 'no-help', icon: 'bulb', label: 'Sans aide', criterion: 'Ampoule : réussis sans ouvrir d’indice.' },
+  ];
+  if (level.wireTarget !== undefined) {
+    specs.push({
+      key: 'wire',
+      icon: 'medal',
+      label: `Fils ≤ ${level.wireTarget}`,
+      criterion: `Badge : termine avec au plus ${level.wireTarget} carreaux de fil. Astuce : fais coïncider tes traits avec ceux du copain invisible.`,
+    });
+  }
+  specs.push({
+    key: 'norms',
+    icon: 'medal',
+    label: 'Aux normes',
+    criterion: 'Badge : un tracé sans faute — pas de superposition, pas de segment en trop. La longueur ne compte pas.',
+  });
+  return specs;
+}
+
+function renderRewardSlots(): void {
+  const earned = progress.rewards[currentLevel().id] ?? {};
+  rewardSlots.replaceChildren();
+  for (const spec of rewardSpecs(currentLevel())) {
+    const got = earned[spec.key] === true;
+    const chip = document.createElement('span');
+    chip.className = got ? 'reward-chip earned' : 'reward-chip';
+    chip.title = got ? `Obtenu : ${REWARD_NAMES[spec.key]}.` : spec.criterion;
+    chip.innerHTML =
+      `<svg class="ic" aria-hidden="true"><use href="#ic-${spec.icon}" /></svg>` +
+      `<span>${spec.label}</span>` +
+      `<span class="reward-chip-state">${got ? 'obtenu' : 'à gagner'}</span>`;
+    rewardSlots.appendChild(chip);
+  }
+}
+
+function updateRewardCounter(): void {
+  rewardCounterN.textContent = String(rewardCount(Object.values(progress.rewards)));
+}
+
+function hideRewardToast(): void {
+  window.clearTimeout(rewardToastTimer);
+  rewardToast.hidden = true;
+  rewardToast.replaceChildren();
+}
+
+/** Célébration différée : le temps de profiter de l'ouverture de la boîte. */
+function celebrateRewards(keys: RewardKey[]): void {
+  window.clearTimeout(celebrationTimer);
+  celebrationTimer = window.setTimeout(() => {
+    rewardToast.replaceChildren();
+    for (const k of keys) {
+      const item = document.createElement('span');
+      item.className = 'reward-toast-item';
+      item.innerHTML =
+        `<svg class="ic" aria-hidden="true"><use href="#ic-${k === 'success' || k === 'no-help' ? 'bulb' : 'medal'}" /></svg>` +
+        `<span>${REWARD_NAMES[k]}</span>`;
+      rewardToast.appendChild(item);
+    }
+    const hint = document.createElement('span');
+    hint.className = 'reward-toast-hint';
+    hint.textContent = keys.length > 1 ? 'Nouvelles récompenses débloquées !' : 'Récompense débloquée !';
+    rewardToast.insertBefore(hint, rewardToast.firstChild);
+    rewardToast.hidden = false;
+    rewardToastTimer = window.setTimeout(hideRewardToast, 6000);
+  }, 1800);
+}
+
 function setLevel(next: number): void {
   idx = Math.min(Math.max(next, 0), LEVELS.length - 1);
   progress.level = idx;
@@ -203,6 +325,11 @@ function setLevel(next: number): void {
   const level = currentLevel();
   solved = progress.solved.includes(level.id);
   hintsShown = 0;
+  aidUsed = false;
+  window.clearTimeout(celebrationTimer);
+  hideRewardToast();
+  renderRewardSlots();
+  updateRewardCounter();
   titleEl.textContent = `${idx + 1}/${LEVELS.length} — ${level.title}`;
   promptEl.textContent = level.prompt;
   hintList.replaceChildren();
@@ -234,8 +361,9 @@ function setLevel(next: number): void {
   }
 }
 
-/** Recommencer le niveau courant : schema vidé, boîte refermée, succes retiré
- *  jusqu'à une nouvelle validation. */
+/** Recommencer le niveau courant : schéma vidé, boîte refermée, succès retiré
+ *  jusqu'à une nouvelle validation. Les récompenses déjà obtenues restent
+ *  acquises (acquisition définitive, motivation de maîtrise). */
 function restartLevel(): void {
   const level = currentLevel();
   delete progress.schemas[level.id];
@@ -300,7 +428,20 @@ function runCheck(schematic: Schematic, silent = false): void {
   if (status === 'ok') {
     solved = true;
     if (!progress.solved.includes(level.id)) progress.solved.push(level.id);
+    // Récompenses : union avec celles déjà acquises (un « Recommencer » ne
+    // les retire jamais), puis célébration de ce qui vient d'être débloqué.
+    const fresh = evaluateRewards(schematic, {
+      validated: true,
+      aidUsed,
+      wireTarget: level.wireTarget,
+    });
+    const before = progress.rewards[level.id] ?? {};
+    progress.rewards[level.id] = mergeRewards(before, fresh);
     saveProgress();
+    const gained = [...fresh].filter((k) => !before[k]);
+    renderRewardSlots();
+    updateRewardCounter();
+    if (gained.length > 0) celebrateRewards(gained);
     nextBtn.hidden = idx === LEVELS.length - 1;
     restartBtn.hidden = false;
     setStatus('Bravo, c’est le bon schéma ! La boîte s’ouvre : le câblage apparaît sous le plateau.', 'ok');
@@ -316,6 +457,7 @@ function showHint(): void {
   if (hintsShown >= level.hints.length) return;
   const hint = level.hints[hintsShown]!;
   hintsShown++;
+  aidUsed = true;
   hintCountEl.textContent = String(level.hints.length - hintsShown);
   const li = document.createElement('li');
   li.textContent = hint.text;
@@ -366,5 +508,6 @@ hintBtn.addEventListener('click', showHint);
 nextBtn.addEventListener('click', () => setLevel(idx + 1));
 restartBtn.addEventListener('click', restartLevel);
 $('reset-view-btn').addEventListener('click', () => scene?.resetView());
+rewardToast.addEventListener('click', hideRewardToast);
 
 setLevel(idx);
