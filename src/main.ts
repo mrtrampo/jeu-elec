@@ -25,6 +25,13 @@ interface Progress {
   backdrop?: BackdropName;
   /** Récompenses acquises par niveau (définitives, même après « Recommencer »). */
   rewards: Record<string, StoredRewards>;
+  /** Panneaux repliés (utile sur téléphone, où l'espace est compté). */
+  ui: UiState;
+}
+
+interface UiState {
+  topCollapsed: boolean;
+  schemaCollapsed: boolean;
 }
 
 const STORAGE_KEY = 'jeu-sacha.v1';
@@ -44,6 +51,15 @@ function sanitizeRewards(raw: unknown): Record<string, StoredRewards> {
   return out;
 }
 
+/** État de repli venant de localStorage : booléens connus, sinon déplié. */
+function sanitizeUi(raw: unknown): UiState {
+  const v = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+  return {
+    topCollapsed: v['topCollapsed'] === true,
+    schemaCollapsed: v['schemaCollapsed'] === true,
+  };
+}
+
 function loadProgress(): Progress {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -55,12 +71,13 @@ function loadProgress(): Progress {
         schemas: p.schemas && typeof p.schemas === 'object' ? p.schemas : {},
         backdrop: BACKDROPS.includes(p.backdrop as BackdropName) ? (p.backdrop as BackdropName) : 'atelier',
         rewards: sanitizeRewards(p.rewards),
+        ui: sanitizeUi(p.ui),
       };
     }
   } catch {
     // Progression corrompue : on repart de zéro.
   }
-  return { level: 0, solved: [], schemas: {}, backdrop: 'atelier', rewards: {} };
+  return { level: 0, solved: [], schemas: {}, backdrop: 'atelier', rewards: {}, ui: sanitizeUi(null) };
 }
 
 function saveProgress(): void {
@@ -509,5 +526,38 @@ nextBtn.addEventListener('click', () => setLevel(idx + 1));
 restartBtn.addEventListener('click', restartLevel);
 $('reset-view-btn').addEventListener('click', () => scene?.resetView());
 rewardToast.addEventListener('click', hideRewardToast);
+
+// --- repliage téléphone -------------------------------------------------------
+
+/**
+ * Bouton qui replie/déplie un panneau (bandeau ou schéma). L'état est persisté
+ * comme le reste de la progression, et la 3D se recentre dans la zone libérée.
+ */
+function wireCollapse(opts: { toggleId: string; panel: HTMLElement; key: keyof UiState; label: string }): void {
+  const btn = $(opts.toggleId) as HTMLButtonElement;
+  const apply = (): void => {
+    const collapsed = progress.ui[opts.key];
+    opts.panel.classList.toggle('collapsed', collapsed);
+    btn.setAttribute('aria-expanded', String(!collapsed));
+    const hint = `${collapsed ? 'Déplier' : 'Replier'} ${opts.label}`;
+    btn.setAttribute('aria-label', hint);
+    btn.title = hint;
+  };
+  apply();
+  btn.addEventListener('click', () => {
+    progress.ui[opts.key] = !progress.ui[opts.key];
+    saveProgress();
+    apply();
+    updateViewFocus();
+  });
+}
+
+wireCollapse({ toggleId: 'hud-top-toggle', panel: $('hud-top'), key: 'topCollapsed', label: 'le bandeau du haut' });
+wireCollapse({
+  toggleId: 'schema-toggle',
+  panel: schemaPanel,
+  key: 'schemaCollapsed',
+  label: 'le panneau de dessin',
+});
 
 setLevel(idx);

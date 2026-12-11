@@ -48,12 +48,16 @@
         <path d="M4.2 3.5v5.6h5.6" fill="none" stroke="currentColor" stroke-width="2.4"
           stroke-linecap="round" stroke-linejoin="round" />
       </symbol>
+      <symbol id="ic-chev" viewBox="0 0 24 24">
+        <path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6"
+          stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
     </svg>
 
     <!-- La scène 3D occupe tout l'écran ; l'interface est posée par-dessus. -->
     <div id="scene" aria-label="Boîte noire interactive"></div>
 
-    <header class="hud hud-top">
+    <header id="hud-top" class="hud hud-top">
       <h1><svg class="ic ic-brand" aria-hidden="true"><use href="#ic-bolt" /></svg>La boîte noire de l'électricité</h1>
       <nav class="level-nav">
         <button id="level-prev" type="button" aria-label="Niveau précédent">
@@ -68,6 +72,9 @@
             id="reward-counter-n">0</span></span>
       </nav>
       <p id="prompt"></p>
+      <button id="hud-top-toggle" type="button" class="hud-toggle" aria-controls="hud-top" aria-expanded="true">
+        <svg class="ic" aria-hidden="true"><use href="#ic-chev" /></svg>
+      </button>
     </header>
 
     <div id="status" role="status" class="hud-toast"></div>
@@ -96,6 +103,9 @@
             <svg class="ic" aria-hidden="true"><use href="#ic-bulb" /></svg><span>Indices</span> <span id="hint-count"></span>
           </button>
         </div>
+        <button id="schema-toggle" type="button" class="hud-toggle" aria-controls="schema-panel" aria-expanded="true">
+          <svg class="ic" aria-hidden="true"><use href="#ic-chev" /></svg>
+        </button>
       </div>
       <div id="tools-edit" class="toolbar toolbar-edit" role="toolbar" aria-label="Outils d'édition du schéma"></div>
       <div id="board-wrap">

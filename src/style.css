@@ -219,7 +219,8 @@ select {
   justify-content: center;
 }
 
-.level-nav span {
+#level-title {
+  /* Largeur minimale fixe : les flèches de navigation ne sautent pas. */
   min-width: 180px;
   text-align: center;
   font-weight: 600;
@@ -342,7 +343,23 @@ option {
   padding: 10px 12px;
 }
 
-/* Sur petits écrans : le panneau occupe la moitié basse. */
+/* Boutons de repliage (bandeau haut, panneau schéma) : dédiés aux petits
+   écrans, donc cachés tant qu'on est au-dessus du breakpoint. */
+.hud-toggle {
+  display: none;
+  width: 34px;
+  height: 32px;
+  padding: 0;
+  border-radius: 999px;
+  flex: 0 0 auto;
+}
+
+.hud-toggle .ic {
+  transition: transform 0.2s ease;
+}
+
+/* Sur petits écrans : le panneau occupe la moitié basse ; bandeau et panneau
+   deviennent repliables pour dégager la scène 3D. */
 @media (max-width: 980px) {
   .hud-schema {
     left: 8px;
@@ -353,6 +370,63 @@ option {
   }
   .hud-scene-tools {
     display: none;
+  }
+  .hud-toggle {
+    display: inline-flex;
+  }
+  /* La navigation occupe la ligne, le titre s'élide plutôt que de déborder
+     sur la colonne du chevron de repli. */
+  .level-nav {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  #level-title {
+    min-width: 0;
+    flex: 1 1 auto;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  /* Bandeau : chevron dans son coin supérieur droit (réservé par l'espacement
+     de droite). Il indique le sens du geste : vers le haut quand le bandeau
+     est déplié, vers le bas une fois replié. */
+  .hud-top {
+    padding-right: 54px;
+  }
+  #hud-top-toggle {
+    position: absolute;
+    top: 8px;
+    right: 10px;
+  }
+  #hud-top-toggle .ic {
+    transform: rotate(180deg);
+  }
+  #hud-top.collapsed > :is(h1, #prompt) {
+    display: none;
+  }
+  #hud-top.collapsed #hud-top-toggle .ic {
+    transform: none;
+  }
+
+  /* Panneau schéma : replié, il ne garde que sa barre de titre. */
+  .schema-head {
+    position: relative;
+    padding-right: 44px;
+  }
+  #schema-toggle {
+    position: absolute;
+    top: 0;
+    right: 0;
+  }
+  #schema-panel.collapsed {
+    height: auto;
+  }
+  #schema-panel.collapsed > :not(.schema-head) {
+    display: none;
+  }
+  #schema-panel.collapsed #schema-toggle .ic {
+    transform: rotate(180deg);
   }
 }
 
