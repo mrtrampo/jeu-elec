@@ -1,154 +1,197 @@
-// ---------------------------------------------------------------------------
-// Récompenses de fin de niveau : critères purs, sans DOM (l'affichage est
-// fait par main.ts). Deux familles :
-//  - les ampoules, fondées sur l'autonomie (réussite, indices) ;
-//  - les badges, fondés sur la qualité du dessin (normes CEI, longueur).
-// Règles de dessin vérifiables machine — R1 (orthogonal, symboles CEI, grille)
-// et R2 (aucune borne libre) étant garanties par l'éditeur et la validation,
-// il reste à contrôler :
-//  R3 pas de croisement (point où 4 branches de fil se rejoignent — la norme
-//     impose une jonction en T avec point de connection, pas un franchissement) ;
-//  R4 pas de surcouche (une même arête-unité couverte par deux fils) ;
-//  R5 pas de segment superflu (boucle de fils pure, sans composant, où deux
-//     chemins relient les mêmes points : l'un des deux est un trait inutile).
-// ---------------------------------------------------------------------------
-import type { Schematic } from './graph';
-import { ptKey, wireUnitSegments } from './graph';
+/**
+ * Système de récompenses et normes de schéma — logique pure, testable sans DOM.
+ *
+ * Récompenses (le badge est acquis au premier succès qui le remplit ; les
+ * critères portent sur l'AUTONOMIE de l'élève, jamais sur la difficulté du
+ * niveau ; le bouton « Recommencer » n'enlève jamais une récompense, cf. la
+ * fusion par union dans `mergeRewards`) :
+ * - « Réussi » (success)      : schéma validé ;
+ * - « Sans aide » (no-help)   : validé sans avoir consulté d'indice pendant l'essai ;
+ * - « Économie de fils » (wire) : longueur totale de fil ≤ objectif du niveau
+ *   (longueur = segments-unités de la grille ; objectif calculé hors ligne,
+ *   toujours atteignable ; bonus purement récréatif) ;
+ * - « Aux normes » (norms)    : tracé sans faute normative, sans critère de
+ *   longueur.
+ *
+ * Normes vérifiées (repères CEI/IEC de dessin de schémas — cf. docs/recherche.md) :
+ * - pas de superposition : deux segments ne partagent plus d'un point de
+ *   grille (déjà interdit à l'édition, revérifié ici) ;
+ * - pas de segment superflu : retirer n'importe quelle arête-unité doit
+ *   changer la connectivité (tracé minimal, pas de cycle de fils).
+ *
+ * Règle écartée — les croisements : sur la grille du jeu, deux fils qui
+ * partagent un point de grille sont CONNECTÉS (règle moteur, documentée). Un
+ * croisement non connecté ne peut donc pas être dessiné, et une croix à
+ * 4 branches est un bus licite (ex. quatre lampes en parallèle sur une borne
+ * de pile) : la signaler serait une faute du jeu, pas du joueur.
+ * Jonction à ≥3 branches : la grille impose le point de jonction, règle
+ * toujours satisfaite. Terminaux tous reliés : redondant avec la validation.
+ */
+import type { Schematic } from './graph'
 
-/** Clé canonique d'une arête-unité (indépendante du sens a→b). */
-function edgeKey(p: { x: number; y: number }, q: { x: number; y: number }): string {
-  const a = ptKey(p);
-  const b = ptKey(q);
-  return a < b ? `${a}|${b}` : `${b}|${a}`;
-}
+export type NormViolation = 'overlap' | 'extra-segment'
 
-/** Longueur totale des fils, en arêtes-unités de grille, doublons décomptés. */
+const key = (x: number, y: number): string => `${x},${y}`
+
+/**
+ * Longueur totale des fils, en segments-unités de la grille (chaque arête
+ * unité n'est comptée qu'une fois : deux fils superposés ne « consomment »
+ * pas deux fois de fil — la superposition est de toute façon interdite).
+ */
 export function wireLength(s: Schematic): number {
-  const edges = new Set<string>();
-  for (const [p, q] of wireUnitSegments(s)) edges.add(edgeKey(p, q));
-  return edges.size;
+  return unitEdges(s).size
 }
 
-/** R4 — une même arête-unité est couverte par deux segments distincts. */
-export function hasOverlappingWires(s: Schematic): boolean {
-  const seen = new Set<string>();
-  for (const [p, q] of wireUnitSegments(s)) {
-    const e = edgeKey(p, q);
-    if (seen.has(e)) return true;
-    seen.add(e);
-  }
-  return false;
+type Seg = { a: { x: number; y: number }; b: { x: number; y: number } }
+
+/** Ensemble des points de grille parcourus par un segment (axe aligné). */
+function unitPoints(seg: Seg): string[] {
+  const { x, y } = seg.a
+  const dx = Math.sign(seg.b.x - x)
+  const dy = Math.sign(seg.b.y - y)
+  const n = Math.abs(seg.b.x - x) + Math.abs(seg.b.y - y)
+  const pts: string[] = []
+  for (let i = 0; i <= n; i++) pts.push(key(x + i * dx, y + i * dy))
+  return pts
 }
 
-/** R3 — un point de grille où quatre branches de fil se rejoignent (croix). */
-export function hasCrossing(s: Schematic): boolean {
-  const deg = new Map<string, number>();
-  for (const [p, q] of wireUnitSegments(s)) {
-    for (const p2 of [p, q]) deg.set(ptKey(p2), (deg.get(ptKey(p2)) ?? 0) + 1);
+/** Paires de segments qui se superposent (partagent plus d'un point). */
+export function overlappingPairs(s: Schematic): [number, number][] {
+  // nb de points partagés par paire de fils ; un seul point partagé est une
+  // jonction licite (bout à bout, coude, T, croix), deux ou plus est une
+  // superposition.
+  const shared = new Map<string, number>()
+  const pointMap = new Map<string, Set<number>>()
+  s.wires.forEach((w, wi) => {
+    const pts = new Set(unitPoints(w))
+    for (const p of pts) {
+      let set = pointMap.get(p)
+      if (!set) pointMap.set(p, (set = new Set()))
+      set.add(wi)
+    }
+  })
+  for (const set of pointMap.values()) {
+    if (set.size < 2) continue
+    const arr = [...set].sort((i, j) => i - j)
+    for (let i = 0; i < arr.length; i++)
+      for (let j = i + 1; j < arr.length; j++) {
+        const k = `${arr[i]}|${arr[j]}`
+        shared.set(k, (shared.get(k) ?? 0) + 1)
+      }
   }
-  for (const n of deg.values()) if (n >= 4) return true;
-  return false;
+  return [...shared]
+    .filter(([, n]) => n >= 2)
+    .map(([k]) => k.split('|').map(Number) as [number, number])
+}
+
+/** Toutes les arêtes-unités du tracé, sous la forme `point~voisin` triés. */
+function unitEdges(s: Schematic): Set<string> {
+  const edges = new Set<string>()
+  for (const w of s.wires) {
+    const pts = unitPoints(w)
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1]
+      const b = pts[i]
+      edges.add(a < b ? `${a}~${b}` : `${b}~${a}`)
+    }
+  }
+  return edges
+}
+
+/** Vrai si un chemin existe entre a et b dans le graphe des arêtes sauf `skip`. */
+function pathExists(edges: Set<string>, a: string, b: string, skip: string): boolean {
+  const adj = new Map<string, string[]>()
+  for (const e of edges) {
+    if (e === skip) continue
+    const [u, v] = e.split('~')
+    if (!adj.has(u)) adj.set(u, [])
+    if (!adj.has(v)) adj.set(v, [])
+    adj.get(u)!.push(v)
+    adj.get(v)!.push(u)
+  }
+  const seen = new Set<string>([a])
+  const stack = [a]
+  while (stack.length) {
+    const cur = stack.pop()!
+    if (cur === b) return true
+    for (const n of adj.get(cur) ?? []) {
+      if (seen.has(n)) continue
+      seen.add(n)
+      stack.push(n)
+    }
+  }
+  return false
 }
 
 /**
- * R5 — un fil est superflu s'il forme une boucle de fils « pure » : le graphe
- * des fils seuls (composants non compris) contient un cycle, donc deux chemins
- * distincts relient les mêmes points et l'un d'eux n'apporte aucune connexion.
+ * Segment superflu : au moins une arête-unité dont les deux extrémités restent
+ * reliées par un autre chemin (cycle dans le graphe des fils seuls). Un arc
+ * fermé = un fil de trop : le retirer ne change aucun branchement.
  */
-export function hasRedundantWire(s: Schematic): boolean {
-  const adj = new Map<string, Set<string>>();
-  const link = (a: string, b: string) => {
-    if (!adj.has(a)) adj.set(a, new Set());
-    adj.get(a)!.add(b);
-  };
-  for (const [p, q] of wireUnitSegments(s)) {
-    link(ptKey(p), ptKey(q));
-    link(ptKey(q), ptKey(p));
+export function hasExtraSegment(s: Schematic): boolean {
+  const edges = unitEdges(s)
+  for (const e of edges) {
+    const [a, b] = e.split('~')
+    if (pathExists(edges, a, b, e)) return true
   }
-  const visited = new Set<string>();
-  const dfs = (u: string, parent: string | null): boolean => {
-    visited.add(u);
-    for (const v of adj.get(u) ?? []) {
-      if (!visited.has(v)) {
-        if (dfs(v, u)) return true;
-      } else if (v !== parent) {
-        return true;
-      }
-    }
-    return false;
-  };
-  for (const node of adj.keys()) {
-    if (!visited.has(node) && dfs(node, null)) return true;
-  }
-  return false;
+  return false
 }
 
-/** État des trois règles de dessin encore variables (true = infraction). */
-export interface NormsReport {
-  overlap: boolean;
-  crossing: boolean;
-  redundant: boolean;
+export interface NormReport {
+  violations: NormViolation[]
+  overlaps: [number, number][]
 }
 
-export function checkNorms(s: Schematic): NormsReport {
-  return {
-    overlap: hasOverlappingWires(s),
-    crossing: hasCrossing(s),
-    redundant: hasRedundantWire(s),
-  };
+/** Rapport normatif complet d'un schéma. */
+export function checkNorms(s: Schematic): NormReport {
+  const violations: NormViolation[] = []
+  const overlaps = overlappingPairs(s)
+  if (overlaps.length > 0) violations.push('overlap')
+  if (hasExtraSegment(s)) violations.push('extra-segment')
+  return { violations, overlaps }
 }
 
-/** Badge « Aux normes » : aucune infraction aux règles de dessin. */
+/** Vrai si le schéma est conforme aux normes applicables. */
 export function meetsNorms(s: Schematic): boolean {
-  const r = checkNorms(s);
-  return !r.overlap && !r.crossing && !r.redundant;
+  return checkNorms(s).violations.length === 0
 }
 
-/** Les quatre récompenses d'un niveau, dans l'ordre d'affichage. */
-export interface Rewards {
-  bulbSolved: boolean; // toujours accordée à la réussite
-  bulbNoHint: boolean; // réussi sans avoir ouvert d'indice
-  badgeNorms: boolean; // schéma conforme aux règles de dessin
-  badgeEconomy: boolean; // longueur de fil <= objectif du niveau
+export type RewardKey = 'success' | 'no-help' | 'wire' | 'norms'
+
+export interface RewardContext {
+  validated: boolean
+  /** Un indice a été consulté pendant cet essai. */
+  aidUsed: boolean
+  /** Objectif « Économie de fils » du niveau (absent = pas de badge possible). */
+  wireTarget?: number
 }
 
-export interface RewardInput {
-  usedHint: boolean;
-  schematic: Schematic;
-  /** Objectif du niveau (absent ou nul => économie non évaluée). */
-  wireTarget?: number;
+/** Évalue les récompenses au moment du succès (« Réussi » requise pour les autres). */
+export function evaluateRewards(s: Schematic, ctx: RewardContext): Set<RewardKey> {
+  const earned = new Set<RewardKey>()
+  if (!ctx.validated) return earned
+  earned.add('success')
+  if (!ctx.aidUsed) earned.add('no-help')
+  if (ctx.wireTarget !== undefined && wireLength(s) <= ctx.wireTarget) earned.add('wire')
+  if (meetsNorms(s)) earned.add('norms')
+  return earned
 }
 
-/** Évaluation à la réussite (jamais pendant le brouillon). */
-export function evaluateRewards(input: RewardInput): Rewards {
-  return {
-    bulbSolved: true,
-    bulbNoHint: !input.usedHint,
-    badgeNorms: meetsNorms(input.schematic),
-    badgeEconomy:
-      input.wireTarget !== undefined &&
-      input.wireTarget > 0 &&
-      wireLength(input.schematic) <= input.wireTarget,
-  };
+export type StoredRewards = Partial<Record<RewardKey, boolean>>
+
+/**
+ * Fusion « acquisition définitive » (union) : recommande au recommencement —
+ * une récompense obtenue une fois reste acquise (motivation de maîtrise).
+ */
+export function mergeRewards(old: StoredRewards, fresh: Iterable<RewardKey>): StoredRewards {
+  const merged: StoredRewards = { ...old }
+  for (const k of fresh) merged[k] = true
+  return merged
 }
 
-/** Union de deux évaluations : un acquis ne se perd jamais (« Recommencer »
- *  ne peut faire que mieux). */
-export function mergeRewards(a: Rewards, b: Rewards): Rewards {
-  return {
-    bulbSolved: a.bulbSolved || b.bulbSolved,
-    bulbNoHint: a.bulbNoHint || b.bulbNoHint,
-    badgeNorms: a.badgeNorms || b.badgeNorms,
-    badgeEconomy: a.badgeEconomy || b.badgeEconomy,
-  };
-}
-
-/** Nombre de récompenses obtenues (0..4). */
-export function rewardCount(r: Rewards): number {
-  return (
-    (r.bulbSolved ? 1 : 0) +
-    (r.bulbNoHint ? 1 : 0) +
-    (r.badgeNorms ? 1 : 0) +
-    (r.badgeEconomy ? 1 : 0)
-  );
+/** Nombre total d'ampoules/badges acquis (pour le compteur du HUD). */
+export function rewardCount(all: Iterable<StoredRewards>): number {
+  let n = 0
+  for (const r of all) for (const k of Object.keys(r) as RewardKey[]) if (r[k]) n += 1
+  return n
 }

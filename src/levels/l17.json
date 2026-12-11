@@ -86,5 +86,6 @@
       "text": "Câblage révélé : pile → S1 → A, puis B et C en dérivation, puis retour à la pile.",
       "reveal": "all"
     }
-  ]
+  ],
+  "wireTarget": 30
 }

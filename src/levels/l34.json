@@ -73,5 +73,6 @@
       "text": "Câblage révélé : la boucle pile-S1-lampe, et S2 « en court-circuit » directement sur la pile. Ne fais jamais ça avec une vraie pile !",
       "reveal": "all"
     }
-  ]
+  ],
+  "wireTarget": 24
 }

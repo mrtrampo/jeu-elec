@@ -120,5 +120,6 @@
       "text": "Câblage révélé : A — [ B ∥ (C + D) ], avec S1 sur C et S2 sur tout le bloc. Deux niveaux de court-circuit !",
       "reveal": "all"
     }
-  ]
+  ],
+  "wireTarget": 49
 }

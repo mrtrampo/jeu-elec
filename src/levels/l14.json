@@ -73,5 +73,6 @@
       "text": "Câblage révélé : (A en série B) en dérivation avec C. Le tandem se partage la tension : chacun est plus faible que C toute seule.",
       "reveal": "all"
     }
-  ]
+  ],
+  "wireTarget": 24
 }

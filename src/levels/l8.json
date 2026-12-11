@@ -82,5 +82,6 @@
       "text": "Câblage révélé : pile → trois interrupteurs en série → lampe → pile. En série, l’ordre des interrupteurs ne change rien au fonctionnement.",
       "reveal": "all"
     }
-  ]
+  ],
+  "wireTarget": 24
 }

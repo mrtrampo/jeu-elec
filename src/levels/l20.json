@@ -99,5 +99,6 @@
       "text": "Câblage révélé : (A + B + S1 + S2 en série) en dérivation avec C. En série, l’ordre n’a pas d’importance : les deux boutons commandent le tandem.",
       "reveal": "all"
     }
-  ]
+  ],
+  "wireTarget": 32
 }

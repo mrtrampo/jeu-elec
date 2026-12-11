@@ -1,0 +1,46 @@
+// Garantit que les objectifs « Économie de fils » restent justes : chaque
+// niveau possède un wireTarget, et la solution de référence générée par
+// scripts/compute-wire-targets.ts est une vraie solution du niveau (validée
+// par le code du jeu), conforme aux règles de dessin quand elle est marquée
+// propre, dont la longueur tient dans l'objectif. Si un niveau ou un câblage
+// change, ce test casse : relancer `npx vite-node scripts/compute-wire-targets.ts`.
+import { describe, expect, it } from 'vitest';
+import fixturesJson from './fixtures/wire-targets.json';
+import { LEVELS } from '../src/levels';
+import { validateSchematic } from '../src/game/validate';
+import { meetsNorms, wireLength } from '../src/game/rewards';
+import type { Schematic } from '../src/game/graph';
+
+interface Fixture {
+  wireTarget: number;
+  best: number;
+  clean: boolean;
+  solution: Schematic;
+}
+
+const fixtures = fixturesJson as unknown as Record<string, Fixture>;
+
+describe('objectifs « Économie de fils » (wireTarget)', () => {
+  it.each(LEVELS.map((level) => [level.id, level] as const))(
+    '%s : la solution de référence est valide et tient dans l’objectif',
+    (_id, level) => {
+      const fx = fixtures[level.id];
+      expect(fx, `fixture absente pour ${level.id}`).toBeDefined();
+      expect(fx.wireTarget).toBeGreaterThan(0);
+      expect(validateSchematic(fx.solution, level)).toBe('ok');
+      expect(wireLength(fx.solution)).toBeLessThanOrEqual(fx.wireTarget);
+      if (fx.clean) expect(meetsNorms(fx.solution)).toBe(true);
+      // mêmes composants que le niveau (mêmes identifiants, multiset de kinds).
+      expect(fx.solution.components.map((c) => c.id).sort()).toEqual(
+        level.components.map((c) => c.id).sort(),
+      );
+    },
+  );
+
+  it.each(LEVELS.map((level) => [level.id, level] as const))(
+    '%s : le wireTarget du niveau correspond à la fixture',
+    (_id, level) => {
+      expect(level.wireTarget).toBe(fixtures[level.id]!.wireTarget);
+    },
+  );
+});

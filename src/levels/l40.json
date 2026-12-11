@@ -116,5 +116,6 @@
       "text": "Câblage révélé : (A + S1) ∥ (B + C) ∥ (D + S2). Trois mondes différents sous le même toit.",
       "reveal": "all"
     }
-  ]
+  ],
+  "wireTarget": 42
 }

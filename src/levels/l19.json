@@ -116,5 +116,6 @@
       "text": "Câblage révélé : trois branches parallèles (A+S1) ∥ (B+S2) ∥ (C+S3). Comme trois lampes de chevet avec leurs boutons.",
       "reveal": "all"
     }
-  ]
+  ],
+  "wireTarget": 52
 }

@@ -73,5 +73,6 @@
       "text": "Câblage révélé : A en série, puis B ∥ S1. Fermé, S1 court-circuite B : tout le courant passe par lui, A brille davantage.",
       "reveal": "all"
     }
-  ]
+  ],
+  "wireTarget": 24
 }

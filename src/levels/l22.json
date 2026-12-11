@@ -103,5 +103,6 @@
       "text": "Câblage révélé : dérivation triple — deux branches commandées par leur interrupteur, une branche libre.",
       "reveal": "all"
     }
-  ]
+  ],
+  "wireTarget": 40
 }

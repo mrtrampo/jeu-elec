@@ -86,5 +86,6 @@
       "text": "Câblage révélé : A — B — C en série, avec S1 en parallèle sur B. Fermé, il court-circuite B : elle s’éteint, et A et C reçoivent un courant plus fort.",
       "reveal": "all"
     }
-  ]
+  ],
+  "wireTarget": 28
 }

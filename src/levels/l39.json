@@ -103,5 +103,6 @@
       "text": "Câblage révélé : A — [ B ∥ (C + S1) ∥ S2 ]. S2 fermé, plus aucun courant ne traverse B ni C.",
       "reveal": "all"
     }
-  ]
+  ],
+  "wireTarget": 42
 }

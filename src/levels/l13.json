@@ -90,5 +90,6 @@
       "text": "Câblage révélé : les trois lampes en dérivation, l’interrupteur sur le chemin principal. Comme le disjoncteur d’une maison.",
       "reveal": "all"
     }
-  ]
+  ],
+  "wireTarget": 36
 }

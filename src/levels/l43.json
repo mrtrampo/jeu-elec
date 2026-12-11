@@ -99,5 +99,6 @@
       "text": "Câblage révélé : (A + S1) ∥ (B + C + S2). Dans une branche en série, l’ordre des éléments ne change rien.",
       "reveal": "all"
     }
-  ]
+  ],
+  "wireTarget": 34
 }

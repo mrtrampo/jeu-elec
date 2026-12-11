@@ -103,5 +103,6 @@
       "text": "Câblage révélé : pile → S1 → A, puis dérivation triple B ∥ C ∥ D. A reçoit tout le courant : elle brille plus fort.",
       "reveal": "all"
     }
-  ]
+  ],
+  "wireTarget": 38
 }

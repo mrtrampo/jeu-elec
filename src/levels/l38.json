@@ -103,5 +103,6 @@
       "text": "Câblage révélé : A — B — C en série, un pont S1 sur B et un pont S2 sur C. Chaque pont fermé retire SA lampe du chemin et muscle les autres.",
       "reveal": "all"
     }
-  ]
+  ],
+  "wireTarget": 36
 }

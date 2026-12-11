@@ -82,5 +82,6 @@
       "text": "Câblage révélé : pile → interrupteur → A → B → C → pile. En série, le courant traverse tout le monde et chaque lampe reçoit moins : elles sont faibles.",
       "reveal": "all"
     }
-  ]
+  ],
+  "wireTarget": 24
 }

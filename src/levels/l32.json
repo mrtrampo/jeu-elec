@@ -99,5 +99,6 @@
       "text": "Câblage révélé : A — [ (B + S1) ∥ (C + D) ]. La poupée russe, avec un interrupteur dans une branche.",
       "reveal": "all"
     }
-  ]
+  ],
+  "wireTarget": 34
 }

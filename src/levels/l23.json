@@ -90,5 +90,6 @@
       "text": "Câblage révélé : (A + S1) ∥ B ∥ C. L’interrupteur ne commande que sa lampe.",
       "reveal": "all"
     }
-  ]
+  ],
+  "wireTarget": 32
 }

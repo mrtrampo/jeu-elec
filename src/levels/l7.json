@@ -82,5 +82,6 @@
       "text": "Câblage révélé : une grande boucle en série. Un seul interrupteur ouvert suffit à tout couper, et les deux lampes se partagent le courant.",
       "reveal": "all"
     }
-  ]
+  ],
+  "wireTarget": 24
 }

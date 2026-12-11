@@ -90,5 +90,6 @@
       "text": "Câblage révélé : (A ∥ B) en série avec (C ∥ D). Chaque lampe reçoit la moitié du courant principal : luminosité moyenne.",
       "reveal": "all"
     }
-  ]
+  ],
+  "wireTarget": 33
 }

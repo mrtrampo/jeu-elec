@@ -103,5 +103,6 @@
       "text": "Câblage révélé : (A ∥ B) — S1 — (C ∥ D). Un interrupteur en série peut se placer n’importe où sur le chemin principal : ici, au centre.",
       "reveal": "all"
     }
-  ]
+  ],
+  "wireTarget": 36
 }

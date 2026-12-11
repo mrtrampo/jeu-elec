@@ -99,5 +99,6 @@
       "text": "Câblage révélé : S1 général, puis dérivation (A + B) ∥ (C + S2). Le tandem se partage la tension : plus faible que C seule.",
       "reveal": "all"
     }
-  ]
+  ],
+  "wireTarget": 35
 }

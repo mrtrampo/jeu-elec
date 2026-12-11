@@ -107,5 +107,6 @@
       "text": "Câblage révélé : S1 en série sur la boucle principale, quatre lampes en dérivation.",
       "reveal": "all"
     }
-  ]
+  ],
+  "wireTarget": 25
 }

@@ -73,5 +73,6 @@
       "text": "Câblage révélé : deux branches parallèles ; l’interrupteur est dans la branche de A, donc seul A lui obéit. B est reliée directement à la pile.",
       "reveal": "all"
     }
-  ]
+  ],
+  "wireTarget": 24
 }

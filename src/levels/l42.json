@@ -103,5 +103,6 @@
       "text": "Câblage révélé : S1 — (A avec S2 en parallèle sur elle) — puis B ∥ C. Fermé, S2 détourne le courant : A s’éteint et toute la tension profite à B et C.",
       "reveal": "all"
     }
-  ]
+  ],
+  "wireTarget": 35
 }

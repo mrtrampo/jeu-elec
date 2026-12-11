@@ -86,5 +86,6 @@
       "text": "Câblage révélé : (A en série B) en dérivation avec (C en série D). Chaque tandem se partage la tension : il est faible.",
       "reveal": "all"
     }
-  ]
+  ],
+  "wireTarget": 30
 }

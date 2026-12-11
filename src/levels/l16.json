@@ -73,5 +73,6 @@
       "text": "Câblage révélé : A en série avant la dérivation de B et C. A reçoit tout le courant du circuit : elle brille plus que ses deux sœurs.",
       "reveal": "all"
     }
-  ]
+  ],
+  "wireTarget": 25
 }

@@ -133,5 +133,6 @@
       "text": "Câblage révélé : [A ∥ S3] — puis [ B ∥ (C + S1) ∥ (D + S2) ]. Bravo : série, dérivation et court-circuit n’ont plus de secret pour toi !",
       "reveal": "all"
     }
-  ]
+  ],
+  "wireTarget": 46
 }

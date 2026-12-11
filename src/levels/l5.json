@@ -43,5 +43,6 @@
       "text": "Câblage révélé : la pile reliée directement à la lampe, en une seule boucle fermée. C’est le circuit le plus simple qui existe.",
       "reveal": "all"
     }
-  ]
+  ],
+  "wireTarget": 8
 }

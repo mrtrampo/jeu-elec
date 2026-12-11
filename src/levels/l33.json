@@ -133,5 +133,6 @@
       "text": "Câblage révélé : quatre branches parallèles, dont trois commandées par leur propre interrupteur.",
       "reveal": "all"
     }
-  ]
+  ],
+  "wireTarget": 34
 }

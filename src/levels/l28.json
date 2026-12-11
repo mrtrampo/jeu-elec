@@ -99,5 +99,6 @@
       "text": "Câblage révélé : S1 général, puis (A en série B) ∥ (C en série D).",
       "reveal": "all"
     }
-  ]
+  ],
+  "wireTarget": 35
 }

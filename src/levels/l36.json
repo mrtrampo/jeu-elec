@@ -90,5 +90,6 @@
       "text": "Câblage révélé : A en série, puis B ∥ C ∥ S1. Fermé, S1 court-circuite les deux lampes à la fois.",
       "reveal": "all"
     }
-  ]
+  ],
+  "wireTarget": 34
 }

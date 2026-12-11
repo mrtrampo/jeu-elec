@@ -60,5 +60,6 @@
       "text": "Câblage révélé : les deux lampes sont en dérivation entre les bornes de la pile. Chacune possède sa propre boucle.",
       "reveal": "all"
     }
-  ]
+  ],
+  "wireTarget": 18
 }
