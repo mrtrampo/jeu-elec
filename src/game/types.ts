@@ -57,6 +57,12 @@ export interface LevelDef {
   /** Câblage caché : paires de bornes « composant.terminal ». */
   links: string[][];
   hints: Hint[];
+  /**
+   * Longueur de fil (cases-unités, doublons décomptés) à ne pas dépasser pour
+   * le badge « Économie de fils ». Calculée hors dépôt à la création du niveau
+   * (longueur atteignable par construction), pas l'optimum absolu.
+   */
+  wireTarget?: number;
 }
 
 /** Références de bornes « composant.terminal ». */
