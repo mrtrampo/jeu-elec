@@ -15,6 +15,9 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
 - `npm test` — tests Vitest (solveur DC + validation topologique ; sans DOM)
 - `npm run build` — `tsc --noEmit` puis build Vite statique dans `dist/`
 - `npm run preview` — sert le build de production
+- `npx vite-node scripts/compute-wire-targets.ts` — recalcule les objectifs
+  « Économie de fils » (`wireTarget`) de tous les niveaux (~15 min, puis
+  `scripts/apply-wire-targets.ts` pour les injecter dans les JSON)
 
 ## Structure et conventions
 
