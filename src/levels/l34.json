@@ -1,7 +1,7 @@
 {
   "id": "l34",
-  "title": "Le danger",
-  "prompt": "La lampe est allumée : S1 est fermé. Mais S2 relie DIRECTEMENT les deux bornes de la pile par un fil. Ouvre et ferme S2 avec précaution, observe le voyant d’alerte… puis trace le schéma.",
+  "title": "Le labyrinthe",
+  "prompt": "A brille en permanence, comme le tandem C-D. B, elle, attend son interrupteur. Dévisse A : plus rien ne brille. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -18,15 +18,6 @@
         "a",
         "b"
       ],
-      "initialClosed": true
-    },
-    {
-      "id": "S2",
-      "kind": "switch",
-      "terms": [
-        "a",
-        "b"
-      ],
       "initialClosed": false
     },
     {
@@ -37,42 +28,77 @@
         "a",
         "b"
       ]
+    },
+    {
+      "id": "LB",
+      "kind": "lamp",
+      "label": "B",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LC",
+      "kind": "lamp",
+      "label": "C",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LD",
+      "kind": "lamp",
+      "label": "D",
+      "terms": [
+        "a",
+        "b"
+      ]
     }
   ],
   "links": [
     [
       "B1.pos",
-      "S1.a"
-    ],
-    [
-      "S1.b",
       "LA.a"
     ],
     [
       "LA.b",
+      "LB.a"
+    ],
+    [
+      "LB.b",
+      "S1.a"
+    ],
+    [
+      "S1.b",
       "B1.neg"
     ],
     [
-      "S2.a",
-      "B1.pos"
+      "LA.b",
+      "LC.a"
     ],
     [
-      "S2.b",
+      "LC.b",
+      "LD.a"
+    ],
+    [
+      "LD.b",
       "B1.neg"
     ]
   ],
   "hints": [
     {
-      "text": "Ferme S2 une seconde : la lampe s’éteint et l’alerte de court-circuit s’allume. Le courant choisit le chemin sans résistance — c’est dangereux et interdit."
+      "text": "Deux branches après A : le tandem C-D, et B avec son interrupteur S1. A domine : tout le courant passe par elle."
     },
     {
-      "text": "Deux boucles indépendantes : la normale (pile — S1 — lampe) et le fil de secours maudit : S2 tout seul, relié aux deux bornes de la pile. Voici un premier fil.",
+      "text": "A en série, puis dérivation : (B + S1) d’un côté, (C en série D) de l’autre. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : la boucle pile-S1-lampe, et S2 « en court-circuit » directement sur la pile. Ne fais jamais ça avec une vraie pile !",
+      "text": "Câblage révélé : A — [ (B + S1) ∥ (C + D) ]. La poupée russe, avec un interrupteur dans une branche.",
       "reveal": "all"
     }
   ],
-  "wireTarget": 24
+  "wireTarget": 34
 }

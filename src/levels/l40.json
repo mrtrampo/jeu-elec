@@ -1,7 +1,7 @@
 {
   "id": "l40",
-  "title": "Le moulin",
-  "prompt": "Trois branches : A et D ont chacune leur bouton ; le tandem B-C, lui, s’allume toujours en entier, sans interrupteur. Trace le schéma.",
+  "title": "La double ruse",
+  "prompt": "S1 éteint seulement C. S2, lui, éteint B et C en même temps, laissant A toute brillante. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -55,15 +55,6 @@
         "a",
         "b"
       ]
-    },
-    {
-      "id": "LD",
-      "kind": "lamp",
-      "label": "D",
-      "terms": [
-        "a",
-        "b"
-      ]
     }
   ],
   "links": [
@@ -73,6 +64,18 @@
     ],
     [
       "LA.b",
+      "LB.a"
+    ],
+    [
+      "LB.b",
+      "B1.neg"
+    ],
+    [
+      "LA.b",
+      "LC.a"
+    ],
+    [
+      "LC.b",
       "S1.a"
     ],
     [
@@ -80,23 +83,7 @@
       "B1.neg"
     ],
     [
-      "B1.pos",
-      "LB.a"
-    ],
-    [
-      "LB.b",
-      "LC.a"
-    ],
-    [
-      "LC.b",
-      "B1.neg"
-    ],
-    [
-      "B1.pos",
-      "LD.a"
-    ],
-    [
-      "LD.b",
+      "LA.b",
       "S2.a"
     ],
     [
@@ -106,14 +93,14 @@
   ],
   "hints": [
     {
-      "text": "Repère le tandem solidaire : B et C s’allument et s’éteignent ensemble, faiblement. A et D obéissent chacune à leur bouton."
+      "text": "S1 est le compagnon de C dans sa branche. S2, lui, enjambe TOUT le bloc des branches : fermé, il récupère tout le courant."
     },
     {
-      "text": "Trois branches en dérivation : (A + S1), le tandem (B en série C), et (D + S2). Voici un premier fil.",
+      "text": "Après A : trois branches parallèles — B, (C + S1), et un simple fil avec S2. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : (A + S1) ∥ (B + C) ∥ (D + S2). Trois mondes différents sous le même toit.",
+      "text": "Câblage révélé : A — [ B ∥ (C + S1) ∥ S2 ]. S2 fermé, plus aucun courant ne traverse B ni C.",
       "reveal": "all"
     }
   ],

@@ -1,7 +1,7 @@
 {
   "id": "l18",
-  "title": "Général et spécialiste",
-  "prompt": "S1 commande tout le monde. S2 ne commande que A. B, elle, brille dès que S1 est fermé, sans bouton à elle. Trace le schéma.",
+  "title": "Deux duos",
+  "prompt": "Deux tandems de lampes. Dévisse une ampoule : sa partenaire s’éteint avec elle, mais l’autre tandem continue. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -10,24 +10,6 @@
         "pos",
         "neg"
       ]
-    },
-    {
-      "id": "S1",
-      "kind": "switch",
-      "terms": [
-        "a",
-        "b"
-      ],
-      "initialClosed": false
-    },
-    {
-      "id": "S2",
-      "kind": "switch",
-      "terms": [
-        "a",
-        "b"
-      ],
-      "initialClosed": false
     },
     {
       "id": "LA",
@@ -46,44 +28,62 @@
         "a",
         "b"
       ]
+    },
+    {
+      "id": "LC",
+      "kind": "lamp",
+      "label": "C",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LD",
+      "kind": "lamp",
+      "label": "D",
+      "terms": [
+        "a",
+        "b"
+      ]
     }
   ],
   "links": [
     [
       "B1.pos",
-      "S1.a"
-    ],
-    [
-      "S1.b",
       "LA.a"
     ],
     [
       "LA.b",
-      "S2.a"
-    ],
-    [
-      "S2.b",
-      "B1.neg"
-    ],
-    [
-      "S1.b",
       "LB.a"
     ],
     [
       "LB.b",
       "B1.neg"
+    ],
+    [
+      "B1.pos",
+      "LC.a"
+    ],
+    [
+      "LC.b",
+      "LD.a"
+    ],
+    [
+      "LD.b",
+      "B1.neg"
     ]
   ],
   "hints": [
     {
-      "text": "S1 fermé seul : B allumée, A éteinte. S2 ajoute alors A. S2 seul, sans S1 : rien du tout."
+      "text": "Dévisse A : B s’éteint (même branche), mais C et D restent allumées. Deux groupes série, les groupes en parallèle."
     },
     {
-      "text": "S1 est général ; après lui deux branches : A avec son interrupteur S2, et B sans interrupteur. Voici un premier fil.",
+      "text": "Chaque branche contient deux lampes en série ; les deux branches sont en dérivation. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : S1 sur le chemin principal, puis dérivation (A + S2) ∥ (B seule).",
+      "text": "Câblage révélé : (A en série B) en dérivation avec (C en série D). Chaque tandem se partage la tension : il est faible.",
       "reveal": "all"
     }
   ],

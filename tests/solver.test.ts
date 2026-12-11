@@ -123,7 +123,7 @@ describe('solveur MNA', () => {
         closed: Object.fromEntries(l.components.filter((c) => c.kind === 'switch').map((c) => [c.id, true])),
       });
       const lamps = l.components.filter((c) => c.kind === 'lamp');
-      if (['l1', 'l2', 'l3', 'l4'].includes(l.id)) {
+      if (['l1', 'l3', 'l4', 'l9'].includes(l.id)) {
         // trio pédagogique : fermé = tout allumé, ouvert = rien ne passe
         expect(etatInitial.batteryCurrent ?? 0, l.id).toBeLessThan(0.001);
         for (const lamp of lamps) {
@@ -134,7 +134,7 @@ describe('solveur MNA', () => {
         // faibles… on exige seulement une simulation saine et de la lumière quelque part.
         expect(Number.isFinite(fermeTout.batteryCurrent), l.id).toBe(true);
         const anyLit = lamps.some((lamp) => (fermeTout.brightness[lamp.id] ?? 0) > 0.01);
-        const shortDidactique = fermeTout.shortCircuit && l.id === 'l34';
+        const shortDidactique = fermeTout.shortCircuit && l.id === 'l21';
         expect(anyLit || shortDidactique, `${l.id} : aucune lampe allumée, contacts fermés`).toBe(true);
       }
     }

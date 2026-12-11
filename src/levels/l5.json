@@ -1,7 +1,7 @@
 {
   "id": "l5",
-  "title": "La lampe éternelle",
-  "prompt": "Dans cette boîte, aucun interrupteur… et pourtant la lampe est allumée en permanence. Trouve et dessine le schéma de ce circuit tout simple.",
+  "title": "Trois en chaîne",
+  "prompt": "Appuie sur l’interrupteur : les TROIS lampes s’allument, mais bien faiblement. Dévisse n’importe quelle ampoule : toutes s’éteignent. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -12,9 +12,36 @@
       ]
     },
     {
+      "id": "S1",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
       "id": "LA",
       "kind": "lamp",
       "label": "A",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LB",
+      "kind": "lamp",
+      "label": "B",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LC",
+      "kind": "lamp",
+      "label": "C",
       "terms": [
         "a",
         "b"
@@ -24,25 +51,37 @@
   "links": [
     [
       "B1.pos",
+      "S1.a"
+    ],
+    [
+      "S1.b",
       "LA.a"
     ],
     [
       "LA.b",
+      "LB.a"
+    ],
+    [
+      "LB.b",
+      "LC.a"
+    ],
+    [
+      "LC.b",
       "B1.neg"
     ]
   ],
   "hints": [
     {
-      "text": "Pas besoin d'appuyer quoi que ce soit : le courant sort de la pile, traverse la lampe, puis revient à la pile par un seul chemin."
+      "text": "Dévisse une ampoule : les deux autres s’éteignent. Le courant n’a qu’un seul chemin qui traverse les trois lampes l’une après l’autre."
     },
     {
-      "text": "Une boucle fermée suffit : un fil entre une borne de la pile et la lampe. Voici ce fil.",
+      "text": "Pile, interrupteur et les trois lampes sont sur la même boucle, bout à bout. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : la pile reliée directement à la lampe, en une seule boucle fermée. C’est le circuit le plus simple qui existe.",
+      "text": "Câblage révélé : pile → interrupteur → A → B → C → pile. En série, le courant traverse tout le monde et chaque lampe reçoit moins : elles sont faibles.",
       "reveal": "all"
     }
   ],
-  "wireTarget": 8
+  "wireTarget": 24
 }

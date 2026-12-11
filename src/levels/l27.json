@@ -1,7 +1,7 @@
 {
   "id": "l27",
-  "title": "Deux duos",
-  "prompt": "Deux tandems de lampes. Dévisse une ampoule : sa partenaire s’éteint avec elle, mais l’autre tandem continue. Trace le schéma.",
+  "title": "Étage et bureau",
+  "prompt": "S1 commande tout. Le tandem A-B s’allume toujours ensemble, faiblement ; C, toute seule, s’allume fortement mais seulement avec S2. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -10,6 +10,24 @@
         "pos",
         "neg"
       ]
+    },
+    {
+      "id": "S1",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
+      "id": "S2",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
     },
     {
       "id": "LA",
@@ -37,20 +55,15 @@
         "a",
         "b"
       ]
-    },
-    {
-      "id": "LD",
-      "kind": "lamp",
-      "label": "D",
-      "terms": [
-        "a",
-        "b"
-      ]
     }
   ],
   "links": [
     [
       "B1.pos",
+      "S1.a"
+    ],
+    [
+      "S1.b",
       "LA.a"
     ],
     [
@@ -62,30 +75,30 @@
       "B1.neg"
     ],
     [
-      "B1.pos",
+      "S1.b",
       "LC.a"
     ],
     [
       "LC.b",
-      "LD.a"
+      "S2.a"
     ],
     [
-      "LD.b",
+      "S2.b",
       "B1.neg"
     ]
   ],
   "hints": [
     {
-      "text": "Dévisse A : B s’éteint (même branche), mais C et D restent allumées. Deux groupes série, les groupes en parallèle."
+      "text": "S1 fermé seul : le tandem A-B, faible. S2 ajoute C à pleine lumière. S2 ne peut rien sans S1."
     },
     {
-      "text": "Chaque branche contient deux lampes en série ; les deux branches sont en dérivation. Voici un premier fil.",
+      "text": "S1 sur le chemin principal, puis deux branches : A en série avec B, et C en série avec S2. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : (A en série B) en dérivation avec (C en série D). Chaque tandem se partage la tension : il est faible.",
+      "text": "Câblage révélé : S1 général, puis dérivation (A + B) ∥ (C + S2). Le tandem se partage la tension : plus faible que C seule.",
       "reveal": "all"
     }
   ],
-  "wireTarget": 30
+  "wireTarget": 35
 }

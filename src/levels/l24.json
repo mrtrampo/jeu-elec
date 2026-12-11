@@ -1,7 +1,7 @@
 {
   "id": "l24",
-  "title": "Le quatuor",
-  "prompt": "Quatre lampes à pleine lumière, indépendantes les unes des autres. Trace le schéma.",
+  "title": "Général et spécialiste",
+  "prompt": "S1 commande tout le monde. S2 ne commande que A. B, elle, brille dès que S1 est fermé, sans bouton à elle. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -10,6 +10,24 @@
         "pos",
         "neg"
       ]
+    },
+    {
+      "id": "S1",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
+      "id": "S2",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
     },
     {
       "id": "LA",
@@ -28,72 +46,46 @@
         "a",
         "b"
       ]
-    },
-    {
-      "id": "LC",
-      "kind": "lamp",
-      "label": "C",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
-      "id": "LD",
-      "kind": "lamp",
-      "label": "D",
-      "terms": [
-        "a",
-        "b"
-      ]
     }
   ],
   "links": [
     [
       "B1.pos",
+      "S1.a"
+    ],
+    [
+      "S1.b",
       "LA.a"
     ],
     [
       "LA.b",
+      "S2.a"
+    ],
+    [
+      "S2.b",
       "B1.neg"
     ],
     [
-      "B1.pos",
+      "S1.b",
       "LB.a"
     ],
     [
       "LB.b",
       "B1.neg"
-    ],
-    [
-      "B1.pos",
-      "LC.a"
-    ],
-    [
-      "LC.b",
-      "B1.neg"
-    ],
-    [
-      "B1.pos",
-      "LD.a"
-    ],
-    [
-      "LD.b",
-      "B1.neg"
     ]
   ],
   "hints": [
     {
-      "text": "Toujours des dérivations : quatre branches parallèles, chaque lampe reçoit la tension complète."
+      "text": "S1 fermé seul : B allumée, A éteinte. S2 ajoute alors A. S2 seul, sans S1 : rien du tout."
     },
     {
-      "text": "Quatre routes séparées entre les deux bornes de la pile. Voici un premier fil.",
+      "text": "S1 est général ; après lui deux branches : A avec son interrupteur S2, et B sans interrupteur. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : quatre branches en dérivation. Beaucoup de lampes, mais toujours le même principe.",
+      "text": "Câblage révélé : S1 sur le chemin principal, puis dérivation (A + S2) ∥ (B seule).",
       "reveal": "all"
     }
   ],
-  "wireTarget": 18
+  "wireTarget": 30
 }

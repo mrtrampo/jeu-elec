@@ -1,7 +1,7 @@
 {
   "id": "l30",
-  "title": "La pyramide",
-  "prompt": "S1 commande tout. Quand il est fermé, A est nettement plus brillante, pendant que B, C et D restent faibles. Trace le schéma.",
+  "title": "Le chef d’orchestre",
+  "prompt": "Un interrupteur général commande deux tandems de lampes. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -75,15 +75,11 @@
       "B1.neg"
     ],
     [
-      "LA.b",
+      "S1.b",
       "LC.a"
     ],
     [
       "LC.b",
-      "B1.neg"
-    ],
-    [
-      "LA.b",
       "LD.a"
     ],
     [
@@ -93,16 +89,16 @@
   ],
   "hints": [
     {
-      "text": "Tout le courant traverse S1 puis A avant de se séparer en trois branches faibles."
+      "text": "S1 fermé : deux tandems faibles s’allument. Un tandem démonté (ampoule dévissée), l’autre continue de briller."
     },
     {
-      "text": "S1 et A sur le chemin principal, puis trois branches : B, C et D en parallèle. Voici un premier fil.",
+      "text": "S1 d’abord sur le chemin principal, puis la séparation en deux branches-série. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : pile → S1 → A, puis dérivation triple B ∥ C ∥ D. A reçoit tout le courant : elle brille plus fort.",
+      "text": "Câblage révélé : S1 général, puis (A en série B) ∥ (C en série D).",
       "reveal": "all"
     }
   ],
-  "wireTarget": 38
+  "wireTarget": 35
 }

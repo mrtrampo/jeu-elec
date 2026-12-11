@@ -1,7 +1,7 @@
 {
   "id": "l38",
-  "title": "Deux ponts",
-  "prompt": "Deux interrupteurs indépendants : l’un éteint B, l’autre éteint C — chacun rend les autres plus fortes. Fermés ensemble, il ne reste que A, à pleine puissance. Trace le schéma.",
+  "title": "L’autoroute",
+  "prompt": "Ferme l’interrupteur : B et C s’éteignent d’un coup, et A devient très brillante. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -13,15 +13,6 @@
     },
     {
       "id": "S1",
-      "kind": "switch",
-      "terms": [
-        "a",
-        "b"
-      ],
-      "initialClosed": false
-    },
-    {
-      "id": "S2",
       "kind": "switch",
       "terms": [
         "a",
@@ -68,6 +59,10 @@
     ],
     [
       "LB.b",
+      "B1.neg"
+    ],
+    [
+      "LA.b",
       "LC.a"
     ],
     [
@@ -75,34 +70,26 @@
       "B1.neg"
     ],
     [
-      "S1.a",
-      "LB.a"
+      "LA.b",
+      "S1.a"
     ],
     [
       "S1.b",
-      "LB.b"
-    ],
-    [
-      "S2.a",
-      "LC.a"
-    ],
-    [
-      "S2.b",
-      "LC.b"
+      "B1.neg"
     ]
   ],
   "hints": [
     {
-      "text": "Deux ponts séparés sur la même chaîne de lampes : S1 enjambe B, S2 enjambe C. Fermés tous les deux, plus aucune lampe sur le chemin… sauf A."
+      "text": "L’interrupteur offre à tout le courant une autoroute qui évite à la fois B et C."
     },
     {
-      "text": "A, B, C en série ; S1 en parallèle sur B, S2 en parallèle sur C. Voici un premier fil.",
+      "text": "Après A, trois branches parallèles : B, C… et un simple fil commandé par S1. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : A — B — C en série, un pont S1 sur B et un pont S2 sur C. Chaque pont fermé retire SA lampe du chemin et muscle les autres.",
+      "text": "Câblage révélé : A en série, puis B ∥ C ∥ S1. Fermé, S1 court-circuite les deux lampes à la fois.",
       "reveal": "all"
     }
   ],
-  "wireTarget": 36
+  "wireTarget": 34
 }

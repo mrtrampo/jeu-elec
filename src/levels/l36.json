@@ -1,7 +1,7 @@
 {
   "id": "l36",
-  "title": "L’autoroute",
-  "prompt": "Ferme l’interrupteur : B et C s’éteignent d’un coup, et A devient très brillante. Trace le schéma.",
+  "title": "Quatuor commandé",
+  "prompt": "Un interrupteur général et quatre lampes qui brillent à pleine lumière quand il est fermé. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -46,15 +46,32 @@
         "a",
         "b"
       ]
+    },
+    {
+      "id": "LD",
+      "kind": "lamp",
+      "label": "D",
+      "terms": [
+        "a",
+        "b"
+      ]
     }
   ],
   "links": [
     [
       "B1.pos",
+      "S1.a"
+    ],
+    [
+      "S1.b",
       "LA.a"
     ],
     [
       "LA.b",
+      "B1.neg"
+    ],
+    [
+      "S1.b",
       "LB.a"
     ],
     [
@@ -62,7 +79,7 @@
       "B1.neg"
     ],
     [
-      "LA.b",
+      "S1.b",
       "LC.a"
     ],
     [
@@ -70,26 +87,26 @@
       "B1.neg"
     ],
     [
-      "LA.b",
-      "S1.a"
+      "S1.b",
+      "LD.a"
     ],
     [
-      "S1.b",
+      "LD.b",
       "B1.neg"
     ]
   ],
   "hints": [
     {
-      "text": "L’interrupteur offre à tout le courant une autoroute qui évite à la fois B et C."
+      "text": "Le même quatuor que le niveau précédent, mais avec un chef : l’interrupteur est avant la séparation des branches."
     },
     {
-      "text": "Après A, trois branches parallèles : B, C… et un simple fil commandé par S1. Voici un premier fil.",
+      "text": "S1 sur le chemin principal, puis quatre branches parallèles. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : A en série, puis B ∥ C ∥ S1. Fermé, S1 court-circuite les deux lampes à la fois.",
+      "text": "Câblage révélé : S1 en série sur la boucle principale, quatre lampes en dérivation.",
       "reveal": "all"
     }
   ],
-  "wireTarget": 34
+  "wireTarget": 25
 }

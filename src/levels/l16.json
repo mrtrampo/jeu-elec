@@ -1,7 +1,7 @@
 {
   "id": "l16",
-  "title": "La lampe de tête",
-  "prompt": "Les trois lampes n’ont pas la même force : A est la plus brillante, B et C sont faibles mais indépendantes. Trace le schéma.",
+  "title": "Chef et adjointe",
+  "prompt": "S1 commande tout le monde. En se fermant, il révèle deux mondes : le tandem A-B, faible, et C toute seule, brillante. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -10,6 +10,15 @@
         "pos",
         "neg"
       ]
+    },
+    {
+      "id": "S1",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
     },
     {
       "id": "LA",
@@ -42,6 +51,10 @@
   "links": [
     [
       "B1.pos",
+      "S1.a"
+    ],
+    [
+      "S1.b",
       "LA.a"
     ],
     [
@@ -53,7 +66,7 @@
       "B1.neg"
     ],
     [
-      "LA.b",
+      "S1.b",
       "LC.a"
     ],
     [
@@ -63,16 +76,16 @@
   ],
   "hints": [
     {
-      "text": "Dévisse B : C reste allumée mais leur intensité à toutes change. Tout le courant de la pile passe par A avant de se séparer entre B et C."
+      "text": "S1 fermé : les trois lampes s’allument, mais pas pareil ! Le tandem A-B est nettement plus faible que C, qui se partage la tension avec personne."
     },
     {
-      "text": "A est sur le chemin principal, en série ; ensuite le courant se sépare entre B et C en dérivation. Voici un premier fil.",
+      "text": "S1 est sur le chemin principal ; après lui, deux branches : A en série avec B, et C toute seule. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : A en série avant la dérivation de B et C. A reçoit tout le courant du circuit : elle brille plus que ses deux sœurs.",
+      "text": "Câblage révélé : S1 général, puis dérivation (A en série B) ∥ C. Le tandem se partage la tension, C l’a pour elle seule.",
       "reveal": "all"
     }
   ],
-  "wireTarget": 25
+  "wireTarget": 30
 }

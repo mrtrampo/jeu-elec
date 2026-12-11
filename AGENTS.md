@@ -28,6 +28,9 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   interactions uniquement ; l'état du jeu vit dans `src/main.ts`.
 - `src/levels/*.json` : niveaux déclaratifs (composants + câblage + consigne + indices) ;
   le câblage est aussi la solution. Les importer dans `src/levels/index.ts`.
+- L'**ordre des niveaux est canonique** (courbe « dents de scie », voir
+  `docs/progression.md`) : `LEVELS[i].id === l{i+1}`. Déplacer un niveau = le
+  renuméroter partout (fichiers, ids, fixture wire-targets, refs des tests).
 - Conventions physiques : pile 6 V idéale (`pos` = +), lampe 60 Ω (0,1 A nominal),
   luminosité ∝ (I/I_nom)², interrupteur fermé 0,01 Ω, court-circuit si I(pile) > 1 A.
   Dans le plan de schéma, deux fils qui partagent un point de grille sont connectés.

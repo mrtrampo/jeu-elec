@@ -12,8 +12,8 @@ import { UnionFind } from '../src/game/unionfind';
  * placement 3D et unicité des solutions (pas deux niveaux identiques).
  */
 
-/** Niveau où un court-circuit de pile est LA mécanique pédagogique (l34). */
-const SHORT_CIRCUIT_LEVELS = new Set(['l34']);
+/** Niveau où un court-circuit de pile est LA mécanique pédagogique (l21, « Le danger »). */
+const SHORT_CIRCUIT_LEVELS = new Set(['l21']);
 
 function inventory(level: LevelDef): string {
   let b = 0;

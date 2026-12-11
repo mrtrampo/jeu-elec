@@ -1,7 +1,7 @@
 {
   "id": "l11",
-  "title": "Commandes séparées",
-  "prompt": "Deux interrupteurs, deux lampes : chaque interrupteur commande SA lampe, sans jamais toucher l’autre. Trace le schéma.",
+  "title": "Le triplett",
+  "prompt": "Trois lampes brillent à pleine lumière. Dévisse-en une : les deux autres continuent. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -10,24 +10,6 @@
         "pos",
         "neg"
       ]
-    },
-    {
-      "id": "S1",
-      "kind": "switch",
-      "terms": [
-        "a",
-        "b"
-      ],
-      "initialClosed": false
-    },
-    {
-      "id": "S2",
-      "kind": "switch",
-      "terms": [
-        "a",
-        "b"
-      ],
-      "initialClosed": false
     },
     {
       "id": "LA",
@@ -46,6 +28,15 @@
         "a",
         "b"
       ]
+    },
+    {
+      "id": "LC",
+      "kind": "lamp",
+      "label": "C",
+      "terms": [
+        "a",
+        "b"
+      ]
     }
   ],
   "links": [
@@ -55,10 +46,6 @@
     ],
     [
       "LA.b",
-      "S1.a"
-    ],
-    [
-      "S1.b",
       "B1.neg"
     ],
     [
@@ -67,25 +54,29 @@
     ],
     [
       "LB.b",
-      "S2.a"
+      "B1.neg"
     ],
     [
-      "S2.b",
+      "B1.pos",
+      "LC.a"
+    ],
+    [
+      "LC.b",
       "B1.neg"
     ]
   ],
   "hints": [
     {
-      "text": "S1 fermé : seule A. S2 fermé : seule B. Les deux fermés : les deux brillent à pleine lumière. Deux montages identiques côte à côte."
+      "text": "Encore plus d’indépendance : dévisse une à une les trois ampoules, les autres ne bronchent pas."
     },
     {
-      "text": "Chaque lampe possède sa branche ET son interrupteur dans cette même branche. Voici un premier fil.",
+      "text": "Trois routes séparées entre les deux bornes de la pile : trois branches en dérivation. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : deux branches en dérivation, chacune avec sa lampe et son interrupteur en série.",
+      "text": "Câblage révélé : trois branches parallèles. C’est le montage des lampes de la maison : indépendantes et à pleine tension.",
       "reveal": "all"
     }
   ],
-  "wireTarget": 32
+  "wireTarget": 26
 }

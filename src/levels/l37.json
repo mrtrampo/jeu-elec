@@ -1,7 +1,7 @@
 {
   "id": "l37",
-  "title": "Le détour",
-  "prompt": "Fermer l’interrupteur éteint B, tandis que A et C brillent davantage. Trace le schéma.",
+  "title": "Le moulin",
+  "prompt": "Trois branches : A et D ont chacune leur bouton ; le tandem B-C, lui, s’allume toujours en entier, sans interrupteur. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -13,6 +13,15 @@
     },
     {
       "id": "S1",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
+      "id": "S2",
       "kind": "switch",
       "terms": [
         "a",
@@ -46,6 +55,15 @@
         "a",
         "b"
       ]
+    },
+    {
+      "id": "LD",
+      "kind": "lamp",
+      "label": "D",
+      "terms": [
+        "a",
+        "b"
+      ]
     }
   ],
   "links": [
@@ -55,6 +73,14 @@
     ],
     [
       "LA.b",
+      "S1.a"
+    ],
+    [
+      "S1.b",
+      "B1.neg"
+    ],
+    [
+      "B1.pos",
       "LB.a"
     ],
     [
@@ -66,26 +92,30 @@
       "B1.neg"
     ],
     [
-      "S1.a",
-      "LB.a"
+      "B1.pos",
+      "LD.a"
     ],
     [
-      "S1.b",
-      "LB.b"
+      "LD.b",
+      "S2.a"
+    ],
+    [
+      "S2.b",
+      "B1.neg"
     ]
   ],
   "hints": [
     {
-      "text": "Les trois lampes sont sur le même chemin — mais l’interrupteur forme un pont au-dessus de B : fermé, le courant l’emprunte et évite B."
+      "text": "Repère le tandem solidaire : B et C s’allument et s’éteignent ensemble, faiblement. A et D obéissent chacune à leur bouton."
     },
     {
-      "text": "A, B, C en série sur la boucle ; et S1 monté en parallèle SUR B uniquement, comme un pont qui l’enjambe. Voici un premier fil.",
+      "text": "Trois branches en dérivation : (A + S1), le tandem (B en série C), et (D + S2). Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : A — B — C en série, avec S1 en parallèle sur B. Fermé, il court-circuite B : elle s’éteint, et A et C reçoivent un courant plus fort.",
+      "text": "Câblage révélé : (A + S1) ∥ (B + C) ∥ (D + S2). Trois mondes différents sous le même toit.",
       "reveal": "all"
     }
   ],
-  "wireTarget": 28
+  "wireTarget": 42
 }

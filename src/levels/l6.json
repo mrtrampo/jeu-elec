@@ -1,7 +1,7 @@
 {
   "id": "l6",
-  "title": "Trois en chaîne",
-  "prompt": "Appuie sur l’interrupteur : les TROIS lampes s’allument, mais bien faiblement. Dévisse n’importe quelle ampoule : toutes s’éteignent. Trace le schéma.",
+  "title": "Double sécurité",
+  "prompt": "Deux lampes et deux interrupteurs ! Les lampes ne brillent (faiblement) que si les DEUX interrupteurs sont fermés. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -13,6 +13,15 @@
     },
     {
       "id": "S1",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
+      "id": "S2",
       "kind": "switch",
       "terms": [
         "a",
@@ -37,15 +46,6 @@
         "a",
         "b"
       ]
-    },
-    {
-      "id": "LC",
-      "kind": "lamp",
-      "label": "C",
-      "terms": [
-        "a",
-        "b"
-      ]
     }
   ],
   "links": [
@@ -55,6 +55,10 @@
     ],
     [
       "S1.b",
+      "S2.a"
+    ],
+    [
+      "S2.b",
       "LA.a"
     ],
     [
@@ -63,23 +67,19 @@
     ],
     [
       "LB.b",
-      "LC.a"
-    ],
-    [
-      "LC.b",
       "B1.neg"
     ]
   ],
   "hints": [
     {
-      "text": "Dévisse une ampoule : les deux autres s’éteignent. Le courant n’a qu’un seul chemin qui traverse les trois lampes l’une après l’autre."
+      "text": "Un seul interrupteur fermé : rien. Les deux fermés : les deux lampes s’allument faiblement. Dévisse une lampe : l’autre s’éteint."
     },
     {
-      "text": "Pile, interrupteur et les trois lampes sont sur la même boucle, bout à bout. Voici un premier fil.",
+      "text": "Tout est sur une seule boucle : les deux interrupteurs et les deux lampes, bout à bout. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : pile → interrupteur → A → B → C → pile. En série, le courant traverse tout le monde et chaque lampe reçoit moins : elles sont faibles.",
+      "text": "Câblage révélé : une grande boucle en série. Un seul interrupteur ouvert suffit à tout couper, et les deux lampes se partagent le courant.",
       "reveal": "all"
     }
   ],

@@ -1,7 +1,7 @@
 {
   "id": "l20",
-  "title": "Le tandem à deux clés",
-  "prompt": "La lampe C brille en permanence. Pour allumer le tandem A-B, il faut fermer les DEUX interrupteurs — un seul ne suffit pas. Trace le schéma.",
+  "title": "La forteresse",
+  "prompt": "S1 est le patron : ouvert, rien ne brille. Fermé, A brille plutôt fort pendant que B et C restent faibles. Et S2 ? Ferme-le : A s’éteint… mais B et C se mettent à briller ! Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -60,6 +60,10 @@
   "links": [
     [
       "B1.pos",
+      "S1.a"
+    ],
+    [
+      "S1.b",
       "LA.a"
     ],
     [
@@ -68,37 +72,37 @@
     ],
     [
       "LB.b",
-      "S1.a"
-    ],
-    [
-      "S1.b",
-      "S2.a"
-    ],
-    [
-      "S2.b",
       "B1.neg"
     ],
     [
-      "B1.pos",
+      "LA.b",
       "LC.a"
     ],
     [
       "LC.b",
       "B1.neg"
+    ],
+    [
+      "S2.a",
+      "LA.a"
+    ],
+    [
+      "S2.b",
+      "LA.b"
     ]
   ],
   "hints": [
     {
-      "text": "Deux groupes séparés : C, libre, toujours allumée ; et un tandem A-B dont les deux interrupteurs sont sur le même chemin — les deux clés verrouillent la même porte."
+      "text": "Deux phénomènes distincts : S2 est « assis » sur A, qu’il peut court-circuiter ; et B et C, elles, forment un duo qui se partage le courant."
     },
     {
-      "text": "Deux branches en dérivation : dans la première, A, B, S1 et S2 tous en série ; dans la seconde, C toute seule. Voici un premier fil.",
+      "text": "S1 sur le chemin principal, puis la lampe A enjambée par S2, et enfin B et C en parallèle. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : (A + B + S1 + S2 en série) en dérivation avec C. En série, l’ordre n’a pas d’importance : les deux boutons commandent le tandem.",
+      "text": "Câblage révélé : S1 — (A avec S2 en parallèle sur elle) — puis B ∥ C. Fermé, S2 détourne le courant : A s’éteint et toute la tension profite à B et C.",
       "reveal": "all"
     }
   ],
-  "wireTarget": 32
+  "wireTarget": 35
 }

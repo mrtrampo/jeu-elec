@@ -1,7 +1,7 @@
 {
   "id": "l28",
-  "title": "Le chef d’orchestre",
-  "prompt": "Un interrupteur général commande deux tandems de lampes. Trace le schéma.",
+  "title": "La veilleuse",
+  "prompt": "Deux lampes sont allumées en permanence ; la troisième s’allume avec un interrupteur. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -46,28 +46,23 @@
         "a",
         "b"
       ]
-    },
-    {
-      "id": "LD",
-      "kind": "lamp",
-      "label": "D",
-      "terms": [
-        "a",
-        "b"
-      ]
     }
   ],
   "links": [
     [
       "B1.pos",
-      "S1.a"
-    ],
-    [
-      "S1.b",
       "LA.a"
     ],
     [
       "LA.b",
+      "S1.a"
+    ],
+    [
+      "S1.b",
+      "B1.neg"
+    ],
+    [
+      "B1.pos",
       "LB.a"
     ],
     [
@@ -75,30 +70,26 @@
       "B1.neg"
     ],
     [
-      "S1.b",
+      "B1.pos",
       "LC.a"
     ],
     [
       "LC.b",
-      "LD.a"
-    ],
-    [
-      "LD.b",
       "B1.neg"
     ]
   ],
   "hints": [
     {
-      "text": "S1 fermé : deux tandems faibles s’allument. Un tandem démonté (ampoule dévissée), l’autre continue de briller."
+      "text": "B et C ne s’éteignent jamais : chacune sur sa branche directe. A seule possède un bouton."
     },
     {
-      "text": "S1 d’abord sur le chemin principal, puis la séparation en deux branches-série. Voici un premier fil.",
+      "text": "Trois branches en dérivation, mais une seule contient un interrupteur, en série avec SA lampe. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : S1 général, puis (A en série B) ∥ (C en série D).",
+      "text": "Câblage révélé : (A + S1) ∥ B ∥ C. L’interrupteur ne commande que sa lampe.",
       "reveal": "all"
     }
   ],
-  "wireTarget": 35
+  "wireTarget": 32
 }

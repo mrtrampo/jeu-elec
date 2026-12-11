@@ -1,7 +1,7 @@
 {
   "id": "l31",
-  "title": "Poste de contrôle",
-  "prompt": "S1 commande les QUATRE lampes… mais il ne touche à aucune pile ni à aucune lampe : il se trouve ENTRE les deux groupes de lampes. Trace le schéma.",
+  "title": "La branche dans la branche",
+  "prompt": "Dévisse A : tout le monde s’éteint. Dévisse C : D s’éteint, mais B continue. Dévisse B : C et D restent allumées, plus faibles. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -10,15 +10,6 @@
         "pos",
         "neg"
       ]
-    },
-    {
-      "id": "S1",
-      "kind": "switch",
-      "terms": [
-        "a",
-        "b"
-      ],
-      "initialClosed": false
     },
     {
       "id": "LA",
@@ -63,46 +54,38 @@
       "LA.a"
     ],
     [
-      "B1.pos",
+      "LA.b",
       "LB.a"
     ],
     [
       "LB.b",
-      "LA.b"
+      "B1.neg"
     ],
     [
       "LA.b",
-      "S1.a"
-    ],
-    [
-      "S1.b",
       "LC.a"
     ],
     [
-      "S1.b",
+      "LC.b",
       "LD.a"
     ],
     [
       "LD.b",
-      "LC.b"
-    ],
-    [
-      "LC.b",
       "B1.neg"
     ]
   ],
   "hints": [
     {
-      "text": "S1 ouvert : rien ne brille. Il est donc sur le chemin UNIQUE que tout le courant parcourt entre le groupe 1 et le groupe 2."
+      "text": "A est la patronne : tout le courant passe par elle. Puis le courant choisit entre B toute seule et le tandem C-D."
     },
     {
-      "text": "Groupe 1 : A ∥ B. Groupe 2 : C ∥ D. S1 relie les deux groupes, en série au milieu du couloir. Voici un premier fil.",
+      "text": "Après A, une dérivation : une branche pour B, une branche pour le tandem C en série D. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : (A ∥ B) — S1 — (C ∥ D). Un interrupteur en série peut se placer n’importe où sur le chemin principal : ici, au centre.",
+      "text": "Câblage révélé : A en série, puis B en parallèle avec (C en série D). Un montage en poupées russes.",
       "reveal": "all"
     }
   ],
-  "wireTarget": 36
+  "wireTarget": 29
 }

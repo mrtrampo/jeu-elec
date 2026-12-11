@@ -1,7 +1,7 @@
 {
   "id": "l23",
-  "title": "La veilleuse",
-  "prompt": "Deux lampes sont allumées en permanence ; la troisième s’allume avec un interrupteur. Trace le schéma.",
+  "title": "Le détour",
+  "prompt": "Fermer l’interrupteur éteint B, tandis que A et C brillent davantage. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -55,41 +55,37 @@
     ],
     [
       "LA.b",
-      "S1.a"
-    ],
-    [
-      "S1.b",
-      "B1.neg"
-    ],
-    [
-      "B1.pos",
       "LB.a"
     ],
     [
       "LB.b",
-      "B1.neg"
-    ],
-    [
-      "B1.pos",
       "LC.a"
     ],
     [
       "LC.b",
       "B1.neg"
+    ],
+    [
+      "S1.a",
+      "LB.a"
+    ],
+    [
+      "S1.b",
+      "LB.b"
     ]
   ],
   "hints": [
     {
-      "text": "B et C ne s’éteignent jamais : chacune sur sa branche directe. A seule possède un bouton."
+      "text": "Les trois lampes sont sur le même chemin — mais l’interrupteur forme un pont au-dessus de B : fermé, le courant l’emprunte et évite B."
     },
     {
-      "text": "Trois branches en dérivation, mais une seule contient un interrupteur, en série avec SA lampe. Voici un premier fil.",
+      "text": "A, B, C en série sur la boucle ; et S1 monté en parallèle SUR B uniquement, comme un pont qui l’enjambe. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : (A + S1) ∥ B ∥ C. L’interrupteur ne commande que sa lampe.",
+      "text": "Câblage révélé : A — B — C en série, avec S1 en parallèle sur B. Fermé, il court-circuite B : elle s’éteint, et A et C reçoivent un courant plus fort.",
       "reveal": "all"
     }
   ],
-  "wireTarget": 32
+  "wireTarget": 28
 }

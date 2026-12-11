@@ -1,7 +1,7 @@
 {
   "id": "l8",
-  "title": "Triple verrou",
-  "prompt": "Cette lampe rechigne à s’allumer : il faut fermer les TROIS interrupteurs pour la faire briller. Ouvre-en un seul : elle s’éteint. Trace le schéma.",
+  "title": "Deux routes indépendantes",
+  "prompt": "Deux lampes brillent à pleine lumière. Dévisse-en une : l’autre continue d’éclairer aussi fort. Trace le schéma du circuit caché.",
   "components": [
     {
       "id": "B1",
@@ -12,36 +12,18 @@
       ]
     },
     {
-      "id": "S1",
-      "kind": "switch",
-      "terms": [
-        "a",
-        "b"
-      ],
-      "initialClosed": false
-    },
-    {
-      "id": "S2",
-      "kind": "switch",
-      "terms": [
-        "a",
-        "b"
-      ],
-      "initialClosed": false
-    },
-    {
-      "id": "S3",
-      "kind": "switch",
-      "terms": [
-        "a",
-        "b"
-      ],
-      "initialClosed": false
-    },
-    {
       "id": "LA",
       "kind": "lamp",
       "label": "A",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LB",
+      "kind": "lamp",
+      "label": "B",
       "terms": [
         "a",
         "b"
@@ -51,37 +33,33 @@
   "links": [
     [
       "B1.pos",
-      "S1.a"
-    ],
-    [
-      "S1.b",
-      "S2.a"
-    ],
-    [
-      "S2.b",
-      "S3.a"
-    ],
-    [
-      "S3.b",
       "LA.a"
     ],
     [
       "LA.b",
       "B1.neg"
+    ],
+    [
+      "B1.pos",
+      "LB.a"
+    ],
+    [
+      "LB.b",
+      "B1.neg"
     ]
   ],
   "hints": [
     {
-      "text": "Teste les combinaisons : la lampe brille seulement quand les trois verrous sont fermés. Un chemin unique, trois portes."
+      "text": "Dévisse A : B reste à pleine lumière, et inversement. Chacune reçoit le courant complet de la pile."
     },
     {
-      "text": "Les trois interrupteurs sont en série avec la lampe : chacun est un verrou sur le même chemin. Voici un premier fil.",
+      "text": "Le courant se sépare en deux routes parallèles entre les mêmes deux points. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : pile → trois interrupteurs en série → lampe → pile. En série, l’ordre des interrupteurs ne change rien au fonctionnement.",
+      "text": "Câblage révélé : les deux lampes sont en dérivation entre les bornes de la pile. Chacune possède sa propre boucle.",
       "reveal": "all"
     }
   ],
-  "wireTarget": 24
+  "wireTarget": 18
 }
