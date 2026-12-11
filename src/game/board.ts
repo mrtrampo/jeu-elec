@@ -2,16 +2,19 @@ import type { ComponentKind } from './types';
 import { componentTerminals, ptKey, samePoint, wireUnitSegments } from './graph';
 import type { PlacedComponent, Point, Schematic, Wire } from './graph';
 import { renderToolThumb } from './thumbs';
+import { UnionFind } from './unionfind';
 
 // ---------------------------------------------------------------------------
 // Éditeur de schéma (SVG). Outils : poser un composant, tracer un fil
 // (sans jamais le faire passer sur un fil ou un symbole existants), gomme
 // avec surbrillance de la cible, et sélection pour déplacer un composant.
 // Deux bornes posées sur la même case sont considérées comme reliées.
-// Un symbole posé sur un fil le remplace ; faire mine de poser un symbole
-// sur un symbole identique le saisit (le geste en cours le déplace, « Suppr »
-// l'efface) ; au déplacement, les fils suivent si possible, sinon ils
-// restent en place.
+// Un fil ne peut jamais relier deux points déjà reliés par des fils
+// (jamais deux fils l'un sur l'autre). Un symbole posé sur un fil le
+// remplace ; faire mine de poser un symbole sur un symbole identique le
+// saisit (le geste en cours le déplace, « Suppr » l'efface) ; au
+// déplacement comme à la rotation, si les fils ne peuvent pas tous suivre
+// sans chevaucher, le geste est refusé et rien ne bouge.
 // ---------------------------------------------------------------------------
 
 const COLS = 10;
@@ -438,6 +441,19 @@ export class Board {
    * Retourne la suite de sommets (début et fin inclus), ou null si tout chemin
    * passe sur quelque chose — le fil n'est alors pas tracé.
    */
+  /**
+   * Deux points sont-ils déjà reliés par des fils (hors traversée de
+   * composants) ? Sert à refuser tout fil qui ne ferait que doublonner un
+   * chemin existant — la règle « jamais deux fils l'un sur l'autre ».
+   */
+  private wiresConnected(wires: Wire[], a: Point, b: Point): boolean {
+    const uf = new UnionFind();
+    for (const [p, q] of wireUnitSegments({ components: [], wires })) {
+      uf.union(ptKey(p), ptKey(q));
+    }
+    return uf.connected(ptKey(a), ptKey(b));
+  }
+
   private findPath(start: Point, end: Point): Point[] | null {
     if (samePoint(start, end)) return null;
     const occ = this.occupiedCells([start, end]);
@@ -849,7 +865,7 @@ export class Board {
       return;
     }
     if (!this.tryMoveComponent(comp, { x: comp.x, y: comp.y, rot: rotated.rot })) {
-      this.report('Tourné : des fils n’ont pas pu suivre, ils restent en place.');
+      this.report('Impossible de tourner ici : un fil devrait passer sur un autre.');
     }
     this.emit();
   }
@@ -870,6 +886,10 @@ export class Board {
   private dropWire(start: Point, end: Point): void {
     if (samePoint(start, end)) {
       this.report('Ces deux bornes se touchent : elles sont déjà reliées !');
+      return;
+    }
+    if (this.wiresConnected(this.wires, start, end)) {
+      this.report('Ces deux points sont déjà reliés par un fil : inutile d’en tracer un second.');
       return;
     }
     const path = this.findPath(start, end);
@@ -1082,7 +1102,7 @@ export class Board {
     if (!moving) return;
     if (this.placementFree({ ...moving, x: p.x, y: p.y }, moving.id)) {
       if (!this.tryMoveComponent(moving, { x: p.x, y: p.y, rot: moving.rot })) {
-        this.report('Déplacé : des fils n’ont pas pu suivre, ils restent en place.');
+        this.report('Impossible de déplacer ici : un fil devrait passer sur un autre.');
       }
       this.selWire = null;
       this.emit();
@@ -1095,14 +1115,24 @@ export class Board {
   /**
    * Déplace ou tourne un composant et redessine les fils accrochés à ses
    * bornes : chaque fil concerné est recalculé à angle droit par findPath —
-   * jamais tendu en diagonale. Si l'un d'eux ne peut pas suivre sans
-   * chevaucher un autre élément, le composant est quand même déplacé et tous
-   * les fils restent où ils étaient. Retourne true si les fils ont pu suivre.
+   * jamais tendu en diagonale. L'opération est **atomique** : si un seul fil
+   * ne peut pas suivre sans chevaucher un autre, le composant ne bouge pas
+   * d'une case et les fils restent intacts (règle : jamais deux fils l'un
+   * sur l'autre, jamais de bout de fil abandonné en rase campagne).
    */
   private tryMoveComponent(
     comp: PlacedComponent,
     to: { x: number; y: number; rot: 0 | 1 | 2 | 3 },
   ): boolean {
+    const savedWires = this.wires;
+    const { x: savedX, y: savedY, rot: savedRot } = comp;
+    const rollback = (): boolean => {
+      comp.x = savedX;
+      comp.y = savedY;
+      comp.rot = savedRot;
+      this.wires = savedWires;
+      return false;
+    };
     const oldT = componentTerminals(comp);
     const moved: PlacedComponent = { ...comp, x: to.x, y: to.y, rot: to.rot };
     const newT = componentTerminals(moved);
@@ -1136,16 +1166,10 @@ export class Board {
     });
     // Le composant est déjà posé à sa nouvelle place : findPath le voit là où
     // il arrive, et les fils cachés sous son nouvel empreinte sont remplacés.
-    const savedWires = this.wires;
     this.wires = this.cutWiresUnder(comp, kept);
     for (const d of detached) {
       const path = this.findPath(d.a, d.b);
-      if (!path) {
-        // Impossible de tout recalculer : les fils restent en place, seul le
-        // composant a bougé (sous son empreinte, la portion remplacée tombe).
-        this.wires = this.cutWiresUnder(comp, savedWires);
-        return false;
-      }
+      if (!path) return rollback();
       for (let i = 0; i < path.length - 1; i++) {
         this.wires.push({ a: { ...path[i]! }, b: { ...path[i + 1]! } });
       }
