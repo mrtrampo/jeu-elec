@@ -12,6 +12,15 @@ export const LAMP_NOMINAL_CURRENT = 0.1;
 export const LAMP_RESISTANCE = BATTERY_VOLTAGE / LAMP_NOMINAL_CURRENT;
 /** Interrupteur fermé : quasi fil, mais une pincée de résistance pour voir les courts-circuits (Ω). */
 export const SWITCH_RESISTANCE = 0.01;
+/**
+ * Résistance interne de la pile (Ω). Une pile réelle n'est PAS idéale :
+ * sans elle, un court-circuit laisse 6 V aux bornes et les lampes continueraient
+ * de briller à fond, ce qu'on n'observe jamais en vrai (la tension s'effondre,
+ * toutes les lampes s'éteignent, la pile et les fils chauffent). 0,5 Ω :
+ * négligeable en usage normal (lampe unique : 0,0992 A pour 0,1 A nominal,
+ * luminosité 0,98) mais un court-circuit à ~12 A bien réel.
+ */
+export const BATTERY_INTERNAL_RESISTANCE = 0.5;
 /** Au-delà de ce courant de pile : court-circuit (A). */
 export const SHORT_CIRCUIT_CURRENT = 10 * LAMP_NOMINAL_CURRENT;
 /** Fuite minuscule vers la masse : évite les matrices singulières (îlots flottants). */
@@ -127,14 +136,29 @@ export function simulate(level: LevelDef, state: SimState): SimResult {
   }
 
   const batt = branches.find((b) => b.kind === 'battery')!;
-  const gndNode = nodeOfKey(batt.a); // « pos » = référence (0 V)
-  const negNode = nodeOfKey(batt.b);
-  const directShort = gndNode === negNode;
+  const posNode = nodeOfKey(batt.a); // borne « pos » (+) de la pile
+  const negNode = nodeOfKey(batt.b); // borne « neg » (−) de la pile
 
-  // Nœuds à tension imposée : masse (0 V) et pôle − de la pile idéale (−6 V).
+  // Pile réelle = électromotrice idéale (6 V entre ses électrodes) + résistance
+  // interne r répartie par moitiés de chaque côté. Les BORNES de la pile sont
+  // donc des nœuds libres : c'est leur tension qui s'effondre en court-circuit,
+  // éteignant les lampes comme sur une vraie pile.
+  const emfPosKey = `${battery.id}\u0000emf+`;
+  const emfNegKey = `${battery.id}\u0000emf-`;
+  uf.add(emfPosKey);
+  uf.add(emfNegKey);
+  const emfPosNode = nodeOfKey(emfPosKey);
+  const emfNegNode = nodeOfKey(emfNegKey);
+  const gInternal = 2 / BATTERY_INTERNAL_RESISTANCE;
+  const internal: Array<[number, number, number]> = [
+    [emfPosNode, posNode, gInternal],
+    [emfNegNode, negNode, gInternal],
+  ];
+
+  // Nœuds à tension imposée : les deux électrodes internes (0 V et −6 V).
   const fixed = new Map<number, number>();
-  fixed.set(gndNode, 0);
-  if (!directShort) fixed.set(negNode, -BATTERY_VOLTAGE);
+  fixed.set(emfPosNode, 0);
+  fixed.set(emfNegNode, -BATTERY_VOLTAGE);
 
   const freeList = [...nodeOf.values()].filter((n) => !fixed.has(n));
   const freeIndex = new Map<number, number>();
@@ -168,6 +192,23 @@ export function simulate(level: LevelDef, state: SimState): SimResult {
       else if (fp !== undefined) rhs[iq]! += br.g * fp;
     }
   }
+  // Résistance interne de la pile : électromotrice (imposée) → bornes (libres).
+  for (const [p, q, g] of internal) {
+    const ip = freeIndex.get(p);
+    const iq = freeIndex.get(q);
+    const fp = fixed.get(p);
+    const fq = fixed.get(q);
+    if (ip !== undefined) {
+      A[ip]![ip]! += g;
+      if (iq !== undefined) A[ip]![iq]! -= g;
+      else if (fq !== undefined) rhs[ip]! += g * fq;
+    }
+    if (iq !== undefined) {
+      A[iq]![iq]! += g;
+      if (ip !== undefined) A[iq]![ip]! -= g;
+      else if (fp !== undefined) rhs[iq]! += g * fp;
+    }
+  }
   const vFree = n > 0 ? solveLinear(A, rhs) : [];
   const voltage = (node: number): number => fixed.get(node) ?? vFree[freeIndex.get(node)!] ?? 0;
 
@@ -187,20 +228,11 @@ export function simulate(level: LevelDef, state: SimState): SimResult {
 
   }
 
-  // Courant de pile = somme des courants quittant le nœud « pos » par les branches.
-  let batteryCurrent = 0;
-  if (directShort) {
-    batteryCurrent = Infinity;
-  } else {
-    for (const br of branches) {
-      if (br.g === null) continue;
-      const p = nodeOfKey(br.a);
-      const q = nodeOfKey(br.b);
-      if (p === gndNode && q !== gndNode) batteryCurrent += (0 - voltage(q)) * br.g;
-      else if (q === gndNode && p !== gndNode) batteryCurrent += (0 - voltage(p)) * br.g;
-    }
-    batteryCurrent = Math.abs(batteryCurrent);
-  }
+  // Courant de pile = courant traversant la résistance interne (seul chemin
+  // entre l'électromotrice et le circuit extérieur). Il est fini même en
+  // court-circuit direct : 6 V / 0,5 Ω = 12 A, pas l'infini du modèle idéal.
+  let batteryCurrent = Math.abs((0 - voltage(posNode)) * gInternal);
+  if (batteryCurrent < 1e-4) batteryCurrent = 0; // la fuite de conditionnement reste invisible
 
   const brightness: Record<string, number> = {};
   for (const c of level.components) {

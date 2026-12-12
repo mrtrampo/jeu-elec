@@ -1089,7 +1089,11 @@ export function createScene3D(
         parts.target = st.screwed === false ? 0 : 1;
         const p = currents[id] ?? 0;
         const bright = brightness(p);
-        const lit = p !== 0 && (st.screwed ?? true);
+        // Le filament ne rougit qu'au-delà de ~10 mA (1 % de la puissance
+        // nominale). Important en court-circuit : l'effondrement de tension
+        // laisse quelques milliampères résiduels dans les lampes — insuffisant
+        // pour les allumer, et qui ne doit surtout pas les faire luire.
+        const lit = (st.screwed ?? true) && Math.abs(p) > 0.01;
         parts.light.intensity = lit ? 3.2 * bright + 0.1 : 0;
         parts.filamentMat.emissiveIntensity = lit ? 0.4 + 3 * bright : 0;
         parts.glowMat.opacity = lit ? 0.65 * bright : 0;
