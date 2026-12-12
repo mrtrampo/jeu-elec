@@ -18,7 +18,10 @@ export interface Scene3D {
   flashWire(a: string, b: string): void;
   /** Ouvre la boîte : les fils cachés sont posés SUR le plateau. */
   revealWires(links: [string, string][], durationMs?: number): void;
-  /** Photo JPEG (data URL) de la vue courante, prise hors animation. */
+  /**
+   * Photo JPEG (data URL) du circuit prise hors animation : cadrage serré sur
+   * les composants (format 4:3), la vue à l'écran n'est pas modifiée.
+   */
   capturePhoto(): string;
   /** Change le décor d'ambiance. */
   setBackdrop(name: BackdropName): void;
@@ -507,12 +510,13 @@ export function createScene3D(
   let fitDirty = true;
 
   /**
-   * Reconstruit la boîte englobante du contenu (hors lignes de contour) :
-   * les objets invisibles ou « fantôme » (le plateau qui s'envole à la
-   * révélation, entièrement transparent) ne comptent pas dans le cadrage.
+   * Remplit `box` avec la boîte englobante du contenu : les objets invisibles
+   * ou « fantôme » (le plateau qui s'envole à la révélation, entièrement
+   * transparent) ne comptent pas. `horsPlateau` exclut aussi le plateau lui-
+   * même (photo souvenir : on cadre le circuit, pas le bois).
    */
-  function refreshContentBox(): void {
-    contentBox.makeEmpty();
+  function collectContentBox(box: THREE.Box3, horsPlateau = false): void {
+    box.makeEmpty();
     const leaf = new THREE.Box3();
     const walk = (obj: THREE.Object3D): void => {
       if (!obj.visible) return;
@@ -525,7 +529,7 @@ export function createScene3D(
         // Les objets « fantôme » (le plateau qui s'envole à la révélation) non
         // plus, une fois entièrement transparents.
         const ghosted = mats.every((m) => m.transparent && m.opacity < 0.05);
-        if (!halo && !ghosted) {
+        if (!halo && !ghosted && !(horsPlateau && obj === tray)) {
           // On compte la géométrie PROPRE du mesh (matrice monde appliquée) :
           // les enfants décoratifs (arêtes du plateau) ni ne l'élargissent, ni
           // ne le font disparaître.
@@ -534,7 +538,7 @@ export function createScene3D(
           const bb = geo.boundingBox;
           if (bb) {
             leaf.copy(bb).applyMatrix4(mesh.matrixWorld);
-            contentBox.union(leaf);
+            box.union(leaf);
           }
         }
       }
@@ -542,6 +546,11 @@ export function createScene3D(
     };
     trayGroup.updateWorldMatrix(true, true);
     walk(trayGroup);
+  }
+
+  /** Reconstruit la boîte englobante du contenu et redemande le cadrage. */
+  function refreshContentBox(): void {
+    collectContentBox(contentBox);
     fitDirty = true;
   }
 
@@ -567,7 +576,7 @@ export function createScene3D(
    * Pire rapport (ombre écran du contenu ÷ zone libre) si la caméra recule à
    * la distance `R` : 1 = ça rentre tout juste, en comptant le centrage.
    */
-  function fitScaleAt(R: number): number {
+  function fitScaleAt(R: number, box: THREE.Box3): number {
     const saved = orbit.radius;
     orbit.radius = R;
     applyCamera();
@@ -575,9 +584,9 @@ export function createScene3D(
     let s = 0;
     for (let i = 0; i < 8; i++) {
       v.set(
-        i & 1 ? contentBox.max.x : contentBox.min.x,
-        i & 2 ? contentBox.max.y : contentBox.min.y,
-        i & 4 ? contentBox.max.z : contentBox.min.z,
+        i & 1 ? box.max.x : box.min.x,
+        i & 2 ? box.max.y : box.min.y,
+        i & 4 ? box.max.z : box.min.z,
       );
       v.project(camera);
       // Centre de la zone libre en NDC : (2·focus.x, +2·focus.y) (NDC : y vers
@@ -593,6 +602,24 @@ export function createScene3D(
     return s;
   }
 
+  /**
+   * Plus petite distance caméra dans [lo, 14] où la boîte `box` tient dans la
+   * zone libre courante (marge de confort de 4 %) — recherche par dichotomie
+   * sur l'empreinte écran réelle, sans constante à recalibrer.
+   */
+  function solveFit(box: THREE.Box3, lo: number): number {
+    const MARGIN = 0.96; // le contenu occupe au plus 96 % de la zone
+    let hi = 14;
+    if (fitScaleAt(lo, box) <= MARGIN) return lo;
+    if (fitScaleAt(hi, box) > MARGIN) return hi;
+    for (let i = 0; i < 22; i++) {
+      const mid = (lo + hi) / 2;
+      if (fitScaleAt(mid, box) <= MARGIN) hi = mid;
+      else lo = mid;
+    }
+    return hi;
+  }
+
   /** Recalcule la distance de cadrage si besoin (zone, aspect ou contenu). */
   function ensureFit(): void {
     if (!fitDirty) return;
@@ -601,19 +628,7 @@ export function createScene3D(
       fitDist = DEFAULT_ORBIT.radius;
       return;
     }
-    const MARGIN = 0.96; // le contenu occupe au plus 96 % de la zone libre
-    let lo = 2.2;
-    let hi = 14;
-    if (fitScaleAt(lo) <= MARGIN) fitDist = lo;
-    else if (fitScaleAt(hi) > MARGIN) fitDist = hi;
-    else {
-      for (let i = 0; i < 22; i++) {
-        const mid = (lo + hi) / 2;
-        if (fitScaleAt(mid) <= MARGIN) hi = mid;
-        else lo = mid;
-      }
-      fitDist = hi;
-    }
+    fitDist = solveFit(contentBox, 2.2);
   }
 
   /** Animation maison « vue initiale » (la boucle rAF s'arrête au repos). */
@@ -1260,11 +1275,45 @@ export function createScene3D(
     flashWire,
     revealWires,
     capturePhoto() {
-      // Rend une image fraîche puis lit le buffer AVANT que le compositeur
-      // ne le vide : pas besoin de preserveDrawingBuffer (coûteux en GPU).
-      updateCamera();
+      // Photo « souvenir » du niveau réussi : cadre serré sur le CIRCUIT (les
+      // composants, plateau exclu) dans un format 4:3 proche de celui de la
+      // modale de résultat, pas sur la table entière.
+      const box = new THREE.Box3();
+      collectContentBox(box, true);
+      if (box.isEmpty()) collectContentBox(box);
+      box.expandByScalar(0.06); // un peu d'air autour des composants
+      const PW = 960;
+      const PH = 720;
+      const savedFocus = { ...focus };
+      const savedArea = { ...viewArea };
+      const savedR = orbit.radius;
+      const savedTarget = target.clone();
+      box.getCenter(target);
+      focus.x = 0;
+      focus.y = 0;
+      viewArea.w = 1;
+      viewArea.h = 1;
+      renderer.setSize(PW, PH, false);
+      camera.aspect = PW / PH;
+      camera.updateProjectionMatrix();
+      orbit.radius = box.isEmpty() ? orbit.radius : solveFit(box, 1.2);
+      applyCamera();
+      // Rendu d'une image fraîche lue AVANT que le compositeur ne vide le
+      // buffer : pas besoin de preserveDrawingBuffer (coûteux en GPU).
       renderer.render(scene, camera);
-      return dom.toDataURL('image/jpeg', 0.85);
+      const url = dom.toDataURL('image/jpeg', 0.88);
+      // Retour à la vue vivante : le rendu reprend dès l'image suivante.
+      renderer.setSize(lastW || PW, lastH || PH, false);
+      camera.aspect = lastW && lastH ? lastW / lastH : PW / PH;
+      camera.updateProjectionMatrix();
+      focus.x = savedFocus.x;
+      focus.y = savedFocus.y;
+      viewArea.w = savedArea.w;
+      viewArea.h = savedArea.h;
+      orbit.radius = savedR;
+      target.copy(savedTarget);
+      applyCamera();
+      return url;
     },
     setBackdrop(name) {
       backdrop?.dispose();
