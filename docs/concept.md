@@ -47,8 +47,9 @@ Petit solveur DC embarqué, en temps réel :
 
 - Entrées : **topologie** (graphe : nœuds de connexion, arêtes = fils/dipôles) + **états**
   (interrupteurs ouverts/fermés, ampoules présentes/absentes, pile).
-- Modèle : pile idéale, lampes = résistances (valeurs nominales), interrupteur fermé =
-  court-circuit, ouvert = interruption, ampoule dévissée = interruption.
+- Modèle : pile réelle (fém 6 V + résistance interne 0,5 Ω → un court-circuit effondre la
+  tension et éteint les lampes en parallèle), lampes = résistances (valeurs nominales),
+  interrupteur fermé = court-circuit, ouvert = interruption, ampoule dévissée = interruption.
 - Sortie : courant dans chaque branche → allumage/extinction et **luminosité** des lampes.
 - Ce solveur est la **source de vérité** : il pilote le feedback 3D et le circuit qu'il
   décrit (les données du niveau) est la réponse attendue du défi.
