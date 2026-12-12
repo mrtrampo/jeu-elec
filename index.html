@@ -129,11 +129,15 @@
           <svg class="ic" aria-hidden="true"><use href="#ic-chev" /></svg>
         </button>
       </div>
-      <div id="tools-edit" class="toolbar toolbar-edit" role="toolbar" aria-label="Outils d'édition du schéma"></div>
-      <div id="board-wrap">
-        <svg id="board" class="board" xmlns="http://www.w3.org/2000/svg"></svg>
+      <div id="board-outer">
+        <div id="board-wrap">
+          <div id="tools-edit" class="toolbar toolbar-edit" role="toolbar" aria-label="Outils d'édition du schéma"></div>
+          <div id="board-cell">
+            <svg id="board" class="board" xmlns="http://www.w3.org/2000/svg"></svg>
+          </div>
+          <div id="tools-palette" class="toolbar toolbar-palette" role="toolbar" aria-label="Composants à poser"></div>
+        </div>
       </div>
-      <div id="tools-palette" class="toolbar toolbar-palette" role="toolbar" aria-label="Composants à poser"></div>
       <div id="reward-slots" class="reward-slots" aria-label="Récompenses du niveau : certaines sont déjà obtenues, d’autres restent à gagner"></div>
       <ul id="hint-list" class="hints" hidden></ul>
       <div class="actions">
