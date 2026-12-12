@@ -17,7 +17,7 @@ export interface Scene3D {
   /** Fait clignoter les fils de la liaison révélée, puis met à jour l'état. */
   flashWire(a: string, b: string): void;
   /** Ouvre la boîte : les fils cachés sont posés SUR le plateau. */
-  revealWires(links: [string, string][]): void;
+  revealWires(links: [string, string][], durationMs?: number): void;
   /** Change le décor d'ambiance. */
   setBackdrop(name: BackdropName): void;
   /** Ramène doucement la caméra à sa vue initiale (face, légèrement plongée). */
@@ -882,7 +882,7 @@ export function createScene3D(
     }
   }
 
-  function revealWires(links: [string, string][]): void {
+  function revealWires(links: [string, string][], durationMs = 1100): void {
     buildRevealWires(links);
     // Le plateau se soulève, bascule, puis devient fantôme : les fils roulés
     // dessous restent apparents au-dessus de la table.
@@ -890,7 +890,7 @@ export function createScene3D(
     const t0 = performance.now();
     const startY = tray.position.y;
     const open = () => {
-      const k = Math.min(1, (performance.now() - t0) / 1100);
+      const k = Math.min(1, (performance.now() - t0) / durationMs);
       const s = k * k * (3 - 2 * k);
       // D'abord le plateau quitte les fils, ensuite il s'efface.
       const lift = Math.min(1, s / 0.8);

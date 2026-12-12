@@ -52,6 +52,21 @@
         <path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6"
           stroke-linecap="round" stroke-linejoin="round" />
       </symbol>
+      <symbol id="ic-grid" viewBox="0 0 24 24">
+        <rect x="3.5" y="3.5" width="7" height="7" rx="1.6" fill="none" stroke="currentColor" stroke-width="2" />
+        <rect x="13.5" y="3.5" width="7" height="7" rx="1.6" fill="none" stroke="currentColor" stroke-width="2" />
+        <rect x="3.5" y="13.5" width="7" height="7" rx="1.6" fill="none" stroke="currentColor" stroke-width="2" />
+        <rect x="13.5" y="13.5" width="7" height="7" rx="1.6" fill="none" stroke="currentColor" stroke-width="2" />
+      </symbol>
+      <symbol id="ic-lock" viewBox="0 0 24 24">
+        <rect x="4.5" y="10.5" width="15" height="10" rx="2.2" fill="none" stroke="currentColor" stroke-width="2" />
+        <path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" />
+      </symbol>
+      <symbol id="ic-x" viewBox="0 0 24 24">
+        <path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.6"
+          stroke-linecap="round" />
+      </symbol>
     </svg>
 
     <!-- La scène 3D occupe tout l'écran ; l'interface est posée par-dessus. -->
@@ -70,6 +85,10 @@
         <span id="reward-counter" class="reward-counter" title="Tes ampoules et badges gagnés depuis le début du jeu"
           aria-label="Récompenses obtenues au total"><svg class="ic" aria-hidden="true"><use href="#ic-bulb" /></svg><span
             id="reward-counter-n">0</span></span>
+        <button id="levels-btn" type="button" title="Choisir un niveau" aria-label="Choisir un niveau"
+          aria-haspopup="dialog">
+          <svg class="ic" aria-hidden="true"><use href="#ic-grid" /></svg>
+        </button>
       </nav>
       <p id="prompt"></p>
       <button id="hud-top-toggle" type="button" class="hud-toggle" aria-controls="hud-top" aria-expanded="true">
@@ -123,6 +142,26 @@
         </button>
       </div>
     </section>
+
+    <!-- Fenêtre de choix des niveaux (dialogue modal). -->
+    <div id="level-modal" class="modal-backdrop" aria-hidden="true">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="level-modal-title">
+        <div class="modal-head">
+          <h2 id="level-modal-title">Tous les niveaux</h2>
+          <button id="level-modal-close" type="button" class="modal-close" aria-label="Fermer">
+            <svg class="ic" aria-hidden="true"><use href="#ic-x" /></svg>
+          </button>
+        </div>
+        <p id="level-modal-progress" class="modal-sub"></p>
+        <div id="level-grid" class="level-grid"></div>
+        <div class="modal-foot">
+          <button id="reset-progress-btn" type="button" class="danger">
+            <svg class="ic" aria-hidden="true"><use href="#ic-restart" /></svg><span>Réinitialiser tous les niveaux</span>
+          </button>
+          <span class="modal-note">Progression enregistrée sur cet appareil.</span>
+        </div>
+      </div>
+    </div>
 
     <script type="module" src="/src/main.ts"></script>
   </body>

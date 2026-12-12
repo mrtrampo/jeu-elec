@@ -9,6 +9,8 @@ import { initialSimState, parseTerminal } from './game/types';
 import type { ComponentKind, SimState } from './game/types';
 import { componentCounts, type Schematic } from './game/graph';
 import { validateSchematic } from './game/validate';
+import { firstUnsolvedIndex, isAccessible } from './game/progression';
+import { burstConfetti } from './game/confetti';
 import {
   evaluateRewards,
   mergeRewards,
@@ -104,7 +106,14 @@ const rewardCounterN = $('reward-counter-n');
 const rewardSlots = $('reward-slots');
 const rewardToast = $('reward-toast');
 
+// --- progression de la campagne (déblocage séquentiel) -----------------------
+
+const LEVEL_IDS = LEVELS.map((l) => l.id);
+const isUnlocked = (i: number): boolean => isAccessible(LEVEL_IDS, progress.solved, i);
+
+/** Un niveau jamais atteint (index > premier non réussi) ramène au niveau « à jouer ». */
 let idx = Math.min(Math.max(progress.level, 0), LEVELS.length - 1);
+if (!isUnlocked(idx)) idx = Math.min(firstUnsolvedIndex(LEVEL_IDS, progress.solved), LEVELS.length - 1);
 let scene: Scene3D | null = null;
 let simState: SimState = { closed: {}, present: {} };
 let hintsShown = 0;
@@ -146,8 +155,17 @@ const board = new Board(
   },
 );
 if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV) {
-  // Hook de test (dev uniquement, élagué au build) : piloter le plan en E2E.
-  (window as unknown as Record<string, unknown>)['__board'] = board;
+  // Hooks de test (dev uniquement, élagués au build) : piloter le plan et
+  // naviguer hors des restrictions de déblocage, pour les suites E2E.
+  const hooks = window as unknown as Record<string, unknown>;
+  hooks['__board'] = board;
+  hooks['__goto'] = (i: number): void => setLevel(i);
+  hooks['__unlockAll'] = (): void => {
+    progress.solved = [...LEVEL_IDS];
+    saveProgress();
+    updateNavButtons();
+    renderLevelGrid();
+  };
 }
 
 function currentLevel() {
@@ -185,18 +203,32 @@ function componentPos(kindIndex: number, kindCount: number, kind: string): [numb
 
 /** Le panneau du schéma recouvre une partie de l'écran (à droite sur grand
  *  écran, en bas sur petit écran) et le bandeau titre le haut : on recentre la
- *  boîte 3D dans la zone réellement visible. */
-function updateViewFocus(): void {
+ *  boîte 3D dans la zone réellement visible. `panelAway` ignore le panneau
+ *  (célébration : il est en train de s'effacer pour laisser voir le plateau). */
+function computeViewFocus(panelAway: boolean): { x: number; y: number } {
   const r = schemaPanel.getBoundingClientRect();
   const head = document.querySelector('.hud-top')!.getBoundingClientRect();
   const w = window.innerWidth;
   const h = window.innerHeight;
   const rightDock = r.height > h * 0.75; // panneau plein cadre → collé à droite
+  if (panelAway) {
+    const bandTop = rightDock ? 0 : head.bottom; // sous le bandeau, sinon plein écran
+    return { x: 0, y: 0.5 - (bandTop + h) / 2 / h };
+  }
   const bandTop = rightDock ? 0 : head.bottom; // sur petit écran, sous le bandeau
   const bandBottom = rightDock ? h : r.top;
   const cx = rightDock ? r.left / 2 : w / 2;
   const cy = (bandTop + bandBottom) / 2;
-  scene?.setViewFocus(cx / w - 0.5, 0.5 - cy / h);
+  return { x: cx / w - 0.5, y: 0.5 - cy / h };
+}
+
+/** Dernier centre de vue appliqué (sert de point de départ aux animations). */
+let focusNow = { x: 0, y: 0 };
+
+function updateViewFocus(): void {
+  const f = computeViewFocus(schemaPanel.classList.contains('tucked'));
+  focusNow = f;
+  scene?.setViewFocus(f.x, f.y);
 }
 window.addEventListener('resize', updateViewFocus);
 
@@ -312,7 +344,8 @@ function hideRewardToast(): void {
   rewardToast.replaceChildren();
 }
 
-/** Célébration différée : le temps de profiter de l'ouverture de la boîte. */
+/** Célébration différée : le temps de profiter de l'ouverture de la boîte
+ *  (2 s d'animation), le toast de récompense arrive juste après. */
 function celebrateRewards(keys: RewardKey[]): void {
   window.clearTimeout(celebrationTimer);
   celebrationTimer = window.setTimeout(() => {
@@ -331,13 +364,20 @@ function celebrateRewards(keys: RewardKey[]): void {
     rewardToast.insertBefore(hint, rewardToast.firstChild);
     rewardToast.hidden = false;
     rewardToastTimer = window.setTimeout(hideRewardToast, 6000);
-  }, 1800);
+  }, 2200);
+}
+
+/** Flèches du bandeau : on ne peut aller qu'aux niveaux débloqués. */
+function updateNavButtons(): void {
+  ($('level-prev') as HTMLButtonElement).disabled = idx === 0;
+  ($('level-next') as HTMLButtonElement).disabled = !isUnlocked(idx + 1);
 }
 
 function setLevel(next: number): void {
   idx = Math.min(Math.max(next, 0), LEVELS.length - 1);
   progress.level = idx;
   saveProgress();
+  stopCelebration();
 
   const level = currentLevel();
   solved = progress.solved.includes(level.id);
@@ -352,8 +392,7 @@ function setLevel(next: number): void {
   hintList.replaceChildren();
   hintCountEl.textContent = String(level.hints.length);
   hintBtn.hidden = false;
-  ($('level-prev') as HTMLButtonElement).disabled = idx === 0;
-  ($('level-next') as HTMLButtonElement).disabled = idx === LEVELS.length - 1;
+  updateNavButtons();
 
   simState = initialSimState(level);
   board.load(progress.schemas[level.id] ?? null);
@@ -365,7 +404,7 @@ function setLevel(next: number): void {
 
   if (solved) {
     setStatus('Défi réussi : compare le câblage révélé avec ton schéma.', 'ok');
-    nextBtn.hidden = idx === LEVELS.length - 1;
+    nextBtn.hidden = !isUnlocked(idx + 1);
     restartBtn.hidden = false;
     setCheckState('ok', true);
   } else {
@@ -459,10 +498,12 @@ function runCheck(schematic: Schematic, silent = false): void {
     renderRewardSlots();
     updateRewardCounter();
     if (gained.length > 0) celebrateRewards(gained);
-    nextBtn.hidden = idx === LEVELS.length - 1;
+    nextBtn.hidden = !isUnlocked(idx + 1);
     restartBtn.hidden = false;
+    updateNavButtons(); // le niveau suivant vient de se débloquer
     setStatus('Bravo, c’est le bon schéma ! La boîte s’ouvre : le câblage apparaît sous le plateau.', 'ok');
-    scene?.revealWires(level.links.map(([a, b]) => [a, b] as [string, string]));
+    celebrate(); // panneau qui s'efface, caméra recentrée, confettis : 2 s
+    scene?.revealWires(level.links.map(([a, b]) => [a, b] as [string, string]), 2000);
     setCheckState('ok', true); // le toast « Bravo » suffit, pas de doublon
     return;
   }
@@ -517,10 +558,198 @@ backdropSelect.addEventListener('change', () => {
   applyTheme(name);
 });
 
+// --- choix des niveaux (fenêtre modale) --------------------------------------
+
+const levelModal = $('level-modal');
+const levelGrid = $('level-grid');
+const levelsBtn = $('levels-btn') as HTMLButtonElement;
+
+/** Une vignette par niveau : numéro, titre, état (réussi / à jouer / verrouillé)
+ *  et récompenses (pleines = obtenues, estompées = restant à gagner). */
+function renderLevelGrid(): void {
+  const done = LEVEL_IDS.filter((id) => progress.solved.includes(id)).length;
+  const sub =
+    done === 0
+      ? 'Aucun niveau réussi pour l’instant : tous se débloquent dans l’ordre, à toi de jouer !'
+      : done === LEVELS.length
+        ? 'Campagne terminée : bravo ! Rejoue les niveaux que tu veux.'
+        : `${done} niveau${done > 1 ? 'x' : ''} réussi${done > 1 ? 's' : ''} sur ${LEVELS.length} — les niveaux se débloquent dans l’ordre.`;
+  $('level-modal-progress').textContent = sub;
+
+  levelGrid.replaceChildren();
+  LEVELS.forEach((level, i) => {
+    const got = progress.rewards[level.id] ?? {};
+    const isSolved = progress.solved.includes(level.id);
+    const locked = !isUnlocked(i);
+    const state = isSolved ? 'réussi' : locked ? 'verrouillé' : i === idx ? 'en cours' : 'à jouer';
+
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = `level-card${isSolved ? ' solved' : ''}${locked ? ' locked' : ''}${i === idx ? ' current' : ''}`;
+    card.disabled = locked;
+    card.dataset['level'] = String(i);
+
+    const top = document.createElement('span');
+    top.className = 'lc-top';
+    const num = document.createElement('span');
+    num.className = 'lc-num';
+    num.textContent = String(i + 1);
+    const st = document.createElement('span');
+    st.className = 'lc-state';
+    const icon = isSolved ? 'check' : locked ? 'lock' : 'bolt';
+    st.innerHTML = `<svg class="ic" aria-hidden="true"><use href="#ic-${icon}" /></svg>`;
+    const stLabel = document.createElement('span');
+    stLabel.textContent = state;
+    st.appendChild(stLabel);
+    top.append(num, st);
+
+    const name = document.createElement('span');
+    name.className = 'lc-title';
+    name.textContent = level.title;
+
+    const rewards = document.createElement('span');
+    rewards.className = 'lc-rewards';
+    for (const spec of rewardSpecs(level)) {
+      const el = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      el.setAttribute('class', `ic${got[spec.key] ? ' earned' : ''}`);
+      el.setAttribute('viewBox', '0 0 24 24');
+      el.setAttribute('aria-hidden', 'true');
+      const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+      use.setAttribute('href', `#ic-${spec.icon}`);
+      el.appendChild(use);
+      const tip = document.createElementNS('http://www.w3.org/2000/svg', 'title');
+      tip.textContent = `${REWARD_NAMES[spec.key]} — ${got[spec.key] ? 'obtenu' : 'à gagner'}`;
+      el.appendChild(tip);
+      rewards.appendChild(el);
+    }
+
+    card.append(top, name, rewards);
+    card.title = locked
+      ? `Termine le niveau ${i} pour débloquer « ${level.title} ».`
+      : `Aller au niveau ${i + 1} — ${state}`;
+    card.setAttribute('aria-label', `Niveau ${i + 1} : ${level.title} (${state})`);
+    card.addEventListener('click', () => {
+      setLevel(i);
+      closeLevelModal();
+    });
+    levelGrid.appendChild(card);
+  });
+}
+
+function openLevelModal(): void {
+  renderLevelGrid();
+  levelModal.classList.add('open');
+  levelModal.setAttribute('aria-hidden', 'false');
+  ($('level-modal-close') as HTMLButtonElement).focus();
+}
+
+function closeLevelModal(): void {
+  if (!levelModal.classList.contains('open')) return;
+  levelModal.classList.remove('open');
+  levelModal.setAttribute('aria-hidden', 'true');
+  levelsBtn.focus();
+}
+
+levelModal.addEventListener('click', (e) => {
+  if (e.target === levelModal) closeLevelModal();
+});
+$('level-modal-close').addEventListener('click', closeLevelModal);
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeLevelModal();
+});
+// Le focus reste dans la fenêtre ouverte (tabulation circulaire simple).
+levelModal.addEventListener('keydown', (e) => {
+  if (e.key !== 'Tab' || !levelModal.classList.contains('open')) return;
+  const focusables = levelModal.querySelectorAll<HTMLElement>('button:not(:disabled)');
+  if (focusables.length === 0) return;
+  const first = focusables[0]!;
+  const last = focusables[focusables.length - 1]!;
+  const active = document.activeElement;
+  if (!levelModal.contains(active)) {
+    e.preventDefault();
+    first.focus();
+  } else if (e.shiftKey && active === first) {
+    e.preventDefault();
+    last.focus();
+  } else if (!e.shiftKey && active === last) {
+    e.preventDefault();
+    first.focus();
+  }
+});
+
+/** Remise à zéro complète, sur confirmation : niveaux, schémas et récompenses. */
+$('reset-progress-btn').addEventListener('click', () => {
+  const sure = window.confirm(
+    'Tout réinitialiser ? Les niveaux réussis, les schémas en cours et les récompenses seront effacés. Action irréversible.',
+  );
+  if (!sure) return;
+  progress.solved = [];
+  progress.schemas = {};
+  progress.rewards = {};
+  saveProgress();
+  setLevel(0);
+  renderLevelGrid();
+});
+
+// --- célébration de fin de niveau --------------------------------------------
+
+/** Durée commune des animations simultanées (panneau, caméra, confettis). */
+const CELEBRATE_MS = 2000;
+let celebrateTimers: number[] = [];
+let celebrateRaf = 0;
+
+/** Glissement doux du centre de vue 3D vers sa cible. */
+function animateViewFocus(to: { x: number; y: number }, ms: number): void {
+  cancelAnimationFrame(celebrateRaf);
+  const from = { ...focusNow };
+  if (ms <= 0) {
+    focusNow = to;
+    scene?.setViewFocus(to.x, to.y);
+    return;
+  }
+  const t0 = performance.now();
+  const step = (now: number): void => {
+    const k = Math.min(1, (now - t0) / ms);
+    const s = k * k * (3 - 2 * k);
+    focusNow = { x: from.x + (to.x - from.x) * s, y: from.y + (to.y - from.y) * s };
+    scene?.setViewFocus(focusNow.x, focusNow.y);
+    if (k < 1) celebrateRaf = requestAnimationFrame(step);
+  };
+  celebrateRaf = requestAnimationFrame(step);
+}
+
+/**
+ * Le niveau est réussi : pendant 2 s, le panneau de dessin s'efface doucement,
+ * la caméra se recentre pour suivre le plateau qui s'envole, et confettis et
+ * serpentins tombent à l'écran. Le panneau revient ensuite en douceur.
+ */
+function celebrate(): void {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  schemaPanel.classList.add('tucked');
+  burstConfetti(CELEBRATE_MS);
+  animateViewFocus(computeViewFocus(true), CELEBRATE_MS);
+  celebrateTimers.push(
+    window.setTimeout(() => {
+      schemaPanel.classList.remove('tucked');
+      animateViewFocus(computeViewFocus(false), 600);
+    }, CELEBRATE_MS + 200),
+  );
+}
+
+/** Coupe toute célébration en cours (changement de niveau, réinitialisation…). */
+function stopCelebration(): void {
+  celebrateTimers.forEach((t) => window.clearTimeout(t));
+  celebrateTimers = [];
+  cancelAnimationFrame(celebrateRaf);
+  schemaPanel.classList.remove('tucked');
+  document.getElementById('confetti')?.remove();
+}
+
 // --- fils des boutons ---------------------------------------------------------
 
 $('level-prev').addEventListener('click', () => setLevel(idx - 1));
 $('level-next').addEventListener('click', () => setLevel(idx + 1));
+levelsBtn.addEventListener('click', openLevelModal);
 hintBtn.addEventListener('click', showHint);
 nextBtn.addEventListener('click', () => setLevel(idx + 1));
 restartBtn.addEventListener('click', restartLevel);
