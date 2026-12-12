@@ -271,7 +271,13 @@ function refresh(): void {
     if (c.kind === 'lamp') states[c.id] = { screwed: simState.present[c.id] ?? true };
   }
   scene?.updateState(states, result.currents);
+  // Seul un vrai court-circuit (I(pile) > 1 A) déclenche cet avertisseur —
+  // textuel, pour ne pas prêter à confusion avec un composant de la boîte.
   warningEl.hidden = !result.shortCircuit;
+  if (result.shortCircuit) {
+    warningEl.textContent =
+      'Court-circuit ! Le courant part du + au − sans rencontrer de lampe : il est énorme et la pile se vide très vite. Rouvre un interrupteur ou dévisse une lampe pour le faire disparaître.';
+  }
 }
 
 function buildScene(): void {

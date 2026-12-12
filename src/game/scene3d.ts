@@ -270,10 +270,14 @@ function makeLamp(def: ComponentDef): { group: THREE.Group; parts: LampParts } {
     );
   }
   const filamentCurve = new THREE.CatmullRomCurve3(filamentPts);
+  // Filament éteint = simple fil sombre. S'il émettait un peu de lumière
+  // (même 0,05), le joueur verrait une « pastille orange » dans une ampoule
+  // hors circuit et croirait à un signal — quand une autre lampe, allumée
+  // près d'elle, vient en plus réchauffer la scène.
   const filamentMat = new THREE.MeshStandardMaterial({
-    color: 0x775544,
+    color: 0x5c4a3e,
     emissive: 0xffa032,
-    emissiveIntensity: 0.05,
+    emissiveIntensity: 0,
     roughness: 0.6,
   });
   const filament = new THREE.Mesh(new THREE.TubeGeometry(filamentCurve, 40, 0.0032, 6, false), filamentMat);
@@ -1087,7 +1091,7 @@ export function createScene3D(
         const bright = brightness(p);
         const lit = p !== 0 && (st.screwed ?? true);
         parts.light.intensity = lit ? 3.2 * bright + 0.1 : 0;
-        parts.filamentMat.emissiveIntensity = lit ? 0.4 + 3 * bright : 0.05;
+        parts.filamentMat.emissiveIntensity = lit ? 0.4 + 3 * bright : 0;
         parts.glowMat.opacity = lit ? 0.65 * bright : 0;
       }
     }
