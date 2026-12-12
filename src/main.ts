@@ -819,9 +819,42 @@ function animateViewFocus(to: ViewFocus, ms: number): void {
  */
 function celebrate(): void {
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  cancelAnimationFrame(followRaf); // un retour de panneau en cours laisserait la main
   schemaPanel.classList.add('tucked');
   burstConfetti(CELEBRATE_MS);
   animateViewFocus(computeViewFocus(true), reduced ? 0 : CELEBRATE_MS);
+}
+
+/** Durée (ms) de la glissade de retour du panneau : la transition CSS en
+ *  cours sur `transform`, une fois la classe `tucked` retirée. */
+function panelReturnMs(): number {
+  const d = getComputedStyle(schemaPanel).transitionDuration || '0s';
+  let ms = 0;
+  for (const v of d.split(',')) {
+    const t = v.trim();
+    const n = parseFloat(t) || 0;
+    ms = Math.max(ms, t.endsWith('ms') ? n : n * 1000);
+  }
+  return ms;
+}
+
+/**
+ * Le panneau de dessin revient : il glisse (transform) sans jamais changer de
+ * taille, donc ni le ResizeObserver ni `resize` ne le voient. On suit la
+ * glissade image par image : la caméra épouse la zone libre en temps réel et
+ * se pose quand le panneau se pose (et survit au renouvellement de la scène
+ * si un changement de niveau a lieu pendant le trajet).
+ */
+let followRaf = 0;
+function followPanelReturn(): void {
+  cancelAnimationFrame(followRaf);
+  const t0 = performance.now();
+  const dur = panelReturnMs() + 80; // +80 ms : finir posé, pas en route
+  const step = (now: number): void => {
+    updateViewFocus();
+    if (now - t0 < dur) followRaf = requestAnimationFrame(step);
+  };
+  followRaf = requestAnimationFrame(step);
 }
 
 /** Coupe toute célébration en cours (changement de niveau, réinitialisation…). */
@@ -832,7 +865,7 @@ function stopCelebration(): void {
   closeResultModal(); // restaure panneau et caméra si la modale était ouverte
   if (schemaPanel.classList.contains('tucked')) {
     schemaPanel.classList.remove('tucked');
-    updateViewFocus(); // la caméra revient d'office dans la zone libre
+    followPanelReturn(); // la caméra revient d'office dans la zone libre
   }
   document.getElementById('confetti')?.remove();
 }
@@ -885,11 +918,10 @@ function closeResultModal(): void {
   if (!resultModal.classList.contains('open')) return;
   resultModal.classList.remove('open');
   resultModal.setAttribute('aria-hidden', 'true');
-  // La modale se referme : le panneau de dessin revient, la caméra recadre la
-  // scène dans la zone libre (avec panneau).
+  // La modale se referme : le panneau de dessin revient en glissant et la
+  // caméra recadre la scène dans la zone libre en suivant cette glissade.
   schemaPanel.classList.remove('tucked');
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  animateViewFocus(computeViewFocus(false), reduced ? 0 : 600);
+  followPanelReturn();
 }
 
 $('result-restart').addEventListener('click', () => {
