@@ -1,8 +1,11 @@
 // Calcul hors dépôt des objectifs « Économie de fils » (wireTarget) par niveau.
 //
 // Stratégie : recherche aléatoire déterministe (même graine => mêmes résultats).
-// Pour chaque niveau, on tire au hasard un placement des composants (sans
-// contact entre eux), puis on route chaque lien par un chemin à coût minimal :
+// Deux âmes de placement : « compacte » (chaque élément collé à un voisin le
+// long d'un lien, bornes confondues — deux bornes qui se touchent sont reliées,
+// donc ces liaisons coûtent 0 fil ; une boucle peut même se fermer sans aucun
+// fil) et espacée (grille régulière ou hasard pur). Puis chaque lien restant
+// est routé par un chemin à coût minimal :
 //   - 0 : emprunter un segment déjà dessiné (les joueurs relient en parallèle
 //     avec un bus et des dérivations en T — le routeur fait pareil) ;
 //   - 1 : poser un segment neuf ;
@@ -180,61 +183,225 @@ function drawnToWires(drawn: Set<string>): Wire[] {
 const manhattan = (a: Point, b: Point): number =>
   Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 
-/** Une tentative : placement aléatoire + routage à bus partagé ; null si échec. */
-function tryCandidate(level: LevelDef, rand: () => number): Candidate | null {
-  // 1. Placement sans aucun contact entre composants (bornes comprises).
-  const placed: PlacedComponent[] = [];
-  const occupied = new Set<string>();
-  const cellsOnly = new Set<string>();
-  const kinds: Array<{ id: string; kind: ComponentKind }> = [...level.components];
-  // Mélange : l'ordre d'insertion influe sur les placements possibles.
-  for (let i = kinds.length - 1; i > 0; i--) {
-    const j = Math.floor(rand() * (i + 1));
-    [kinds[i]!, kinds[j]!] = [kinds[j]!, kinds[i]!];
+/** Direction d'une borne par rapport à la case du composant (rot 0/2 horizontal, 1/3 vertical). */
+function terminalOffset(rot: 0 | 1 | 2 | 3, termIdx: number): [number, number] {
+  if (rot === 1 || rot === 3) return termIdx === 0 ? [0, -1] : [0, 1];
+  return termIdx === 0 ? [-1, 0] : [1, 0];
+}
+
+interface PlacementState {
+  placed: PlacedComponent[];
+  anchors: Set<string>;
+  terms: Set<string>;
+}
+
+/**
+ * Règle d'acceptation identique au jeu (board.placementFree) : une case
+ * d'ancrage ne partage jamais une case (ni une borne) ; en revanche deux
+ * bornes posées sur le même point sont LICITES et comptent comme reliées —
+ * c'est toute l'économie de fils que le générateur doit exploiter.
+ */
+function placementOk(state: PlacementState, c: PlacedComponent): boolean {
+  if (c.x < CX0 || c.x > CX1 || c.y < CY0 || c.y > CY1) return false;
+  const t = componentTerminals(c);
+  const cell = ptKey({ x: c.x, y: c.y });
+  if (state.anchors.has(cell) || state.anchors.has(ptKey(t.a)) || state.anchors.has(ptKey(t.b)))
+    return false;
+  if (state.terms.has(cell)) return false;
+  return true; // bornes ∩ bornes existantes : jonction admise
+}
+
+function commitPlacement(state: PlacementState, c: PlacedComponent): void {
+  const t = componentTerminals(c);
+  state.anchors.add(ptKey({ x: c.x, y: c.y }));
+  state.terms.add(ptKey(t.a));
+  state.terms.add(ptKey(t.b));
+  state.placed.push(c);
+}
+
+/**
+ * Placement « compact » : chaque composant est collé à un voisin déjà posé le
+ * long d'un lien du niveau, leurs bornes confondues (borne partagée = connexion
+ * sans fil). Les boucles se referment parfois sans aucun fil (le carré
+ * pile + interrupteur + 2 lampes). Quand aucune colle n'est possible, on pose
+ * le composant au hasard, comme le faisait l'ancien générateur.
+ */
+function compactPlacement(level: LevelDef, rand: () => number): PlacementState | null {
+  const state: PlacementState = { placed: [], anchors: new Set(), terms: new Set() };
+  const byId = new Map<string, PlacedComponent>();
+  const put = (c: PlacedComponent): void => {
+    commitPlacement(state, c);
+    byId.set(c.id, c);
+  };
+  const ends = level.links.map(([ra, rb]) => ({ a: parseTerminal(ra), b: parseTerminal(rb) }));
+
+  // Racine posée au hasard.
+  const rootDef = level.components[Math.floor(rand() * level.components.length)]!;
+  for (let attempt = 0; attempt < 40; attempt++) {
+    const c: PlacedComponent = {
+      id: rootDef.id,
+      kind: rootDef.kind,
+      x: CX0 + Math.floor(rand() * (CX1 - CX0 + 1)),
+      y: CY0 + Math.floor(rand() * (CY1 - CY0 + 1)),
+      rot: Math.floor(rand() * 2) as 0 | 1,
+    };
+    if (placementOk(state, c)) {
+      put(c);
+      break;
+    }
   }
-  // Deux stratégies : placement entièrement aléatoire, ou grille régulière
-  // (composants espacés) avec jitter — la grille réussit souvent là où le
-  // hasard pur n'arrive jamais à caser tout le monde.
-  const rowsPool = [1, 3, 5];
-  const useLattice = kinds.length >= 4 && rand() < 0.6;
-  const rowBase = rowsPool[Math.floor(rand() * rowsPool.length)]!;
-  for (let idx = 0; idx < kinds.length; idx++) {
-    const comp = kinds[idx]!;
-    let done = false;
-    for (let attempt = 0; attempt < 60 && !done; attempt++) {
-      const rot = useLattice && rand() < 0.7 ? 0 : (Math.floor(rand() * 4) as 0 | 1 | 2 | 3);
-      let x: number;
-      let y: number;
-      if (useLattice) {
-        const col = Math.floor(idx / 3);
-        const row = idx % 3;
-        x = 1 + 3 * col + (Math.floor(rand() * 3) - 1);
-        y = ((rowBase - 1 + 2 * row) % 5) + 1 + (Math.floor(rand() * 3) - 1);
-        y = Math.max(CY0, Math.min(CY1, y));
-      } else {
-        x = CX0 + Math.floor(rand() * (CX1 - CX0 + 1));
-        y = CY0 + Math.floor(rand() * (CY1 - CY0 + 1));
+  if (byId.size === 0) return null;
+
+  while (byId.size < level.components.length) {
+    // Composants non posés voisins du posé, avec toutes leurs attaches.
+    interface Anchor {
+      def: LevelDef['components'][number];
+      via: Array<{ p: PlacedComponent; iP: number; iMe: number }>;
+    }
+    const frontier = new Map<string, Anchor>();
+    for (const e of ends) {
+      for (const [x, y] of [
+        [e.a, e.b],
+        [e.b, e.a],
+      ] as const) {
+        if (!byId.has(x.id) || byId.has(y.id)) continue;
+        const def = level.components.find((d) => d.id === y.id)!;
+        let f = frontier.get(y.id);
+        if (!f) frontier.set(y.id, (f = { def, via: [] }));
+        f.via.push({
+          p: byId.get(x.id)!,
+          iP: terminalsOf(byId.get(x.id)!.kind).indexOf(x.terminal),
+          iMe: terminalsOf(def.kind).indexOf(y.terminal),
+        });
       }
-      const c: PlacedComponent = { id: comp.id, kind: comp.kind, x, y, rot };
-      const cells = footprint(c);
-      if (cells.some((k) => occupied.has(k))) continue;
-      for (const k of cells) occupied.add(k);
-      cellsOnly.add(ptKey({ x: c.x, y: c.y }));
-      placed.push(c);
-      done = true;
+    }
+    // On préfère le plus ancré : c'est ainsi que les anneaux se ferment gratuitement.
+    const pick = [...frontier.values()].sort((u, v) => v.via.length - u.via.length)[0];
+    if (!pick) return null; // composant isolé dans le graphe du niveau
+
+    const candidates: PlacedComponent[] = [];
+    for (const first of pick.via) {
+      const pt = terminalPoint(first.p, first.iP);
+      for (const rot of [0, 1] as const) {
+        const [dx, dy] = terminalOffset(rot, first.iMe);
+        const c: PlacedComponent = {
+          id: pick.def.id,
+          kind: pick.def.kind,
+          x: pt.x - dx,
+          y: pt.y - dy,
+          rot,
+        };
+        if (!placementOk(state, c)) continue;
+        // Les autres liens vers du déjà posé doivent, eux aussi, tomber pile.
+        const t = componentTerminals(c);
+        const closed = pick.via.every((v, i) => {
+          if (i === pick.via.indexOf(first)) return true;
+          const vp = terminalPoint(v.p, v.iP);
+          const mine = v.iMe === 0 ? t.a : t.b;
+          return mine.x === vp.x && mine.y === vp.y;
+        });
+        if (closed && !candidates.some((q) => q.x === c.x && q.y === c.y)) candidates.push(c);
+      }
+    }
+    // Sans colle possible : pose aléatoire classique (le fil paiera la liaison).
+    const fallback = candidates.length === 0;
+    let done = false;
+    for (let attempt = 0; attempt < (fallback ? 40 : 1) && !done; attempt++) {
+      const c: PlacedComponent | undefined = fallback
+        ? {
+            id: pick.def.id,
+            kind: pick.def.kind,
+            x: CX0 + Math.floor(rand() * (CX1 - CX0 + 1)),
+            y: CY0 + Math.floor(rand() * (CY1 - CY0 + 1)),
+            rot: Math.floor(rand() * 2) as 0 | 1,
+          }
+        : candidates[Math.floor(rand() * candidates.length)]!;
+      if (placementOk(state, c)) {
+        put(c);
+        done = true;
+      }
     }
     if (!done) return null;
+  }
+  return state;
+}
+
+/** Une tentative : placement (compact ou espacé) + routage à bus partagé ; null si échec. */
+function tryCandidate(level: LevelDef, rand: () => number): Candidate | null {
+  // 1. Placement : « compact » (éléments collés par leurs bornes — zéro fil
+  //    par colle) avec 70 % de probabilité, sinon placement espacé (grille
+  //    régulière ou hasard pur), comme avant.
+  let placed: PlacedComponent[] | null = null;
+  let occupied = new Set<string>();
+  let cellsOnly = new Set<string>();
+  if (rand() < 0.7) {
+    const st = compactPlacement(level, rand);
+    if (st && st.placed.length === level.components.length) {
+      placed = st.placed;
+      occupied = new Set([...st.anchors, ...st.terms]);
+      cellsOnly = new Set(st.anchors);
+    }
+  }
+  if (!placed) {
+    const kinds: Array<{ id: string; kind: ComponentKind }> = [...level.components];
+    // Mélange : l'ordre d'insertion influe sur les placements possibles.
+    for (let i = kinds.length - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      [kinds[i]!, kinds[j]!] = [kinds[j]!, kinds[i]!];
+    }
+    // Deux stratégies : placement entièrement aléatoire, ou grille régulière
+    // (composants espacés) avec jitter — la grille réussit souvent là où le
+    // hasard pur n'arrive jamais à caser tout le monde.
+    const rowsPool = [1, 3, 5];
+    const useLattice = kinds.length >= 4 && rand() < 0.6;
+    const rowBase = rowsPool[Math.floor(rand() * rowsPool.length)]!;
+    const flat: PlacedComponent[] = [];
+    const occ = new Set<string>();
+    const cells = new Set<string>();
+    for (let idx = 0; idx < kinds.length; idx++) {
+      const comp = kinds[idx]!;
+      let done = false;
+      for (let attempt = 0; attempt < 60 && !done; attempt++) {
+        const rot = useLattice && rand() < 0.7 ? 0 : ((Math.floor(rand() * 4) as 0 | 1 | 2 | 3));
+        let x: number;
+        let y: number;
+        if (useLattice) {
+          const col = Math.floor(idx / 3);
+          const row = idx % 3;
+          x = 1 + 3 * col + (Math.floor(rand() * 3) - 1);
+          y = ((rowBase - 1 + 2 * row) % 5) + 1 + (Math.floor(rand() * 3) - 1);
+          y = Math.max(CY0, Math.min(CY1, y));
+        } else {
+          x = CX0 + Math.floor(rand() * (CX1 - CX0 + 1));
+          y = CY0 + Math.floor(rand() * (CY1 - CY0 + 1));
+        }
+        const c: PlacedComponent = { id: comp.id, kind: comp.kind, x, y, rot };
+        const fp = footprint(c);
+        if (fp.some((k) => occ.has(k))) continue;
+        for (const k of fp) occ.add(k);
+        cells.add(ptKey({ x: c.x, y: c.y }));
+        flat.push(c);
+        done = true;
+      }
+      if (!done) return null;
+    }
+    placed = flat;
+    occupied = occ;
+    cellsOnly = cells;
   }
 
   // 2. Routage : liens les plus longs d'abord ; plusieurs ordres par placement.
   const byId = new Map(placed.map((c) => [c.id, c]));
-  const links = level.links.map(([ra, rb]) => {
-    const ca = byId.get(parseTerminal(ra).id)!;
-    const cb = byId.get(parseTerminal(rb).id)!;
-    const ia = terminalsOf(ca.kind).indexOf(parseTerminal(ra).terminal);
-    const ib = terminalsOf(cb.kind).indexOf(parseTerminal(rb).terminal);
-    return { a: terminalPoint(ca, ia), b: terminalPoint(cb, ib) };
-  });
+  const links = level.links
+    .map(([ra, rb]) => {
+      const ca = byId.get(parseTerminal(ra).id)!;
+      const cb = byId.get(parseTerminal(rb).id)!;
+      const ia = terminalsOf(ca.kind).indexOf(parseTerminal(ra).terminal);
+      const ib = terminalsOf(cb.kind).indexOf(parseTerminal(rb).terminal);
+      return { a: terminalPoint(ca, ia), b: terminalPoint(cb, ib) };
+    })
+    // Bornes déjà accolées = liaison faite, aucun fil à tracer.
+    .filter((l) => ptKey(l.a) !== ptKey(l.b));
   const sorted = [...links].sort((p, q) => manhattan(q.a, q.b) - manhattan(p.a, p.b));
   const orders: Array<typeof links> = [sorted];
   for (let k = 0; k < 7; k++) {
