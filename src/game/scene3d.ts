@@ -19,8 +19,8 @@ export interface Scene3D {
   /** Ouvre la boîte : les fils cachés sont posés SUR le plateau. */
   revealWires(links: [string, string][], durationMs?: number): void;
   /**
-   * Photo JPEG (data URL) du circuit prise hors animation : cadrage serré sur
-   * les composants (format 4:3), la vue à l'écran n'est pas modifiée.
+   * Photo JPEG (data URL) du plateau prise hors animation : vue plongeante du
+   * dessus, le plateau entier visible, la vue à l'écran n'est pas modifiée.
    */
   capturePhoto(): string;
   /** Change le décor d'ambiance. */
@@ -510,12 +510,11 @@ export function createScene3D(
   let fitDirty = true;
 
   /**
-   * Remplit `box` avec la boîte englobante du contenu : les objets invisibles
-   * ou « fantôme » (le plateau qui s'envole à la révélation, entièrement
-   * transparent) ne comptent pas. `horsPlateau` exclut aussi le plateau lui-
-   * même (photo souvenir : on cadre le circuit, pas le bois).
+   * Remplit `box` avec la boîte englobante du contenu (plateau + composants) :
+   * les objets invisibles ou « fantôme » (le plateau qui s'envole à la
+   * révélation, entièrement transparent) ne comptent pas.
    */
-  function collectContentBox(box: THREE.Box3, horsPlateau = false): void {
+  function collectContentBox(box: THREE.Box3): void {
     box.makeEmpty();
     const leaf = new THREE.Box3();
     const walk = (obj: THREE.Object3D): void => {
@@ -529,7 +528,7 @@ export function createScene3D(
         // Les objets « fantôme » (le plateau qui s'envole à la révélation) non
         // plus, une fois entièrement transparents.
         const ghosted = mats.every((m) => m.transparent && m.opacity < 0.05);
-        if (!halo && !ghosted && !(horsPlateau && obj === tray)) {
+        if (!halo && !ghosted) {
           // On compte la géométrie PROPRE du mesh (matrice monde appliquée) :
           // les enfants décoratifs (arêtes du plateau) ni ne l'élargissent, ni
           // ne le font disparaître.
@@ -1097,7 +1096,6 @@ export function createScene3D(
   const clock = new THREE.Clock();
   let raf = 0;
   let prevTime = 0;
-  const boxBefore = new THREE.Box3();
   function tick(): void {
     const dt = Math.min(0.05, clock.getDelta());
     const elapsed = clock.elapsedTime;
@@ -1116,12 +1114,17 @@ export function createScene3D(
       }
     }
     for (const a of animated) a.update(dt);
-    // Si du contenu a bougé (interrupteur, ampoule qu'on visse, remise en
-    // place au premier rendu) : la boîte englobante, et donc le cadrage,
-    // suivent image par image.
-    boxBefore.copy(contentBox);
+    // Si du contenu bouge (interrupteur, ampoule qu'on visse, remise en
+    // place au premier rendu) : la boîte englobante entre dans le cadrage.
     refreshContentBox();
-    if (!contentBox.equals(boxBefore)) updateCamera();
+    // Le canvas suit le conteneur : l'aspect doit être à jour AVANT de poser
+    // la caméra (sinon le cadrage se fait sur l'ancienne forme d'écran).
+    if (Math.abs(elapsed - prevTime) > 1) {
+      prevTime = elapsed;
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      if (w > 0 && h > 0 && resizeTo(w, h)) animating = true;
+    }
     backdrop?.animate?.(elapsed, dt);
     if (viewAnim) {
       viewAnim.t += dt;
@@ -1131,16 +1134,11 @@ export function createScene3D(
       orbit.phi = viewAnim.from.phi + (DEFAULT_ORBIT.phi - viewAnim.from.phi) * e;
       zoom = viewAnim.from.zoom + (1 - viewAnim.from.zoom) * e;
       fitDirty = true; // l'angle change d'empreinte à chaque image
-      updateCamera();
       if (p >= 1) viewAnim = null;
       else animating = true;
     }
     opts.render?.(elapsed, dt);
-    if (Math.abs(elapsed - prevTime) > 1) {
-      const w = container.clientWidth;
-      const h = container.clientHeight;
-      if (w > 0 && h > 0 && resizeTo(w, h)) animating = true;
-    }
+    updateCamera(); // consomme la zone, l'aspect et l'angle courants
     renderer.render(scene, camera);
     if (!revealed) {
       revealed = true;
@@ -1275,28 +1273,32 @@ export function createScene3D(
     flashWire,
     revealWires,
     capturePhoto() {
-      // Photo « souvenir » du niveau réussi : cadre serré sur le CIRCUIT (les
-      // composants, plateau exclu) dans un format 4:3 proche de celui de la
-      // modale de résultat, pas sur la table entière.
+      // Photo « souvenir » du niveau réussi : le plateau vu d'en haut (vue
+      // plongeante), chaque composant bien identifiable — pas la table ni la
+      // vue de biais du jeu. L'angle gauche/droite reste celui de la vue
+      // initiale, pour qu'on reconnaisse l'orientation du circuit.
       const box = new THREE.Box3();
-      collectContentBox(box, true);
-      if (box.isEmpty()) collectContentBox(box);
-      box.expandByScalar(0.06); // un peu d'air autour des composants
+      collectContentBox(box); // plateau inclus : c'est lui qu'on veut entier
+      box.expandByScalar(0.06); // un peu d'air autour du plateau
       const PW = 960;
       const PH = 720;
       const savedFocus = { ...focus };
       const savedArea = { ...viewArea };
       const savedR = orbit.radius;
+      const savedTheta = orbit.theta;
+      const savedPhi = orbit.phi;
       const savedTarget = target.clone();
       box.getCenter(target);
       focus.x = 0;
       focus.y = 0;
       viewArea.w = 1;
       viewArea.h = 1;
+      orbit.theta = DEFAULT_ORBIT.theta;
+      orbit.phi = 0.26; // quasi à la verticale (à 0, la caméra regarde « à pic » et perd ses repères)
       renderer.setSize(PW, PH, false);
       camera.aspect = PW / PH;
       camera.updateProjectionMatrix();
-      orbit.radius = box.isEmpty() ? orbit.radius : solveFit(box, 1.2);
+      orbit.radius = box.isEmpty() ? orbit.radius : solveFit(box, 1.0);
       applyCamera();
       // Rendu d'une image fraîche lue AVANT que le compositeur ne vide le
       // buffer : pas besoin de preserveDrawingBuffer (coûteux en GPU).
@@ -1311,6 +1313,8 @@ export function createScene3D(
       viewArea.w = savedArea.w;
       viewArea.h = savedArea.h;
       orbit.radius = savedR;
+      orbit.theta = savedTheta;
+      orbit.phi = savedPhi;
       target.copy(savedTarget);
       applyCamera();
       return url;

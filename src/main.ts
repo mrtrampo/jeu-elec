@@ -239,7 +239,28 @@ function updateViewFocus(): void {
   focusNow = f;
   scene?.setViewFocus(f.x, f.y, f.w, f.h);
 }
-window.addEventListener('resize', updateViewFocus);
+
+/**
+ * Tout changement de disposition redéfinit le centre et la taille de la zone
+ * libre, pour que la scène occupe toujours le plus de place visible : resize
+ * de l'écran, panneaux qu'on replie, texte du bandeau qui revient à la
+ * ligne… Un ResizeObserver sur les deux habillages + les événements d'écran
+ * s'en assure, au plus une fois par image.
+ */
+let relayoutQueued = false;
+function relayoutView(): void {
+  if (relayoutQueued) return;
+  relayoutQueued = true;
+  requestAnimationFrame(() => {
+    relayoutQueued = false;
+    updateViewFocus();
+  });
+}
+window.addEventListener('resize', relayoutView);
+window.addEventListener('orientationchange', relayoutView);
+for (const el of [schemaPanel, document.querySelector('.hud-top')!]) {
+  new ResizeObserver(relayoutView).observe(el);
+}
 
 function refresh(): void {
   const level = currentLevel();
