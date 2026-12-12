@@ -302,11 +302,31 @@ export class Board {
       badge.hidden = !(total > 1);
       badge.textContent = String(left);
       if (left <= 0 && this.tool === kind) {
-        // Plus rien à poser avec cet outil : on rebascule sur la sélection.
-        this.setTool('select');
-        this.report('Ils sont tous posés : continue avec le fil ou la sélection.');
+        // Plus rien de ce type en réserve : on enchaîne sans re-sélectionner,
+        // vers le type suivant en réserve, ou vers les fils si tout est posé.
+        const next = this.nextToolAfter(kind);
+        this.setTool(next);
+        if (next === 'wire') this.report('Plus rien à poser : à toi de relier les bornes !');
       }
     }
+  }
+
+  /**
+   * Outil de pose qui prend la suite de `kind` quand sa réserve est épuisée :
+   * le prochain type encore en réserve dans l'ordre de la palette (pile →
+   * lampes → interrupteurs, en bouclant), les fils quand il ne reste plus
+   * rien. Le joueur enchaîne ainsi ses poses sans jamais re-sélectionner.
+   */
+  private nextToolAfter(kind: ComponentKind): Tool {
+    const kinds = [...this.paletteBtns.keys()];
+    const from = kinds.indexOf(kind);
+    for (let i = 1; i < kinds.length; i++) {
+      const k = kinds[(from + i) % kinds.length]!;
+      const left =
+        (this.budget[k] ?? 0) - this.components.filter((c) => c.kind === k).length;
+      if (left > 0) return k;
+    }
+    return 'wire';
   }
 
   setTool(tool: Tool): void {
