@@ -18,6 +18,8 @@ export interface Scene3D {
   flashWire(a: string, b: string): void;
   /** Ouvre la boîte : les fils cachés sont posés SUR le plateau. */
   revealWires(links: [string, string][], durationMs?: number): void;
+  /** Photo JPEG (data URL) de la vue courante, prise hors animation. */
+  capturePhoto(): string;
   /** Change le décor d'ambiance. */
   setBackdrop(name: BackdropName): void;
   /** Ramène doucement la caméra à sa vue initiale (face, légèrement plongée). */
@@ -895,7 +897,9 @@ export function createScene3D(
       // D'abord le plateau quitte les fils, ensuite il s'efface.
       const lift = Math.min(1, s / 0.8);
       tray.position.y = startY + lift * (0.5 + 0.3 * s);
-      tray.position.z = lift * 0.28;
+      // Le couvercle glisse vers l'ARRIÈRE (la caméra est côté +z) en se
+      // soulevant : on dirait un clapot qui s'efface au fond du banc.
+      tray.position.z = -lift * 0.28;
       tray.rotation.x = -lift * 0.75;
       if (s > 0.4) {
         // Le plateau finit par disparaître entièrement : il « s'envole ».
@@ -1102,6 +1106,12 @@ export function createScene3D(
     },
     flashWire,
     revealWires,
+    capturePhoto() {
+      // Rend une image fraîche puis lit le buffer AVANT que le compositeur
+      // ne le vide : pas besoin de preserveDrawingBuffer (coûteux en GPU).
+      renderer.render(scene, camera);
+      return dom.toDataURL('image/jpeg', 0.85);
+    },
     setBackdrop(name) {
       backdrop?.dispose();
       backdrop = applyBackdrop(scene, rig, name);
