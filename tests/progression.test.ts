@@ -1,5 +1,75 @@
 import { describe, expect, it } from 'vitest';
-import { firstUnsolvedIndex, isAccessible } from '../src/game/progression';
+import { firstUnsolvedIndex, isAccessible, levelComplexity } from '../src/game/progression';
+import { LEVELS } from '../src/levels';
+import type { LevelDef } from '../src/game/types';
+
+/** Petite fabrique de niveau pour les tests de complexité. */
+function mkLevel(parts: Partial<LevelDef>): LevelDef {
+  return {
+    id: 'test',
+    title: 'test',
+    prompt: '',
+    components: [],
+    links: [],
+    hints: [],
+    ...parts,
+  };
+}
+
+const SERIES = mkLevel({
+  components: [
+    { id: 'P', kind: 'battery', terms: ['pos', 'neg'] },
+    { id: 'I', kind: 'switch', terms: ['a', 'b'] },
+    { id: 'L1', kind: 'lamp', terms: ['a', 'b'] },
+    { id: 'L2', kind: 'lamp', terms: ['a', 'b'] },
+  ],
+  links: [
+    ['P.pos', 'I.a'],
+    ['I.b', 'L1.a'],
+    ['L1.b', 'L2.a'],
+    ['L2.b', 'P.neg'],
+  ],
+});
+
+describe('levelComplexity', () => {
+  it('applique la formule du scorer (série : pas de branche parallèle)', () => {
+    // 2 lampes (6) + 1 interrupteur (6) + 0 branche + 4 fils (2) + 1 indice (2).
+    const level = { ...SERIES, wireTarget: 4, hints: [{ text: 'x' }] };
+    expect(levelComplexity(level)).toBeCloseTo(16, 10);
+  });
+  it('compte une branche parallèle excédentaire (+8)', () => {
+    // Pile + 2 lampes en dérivation : 2 boucles, donc 1 branche de plus.
+    const level = mkLevel({
+      components: [
+        { id: 'P', kind: 'battery', terms: ['pos', 'neg'] },
+        { id: 'L1', kind: 'lamp', terms: ['a', 'b'] },
+        { id: 'L2', kind: 'lamp', terms: ['a', 'b'] },
+      ],
+      links: [
+        ['P.pos', 'L1.a'],
+        ['P.pos', 'L2.a'],
+        ['P.neg', 'L1.b'],
+        ['P.neg', 'L2.b'],
+      ],
+    });
+    // 2 lampes (6) + 0 interrupteur + 1 branche (8).
+    expect(levelComplexity(level)).toBeCloseTo(14, 10);
+  });
+  it('ignore les liens redondants entre les mêmes bornes', () => {
+    const dup = { ...SERIES, links: [...SERIES.links, ['P.pos', 'I.a']] };
+    expect(levelComplexity(dup)).toBe(levelComplexity(SERIES));
+  });
+  it('déclare une complexité positive et finie pour toute la campagne', () => {
+    for (const level of LEVELS) {
+      const c = levelComplexity(level);
+      expect(Number.isFinite(c)).toBe(true);
+      expect(c).toBeGreaterThan(0);
+    }
+  });
+  it('augmente globalement du premier au dernier niveau', () => {
+    expect(levelComplexity(LEVELS[0]!)).toBeLessThan(levelComplexity(LEVELS[LEVELS.length - 1]!));
+  });
+});
 
 const IDS = ['l1', 'l2', 'l3', 'l4', 'l5'];
 

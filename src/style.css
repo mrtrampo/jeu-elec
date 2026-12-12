@@ -1118,59 +1118,6 @@ select:focus-visible {
   white-space: nowrap;
 }
 
-/* L'attribut [hidden] doit l'emporter sur display:flex (sinon le toast
-   afficherait une boîte vide). */
-.reward-toast[hidden] {
-  display: none;
-}
-
-.reward-toast {
-  position: fixed;
-  bottom: 18px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 8;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  max-width: min(480px, 88vw);
-  padding: 10px 20px;
-  border: 1px solid rgba(244, 201, 93, 0.65);
-  border-radius: 14px;
-  background: var(--panel-strong);
-  backdrop-filter: blur(10px) saturate(1.15);
-  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.35);
-  color: #f4c95d;
-  text-align: center;
-  cursor: pointer;
-  animation: reward-pop 0.35s cubic-bezier(0.2, 1.4, 0.4, 1);
-}
-
-.reward-toast-hint {
-  font-weight: 700;
-  font-size: 0.95rem;
-}
-
-.reward-toast-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.88rem;
-}
-
-.reward-toast-item .ic {
-  width: 18px;
-  height: 18px;
-}
-
-@keyframes reward-pop {
-  from {
-    transform: translate(-50%, 14px) scale(0.92);
-    opacity: 0;
-  }
-}
-
 /* --- Célébration de fin de niveau ----------------------------------------- */
 
 /* Le panneau de dessin s'efface pendant que le plateau s'envole, puis revient
@@ -1370,4 +1317,222 @@ button.danger:hover {
   margin-left: auto;
   font-size: 12px;
   color: var(--ink-dim);
+}
+
+/* --- Bascule cartes / histogramme ------------------------------------------ */
+
+.modal-view-toggle {
+  display: flex;
+  gap: 3px;
+  margin-left: auto;
+  padding: 3px;
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.view-btn {
+  width: 32px;
+  height: 26px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-dim);
+  display: grid;
+  place-items: center;
+}
+
+.view-btn:hover {
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.08);
+  border: none;
+}
+
+.view-btn.active {
+  color: var(--accent);
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.view-btn .ic {
+  width: 16px;
+  height: 16px;
+}
+
+/* [hidden] doit l'emporter sur display:grid/flex des deux vues. */
+.level-grid[hidden],
+.level-hist[hidden],
+.hist-note[hidden] {
+  display: none;
+}
+
+/* --- Histogramme de complexité ---------------------------------------------- */
+
+.level-hist {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: clamp(160px, 34vh, 250px);
+  overflow-x: auto;
+  padding: 4px 2px 0;
+  border-bottom: 1px solid var(--edge);
+}
+
+.hist-col {
+  position: relative;
+  flex: 1 0 16px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.hist-bar {
+  display: block;
+  width: 100%;
+  border-radius: 4px 4px 0 0;
+  background: color-mix(in srgb, var(--ink-dim) 55%, transparent);
+  transition: filter 0.15s ease;
+}
+
+.hist-col:hover:not(:disabled) .hist-bar {
+  filter: brightness(1.35);
+}
+
+.hist-col.solved .hist-bar {
+  background: color-mix(in srgb, var(--ok) 70%, transparent);
+}
+
+.hist-col.current .hist-bar {
+  background: var(--accent);
+}
+
+.hist-col.locked {
+  cursor: not-allowed;
+}
+
+.hist-col.locked .hist-bar {
+  opacity: 0.3;
+}
+
+.hist-num {
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--ink-dim);
+  pointer-events: none;
+}
+
+.hist-col.current .hist-num,
+.hist-col.solved .hist-num {
+  color: var(--ink);
+}
+
+.hist-note {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ink-dim);
+}
+
+/* --- Modale de résultat d'un niveau ----------------------------------------- */
+
+/* Par-dessus la fenêtre des niveaux (30) et les confettis (40). */
+.modal-backdrop.on-top {
+  z-index: 45;
+}
+
+.modal-result {
+  width: min(560px, 100%);
+  align-items: center;
+  text-align: center;
+}
+
+.result-title {
+  font-size: 19px;
+  margin: 0;
+}
+
+.result-photo {
+  width: 100%;
+  max-height: 44vh;
+  object-fit: cover;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+}
+
+.result-rewards {
+  list-style: none;
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 2px 0 0;
+  padding: 0;
+  width: 100%;
+}
+
+.rr-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  width: 116px;
+  padding: 10px 6px;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  font-size: 12px;
+  color: var(--ink-dim);
+  opacity: 0.55;
+}
+
+.rr-item .ic {
+  width: 26px;
+  height: 26px;
+}
+
+.rr-item.earned {
+  color: var(--accent);
+  opacity: 1;
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--edge));
+}
+
+/* Obtention : apparition « pop » différée (delai posé en JS) — les nouvelles
+   récompenses s'animent l'une après l'autre. `backwards` masque la carte
+   pendant son attente sans affecter les autres. */
+.rr-item.gain {
+  animation: rr-gain 0.55s cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
+}
+
+@keyframes rr-gain {
+  0% {
+    transform: scale(0.35) translateY(10px);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* En animations réduites, pas d'attente : tout apparaît d'un coup. */
+@media (prefers-reduced-motion: reduce) {
+  .rr-item.gain {
+    animation-delay: 0s !important;
+  }
+}
+
+.modal-result .modal-foot {
+  justify-content: center;
 }

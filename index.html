@@ -67,6 +67,10 @@
         <path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.6"
           stroke-linecap="round" />
       </symbol>
+      <symbol id="ic-chart" viewBox="0 0 24 24">
+        <path d="M4 20V9M10 20V4M16 20v-8M22 20H2" fill="none" stroke="currentColor" stroke-width="2.2"
+          stroke-linecap="round" />
+      </symbol>
     </svg>
 
     <!-- La scène 3D occupe tout l'écran ; l'interface est posée par-dessus. -->
@@ -97,7 +101,6 @@
     </header>
 
     <div id="status" role="status" class="hud-toast"></div>
-    <div id="reward-toast" class="reward-toast" aria-live="polite" hidden title="Cliquer pour fermer"></div>
     <p id="warning" class="hud-warning" role="alert"></p>
 
     <aside id="scene-tools" class="hud-scene-tools" aria-label="Ambiance et caméra">
@@ -148,17 +151,49 @@
       <div class="modal" role="dialog" aria-modal="true" aria-labelledby="level-modal-title">
         <div class="modal-head">
           <h2 id="level-modal-title">Tous les niveaux</h2>
+          <div class="modal-view-toggle" role="group" aria-label="Affichage des niveaux">
+            <button id="level-view-cards" type="button" class="view-btn active" aria-label="Affichage en cartes"
+              title="Affichage en cartes">
+              <svg class="ic" aria-hidden="true"><use href="#ic-grid" /></svg>
+            </button>
+            <button id="level-view-hist" type="button" class="view-btn" aria-label="Histogramme de difficulté"
+              title="Histogramme de difficulté">
+              <svg class="ic" aria-hidden="true"><use href="#ic-chart" /></svg>
+            </button>
+          </div>
           <button id="level-modal-close" type="button" class="modal-close" aria-label="Fermer">
             <svg class="ic" aria-hidden="true"><use href="#ic-x" /></svg>
           </button>
         </div>
         <p id="level-modal-progress" class="modal-sub"></p>
         <div id="level-grid" class="level-grid"></div>
+        <div id="level-hist" class="level-hist" hidden></div>
+        <p class="hist-note" data-hist-note hidden>
+          Hauteur de barre = complexité objective du niveau (lampes, interrupteurs, branches
+          parallèles, longueur de fils, indices). Clique une barre pour jouer le niveau.
+        </p>
         <div class="modal-foot">
           <button id="reset-progress-btn" type="button" class="danger">
             <svg class="ic" aria-hidden="true"><use href="#ic-restart" /></svg><span>Réinitialiser tous les niveaux</span>
           </button>
           <span class="modal-note">Progression enregistrée sur cet appareil.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Fenêtre de résultat d'un niveau (après l'animation de célébration). -->
+    <div id="result-modal" class="modal-backdrop on-top" aria-hidden="true">
+      <div class="modal modal-result" role="dialog" aria-modal="true" aria-labelledby="result-title">
+        <h2 id="result-title" class="result-title"></h2>
+        <img id="result-photo" class="result-photo" alt="Le plateau du circuit avant son ouverture" />
+        <ul id="result-rewards" class="result-rewards"></ul>
+        <div class="modal-foot">
+          <button id="result-restart" type="button">
+            <svg class="ic" aria-hidden="true"><use href="#ic-restart" /></svg><span>Recommencer</span>
+          </button>
+          <button id="result-next" type="button" class="primary"><span>Niveau suivant</span>
+            <svg class="ic" aria-hidden="true"><use href="#ic-right" /></svg>
+          </button>
         </div>
       </div>
     </div>
