@@ -160,6 +160,7 @@ if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV) {
   // naviguer hors des restrictions de déblocage, pour les suites E2E.
   const hooks = window as unknown as Record<string, unknown>;
   hooks['__board'] = board;
+  hooks['__debugView'] = (): unknown => scene?.debugView() ?? null;
   hooks['__goto'] = (i: number): void => setLevel(i);
   hooks['__unlockAll'] = (): void => {
     progress.solved = [...LEVEL_IDS];
@@ -206,7 +207,10 @@ function componentPos(kindIndex: number, kindCount: number, kind: string): [numb
  *  écran, en bas sur petit écran) et le bandeau titre le haut : on recentre la
  *  boîte 3D dans la zone réellement visible. `panelAway` ignore le panneau
  *  (célébration : il est en train de s'effacer pour laisser voir le plateau). */
-function computeViewFocus(panelAway: boolean): { x: number; y: number } {
+/** Centre ET taille de la zone libre (fractions de fenêtre), pour la 3D. */
+type ViewFocus = { x: number; y: number; w: number; h: number };
+
+function computeViewFocus(panelAway: boolean): ViewFocus {
   const r = schemaPanel.getBoundingClientRect();
   const head = document.querySelector('.hud-top')!.getBoundingClientRect();
   const w = window.innerWidth;
@@ -214,22 +218,26 @@ function computeViewFocus(panelAway: boolean): { x: number; y: number } {
   const rightDock = r.height > h * 0.75; // panneau plein cadre → collé à droite
   if (panelAway) {
     const bandTop = rightDock ? 0 : head.bottom; // sous le bandeau, sinon plein écran
-    return { x: 0, y: 0.5 - (bandTop + h) / 2 / h };
+    return { x: 0, y: 0.5 - (bandTop + h) / 2 / h, w: 1, h: Math.max(0.15, (h - bandTop) / h) };
   }
-  const bandTop = rightDock ? 0 : head.bottom; // sur petit écran, sous le bandeau
-  const bandBottom = rightDock ? h : r.top;
-  const cx = rightDock ? r.left / 2 : w / 2;
+  if (rightDock) {
+    // Zone libre = bande verticale à gauche du panneau, sous aucun bandeau.
+    return { x: r.left / 2 / w - 0.5, y: 0, w: Math.max(0.15, r.left / w), h: 1 };
+  }
+  // Petit écran : bande horizontale entre le bandeau du haut et le panneau.
+  const bandTop = head.bottom;
+  const bandBottom = r.top;
   const cy = (bandTop + bandBottom) / 2;
-  return { x: cx / w - 0.5, y: 0.5 - cy / h };
+  return { x: 0, y: 0.5 - cy / h, w: 1, h: Math.max(0.15, (bandBottom - bandTop) / h) };
 }
 
 /** Dernier centre de vue appliqué (sert de point de départ aux animations). */
-let focusNow = { x: 0, y: 0 };
+let focusNow: ViewFocus = { x: 0, y: 0, w: 1, h: 1 };
 
 function updateViewFocus(): void {
   const f = computeViewFocus(schemaPanel.classList.contains('tucked'));
   focusNow = f;
-  scene?.setViewFocus(f.x, f.y);
+  scene?.setViewFocus(f.x, f.y, f.w, f.h);
 }
 window.addEventListener('resize', updateViewFocus);
 
@@ -453,6 +461,11 @@ function runCheck(schematic: Schematic, silent = false): void {
   const status = validateSchematic(schematic, level);
   if (status === 'ok') {
     solved = true;
+    // Le panneau va s'effacer : on recadre d'abord la vue sur l'écran entier
+    // (sans panneau), pour la photo ET pour la célébration derrière la modale.
+    const away = computeViewFocus(true);
+    focusNow = away;
+    scene?.setViewFocus(away.x, away.y, away.w, away.h);
     // Photo du plateau TEL QU'IL ÉTAIT (boîte encore fermée) : la modale de
     // résultat la montrera pendant que le câblage se révèle en 3D.
     const photo = scene?.capturePhoto() ?? '';
@@ -753,41 +766,41 @@ let celebrateTimers: number[] = [];
 let celebrateRaf = 0;
 
 /** Glissement doux du centre de vue 3D vers sa cible. */
-function animateViewFocus(to: { x: number; y: number }, ms: number): void {
+function animateViewFocus(to: ViewFocus, ms: number): void {
   cancelAnimationFrame(celebrateRaf);
   const from = { ...focusNow };
   if (ms <= 0) {
     focusNow = to;
-    scene?.setViewFocus(to.x, to.y);
+    scene?.setViewFocus(to.x, to.y, to.w, to.h);
     return;
   }
   const t0 = performance.now();
   const step = (now: number): void => {
     const k = Math.min(1, (now - t0) / ms);
     const s = k * k * (3 - 2 * k);
-    focusNow = { x: from.x + (to.x - from.x) * s, y: from.y + (to.y - from.y) * s };
-    scene?.setViewFocus(focusNow.x, focusNow.y);
+    focusNow = {
+      x: from.x + (to.x - from.x) * s,
+      y: from.y + (to.y - from.y) * s,
+      w: from.w + (to.w - from.w) * s,
+      h: from.h + (to.h - from.h) * s,
+    };
+    scene?.setViewFocus(focusNow.x, focusNow.y, focusNow.w, focusNow.h);
     if (k < 1) celebrateRaf = requestAnimationFrame(step);
   };
   celebrateRaf = requestAnimationFrame(step);
 }
 
 /**
- * Le niveau est réussi : pendant 2 s, le panneau de dessin s'efface doucement,
- * la caméra se recentre pour suivre le plateau qui s'envole, et confettis et
- * serpentins tombent à l'écran. Le panneau revient ensuite en douceur.
+ * Le niveau est réussi : le panneau de dessin s'efface (et reste effacé tant
+ * que la modale de résultat est ouverte), la caméra se recentre sur l'écran
+ * entier pour que le plateau qui s'envole occupe toute la place, et confettis
+ * et serpentins tombent à l'écran.
  */
 function celebrate(): void {
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   schemaPanel.classList.add('tucked');
   burstConfetti(CELEBRATE_MS);
-  animateViewFocus(computeViewFocus(true), CELEBRATE_MS);
-  celebrateTimers.push(
-    window.setTimeout(() => {
-      schemaPanel.classList.remove('tucked');
-      animateViewFocus(computeViewFocus(false), 600);
-    }, CELEBRATE_MS + 200),
-  );
+  animateViewFocus(computeViewFocus(true), reduced ? 0 : CELEBRATE_MS);
 }
 
 /** Coupe toute célébration en cours (changement de niveau, réinitialisation…). */
@@ -795,9 +808,12 @@ function stopCelebration(): void {
   celebrateTimers.forEach((t) => window.clearTimeout(t));
   celebrateTimers = [];
   cancelAnimationFrame(celebrateRaf);
-  schemaPanel.classList.remove('tucked');
+  closeResultModal(); // restaure panneau et caméra si la modale était ouverte
+  if (schemaPanel.classList.contains('tucked')) {
+    schemaPanel.classList.remove('tucked');
+    updateViewFocus(); // la caméra revient d'office dans la zone libre
+  }
   document.getElementById('confetti')?.remove();
-  closeResultModal();
 }
 
 // --- modale de résultat du niveau --------------------------------------------
@@ -848,6 +864,11 @@ function closeResultModal(): void {
   if (!resultModal.classList.contains('open')) return;
   resultModal.classList.remove('open');
   resultModal.setAttribute('aria-hidden', 'true');
+  // La modale se referme : le panneau de dessin revient, la caméra recadre la
+  // scène dans la zone libre (avec panneau).
+  schemaPanel.classList.remove('tucked');
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  animateViewFocus(computeViewFocus(false), reduced ? 0 : 600);
 }
 
 $('result-restart').addEventListener('click', () => {

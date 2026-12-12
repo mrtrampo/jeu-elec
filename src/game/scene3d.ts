@@ -24,8 +24,23 @@ export interface Scene3D {
   setBackdrop(name: BackdropName): void;
   /** Ramène doucement la caméra à sa vue initiale (face, légèrement plongée). */
   resetView(): void;
-  /** Recentre la boîte dans la zone visible : fractions de fenêtre (x vers la droite, y vers le haut). */
-  setViewFocus(x: number, y: number): void;
+  /**
+   * Recentre la boîte dans la zone visible et ajuste le zoom pour que la
+   * scène entière y tienne. `x`/`y` : centre de la zone libre en fractions de
+   * fenêtre (x vers la droite, y vers le haut) ; `w`/`h` : taille de cette
+   * zone en fractions de fenêtre.
+   */
+  setViewFocus(x: number, y: number, w: number, h: number): void;
+  /** État de la caméra (diagnostic/test) : distance, zone libre et empreinte écran du contenu. */
+  debugView(): {
+    radius: number;
+    zoom: number;
+    areaW: number;
+    areaH: number;
+    aspect: number;
+    focus: { x: number; y: number };
+    bounds: { x0: number; x1: number; y0: number; y1: number };
+  };
   /** Composant sous le curseur (pour l'invite de clic), ou null. */
   pickInfo(clientX: number, clientY: number): { kind: string; id: string } | null;
   dispose(): void;
@@ -474,15 +489,64 @@ export function createScene3D(
   // schéma recouvre une partie de l'écran, main.ts recentre la boîte dans la
   // zone visible. x > 0 pousse l'image vers la droite, y > 0 vers le haut.
   const focus = { x: 0, y: 0 };
+  // Taille de la zone libre (non recouverte par l'interface), en fractions de
+  // fenêtre : la distance de la caméra est calculée pour que la scène entière
+  // y tienne, quelle que soit la taille de l'écran.
+  const viewArea = { w: 1, h: 1 };
+  // Zoom appliqué par la molette, en multiplicateur de la distance de cadrage.
+  let zoom = 1;
 
-  /** Animation maison « vue initiale » (la boucle rAF s'arrête au repos). */
-  let viewAnim: {
-    t: number;
-    dur: number;
-    from: { theta: number; phi: number; radius: number; dTheta: number };
-  } | null = null;
+  /**
+   * Cadrage : on mesure la boîte englobante réelle du contenu du plateau
+   * (support + composants) et on cherche par dichotomie la distance caméra à
+   * laquelle son empreinte écran tient dans la zone libre. Rien ne dépasse du
+   * cadre quelle que soit la taille de l'écran, sans constants à recalibrer.
+   */
+  const contentBox = new THREE.Box3();
+  let fitDist = DEFAULT_ORBIT.radius;
+  let fitDirty = true;
 
-  function updateCamera(): void {
+  /**
+   * Reconstruit la boîte englobante du contenu (hors lignes de contour) :
+   * les objets invisibles ou « fantôme » (le plateau qui s'envole à la
+   * révélation, entièrement transparent) ne comptent pas dans le cadrage.
+   */
+  function refreshContentBox(): void {
+    contentBox.makeEmpty();
+    const leaf = new THREE.Box3();
+    const walk = (obj: THREE.Object3D): void => {
+      if (!obj.visible) return;
+      const mesh = obj as THREE.Mesh;
+      if (mesh.isMesh && mesh.geometry) {
+        const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        // Les halos lumineux (blend additif) sont des effets optiques, pas de
+        // la géométrie physique : ils ne comptent pas dans le cadrage.
+        const halo = mats.every((m) => m.blending === THREE.AdditiveBlending);
+        // Les objets « fantôme » (le plateau qui s'envole à la révélation) non
+        // plus, une fois entièrement transparents.
+        const ghosted = mats.every((m) => m.transparent && m.opacity < 0.05);
+        if (!halo && !ghosted) {
+          // On compte la géométrie PROPRE du mesh (matrice monde appliquée) :
+          // les enfants décoratifs (arêtes du plateau) ni ne l'élargissent, ni
+          // ne le font disparaître.
+          const geo = mesh.geometry;
+          if (!geo.boundingBox) geo.computeBoundingBox();
+          const bb = geo.boundingBox;
+          if (bb) {
+            leaf.copy(bb).applyMatrix4(mesh.matrixWorld);
+            contentBox.union(leaf);
+          }
+        }
+      }
+      for (const c of obj.children) walk(c);
+    };
+    trayGroup.updateWorldMatrix(true, true);
+    walk(trayGroup);
+    fitDirty = true;
+  }
+
+  /** Place la caméra à la distance `R` et applique l'orbite/cadrage courants. */
+  function applyCamera(): void {
     camera.position.set(
       target.x + orbit.radius * Math.sin(orbit.phi) * Math.cos(orbit.theta),
       target.y + orbit.radius * Math.cos(orbit.phi),
@@ -496,6 +560,73 @@ export function createScene3D(
       camera.translateX(-focus.x * visH * camera.aspect);
       camera.translateY(-focus.y * visH);
     }
+    camera.updateMatrixWorld();
+  }
+
+  /**
+   * Pire rapport (ombre écran du contenu ÷ zone libre) si la caméra recule à
+   * la distance `R` : 1 = ça rentre tout juste, en comptant le centrage.
+   */
+  function fitScaleAt(R: number): number {
+    const saved = orbit.radius;
+    orbit.radius = R;
+    applyCamera();
+    const v = new THREE.Vector3();
+    let s = 0;
+    for (let i = 0; i < 8; i++) {
+      v.set(
+        i & 1 ? contentBox.max.x : contentBox.min.x,
+        i & 2 ? contentBox.max.y : contentBox.min.y,
+        i & 4 ? contentBox.max.z : contentBox.min.z,
+      );
+      v.project(camera);
+      // Centre de la zone libre en NDC : (2·focus.x, +2·focus.y) (NDC : y vers
+      // le haut, focus : y vers le haut aussi).
+      s = Math.max(
+        s,
+        Math.abs(v.x - focus.x * 2) / Math.max(0.1, viewArea.w),
+        Math.abs(v.y - focus.y * 2) / Math.max(0.1, viewArea.h),
+      );
+    }
+    orbit.radius = saved;
+    applyCamera();
+    return s;
+  }
+
+  /** Recalcule la distance de cadrage si besoin (zone, aspect ou contenu). */
+  function ensureFit(): void {
+    if (!fitDirty) return;
+    fitDirty = false;
+    if (contentBox.isEmpty()) {
+      fitDist = DEFAULT_ORBIT.radius;
+      return;
+    }
+    const MARGIN = 0.96; // le contenu occupe au plus 96 % de la zone libre
+    let lo = 2.2;
+    let hi = 14;
+    if (fitScaleAt(lo) <= MARGIN) fitDist = lo;
+    else if (fitScaleAt(hi) > MARGIN) fitDist = hi;
+    else {
+      for (let i = 0; i < 22; i++) {
+        const mid = (lo + hi) / 2;
+        if (fitScaleAt(mid) <= MARGIN) hi = mid;
+        else lo = mid;
+      }
+      fitDist = hi;
+    }
+  }
+
+  /** Animation maison « vue initiale » (la boucle rAF s'arrête au repos). */
+  let viewAnim: {
+    t: number;
+    dur: number;
+    from: { theta: number; phi: number; zoom: number; dTheta: number };
+  } | null = null;
+
+  function updateCamera(): void {
+    ensureFit();
+    orbit.radius = fitDist * zoom;
+    applyCamera();
   }
 
   /** Ramène l'orbite à la vue initiale en tournant par le chemin le plus court. */
@@ -505,7 +636,7 @@ export function createScene3D(
     viewAnim = {
       t: 0,
       dur: 0.7,
-      from: { theta: orbit.theta, phi: orbit.phi, radius: orbit.radius, dTheta },
+      from: { theta: orbit.theta, phi: orbit.phi, zoom, dTheta },
     };
     ensureRunning();
   }
@@ -721,6 +852,7 @@ export function createScene3D(
     trayGroup.add(group);
     push(pickables, group, true);
     components.set(def.id, parts);
+    refreshContentBox(); // le cadrage doit compter ce nouveau composant
   }
 
   function registerSwitch(def: ComponentDef, pos: [number, number, number], onAction: () => void): void {
@@ -731,6 +863,7 @@ export function createScene3D(
     trayGroup.add(group);
     push(pickables, group, true);
     components.set(def.id, parts);
+    refreshContentBox(); // le cadrage doit compter ce nouveau composant
   }
 
   function registerBattery(
@@ -744,6 +877,7 @@ export function createScene3D(
     trayGroup.add(group);
     push(pickables, group, true);
     components.set(def.id, parts);
+    refreshContentBox(); // le cadrage doit compter ce nouveau composant
   }
 
   const revealGroup = new THREE.Group();
@@ -910,7 +1044,10 @@ export function createScene3D(
         edgeMat.opacity = o;
       }
       // La boucle principale (tick) est peut-être à l'arrêt (scène au repos) :
-      // c'est cette animation qui dessine ses propres images.
+      // c'est cette animation qui dessine ses propres images — et qui recadre
+      // la caméra à chaque image (le plateau monte, puis devient fantôme).
+      refreshContentBox();
+      updateCamera();
       renderer.render(scene, camera);
       if (k < 1) requestAnimationFrame(open);
     };
@@ -945,6 +1082,7 @@ export function createScene3D(
   const clock = new THREE.Clock();
   let raf = 0;
   let prevTime = 0;
+  const boxBefore = new THREE.Box3();
   function tick(): void {
     const dt = Math.min(0.05, clock.getDelta());
     const elapsed = clock.elapsedTime;
@@ -963,6 +1101,12 @@ export function createScene3D(
       }
     }
     for (const a of animated) a.update(dt);
+    // Si du contenu a bougé (interrupteur, ampoule qu'on visse, remise en
+    // place au premier rendu) : la boîte englobante, et donc le cadrage,
+    // suivent image par image.
+    boxBefore.copy(contentBox);
+    refreshContentBox();
+    if (!contentBox.equals(boxBefore)) updateCamera();
     backdrop?.animate?.(elapsed, dt);
     if (viewAnim) {
       viewAnim.t += dt;
@@ -970,7 +1114,8 @@ export function createScene3D(
       const e = p * p * (3 - 2 * p); // lissage entrée-sortie
       orbit.theta = viewAnim.from.theta + viewAnim.from.dTheta * e;
       orbit.phi = viewAnim.from.phi + (DEFAULT_ORBIT.phi - viewAnim.from.phi) * e;
-      orbit.radius = viewAnim.from.radius + (DEFAULT_ORBIT.radius - viewAnim.from.radius) * e;
+      zoom = viewAnim.from.zoom + (1 - viewAnim.from.zoom) * e;
+      fitDirty = true; // l'angle change d'empreinte à chaque image
       updateCamera();
       if (p >= 1) viewAnim = null;
       else animating = true;
@@ -1005,6 +1150,7 @@ export function createScene3D(
     renderer.setSize(cw, ch, false);
     camera.aspect = cw / ch;
     camera.updateProjectionMatrix();
+    fitDirty = true; // l'aspect change : la distance de cadrage aussi
     return true;
   }
   let lastW = 0;
@@ -1015,7 +1161,11 @@ export function createScene3D(
       const { width, height } = entry.contentRect;
       // setSize vide le tampon de dessin : sans nouvelle frame, le canvas
       // resterait transparent (le fond CSS de #scene apparaîtrait à nu).
-      if (resizeTo(width, height)) ensureRunning();
+      if (resizeTo(width, height)) {
+        // L'aspect vient de changer : la distance de cadrage aussi.
+        updateCamera();
+        ensureRunning();
+      }
     }
   });
   ro.observe(container);
@@ -1079,7 +1229,10 @@ export function createScene3D(
   function onWheel(e: WheelEvent): void {
     e.preventDefault();
     viewAnim = null;
-    orbit.radius = Math.max(1.6, Math.min(5.2, orbit.radius + e.deltaY * 0.0022));
+    // La molette zoome relativement à la distance de cadrage (qui dépend de
+    // la zone libre) : on reste dans des bornes raisonnables quelle que soit
+    // la taille de l'écran.
+    zoom = Math.max(0.7, Math.min(1.5, zoom * (1 + e.deltaY * 0.0012)));
     updateCamera();
     ensureRunning();
   }
@@ -1109,6 +1262,7 @@ export function createScene3D(
     capturePhoto() {
       // Rend une image fraîche puis lit le buffer AVANT que le compositeur
       // ne le vide : pas besoin de preserveDrawingBuffer (coûteux en GPU).
+      updateCamera();
       renderer.render(scene, camera);
       return dom.toDataURL('image/jpeg', 0.85);
     },
@@ -1119,11 +1273,41 @@ export function createScene3D(
       ensureRunning();
     },
     resetView,
-    setViewFocus(x, y) {
+    setViewFocus(x, y, w, h) {
       focus.x = x;
       focus.y = y;
+      viewArea.w = w;
+      viewArea.h = h;
+      fitDirty = true;
       updateCamera();
       ensureRunning();
+    },
+    debugView() {
+      // Empreinte écran réellement occupée par le contenu de la boîte (plateau
+      // + composants), en fractions de viewport (x vers la droite, y vers le
+      // bas) : sert aux tests à vérifier que rien ne dépasse de la zone libre.
+      refreshContentBox();
+      applyCamera();
+      const box = contentBox;
+      const v = new THREE.Vector3();
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+      for (let i = 0; i < 8; i++) {
+        v.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z);
+        v.project(camera);
+        x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x);
+        y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y);
+      }
+      return {
+        radius: orbit.radius,
+        zoom,
+        areaW: viewArea.w,
+        areaH: viewArea.h,
+        aspect: camera.aspect,
+        focus: { ...focus },
+        bounds: {
+          x0: (x0 + 1) / 2, x1: (x1 + 1) / 2, y0: (1 - y1) / 2, y1: (1 - y0) / 2,
+        },
+      };
     },
     pickInfo(clientX, clientY) {
       const obj = pick(clientX, clientY);
