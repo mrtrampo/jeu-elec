@@ -56,6 +56,22 @@ function brightness(current: number): number {
   return Math.min(1, r * r);
 }
 
+/** Teinte d'incandescence (rouge sombre) des pièces qui chauffent par effet
+ * Joule ; l'intensité de l'émission porte la température. */
+const HEAT_EMISSIVE = 0xff3208;
+
+/**
+ * Échauffement normalisé (0..1) d'une pièce traversée par un courant I : elle
+ * commence à tiédir à 500 mA — le circuit le plus gourmand du jeu (quatre
+ * lampes en parallèle) n'atteint que 0,4 A — et rougeoie à 1 A, le seuil de
+ * court-circuit. Le rougissement visible signale donc exactement les situations
+ * que le solveur déclare dangereuses.
+ */
+function heatLevel(current: number): number {
+  const t = Math.min(1, Math.max(0, (Math.abs(current) - 0.5) / 0.5));
+  return t * t * (3 - 2 * t);
+}
+
 const COLORS = {
   tray: 0x8a5a33,
   trayEdge: 0x5e3a1d,
@@ -91,10 +107,20 @@ interface SwitchParts {
   progress: number;
   target: number;
   onAction: () => void;
+  /** Matériaux traversés par le courant (lame, mâchoires, contacts) : ils
+   * rougissent sous un courant de court-circuit (effet Joule). */
+  heatMats: THREE.MeshStandardMaterial[];
+  heat: number;
+  heatTarget: number;
 }
 
 interface BatteryParts {
   kind: 'battery';
+  /** Électrodes et liaisons internes : la résistance interne de la pile est
+   * la première chose qui chauffe quand elle débite en court-circuit. */
+  heatMats: THREE.MeshStandardMaterial[];
+  heat: number;
+  heatTarget: number;
 }
 
 type ComponentParts = LampParts | SwitchParts | BatteryParts;
@@ -325,6 +351,10 @@ function makeSwitch(def: ComponentDef): { group: THREE.Group; parts: SwitchParts
   const porcelain = new THREE.MeshStandardMaterial({ color: COLORS.porcelain, roughness: 0.5 });
   const brass = new THREE.MeshStandardMaterial({ color: COLORS.brass, metalness: 0.9, roughness: 0.22 });
   const woodHandle = new THREE.MeshStandardMaterial({ color: COLORS.wood, roughness: 0.65 });
+  // Le courant de court-circuit traverse toute la partie métallique : elle
+  // porte l'émission thermique (intensité pilotée par l'état de jeu).
+  brass.emissive.setHex(HEAT_EMISSIVE);
+  brass.emissiveIntensity = 0;
 
   // deux socles céramique
   group.add(makeCyl(0.07, 0.08, 0.07, porcelain, -0.15, 0.035, 0));
@@ -365,7 +395,16 @@ function makeSwitch(def: ComponentDef): { group: THREE.Group; parts: SwitchParts
   group.add(clipL, clipR);
 
   group.userData['interactive'] = { kind: 'switch', id: def.id, action: 'toggle' };
-  const parts: SwitchParts = { kind: 'switch', pivot, progress: 1, target: 1, onAction: () => {} };
+  const parts: SwitchParts = {
+    kind: 'switch',
+    pivot,
+    progress: 1,
+    target: 1,
+    onAction: () => {},
+    heatMats: [brass],
+    heat: 0,
+    heatTarget: 0,
+  };
   return { group, parts };
 }
 
@@ -375,6 +414,12 @@ function makeBattery(def: ComponentDef): { group: THREE.Group; parts: BatteryPar
   const wood = new THREE.MeshStandardMaterial({ color: COLORS.wood, roughness: 0.72 });
   const zinc = new THREE.MeshStandardMaterial({ color: COLORS.zinc, metalness: 0.85, roughness: 0.38 });
   const copper = new THREE.MeshStandardMaterial({ color: COLORS.copper, metalness: 0.9, roughness: 0.32 });
+  // En court-circuit, la résistance interne de la pile dissipe l'essentiel de
+  // la puissance : les électrodes (et leurs liaisons) sont ce qui rougeoie.
+  zinc.emissive.setHex(HEAT_EMISSIVE);
+  zinc.emissiveIntensity = 0;
+  copper.emissive.setHex(HEAT_EMISSIVE);
+  copper.emissiveIntensity = 0;
   const glassMat = new THREE.MeshStandardMaterial({
     color: COLORS.glass,
     transparent: true,
@@ -431,7 +476,7 @@ function makeBattery(def: ComponentDef): { group: THREE.Group; parts: BatteryPar
   group.add(neg, pos);
 
   group.userData['interactive'] = { kind: 'battery', id: def.id, action: 'none' };
-  return { group, parts: { kind: 'battery' } };
+  return { group, parts: { kind: 'battery', heatMats: [zinc, copper], heat: 0, heatTarget: 0 } };
 }
 
 export function createScene3D(
@@ -1085,6 +1130,13 @@ export function createScene3D(
       const st = states[id] ?? {};
       if (parts.kind === 'switch') {
         parts.target = st.closed ? 0 : 1;
+        // L'interrupteur qui court-circuite les bornes laisse passer tout le
+        // courant de débit : sa lame est la partie du circuit qui rougeoie.
+        parts.heatTarget = heatLevel(currents[id] ?? 0);
+      } else if (parts.kind === 'battery') {
+        // La pile débitant le courant de court-circuit, sa résistance interne
+        // (et ses électrodes) est ce qui chauffe le plus.
+        parts.heatTarget = heatLevel(currents[id] ?? 0);
       } else if (parts.kind === 'lamp') {
         parts.target = st.screwed === false ? 0 : 1;
         const p = currents[id] ?? 0;
@@ -1109,16 +1161,26 @@ export function createScene3D(
     const elapsed = clock.elapsedTime;
     let animating = false;
     for (const parts of components.values()) {
-      if (parts.kind === 'battery') continue;
       const k = Math.min(1, dt * 9);
-      parts.progress += (parts.target - parts.progress) * k;
-      if (Math.abs(parts.target - parts.progress) > 0.001) animating = true;
-      else parts.progress = parts.target;
-      if (parts.kind === 'lamp') {
-        parts.bulb.position.y = BULB_Y_REST + (1 - parts.progress) * (BULB_Y_OUT - BULB_Y_REST);
-        parts.bulb.rotation.y = (1 - parts.progress) * Math.PI * 4;
-      } else if (parts.kind === 'switch') {
-        parts.pivot.rotation.z = parts.progress * 1.05;
+      if (parts.kind !== 'battery') {
+        parts.progress += (parts.target - parts.progress) * k;
+        if (Math.abs(parts.target - parts.progress) > 0.001) animating = true;
+        else parts.progress = parts.target;
+        if (parts.kind === 'lamp') {
+          parts.bulb.position.y = BULB_Y_REST + (1 - parts.progress) * (BULB_Y_OUT - BULB_Y_REST);
+          parts.bulb.rotation.y = (1 - parts.progress) * Math.PI * 4;
+        } else {
+          parts.pivot.rotation.z = parts.progress * 1.05;
+        }
+      }
+      // Échauffement Joule : le courant de court-circuit qui traverse la pile
+      // et l'interrupteur fautif les fait rougir lentement. La lampe n'est pas
+      // concernée : court-circuitée, c'est justement ce qui l'éteint.
+      if (parts.kind !== 'lamp') {
+        parts.heat += (parts.heatTarget - parts.heat) * k;
+        if (Math.abs(parts.heatTarget - parts.heat) > 0.001) animating = true;
+        else parts.heat = parts.heatTarget;
+        for (const m of parts.heatMats) m.emissiveIntensity = parts.heat;
       }
     }
     for (const a of animated) a.update(dt);

@@ -116,6 +116,9 @@ describe('solveur MNA', () => {
     // Pile réelle : le courant de court-circuit est énorme mais FINI (6 V / r),
     // la tension aux bornes s'effondre… et la lampe en parallèle s'éteint.
     expect(r.batteryCurrent).toBeCloseTo(EMF / R_INT, 3);
+    // Le courant de pile est aussi consigné sous son identifiant : la 3D s'en
+    // sert pour faire rougir la pile en court-circuit.
+    expect(r.currents['B1']).toBeCloseTo(EMF / R_INT, 3);
     expect(r.brightness['L1']).toBe(0);
   });
 

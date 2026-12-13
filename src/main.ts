@@ -280,7 +280,7 @@ function refresh(): void {
   warningEl.hidden = !result.shortCircuit;
   if (result.shortCircuit) {
     warningEl.textContent =
-      'Court-circuit ! Le courant part du + au − sans rencontrer de lampe : il devient énorme, la tension de la pile s’effondre et tes lampes s’éteignent. Rouvre un interrupteur ou dévisse une lampe pour faire disparaître.';
+      'Court-circuit ! Le courant part du + au − sans rencontrer de lampe : il devient énorme, la tension de la pile s’effondre et tes lampes s’éteignent. La pile et l’interrupteur traversés par ce courant rougissent : ils chauffent, c’est ce qui déclenche les départs de feu. Rouvre un interrupteur ou dévisse une lampe pour faire disparaître.';
   }
 }
 

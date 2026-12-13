@@ -233,6 +233,9 @@ export function simulate(level: LevelDef, state: SimState): SimResult {
   // court-circuit direct : 6 V / 0,5 Ω = 12 A, pas l'infini du modèle idéal.
   let batteryCurrent = Math.abs((0 - voltage(posNode)) * gInternal);
   if (batteryCurrent < 1e-4) batteryCurrent = 0; // la fuite de conditionnement reste invisible
+  // Le courant de la pile est consigné comme les autres : la 3D s'en sert pour
+  // faire rougir la pile quand elle débite un courant de court-circuit.
+  currents[batt.id] = batteryCurrent;
 
   const brightness: Record<string, number> = {};
   for (const c of level.components) {
