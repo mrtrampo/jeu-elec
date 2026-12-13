@@ -1,7 +1,7 @@
 {
   "id": "l40",
-  "title": "La double ruse",
-  "prompt": "S1 éteint seulement C. S2, lui, éteint B et C en même temps, laissant A toute brillante. Trace le schéma.",
+  "title": "Quatuor commandé",
+  "prompt": "Un interrupteur général et quatre lampes qui brillent à pleine lumière quand il est fermé. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -13,15 +13,6 @@
     },
     {
       "id": "S1",
-      "kind": "switch",
-      "terms": [
-        "a",
-        "b"
-      ],
-      "initialClosed": false
-    },
-    {
-      "id": "S2",
       "kind": "switch",
       "terms": [
         "a",
@@ -55,15 +46,32 @@
         "a",
         "b"
       ]
+    },
+    {
+      "id": "LD",
+      "kind": "lamp",
+      "label": "D",
+      "terms": [
+        "a",
+        "b"
+      ]
     }
   ],
   "links": [
     [
       "B1.pos",
+      "S1.a"
+    ],
+    [
+      "S1.b",
       "LA.a"
     ],
     [
       "LA.b",
+      "B1.neg"
+    ],
+    [
+      "S1.b",
       "LB.a"
     ],
     [
@@ -71,36 +79,32 @@
       "B1.neg"
     ],
     [
-      "LA.b",
+      "S1.b",
       "LC.a"
     ],
     [
       "LC.b",
-      "S1.a"
-    ],
-    [
-      "S1.b",
       "B1.neg"
     ],
     [
-      "LA.b",
-      "S2.a"
+      "S1.b",
+      "LD.a"
     ],
     [
-      "S2.b",
+      "LD.b",
       "B1.neg"
     ]
   ],
   "hints": [
     {
-      "text": "S1 est le compagnon de C dans sa branche. S2, lui, enjambe TOUT le bloc des branches : fermé, il récupère tout le courant."
+      "text": "Le même quatuor que le niveau précédent, mais avec un chef : l’interrupteur est avant la séparation des branches."
     },
     {
-      "text": "Après A : trois branches parallèles — B, (C + S1), et un simple fil avec S2. Voici un premier fil.",
+      "text": "S1 sur le chemin principal, puis quatre branches parallèles. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : A — [ B ∥ (C + S1) ∥ S2 ]. S2 fermé, plus aucun courant ne traverse B ni C.",
+      "text": "Câblage révélé : S1 en série sur la boucle principale, quatre lampes en dérivation.",
       "reveal": "all"
     }
   ],

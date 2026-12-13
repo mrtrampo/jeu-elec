@@ -1,7 +1,7 @@
 {
   "id": "l21",
-  "title": "Le danger",
-  "prompt": "La lampe est allumée : S1 est fermé. Mais S2 relie DIRECTEMENT les deux bornes de la pile par un fil. Ouvre et ferme S2 avec précaution, observe le voyant d’alerte… puis trace le schéma.",
+  "title": "Général et spécialiste",
+  "prompt": "S1 commande tout le monde. S2 ne commande que A. B, elle, brille dès que S1 est fermé, sans bouton à elle. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -18,7 +18,7 @@
         "a",
         "b"
       ],
-      "initialClosed": true
+      "initialClosed": false
     },
     {
       "id": "S2",
@@ -37,6 +37,15 @@
         "a",
         "b"
       ]
+    },
+    {
+      "id": "LB",
+      "kind": "lamp",
+      "label": "B",
+      "terms": [
+        "a",
+        "b"
+      ]
     }
   ],
   "links": [
@@ -50,27 +59,31 @@
     ],
     [
       "LA.b",
-      "B1.neg"
-    ],
-    [
-      "S2.a",
-      "B1.pos"
+      "S2.a"
     ],
     [
       "S2.b",
+      "B1.neg"
+    ],
+    [
+      "S1.b",
+      "LB.a"
+    ],
+    [
+      "LB.b",
       "B1.neg"
     ]
   ],
   "hints": [
     {
-      "text": "Ferme S2 une seconde : la lampe s’éteint et l’alerte de court-circuit s’allume. Le courant choisit le chemin sans résistance — c’est dangereux et interdit."
+      "text": "S1 fermé seul : B allumée, A éteinte. S2 ajoute alors A. S2 seul, sans S1 : rien du tout."
     },
     {
-      "text": "Deux boucles indépendantes : la normale (pile — S1 — lampe) et le fil de secours maudit : S2 tout seul, relié aux deux bornes de la pile. Voici un premier fil.",
+      "text": "S1 est général ; après lui deux branches : A avec son interrupteur S2, et B sans interrupteur. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : la boucle pile-S1-lampe, et S2 « en court-circuit » directement sur la pile. Ne fais jamais ça avec une vraie pile !",
+      "text": "Câblage révélé : S1 sur le chemin principal, puis dérivation (A + S2) ∥ (B seule).",
       "reveal": "all"
     }
   ],

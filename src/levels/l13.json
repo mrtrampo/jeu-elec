@@ -1,7 +1,7 @@
 {
   "id": "l13",
-  "title": "L’interrupteur général",
-  "prompt": "Un seul interrupteur commande les TROIS lampes à la fois ; fermées, elles brillent toutes à pleine lumière. Trace le schéma.",
+  "title": "Deux paires",
+  "prompt": "Quatre lampes, deux groupes de deux. Elles brillent toutes d’une même luminosité moyenne — ni pleine, ni très faible. Dévisse A : les autres restent allumées mais changent d’intensité. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -10,15 +10,6 @@
         "pos",
         "neg"
       ]
-    },
-    {
-      "id": "S1",
-      "kind": "switch",
-      "terms": [
-        "a",
-        "b"
-      ],
-      "initialClosed": false
     },
     {
       "id": "LA",
@@ -46,32 +37,41 @@
         "a",
         "b"
       ]
+    },
+    {
+      "id": "LD",
+      "kind": "lamp",
+      "label": "D",
+      "terms": [
+        "a",
+        "b"
+      ]
     }
   ],
   "links": [
     [
       "B1.pos",
-      "S1.a"
-    ],
-    [
-      "S1.b",
       "LA.a"
     ],
     [
-      "LA.b",
-      "B1.neg"
-    ],
-    [
-      "S1.b",
+      "B1.pos",
       "LB.a"
     ],
     [
       "LB.b",
-      "B1.neg"
+      "LA.b"
     ],
     [
-      "S1.b",
+      "LA.b",
       "LC.a"
+    ],
+    [
+      "LA.b",
+      "LD.a"
+    ],
+    [
+      "LD.b",
+      "LC.b"
     ],
     [
       "LC.b",
@@ -80,14 +80,14 @@
   ],
   "hints": [
     {
-      "text": "L’interrupteur est général : il coupe tout. Il se trouve donc sur le chemin COMMUN, avant la séparation des branches."
+      "text": "Tout le courant traverse le groupe 1 PUIS le groupe 2 ; dans chaque groupe il se partage entre deux lampes. Résultat : du moyen partout."
     },
     {
-      "text": "S1 en série sur la boucle principale, près de la pile, puis trois branches parallèles. Voici un premier fil.",
+      "text": "Deux paires en dérivation, reliées en série l’une à l’autre. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : les trois lampes en dérivation, l’interrupteur sur le chemin principal. Comme le disjoncteur d’une maison.",
+      "text": "Câblage révélé : (A ∥ B) en série avec (C ∥ D). Chaque lampe reçoit la moitié du courant principal : luminosité moyenne.",
       "reveal": "all"
     }
   ],

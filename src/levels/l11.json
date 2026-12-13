@@ -1,7 +1,7 @@
 {
   "id": "l11",
-  "title": "Le triplett",
-  "prompt": "Trois lampes brillent à pleine lumière. Dévisse-en une : les deux autres continuent. Trace le schéma.",
+  "title": "La lampe de tête",
+  "prompt": "Les trois lampes n’ont pas la même force : A est la plus brillante, B et C sont faibles mais indépendantes. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -46,10 +46,6 @@
     ],
     [
       "LA.b",
-      "B1.neg"
-    ],
-    [
-      "B1.pos",
       "LB.a"
     ],
     [
@@ -57,7 +53,7 @@
       "B1.neg"
     ],
     [
-      "B1.pos",
+      "LA.b",
       "LC.a"
     ],
     [
@@ -67,16 +63,16 @@
   ],
   "hints": [
     {
-      "text": "Encore plus d’indépendance : dévisse une à une les trois ampoules, les autres ne bronchent pas."
+      "text": "Dévisse B : C reste allumée mais leur intensité à toutes change. Tout le courant de la pile passe par A avant de se séparer entre B et C."
     },
     {
-      "text": "Trois routes séparées entre les deux bornes de la pile : trois branches en dérivation. Voici un premier fil.",
+      "text": "A est sur le chemin principal, en série ; ensuite le courant se sépare entre B et C en dérivation. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : trois branches parallèles. C’est le montage des lampes de la maison : indépendantes et à pleine tension.",
+      "text": "Câblage révélé : A en série avant la dérivation de B et C. A reçoit tout le courant du circuit : elle brille plus que ses deux sœurs.",
       "reveal": "all"
     }
   ],
-  "wireTarget": 6
+  "wireTarget": 4
 }

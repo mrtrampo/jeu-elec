@@ -1,7 +1,7 @@
 {
   "id": "l37",
-  "title": "Le moulin",
-  "prompt": "Trois branches : A et D ont chacune leur bouton ; le tandem B-C, lui, s’allume toujours en entier, sans interrupteur. Trace le schéma.",
+  "title": "Deux ponts",
+  "prompt": "Deux interrupteurs indépendants : l’un éteint B, l’autre éteint C — chacun rend les autres plus fortes. Fermés ensemble, il ne reste que A, à pleine puissance. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -55,15 +55,6 @@
         "a",
         "b"
       ]
-    },
-    {
-      "id": "LD",
-      "kind": "lamp",
-      "label": "D",
-      "terms": [
-        "a",
-        "b"
-      ]
     }
   ],
   "links": [
@@ -73,14 +64,6 @@
     ],
     [
       "LA.b",
-      "S1.a"
-    ],
-    [
-      "S1.b",
-      "B1.neg"
-    ],
-    [
-      "B1.pos",
       "LB.a"
     ],
     [
@@ -92,30 +75,34 @@
       "B1.neg"
     ],
     [
-      "B1.pos",
-      "LD.a"
+      "S1.a",
+      "LB.a"
     ],
     [
-      "LD.b",
-      "S2.a"
+      "S1.b",
+      "LB.b"
+    ],
+    [
+      "S2.a",
+      "LC.a"
     ],
     [
       "S2.b",
-      "B1.neg"
+      "LC.b"
     ]
   ],
   "hints": [
     {
-      "text": "Repère le tandem solidaire : B et C s’allument et s’éteignent ensemble, faiblement. A et D obéissent chacune à leur bouton."
+      "text": "Deux ponts séparés sur la même chaîne de lampes : S1 enjambe B, S2 enjambe C. Fermés tous les deux, plus aucune lampe sur le chemin… sauf A."
     },
     {
-      "text": "Trois branches en dérivation : (A + S1), le tandem (B en série C), et (D + S2). Voici un premier fil.",
+      "text": "A, B, C en série ; S1 en parallèle sur B, S2 en parallèle sur C. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : (A + S1) ∥ (B + C) ∥ (D + S2). Trois mondes différents sous le même toit.",
+      "text": "Câblage révélé : A — B — C en série, un pont S1 sur B et un pont S2 sur C. Chaque pont fermé retire SA lampe du chemin et muscle les autres.",
       "reveal": "all"
     }
   ],
-  "wireTarget": 10
+  "wireTarget": 4
 }

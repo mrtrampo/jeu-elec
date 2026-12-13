@@ -1,7 +1,7 @@
 {
   "id": "l38",
-  "title": "L’autoroute",
-  "prompt": "Ferme l’interrupteur : B et C s’éteignent d’un coup, et A devient très brillante. Trace le schéma.",
+  "title": "La forteresse",
+  "prompt": "S1 est le patron : ouvert, rien ne brille. Fermé, A brille plutôt fort pendant que B et C restent faibles. Et S2 ? Ferme-le : A s’éteint… mais B et C se mettent à briller ! Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -13,6 +13,15 @@
     },
     {
       "id": "S1",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
+      "id": "S2",
       "kind": "switch",
       "terms": [
         "a",
@@ -51,6 +60,10 @@
   "links": [
     [
       "B1.pos",
+      "S1.a"
+    ],
+    [
+      "S1.b",
       "LA.a"
     ],
     [
@@ -70,26 +83,26 @@
       "B1.neg"
     ],
     [
-      "LA.b",
-      "S1.a"
+      "S2.a",
+      "LA.a"
     ],
     [
-      "S1.b",
-      "B1.neg"
+      "S2.b",
+      "LA.b"
     ]
   ],
   "hints": [
     {
-      "text": "L’interrupteur offre à tout le courant une autoroute qui évite à la fois B et C."
+      "text": "Deux phénomènes distincts : S2 est « assis » sur A, qu’il peut court-circuiter ; et B et C, elles, forment un duo qui se partage le courant."
     },
     {
-      "text": "Après A, trois branches parallèles : B, C… et un simple fil commandé par S1. Voici un premier fil.",
+      "text": "S1 sur le chemin principal, puis la lampe A enjambée par S2, et enfin B et C en parallèle. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : A en série, puis B ∥ C ∥ S1. Fermé, S1 court-circuite les deux lampes à la fois.",
+      "text": "Câblage révélé : S1 — (A avec S2 en parallèle sur elle) — puis B ∥ C. Fermé, S2 détourne le courant : A s’éteint et toute la tension profite à B et C.",
       "reveal": "all"
     }
   ],
-  "wireTarget": 6
+  "wireTarget": 5
 }

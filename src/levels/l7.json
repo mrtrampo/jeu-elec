@@ -1,7 +1,7 @@
 {
   "id": "l7",
-  "title": "Triple verrou",
-  "prompt": "Cette lampe rechigne à s’allumer : il faut fermer les TROIS interrupteurs pour la faire briller. Ouvre-en un seul : elle s’éteint. Trace le schéma.",
+  "title": "Double sécurité",
+  "prompt": "Deux lampes et deux interrupteurs ! Les lampes ne brillent (faiblement) que si les DEUX interrupteurs sont fermés. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -30,18 +30,18 @@
       "initialClosed": false
     },
     {
-      "id": "S3",
-      "kind": "switch",
-      "terms": [
-        "a",
-        "b"
-      ],
-      "initialClosed": false
-    },
-    {
       "id": "LA",
       "kind": "lamp",
       "label": "A",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LB",
+      "kind": "lamp",
+      "label": "B",
       "terms": [
         "a",
         "b"
@@ -59,27 +59,27 @@
     ],
     [
       "S2.b",
-      "S3.a"
-    ],
-    [
-      "S3.b",
       "LA.a"
     ],
     [
       "LA.b",
+      "LB.a"
+    ],
+    [
+      "LB.b",
       "B1.neg"
     ]
   ],
   "hints": [
     {
-      "text": "Teste les combinaisons : la lampe brille seulement quand les trois verrous sont fermés. Un chemin unique, trois portes."
+      "text": "Un seul interrupteur fermé : rien. Les deux fermés : les deux lampes s’allument faiblement. Dévisse une lampe : l’autre s’éteint."
     },
     {
-      "text": "Les trois interrupteurs sont en série avec la lampe : chacun est un verrou sur le même chemin. Voici un premier fil.",
+      "text": "Tout est sur une seule boucle : les deux interrupteurs et les deux lampes, bout à bout. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : pile → trois interrupteurs en série → lampe → pile. En série, l’ordre des interrupteurs ne change rien au fonctionnement.",
+      "text": "Câblage révélé : une grande boucle en série. Un seul interrupteur ouvert suffit à tout couper, et les deux lampes se partagent le courant.",
       "reveal": "all"
     }
   ],

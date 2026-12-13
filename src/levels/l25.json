@@ -1,7 +1,7 @@
 {
   "id": "l25",
-  "title": "Le tandem à deux clés",
-  "prompt": "La lampe C brille en permanence. Pour allumer le tandem A-B, il faut fermer les DEUX interrupteurs — un seul ne suffit pas. Trace le schéma.",
+  "title": "Le quatuor",
+  "prompt": "Quatre lampes à pleine lumière, indépendantes les unes des autres. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -10,24 +10,6 @@
         "pos",
         "neg"
       ]
-    },
-    {
-      "id": "S1",
-      "kind": "switch",
-      "terms": [
-        "a",
-        "b"
-      ],
-      "initialClosed": false
-    },
-    {
-      "id": "S2",
-      "kind": "switch",
-      "terms": [
-        "a",
-        "b"
-      ],
-      "initialClosed": false
     },
     {
       "id": "LA",
@@ -55,6 +37,15 @@
         "a",
         "b"
       ]
+    },
+    {
+      "id": "LD",
+      "kind": "lamp",
+      "label": "D",
+      "terms": [
+        "a",
+        "b"
+      ]
     }
   ],
   "links": [
@@ -64,18 +55,14 @@
     ],
     [
       "LA.b",
+      "B1.neg"
+    ],
+    [
+      "B1.pos",
       "LB.a"
     ],
     [
       "LB.b",
-      "S1.a"
-    ],
-    [
-      "S1.b",
-      "S2.a"
-    ],
-    [
-      "S2.b",
       "B1.neg"
     ],
     [
@@ -85,20 +72,28 @@
     [
       "LC.b",
       "B1.neg"
+    ],
+    [
+      "B1.pos",
+      "LD.a"
+    ],
+    [
+      "LD.b",
+      "B1.neg"
     ]
   ],
   "hints": [
     {
-      "text": "Deux groupes séparés : C, libre, toujours allumée ; et un tandem A-B dont les deux interrupteurs sont sur le même chemin — les deux clés verrouillent la même porte."
+      "text": "Toujours des dérivations : quatre branches parallèles, chaque lampe reçoit la tension complète."
     },
     {
-      "text": "Deux branches en dérivation : dans la première, A, B, S1 et S2 tous en série ; dans la seconde, C toute seule. Voici un premier fil.",
+      "text": "Quatre routes séparées entre les deux bornes de la pile. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : (A + B + S1 + S2 en série) en dérivation avec C. En série, l’ordre n’a pas d’importance : les deux boutons commandent le tandem.",
+      "text": "Câblage révélé : quatre branches en dérivation. Beaucoup de lampes, mais toujours le même principe.",
       "reveal": "all"
     }
   ],
-  "wireTarget": 3
+  "wireTarget": 8
 }

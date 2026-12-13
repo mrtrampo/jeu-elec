@@ -1,7 +1,7 @@
 {
   "id": "l35",
-  "title": "La pyramide",
-  "prompt": "S1 commande tout. Quand il est fermé, A est nettement plus brillante, pendant que B, C et D restent faibles. Trace le schéma.",
+  "title": "L’autoroute",
+  "prompt": "Ferme l’interrupteur : B et C s’éteignent d’un coup, et A devient très brillante. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -46,24 +46,11 @@
         "a",
         "b"
       ]
-    },
-    {
-      "id": "LD",
-      "kind": "lamp",
-      "label": "D",
-      "terms": [
-        "a",
-        "b"
-      ]
     }
   ],
   "links": [
     [
       "B1.pos",
-      "S1.a"
-    ],
-    [
-      "S1.b",
       "LA.a"
     ],
     [
@@ -84,25 +71,25 @@
     ],
     [
       "LA.b",
-      "LD.a"
+      "S1.a"
     ],
     [
-      "LD.b",
+      "S1.b",
       "B1.neg"
     ]
   ],
   "hints": [
     {
-      "text": "Tout le courant traverse S1 puis A avant de se séparer en trois branches faibles."
+      "text": "L’interrupteur offre à tout le courant une autoroute qui évite à la fois B et C."
     },
     {
-      "text": "S1 et A sur le chemin principal, puis trois branches : B, C et D en parallèle. Voici un premier fil.",
+      "text": "Après A, trois branches parallèles : B, C… et un simple fil commandé par S1. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : pile → S1 → A, puis dérivation triple B ∥ C ∥ D. A reçoit tout le courant : elle brille plus fort.",
+      "text": "Câblage révélé : A en série, puis B ∥ C ∥ S1. Fermé, S1 court-circuite les deux lampes à la fois.",
       "reveal": "all"
     }
   ],
-  "wireTarget": 4
+  "wireTarget": 6
 }

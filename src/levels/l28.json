@@ -1,7 +1,7 @@
 {
   "id": "l28",
-  "title": "La veilleuse",
-  "prompt": "Deux lampes sont allumées en permanence ; la troisième s’allume avec un interrupteur. Trace le schéma.",
+  "title": "Le labyrinthe",
+  "prompt": "A brille en permanence, comme le tandem C-D. B, elle, attend son interrupteur. Dévisse A : plus rien ne brille. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -46,6 +46,15 @@
         "a",
         "b"
       ]
+    },
+    {
+      "id": "LD",
+      "kind": "lamp",
+      "label": "D",
+      "terms": [
+        "a",
+        "b"
+      ]
     }
   ],
   "links": [
@@ -55,6 +64,10 @@
     ],
     [
       "LA.b",
+      "LB.a"
+    ],
+    [
+      "LB.b",
       "S1.a"
     ],
     [
@@ -62,34 +75,30 @@
       "B1.neg"
     ],
     [
-      "B1.pos",
-      "LB.a"
-    ],
-    [
-      "LB.b",
-      "B1.neg"
-    ],
-    [
-      "B1.pos",
+      "LA.b",
       "LC.a"
     ],
     [
       "LC.b",
+      "LD.a"
+    ],
+    [
+      "LD.b",
       "B1.neg"
     ]
   ],
   "hints": [
     {
-      "text": "B et C ne s’éteignent jamais : chacune sur sa branche directe. A seule possède un bouton."
+      "text": "Deux branches après A : le tandem C-D, et B avec son interrupteur S1. A domine : tout le courant passe par elle."
     },
     {
-      "text": "Trois branches en dérivation, mais une seule contient un interrupteur, en série avec SA lampe. Voici un premier fil.",
+      "text": "A en série, puis dérivation : (B + S1) d’un côté, (C en série D) de l’autre. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : (A + S1) ∥ B ∥ C. L’interrupteur ne commande que sa lampe.",
+      "text": "Câblage révélé : A — [ (B + S1) ∥ (C + D) ]. La poupée russe, avec un interrupteur dans une branche.",
       "reveal": "all"
     }
   ],
-  "wireTarget": 6
+  "wireTarget": 4
 }

@@ -1,7 +1,7 @@
 {
   "id": "l17",
-  "title": "La sentinelle",
-  "prompt": "Un interrupteur et trois lampes : S1 commande tout. Quand il est fermé, A brille fortement pendant que B et C restent faibles. Trace le schéma.",
+  "title": "Deux duos",
+  "prompt": "Deux tandems de lampes. Dévisse une ampoule : sa partenaire s’éteint avec elle, mais l’autre tandem continue. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -10,15 +10,6 @@
         "pos",
         "neg"
       ]
-    },
-    {
-      "id": "S1",
-      "kind": "switch",
-      "terms": [
-        "a",
-        "b"
-      ],
-      "initialClosed": false
     },
     {
       "id": "LA",
@@ -46,15 +37,20 @@
         "a",
         "b"
       ]
+    },
+    {
+      "id": "LD",
+      "kind": "lamp",
+      "label": "D",
+      "terms": [
+        "a",
+        "b"
+      ]
     }
   ],
   "links": [
     [
       "B1.pos",
-      "S1.a"
-    ],
-    [
-      "S1.b",
       "LA.a"
     ],
     [
@@ -66,26 +62,30 @@
       "B1.neg"
     ],
     [
-      "LA.b",
+      "B1.pos",
       "LC.a"
     ],
     [
       "LC.b",
+      "LD.a"
+    ],
+    [
+      "LD.b",
       "B1.neg"
     ]
   ],
   "hints": [
     {
-      "text": "S1 fermé, compare les lampes : A est nettement plus brillante que B et C, qui sont faibles mais indépendantes."
+      "text": "Dévisse A : B s’éteint (même branche), mais C et D restent allumées. Deux groupes série, les groupes en parallèle."
     },
     {
-      "text": "S1 ET A sont tous les deux sur le chemin commun, puis vient la séparation entre B et C. Voici un premier fil.",
+      "text": "Chaque branche contient deux lampes en série ; les deux branches sont en dérivation. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : pile → S1 → A, puis B et C en dérivation, puis retour à la pile.",
+      "text": "Câblage révélé : (A en série B) en dérivation avec (C en série D). Chaque tandem se partage la tension : il est faible.",
       "reveal": "all"
     }
   ],
-  "wireTarget": 2
+  "wireTarget": 4
 }

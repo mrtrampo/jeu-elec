@@ -1,7 +1,7 @@
 {
   "id": "l15",
-  "title": "La lampe de tête",
-  "prompt": "Les trois lampes n’ont pas la même force : A est la plus brillante, B et C sont faibles mais indépendantes. Trace le schéma.",
+  "title": "La sentinelle",
+  "prompt": "Un interrupteur et trois lampes : S1 commande tout. Quand il est fermé, A brille fortement pendant que B et C restent faibles. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -10,6 +10,15 @@
         "pos",
         "neg"
       ]
+    },
+    {
+      "id": "S1",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
     },
     {
       "id": "LA",
@@ -42,6 +51,10 @@
   "links": [
     [
       "B1.pos",
+      "S1.a"
+    ],
+    [
+      "S1.b",
       "LA.a"
     ],
     [
@@ -63,16 +76,16 @@
   ],
   "hints": [
     {
-      "text": "Dévisse B : C reste allumée mais leur intensité à toutes change. Tout le courant de la pile passe par A avant de se séparer entre B et C."
+      "text": "S1 fermé, compare les lampes : A est nettement plus brillante que B et C, qui sont faibles mais indépendantes."
     },
     {
-      "text": "A est sur le chemin principal, en série ; ensuite le courant se sépare entre B et C en dérivation. Voici un premier fil.",
+      "text": "S1 ET A sont tous les deux sur le chemin commun, puis vient la séparation entre B et C. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : A en série avant la dérivation de B et C. A reçoit tout le courant du circuit : elle brille plus que ses deux sœurs.",
+      "text": "Câblage révélé : pile → S1 → A, puis B et C en dérivation, puis retour à la pile.",
       "reveal": "all"
     }
   ],
-  "wireTarget": 4
+  "wireTarget": 2
 }

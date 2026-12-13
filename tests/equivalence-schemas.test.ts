@@ -4,7 +4,7 @@ import { validateSchematic } from '../src/game/validate';
 import type { ComponentKind, LevelDef } from '../src/game/types';
 import type { Schematic, Wire } from '../src/game/graph';
 
-const l5 = LEVELS.find((l) => l.id === 'l5') as LevelDef;
+const l6 = LEVELS.find((l) => l.id === 'l6') as LevelDef;
 
 const wire = (ax: number, ay: number, bx: number, by: number): Wire => ({
   a: { x: ax, y: ay },
@@ -28,7 +28,7 @@ function seriesLoop(ids: string[], kinds: ComponentKind[]): Schematic {
   return { components, wires };
 }
 
-describe('schémas équivalents validés (non-régression l5)', () => {
+describe('schémas équivalents validés (non-régression l6)', () => {
   const serialKinds: ComponentKind[] = ['battery', 'switch', 'lamp', 'lamp', 'lamp'];
 
   it('toutes les permutations en série sont acceptées', () => {
@@ -41,7 +41,7 @@ describe('schémas équivalents validés (non-régression l5)', () => {
     ];
     for (const kinds of permutations) {
       const ids = kinds.map((_, i) => `C${i}`);
-      expect(validateSchematic(seriesLoop(ids, kinds), l5), kinds.join(','))
+      expect(validateSchematic(seriesLoop(ids, kinds), l6), kinds.join(','))
         .toBe('ok');
     }
   });
@@ -50,7 +50,7 @@ describe('schémas équivalents validés (non-régression l5)', () => {
     // Progression sauvegardée par d'anciennes versions de board.ts, qui
     // numérotaient mal les composants posés (L1, L1, L2, …).
     const kinds: ComponentKind[] = ['battery', 'lamp', 'lamp', 'switch', 'lamp'];
-    expect(validateSchematic(seriesLoop(['L1', 'L1', 'L2', 'S1', 'L2'], kinds), l5))
+    expect(validateSchematic(seriesLoop(['L1', 'L1', 'L2', 'S1', 'L2'], kinds), l6))
       .toBe('ok');
   });
 
@@ -65,7 +65,7 @@ describe('schémas équivalents validés (non-régression l5)', () => {
       ],
       wires: [wire(10, 1, 10, 4), wire(10, 4, 0, 4), wire(0, 4, 0, 1)],
     };
-    expect(validateSchematic(s, l5)).toBe('ok');
+    expect(validateSchematic(s, l6)).toBe('ok');
   });
 
   it('rectangle avec un côté vertical', () => {
@@ -85,6 +85,6 @@ describe('schémas équivalents validés (non-régression l5)', () => {
         wire(0, 4, 0, 1),
       ],
     };
-    expect(validateSchematic(s, l5)).toBe('ok');
+    expect(validateSchematic(s, l6)).toBe('ok');
   });
 });

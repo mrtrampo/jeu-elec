@@ -1,7 +1,7 @@
 {
   "id": "l27",
-  "title": "Étage et bureau",
-  "prompt": "S1 commande tout. Le tandem A-B s’allume toujours ensemble, faiblement ; C, toute seule, s’allume fortement mais seulement avec S2. Trace le schéma.",
+  "title": "Le chef d’orchestre",
+  "prompt": "Un interrupteur général commande deux tandems de lampes. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -13,15 +13,6 @@
     },
     {
       "id": "S1",
-      "kind": "switch",
-      "terms": [
-        "a",
-        "b"
-      ],
-      "initialClosed": false
-    },
-    {
-      "id": "S2",
       "kind": "switch",
       "terms": [
         "a",
@@ -55,6 +46,15 @@
         "a",
         "b"
       ]
+    },
+    {
+      "id": "LD",
+      "kind": "lamp",
+      "label": "D",
+      "terms": [
+        "a",
+        "b"
+      ]
     }
   ],
   "links": [
@@ -80,23 +80,23 @@
     ],
     [
       "LC.b",
-      "S2.a"
+      "LD.a"
     ],
     [
-      "S2.b",
+      "LD.b",
       "B1.neg"
     ]
   ],
   "hints": [
     {
-      "text": "S1 fermé seul : le tandem A-B, faible. S2 ajoute C à pleine lumière. S2 ne peut rien sans S1."
+      "text": "S1 fermé : deux tandems faibles s’allument. Un tandem démonté (ampoule dévissée), l’autre continue de briller."
     },
     {
-      "text": "S1 sur le chemin principal, puis deux branches : A en série avec B, et C en série avec S2. Voici un premier fil.",
+      "text": "S1 d’abord sur le chemin principal, puis la séparation en deux branches-série. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : S1 général, puis dérivation (A + B) ∥ (C + S2). Le tandem se partage la tension : plus faible que C seule.",
+      "text": "Câblage révélé : S1 général, puis (A en série B) ∥ (C en série D).",
       "reveal": "all"
     }
   ],

@@ -1,7 +1,7 @@
 {
   "id": "l32",
-  "title": "Le quatuor",
-  "prompt": "Quatre lampes à pleine lumière, indépendantes les unes des autres. Trace le schéma.",
+  "title": "Le danger",
+  "prompt": "La lampe est allumée : S1 est fermé. Mais S2 relie DIRECTEMENT les deux bornes de la pile par un fil. Ouvre et ferme S2 avec précaution, observe le voyant d’alerte… puis trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -12,36 +12,27 @@
       ]
     },
     {
+      "id": "S1",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": true
+    },
+    {
+      "id": "S2",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
       "id": "LA",
       "kind": "lamp",
       "label": "A",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
-      "id": "LB",
-      "kind": "lamp",
-      "label": "B",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
-      "id": "LC",
-      "kind": "lamp",
-      "label": "C",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
-      "id": "LD",
-      "kind": "lamp",
-      "label": "D",
       "terms": [
         "a",
         "b"
@@ -51,6 +42,10 @@
   "links": [
     [
       "B1.pos",
+      "S1.a"
+    ],
+    [
+      "S1.b",
       "LA.a"
     ],
     [
@@ -58,42 +53,26 @@
       "B1.neg"
     ],
     [
-      "B1.pos",
-      "LB.a"
+      "S2.a",
+      "B1.pos"
     ],
     [
-      "LB.b",
-      "B1.neg"
-    ],
-    [
-      "B1.pos",
-      "LC.a"
-    ],
-    [
-      "LC.b",
-      "B1.neg"
-    ],
-    [
-      "B1.pos",
-      "LD.a"
-    ],
-    [
-      "LD.b",
+      "S2.b",
       "B1.neg"
     ]
   ],
   "hints": [
     {
-      "text": "Toujours des dérivations : quatre branches parallèles, chaque lampe reçoit la tension complète."
+      "text": "Ferme S2 une seconde : la lampe s’éteint et l’alerte de court-circuit s’allume. Le courant choisit le chemin sans résistance — c’est dangereux et interdit."
     },
     {
-      "text": "Quatre routes séparées entre les deux bornes de la pile. Voici un premier fil.",
+      "text": "Deux boucles indépendantes : la normale (pile — S1 — lampe) et le fil de secours maudit : S2 tout seul, relié aux deux bornes de la pile. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : quatre branches en dérivation. Beaucoup de lampes, mais toujours le même principe.",
+      "text": "Câblage révélé : la boucle pile-S1-lampe, et S2 « en court-circuit » directement sur la pile. Ne fais jamais ça avec une vraie pile !",
       "reveal": "all"
     }
   ],
-  "wireTarget": 8
+  "wireTarget": 4
 }

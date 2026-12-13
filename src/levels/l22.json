@@ -1,7 +1,7 @@
 {
   "id": "l22",
-  "title": "Cache-cache",
-  "prompt": "Étrange : fermer l’interrupteur ÉTEINT la lampe B… et A se met à briller beaucoup plus fort. Trace le schéma.",
+  "title": "Deux montages secrets",
+  "prompt": "Pas d’interrupteur général ici : A a son bouton ; le tandem B-C possède un bouton commun. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -13,6 +13,15 @@
     },
     {
       "id": "S1",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
+      "id": "S2",
       "kind": "switch",
       "terms": [
         "a",
@@ -37,6 +46,15 @@
         "a",
         "b"
       ]
+    },
+    {
+      "id": "LC",
+      "kind": "lamp",
+      "label": "C",
+      "terms": [
+        "a",
+        "b"
+      ]
     }
   ],
   "links": [
@@ -46,33 +64,41 @@
     ],
     [
       "LA.b",
-      "LB.a"
-    ],
-    [
-      "LB.b",
-      "B1.neg"
-    ],
-    [
-      "LA.b",
       "S1.a"
     ],
     [
       "S1.b",
       "B1.neg"
+    ],
+    [
+      "B1.pos",
+      "LB.a"
+    ],
+    [
+      "LB.b",
+      "LC.a"
+    ],
+    [
+      "LC.b",
+      "S2.a"
+    ],
+    [
+      "S2.b",
+      "B1.neg"
     ]
   ],
   "hints": [
     {
-      "text": "L’interrupteur est « à côté » de B : le courant peut l’éviter. Une lampe court-circuitée n’est pas détruite — elle n’est simplement plus traversée."
+      "text": "S1 fermé : A seule, à pleine lumière. S2 fermé : B et C ensemble, faibles. Les deux mondes sont indépendants."
     },
     {
-      "text": "A est sur le chemin principal ; ensuite B et S1 sont en parallèle. Fermer S1 crée un détour sans résistance. Voici un premier fil.",
+      "text": "Deux branches en dérivation : (A + S1) d’un côté, (B en série C en série S2) de l’autre. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : A en série, puis B ∥ S1. Fermé, S1 court-circuite B : tout le courant passe par lui, A brille davantage.",
+      "text": "Câblage révélé : (A + S1) ∥ (B + C + S2). Dans une branche en série, l’ordre des éléments ne change rien.",
       "reveal": "all"
     }
   ],
-  "wireTarget": 4
+  "wireTarget": 2
 }
