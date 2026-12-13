@@ -15,6 +15,7 @@ import {
   evaluateRewards,
   mergeRewards,
   rewardCount,
+  wireLength,
   type RewardKey,
   type StoredRewards,
 } from './game/rewards';
@@ -218,12 +219,38 @@ function componentPos(kindIndex: number, kindCount: number, kind: string): [numb
 /** Centre ET taille de la zone libre (fractions de fenêtre), pour la 3D. */
 type ViewFocus = { x: number; y: number; w: number; h: number };
 
+/**
+ * Détermination de l'interface, en trois marches simples — la même quel que
+ * soit l'écran (aucune détection d'appareil, aucun point d'arrêt magic) :
+ * 1. les dimensions de la fenêtre seules distinguent l'ordinateur du
+ *    téléphone (petit côté ≤ 520 px ; ≤ 340 px en paysage = format « poche »,
+ *    par ex. 844 × 390) : le téléphone réduit le chrome des panneaux (labels,
+ *    titre, bandeau) pour libérer l'affichage → `data-ui` / `data-mini` ;
+ * 2. la zone restante sous le bandeau décide de l'organisation : paysage →
+ *    côte à côte (scène à gauche, schéma à droite), portrait → empilé (scène
+ *    en haut, schéma en bas) → `data-flow` ;
+ * 3. la zone de tracé, à proportions fixes, décide où tombent ses marges —
+ *    donc les outils et la réserve — par requête de conteneur (CSS).
+ * Les attributs sont posés sur <html> ; tout le reste est du CSS.
+ */
+function applyUiLayout(): void {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  const root = document.documentElement;
+  const phone = Math.min(w, h) <= 520;
+  root.dataset['ui'] = phone ? 'phone' : 'desktop';
+  if (phone && h <= 340 && w > h) root.dataset['mini'] = 'pocket';
+  else delete root.dataset['mini'];
+  const head = document.querySelector('.hud-top')!.getBoundingClientRect();
+  root.dataset['flow'] = w >= h - head.bottom - 12 ? 'columns' : 'stack';
+}
+
 function computeViewFocus(panelAway: boolean): ViewFocus {
   const r = schemaPanel.getBoundingClientRect();
   const head = document.querySelector('.hud-top')!.getBoundingClientRect();
   const w = window.innerWidth;
   const h = window.innerHeight;
-  const rightDock = r.width < w * 0.85; // panneau en colonne → collé à droite
+  const rightDock = document.documentElement.dataset['flow'] !== 'stack';
   if (panelAway) {
     const bandTop = rightDock ? 0 : head.bottom; // sous le bandeau, sinon plein écran
     return { x: 0, y: 0.5 - (bandTop + h) / 2 / h, w: 1, h: Math.max(0.15, (h - bandTop) / h) };
@@ -265,6 +292,7 @@ function relayoutView(): void {
   relayoutQueued = true;
   requestAnimationFrame(() => {
     relayoutQueued = false;
+    applyUiLayout();
     updateViewFocus();
   });
 }
@@ -523,6 +551,9 @@ function runCheck(schematic: Schematic, silent = false): void {
       aidUsed,
       wireTarget: level.wireTarget,
     });
+    // Score « Économie de fils » de la copie vainqueure, rappelé dans la
+    // fenêtre de résultat (obtenu / cible).
+    const wireScore = wireLength(schematic);
     const before = progress.rewards[level.id] ?? {};
     progress.rewards[level.id] = mergeRewards(before, fresh);
     saveProgress();
@@ -539,7 +570,7 @@ function runCheck(schematic: Schematic, silent = false): void {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     celebrateTimers.push(
       window.setTimeout(
-        () => showResultModal(finishedIdx, photo, gained),
+        () => showResultModal(finishedIdx, photo, gained, wireScore),
         reduced ? 400 : CELEBRATE_MS + 300,
       ),
     );
@@ -913,9 +944,11 @@ let resultHasPhoto = false;
 
 /**
  * Cliché du plan de dessin dans la modale : clone du SVG du board (états des
- * traits et symboles figés à l'instant de la victoire). Les styles du schéma
- * viennent de classes globales et les variables d'encre de `:root` — le clone
- * se peint donc à l'identique hors de son panneau d'origine.
+ * traits et symboles figés à l'instant de la victoire), recadré sur la portion
+ * réellement dessinée — symboles et fils — pour que le circuit remplisse la
+ * fenêtre même si le joueur a tracé dans un coin du plan. Les styles du
+ * schéma viennent de classes globales et les variables d'encre de `:root` —
+ * le clone se peint donc à l'identique hors de son panneau d'origine.
  */
 function buildResultSchema(): void {
   resultSchema.replaceChildren();
@@ -927,6 +960,8 @@ function buildResultSchema(): void {
   clone.removeAttribute('class');
   clone.removeAttribute('width'); // la CSS de .result-schema dimensionne
   clone.removeAttribute('height');
+  const bounds = board.contentBounds();
+  if (bounds) clone.setAttribute('viewBox', `${bounds.x} ${bounds.y} ${bounds.w} ${bounds.h}`);
   clone.setAttribute('role', 'img');
   clone.setAttribute('aria-label', 'Le schéma que j’ai tracé pour ce niveau');
   resultSchema.appendChild(clone);
@@ -958,7 +993,7 @@ resultViewToggle.addEventListener('click', () => setResultView(!resultPhoto.hidd
  * (les nouveautés s'animent l'une après l'autre), puis « Recommencer » et
  * « Niveau suivant ».
  */
-function showResultModal(levelIdx: number, photo: string, gained: RewardKey[]): void {
+function showResultModal(levelIdx: number, photo: string, gained: RewardKey[], wireScore?: number): void {
   const level = LEVELS[levelIdx]!;
   resultTitle.textContent = `Niveau ${levelIdx + 1} — ${level.title}`;
   if (photo) {
@@ -987,6 +1022,14 @@ function showResultModal(levelIdx: number, photo: string, gained: RewardKey[]): 
     label.textContent = REWARD_NAMES[spec.key];
     li.appendChild(label);
     li.title = got[spec.key] ? `Obtenu : ${REWARD_NAMES[spec.key]}.` : spec.criterion;
+    if (spec.key === 'wire' && level.wireTarget !== undefined && wireScore !== undefined) {
+      // Le badge s'affiche chiffré : carreaux posés vs objectif du niveau.
+      const score = document.createElement('span');
+      score.className = 'rr-score';
+      score.textContent = `${wireScore} / ${level.wireTarget}`;
+      li.appendChild(score);
+      li.title = `Fils posés : ${wireScore} carreau${wireScore > 1 ? 'x' : ''} — objectif ${level.wireTarget}.`;
+    }
     if (isNew) {
       // Animations successives : chaque nouveauté part 0,55 s après la précédente.
       li.style.animationDelay = `${0.2 + rank * 0.55}s`;
@@ -1064,4 +1107,7 @@ wireCollapse({
   label: 'le panneau de dessin',
 });
 
+// La disposition dépend de la fenêtre courante : à poser avant le premier
+// rendu pour que le panneau et la 3D naissent dans le bon ordre.
+applyUiLayout();
 setLevel(idx);

@@ -4,6 +4,19 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Jeu Sacha — La boîte noire de l'électricité</title>
+    <script>
+      // Disposition posée avant la première image (pas de flash) : fenêtre
+      // petite = téléphone ; largeur vs hauteur restante sous ~15 % de bandeau
+      // = côte à côte ou empilé. main.ts (applyUiLayout) affine dès son chargement.
+      (() => {
+        const w = innerWidth;
+        const h = innerHeight;
+        const r = document.documentElement;
+        r.dataset.ui = Math.min(w, h) <= 520 ? 'phone' : 'desktop';
+        if (r.dataset.ui === 'phone' && h <= 340 && w > h) r.dataset.mini = 'pocket';
+        r.dataset.flow = w >= h * 0.9 ? 'columns' : 'stack';
+      })();
+    </script>
   </head>
   <body>
     <!-- Icônes communes du HUD (traits au couleur du texte). -->

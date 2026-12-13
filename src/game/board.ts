@@ -125,6 +125,47 @@ export class Board {
     };
   }
 
+  /**
+   * Cadre de ce qui est réellement posé — symboles et fils — en unités du
+   * viewBox, hors d'eau comprise : sert à recadrer le cliché du schéma (fenêtre
+   * de résultat) sur le circuit dessiné, où qu'il soit sur le plan.
+   * `null` si le plan est vide.
+   */
+  contentBounds(pad = 16): { x: number; y: number; w: number; h: number } | null {
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+    const grow = (x: number, y: number): void => {
+      minX = Math.min(minX, x);
+      minY = Math.min(minY, y);
+      maxX = Math.max(maxX, x);
+      maxY = Math.max(maxY, y);
+    };
+    for (const w of this.wires) {
+      const [ax, ay] = this.px(w.a);
+      const [bx, by] = this.px(w.b);
+      grow(ax, ay);
+      grow(bx, by);
+    }
+    for (const c of this.components) {
+      // Le symbole occupe ±1 case dans le sens de sa longueur, ±une demi-case
+      // en travers (bornes comprises).
+      const [cx, cy] = this.px({ x: c.x, y: c.y });
+      const along = c.rot % 2 === 0 ? CELL : CELL / 2;
+      const across = c.rot % 2 === 0 ? CELL / 2 : CELL;
+      grow(cx - along, cy - across);
+      grow(cx + along, cy + across);
+    }
+    if (minX === Infinity) return null;
+    return {
+      x: minX - pad,
+      y: minY - pad,
+      w: maxX - minX + 2 * pad,
+      h: maxY - minY + 2 * pad,
+    };
+  }
+
   load(s: Schematic | null): void {
     this.components = s ? s.components.map((c) => ({ ...c })) : [];
     this.wires = s ? s.wires.map((w) => ({ a: { ...w.a }, b: { ...w.b } })) : [];

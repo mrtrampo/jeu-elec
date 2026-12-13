@@ -37,6 +37,14 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   pédagogiques détectées par simulation ; voir `docs/progression.md`) :
   `LEVELS[i].id === l{i+1}`. Déplacer un niveau = le renuméroter partout
   (fichiers, ids, fixture wire-targets, refs des tests).
+- **Détermination de l'interface** : pas de media queries de disposition.
+  `applyUiLayout()` (`src/main.ts`) pose trois attributs sur `<html>` —
+  `data-ui` (desktop/phone : petit côté ≤ 520 px), `data-flow` (columns/stack :
+  largeur vs hauteur restante sous le bandeau) et `data-mini='pocket'` (paysage
+  ≤ 340 px de haut) — et le CSS réagit par sélecteurs `html[data-*]`. Le plan a
+  des proportions fixes (456×324) : la requête de conteneur `boardzone`
+  (rapport ≥ 1,4074) décide si outils et réserve occupent les marges
+  gauche/droite (colonnes) ou haut/bas (rangées).
 - Conventions physiques : pile 6 V **réelle** (résistance interne 0,5 Ω ; en court-circuit la
   tension aux bornes s'effondre et les lampes s'éteignent), lampe 60 Ω (0,1 A nominal),
   luminosité ∝ (I/I_nom)², interrupteur fermé 0,01 Ω, court-circuit si I(pile) > 1 A.
