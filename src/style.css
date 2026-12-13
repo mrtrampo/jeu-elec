@@ -1447,23 +1447,59 @@ button.danger:hover {
 }
 
 .hist-bar {
-  display: block;
+  display: flex;
+  flex-direction: column-reverse;
+  overflow: hidden;
   width: 100%;
   border-radius: 4px 4px 0 0;
-  background: color-mix(in srgb, var(--ink-dim) 55%, transparent);
+  background: color-mix(in srgb, var(--ink-dim) 25%, transparent);
   transition: filter 0.15s ease;
+}
+
+/* Segments = composantes du score ; survol = détail du calcul (title). */
+.hist-seg {
+  min-height: 2px;
+}
+
+.hist-seg:hover {
+  filter: brightness(1.5);
+}
+
+.k-lampes {
+  background: #f6c453;
+}
+
+.k-interrupteurs {
+  background: #6ea8fe;
+}
+
+.k-branches {
+  background: #63d19e;
+}
+
+.k-strategies {
+  background: #c98cf0;
+}
+
+.k-fil {
+  background: #f0846b;
+}
+
+.k-indices {
+  background: #8b98ab;
 }
 
 .hist-col:hover:not(:disabled) .hist-bar {
   filter: brightness(1.35);
 }
 
+/* États : liseré au sommet de la barre (les segments gardent leur couleur). */
 .hist-col.solved .hist-bar {
-  background: color-mix(in srgb, var(--ok) 70%, transparent);
+  border-top: 3px solid var(--ok);
 }
 
 .hist-col.current .hist-bar {
-  background: var(--accent);
+  border-top: 3px solid var(--accent);
 }
 
 .hist-col.locked {
@@ -1497,6 +1533,27 @@ button.danger:hover {
   color: var(--ink-dim);
 }
 
+.hist-legend {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 6px;
+}
+
+.hist-legend .lg {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.hist-legend .sw {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  display: inline-block;
+}
+
 /* --- Modale de résultat d'un niveau ----------------------------------------- */
 
 /* Par-dessus la fenêtre des niveaux (30) et les confettis (40). */
@@ -1521,6 +1578,27 @@ button.danger:hover {
   object-fit: cover;
   border: 1px solid var(--edge);
   border-radius: 12px;
+}
+
+/* « Vue schéma » de la modale de résultat : clone du plan de dessin posé sur
+   un fond de planche (mêmes variables d'encre, le schéma est déjà en theme). */
+.result-schema {
+  width: 100%;
+  max-height: 44vh;
+  overflow: hidden;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  background: var(--panel-strong);
+}
+
+.result-schema svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+#result-view-toggle {
+  margin: -2px 0 0;
 }
 
 .result-rewards {

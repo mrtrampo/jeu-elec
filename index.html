@@ -173,8 +173,17 @@
         <div id="level-grid" class="level-grid"></div>
         <div id="level-hist" class="level-hist" hidden></div>
         <p class="hist-note" data-hist-note hidden>
-          Hauteur de barre = complexité objective du niveau (lampes, interrupteurs, branches
-          parallèles, longueur de fils, indices). Clique une barre pour jouer le niveau.
+          Hauteur de barre = complexité objective du niveau. Chaque couleur est une composante du
+          score — survolez un segment pour en voir le détail ; liseré vert = niveau réussi. Cliquez
+          une barre pour jouer le niveau.
+          <span class="hist-legend">
+            <span class="lg"><i class="sw k-lampes"></i>Lampes</span>
+            <span class="lg"><i class="sw k-interrupteurs"></i>Interrupteurs</span>
+            <span class="lg"><i class="sw k-branches"></i>Branches parallèles</span>
+            <span class="lg"><i class="sw k-strategies"></i>Stratégies</span>
+            <span class="lg"><i class="sw k-fil"></i>Économie de fils</span>
+            <span class="lg"><i class="sw k-indices"></i>Indices</span>
+          </span>
         </p>
         <div class="modal-foot">
           <button id="reset-progress-btn" type="button" class="danger">
@@ -190,6 +199,10 @@
       <div class="modal modal-result" role="dialog" aria-modal="true" aria-labelledby="result-title">
         <h2 id="result-title" class="result-title"></h2>
         <img id="result-photo" class="result-photo" alt="Le circuit avant l’ouverture de la boîte" />
+        <div id="result-schema" class="result-schema" hidden aria-label="Mon schéma"></div>
+        <button id="result-view-toggle" type="button" class="btn-quiet" hidden>
+          <svg class="ic" aria-hidden="true"><use href="#ic-grid" /></svg><span></span>
+        </button>
         <ul id="result-rewards" class="result-rewards"></ul>
         <div class="modal-foot">
           <button id="result-restart" type="button">

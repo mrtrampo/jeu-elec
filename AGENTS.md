@@ -16,7 +16,8 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
 - `npm run build` — `tsc --noEmit` puis build Vite statique dans `dist/`
 - `npm run preview` — sert le build de production
 - `npx vite-node scripts/compute-wire-targets.ts` — recalcule les objectifs
-  « Économie de fils » (`wireTarget`) de tous les niveaux (~15 min, puis
+  « Économie de fils » (`wireTarget`) de tous les niveaux par le solveur de
+  placement déterministe (`scripts/wire-solver.ts`, ~18 min au total, puis
   `scripts/apply-wire-targets.ts` pour les injecter dans les JSON)
 
 ## Structure et conventions
@@ -28,9 +29,11 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   interactions uniquement ; l'état du jeu vit dans `src/main.ts`.
 - `src/levels/*.json` : niveaux déclaratifs (composants + câblage + consigne + indices) ;
   le câblage est aussi la solution. Les importer dans `src/levels/index.ts`.
-- L'**ordre des niveaux est canonique** (courbe « dents de scie », voir
-  `docs/progression.md`) : `LEVELS[i].id === l{i+1}`. Déplacer un niveau = le
-  renuméroter partout (fichiers, ids, fixture wire-targets, refs des tests).
+- L'**ordre des niveaux est canonique** (courbe « dents de scie », tri croissant
+  du score de `complexityBreakdown` — composantes matérielles **et** stratégies
+  pédagogiques détectées par simulation ; voir `docs/progression.md`) :
+  `LEVELS[i].id === l{i+1}`. Déplacer un niveau = le renuméroter partout
+  (fichiers, ids, fixture wire-targets, refs des tests).
 - Conventions physiques : pile 6 V **réelle** (résistance interne 0,5 Ω ; en court-circuit la
   tension aux bornes s'effondre et les lampes s'éteignent), lampe 60 Ω (0,1 A nominal),
   luminosité ∝ (I/I_nom)², interrupteur fermé 0,01 Ω, court-circuit si I(pile) > 1 A.

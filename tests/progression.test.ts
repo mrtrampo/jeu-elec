@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { firstUnsolvedIndex, isAccessible, levelComplexity } from '../src/game/progression';
+import { complexityBreakdown, detectStrategies, firstUnsolvedIndex, isAccessible, levelComplexity } from '../src/game/progression';
 import { LEVELS } from '../src/levels';
 import type { LevelDef } from '../src/game/types';
 
@@ -33,9 +33,10 @@ const SERIES = mkLevel({
 
 describe('levelComplexity', () => {
   it('applique la formule du scorer (série : pas de branche parallèle)', () => {
-    // 2 lampes (6) + 1 interrupteur (6) + 0 branche + 4 fils (2) + 1 indice (2).
+    // 2 lampes (6) + 1 interrupteur (6) + 0 branche + stratégie série (4)
+    // + 4 fils (2) + 1 indice (2).
     const level = { ...SERIES, wireTarget: 4, hints: [{ text: 'x' }] };
-    expect(levelComplexity(level)).toBeCloseTo(16, 10);
+    expect(levelComplexity(level)).toBeCloseTo(20, 10);
   });
   it('compte une branche parallèle excédentaire (+8)', () => {
     // Pile + 2 lampes en dérivation : 2 boucles, donc 1 branche de plus.
@@ -52,7 +53,8 @@ describe('levelComplexity', () => {
         ['P.neg', 'L2.b'],
       ],
     });
-    // 2 lampes (6) + 0 interrupteur + 1 branche (8).
+    // 2 lampes (6) + 0 interrupteur + 1 branche (8) — pas de bonus série :
+    // aucune paire de composants n'est forcée en série dans cette maille.
     expect(levelComplexity(level)).toBeCloseTo(14, 10);
   });
   it('ignore les liens redondants entre les mêmes bornes', () => {
@@ -68,6 +70,117 @@ describe('levelComplexity', () => {
   });
   it('augmente globalement du premier au dernier niveau', () => {
     expect(levelComplexity(LEVELS[0]!)).toBeLessThan(levelComplexity(LEVELS[LEVELS.length - 1]!));
+  });
+});
+
+describe('detectStrategies (par simulation du solveur)', () => {
+  it('maille série unique : série sans parallèle, ni cc, ni détournement', () => {
+    expect(detectStrategies(SERIES)).toMatchObject({
+      series: true,
+      parallel: false,
+      mixed: false,
+      shortCircuit: false,
+      shunt: false,
+    });
+  });
+
+  it('dérivation pure (pile + 2 lampes) : parallèle sans paire en série', () => {
+    const level = mkLevel({
+      components: [
+        { id: 'P', kind: 'battery', terms: ['pos', 'neg'] },
+        { id: 'L1', kind: 'lamp', terms: ['a', 'b'] },
+        { id: 'L2', kind: 'lamp', terms: ['a', 'b'] },
+      ],
+      links: [
+        ['P.pos', 'L1.a'],
+        ['P.pos', 'L2.a'],
+        ['P.neg', 'L1.b'],
+        ['P.neg', 'L2.b'],
+      ],
+    });
+    expect(detectStrategies(level)).toMatchObject({ series: false, parallel: true, mixed: false });
+  });
+
+  it('série + parallèle dans le même circuit : mixte', () => {
+    // P — I — (L1) — [L2 ∥ L3] — retour.
+    const level = mkLevel({
+      components: [
+        { id: 'P', kind: 'battery', terms: ['pos', 'neg'] },
+        { id: 'I', kind: 'switch', terms: ['a', 'b'] },
+        { id: 'L1', kind: 'lamp', terms: ['a', 'b'] },
+        { id: 'L2', kind: 'lamp', terms: ['a', 'b'] },
+        { id: 'L3', kind: 'lamp', terms: ['a', 'b'] },
+      ],
+      links: [
+        ['P.pos', 'I.a'],
+        ['I.b', 'L1.a'],
+        ['L1.b', 'L2.a'],
+        ['L1.b', 'L3.a'],
+        ['L2.b', 'P.neg'],
+        ['L3.b', 'P.neg'],
+      ],
+    });
+    expect(detectStrategies(level)).toMatchObject({ series: true, parallel: true, mixed: true });
+  });
+
+  it('détecte le court-circuit possible (clé en travers de la pile)', () => {
+    const level = mkLevel({
+      components: [
+        { id: 'P', kind: 'battery', terms: ['pos', 'neg'] },
+        { id: 'L1', kind: 'lamp', terms: ['a', 'b'] },
+        { id: 'S', kind: 'switch', terms: ['a', 'b'] },
+      ],
+      links: [
+        ['P.pos', 'L1.a'],
+        ['P.pos', 'S.a'],
+        ['L1.b', 'P.neg'],
+        ['S.b', 'P.neg'],
+      ],
+    });
+    // Clé ouverte : la lampe brille ; fermée : la pile débite ~12 A → cc.
+    expect(detectStrategies(level).shortCircuit).toBe(true);
+  });
+
+  it('détecte le détournement (fermer une clé éteint une lampe qui brillait)', () => {
+    // P — I — L1 — L2 — retour, et S en travers de L1 seulement.
+    const level = mkLevel({
+      components: [
+        { id: 'P', kind: 'battery', terms: ['pos', 'neg'] },
+        { id: 'I', kind: 'switch', terms: ['a', 'b'] },
+        { id: 'L1', kind: 'lamp', terms: ['a', 'b'] },
+        { id: 'L2', kind: 'lamp', terms: ['a', 'b'] },
+        { id: 'S', kind: 'switch', terms: ['a', 'b'] },
+      ],
+      links: [
+        ['P.pos', 'I.a'],
+        ['I.b', 'L1.a'],
+        ['S.a', 'L1.a'],
+        ['L1.b', 'L2.a'],
+        ['S.b', 'L1.b'],
+        ['L2.b', 'P.neg'],
+      ],
+    });
+    const s = detectStrategies(level);
+    expect(s.shunt).toBe(true);
+    expect(s.shortCircuit).toBe(false); // L2 limite le courant : pas de cc de pile
+  });
+
+  it('bonifie les stratégies dans le détail du score', () => {
+    const level = mkLevel({
+      ...SERIES,
+      components: [
+        ...SERIES.components,
+        { id: 'S', kind: 'switch', terms: ['a', 'b'] },
+      ],
+      links: [...SERIES.links, ['S.a', 'L1.a'], ['S.b', 'L1.b']],
+    });
+    const b = complexityBreakdown(level);
+    const strategies = b.parts.find((p) => p.key === 'strategies');
+    expect(strategies).toBeDefined();
+    expect(strategies!.detail).toContain('détournement');
+    // série (4) + mixte série+parallèle (10) + détournement (10) = 24.
+    expect(strategies!.value).toBeCloseTo(24, 10);
+    expect(strategies!.detail).toContain('mixte');
   });
 });
 

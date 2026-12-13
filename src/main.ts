@@ -9,7 +9,7 @@ import { initialSimState, parseTerminal } from './game/types';
 import type { ComponentKind, SimState } from './game/types';
 import { componentCounts, type Schematic } from './game/graph';
 import { validateSchematic } from './game/validate';
-import { firstUnsolvedIndex, isAccessible, levelComplexity } from './game/progression';
+import { complexityBreakdown, firstUnsolvedIndex, isAccessible } from './game/progression';
 import { burstConfetti } from './game/confetti';
 import {
   evaluateRewards,
@@ -107,6 +107,8 @@ const rewardSlots = $('reward-slots');
 const resultModal = $('result-modal');
 const resultTitle = $('result-title');
 const resultPhoto = $('result-photo') as HTMLImageElement;
+const resultSchema = $('result-schema');
+const resultViewToggle = $('result-view-toggle') as HTMLButtonElement;
 const resultRewards = $('result-rewards');
 
 // --- progression de la campagne (déblocage séquentiel) -----------------------
@@ -342,11 +344,17 @@ function rewardSpecs(level: LevelDef): RewardSpec[] {
     { key: 'no-help', icon: 'bulb', label: 'Sans aide', criterion: 'Ampoule : réussis sans ouvrir d’indice.' },
   ];
   if (level.wireTarget !== undefined) {
+    const t = level.wireTarget;
+    // Objectif « 0 fil » atteignable (bornes qui se touchent) : le critère
+    // s'écrit en positif, sinon le badge annoncerait « au plus 0 » bizarrement.
+    const zero = t <= 0;
     specs.push({
       key: 'wire',
       icon: 'medal',
-      label: `Fils ≤ ${level.wireTarget}`,
-      criterion: `Badge : termine avec au plus ${level.wireTarget} carreaux de fil. Astuce : fais coïncider tes traits avec ceux du copain invisible.`,
+      label: zero ? 'Fils = 0' : `Fils ≤ ${t}`,
+      criterion: zero
+        ? 'Badge : termine sans poser le moindre carreau de fil — toutes les bornes doivent se toucher. Astuce : fais coïncider tes traits avec ceux du copain invisible.'
+        : `Badge : termine avec au plus ${t} carreau${t > 1 ? 'x' : ''} de fil. Astuce : fais coïncider tes traits avec ceux du copain invisible.`,
     });
   }
   specs.push({
@@ -729,15 +737,20 @@ function setLevelView(hist: boolean): void {
 }
 
 /**
- * Barres de complexité de tous les niveaux (même formule que le scorer
- * objectif) : la hauteur montre la difficulté structurelle, la couleur
- * l'état. Un clic sur une barre débloquée joue le niveau.
+ * Barres empilées de complexité de tous les niveaux (formule partagée
+ * `complexityBreakdown`) : la hauteur montre la difficulté structurelle,
+ * CHAQUE SEGMENT de la barre est une composante du score (lampes,
+ * interrupteurs, branches, stratégies, fil, indices) et son survol affiche
+ * le détail du calcul. La couleur d'état (réussi, en cours, verrouillé)
+ * reste lisible par un liseré au sommet de la barre. Un clic sur une barre
+ * débloquée joue le niveau.
  */
 function renderHistogram(): void {
-  const scores = LEVELS.map((l) => levelComplexity(l));
-  const max = Math.max(...scores, 1);
+  const breakdowns = LEVELS.map((l) => complexityBreakdown(l));
+  const max = Math.max(...breakdowns.map((b) => b.total), 1);
   levelHist.replaceChildren();
   LEVELS.forEach((level, i) => {
+    const b = breakdowns[i]!;
     const locked = !isUnlocked(i);
     const col = document.createElement('button');
     col.type = 'button';
@@ -745,15 +758,22 @@ function renderHistogram(): void {
       i === idx ? ' current' : ''
     }${locked ? ' locked' : ''}`;
     col.disabled = locked;
-    const value = scores[i]!;
+    const value = b.total;
     col.title = locked
       ? `Niveau ${i + 1} — ${level.title} (verrouillé)`
-      : `Niveau ${i + 1} — ${level.title} — complexité ${value}. Clique pour y jouer.`;
+      : `Niveau ${i + 1} — ${level.title} — complexité ${value}. Survolez les couleurs du détail, cliquez pour y jouer.`;
     col.setAttribute('aria-label', `Niveau ${i + 1} : ${level.title}, complexité ${value}`);
     const bar = document.createElement('span');
     bar.className = 'hist-bar';
     // Plancher à 6 % pour que les tout premiers niveaux restent cliquables.
     bar.style.height = `${Math.max(6, (value / max) * 100)}%`;
+    for (const p of b.parts) {
+      const seg = document.createElement('span');
+      seg.className = `hist-seg k-${p.key}`;
+      seg.style.flex = `${p.value} 1 0px`;
+      seg.title = `${p.label} — ${p.detail}`;
+      bar.appendChild(seg);
+    }
     const num = document.createElement('span');
     num.className = 'hist-num';
     num.textContent = String(i + 1);
@@ -882,6 +902,50 @@ function stopCelebration(): void {
 
 // --- modale de résultat du niveau --------------------------------------------
 
+/** La modale de résultat affiche-t-elle une photo de la scène 3D ? */
+let resultHasPhoto = false;
+
+/**
+ * Cliché du plan de dessin dans la modale : clone du SVG du board (états des
+ * traits et symboles figés à l'instant de la victoire). Les styles du schéma
+ * viennent de classes globales et les variables d'encre de `:root` — le clone
+ * se peint donc à l'identique hors de son panneau d'origine.
+ */
+function buildResultSchema(): void {
+  resultSchema.replaceChildren();
+  const svg = document.getElementById('board');
+  if (!svg) return;
+  const clone = svg.cloneNode(true) as SVGSVGElement;
+  clone.removeAttribute('id'); // éviter les doublons d'id (curseurs outillés)
+  clone.removeAttribute('data-tool');
+  clone.removeAttribute('class');
+  clone.removeAttribute('width'); // la CSS de .result-schema dimensionne
+  clone.removeAttribute('height');
+  clone.setAttribute('role', 'img');
+  clone.setAttribute('aria-label', 'Le schéma que j’ai tracé pour ce niveau');
+  resultSchema.appendChild(clone);
+}
+
+/**
+ * Bascule de la modale de résultat entre la scène 3D (photo du plateau avant
+ * l’ouverture de la boîte) et le schéma tracé par le joueur.
+ */
+function setResultView(showSchema: boolean): void {
+  const hasSchema = resultSchema.childElementCount > 0;
+  const show = showSchema && hasSchema;
+  resultSchema.hidden = !show;
+  resultPhoto.hidden = show || !resultHasPhoto;
+  resultViewToggle.hidden = !resultHasPhoto || !hasSchema;
+  const label = resultViewToggle.querySelector('span');
+  const use = resultViewToggle.querySelector('use');
+  if (label) label.textContent = show ? 'Voir la scène 3D' : 'Voir mon schéma';
+  if (use) use.setAttribute('href', show ? '#ic-target' : '#ic-grid');
+}
+
+// Le bouton n'est cliquable que si les deux vues existent : la photo visible
+// ⇔ le schéma est caché, et réciproquement.
+resultViewToggle.addEventListener('click', () => setResultView(!resultPhoto.hidden));
+
 /**
  * Fenêtre de résultat ouverte après l'animation de fin de niveau : titre,
  * photo du plateau prise avant la révélation du câblage, ligne des récompenses
@@ -900,6 +964,11 @@ function showResultModal(levelIdx: number, photo: string, gained: RewardKey[]): 
     resultPhoto.removeAttribute('src');
     resultPhoto.hidden = true;
   }
+  // Bascule « scène 3D ↔ schéma » : cliché du plan de dessin (qui porte
+  // encore le schéma vainqueur, le panneau n'est que glissé hors écran).
+  resultHasPhoto = !resultPhoto.hidden;
+  buildResultSchema();
+  setResultView(!resultHasPhoto);
   const got = progress.rewards[level.id] ?? {};
   resultRewards.replaceChildren();
   let rank = 0;
