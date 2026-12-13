@@ -831,6 +831,8 @@ option {
 .tool-icon--symbol {
   border: 1px dashed var(--edge);
   background: rgba(0, 0, 0, 0.22);
+  /* Pivote avec l'orientation de pose (bouton « Tourner ») : transition douce. */
+  transition: transform 0.15s ease;
 }
 
 /* Le symbole CEI reprend l'encre du plan de schéma : lisible sur tous les tons. */

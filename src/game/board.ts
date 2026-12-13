@@ -71,7 +71,10 @@ export class Board {
   /** Nombre autorisé de chaque sorte de composant (niveau courant). */
   private budget: Partial<Record<ComponentKind, number>> = {};
   private budgetSet = false;
-  private paletteBtns = new Map<ComponentKind, { btn: HTMLButtonElement; badge: HTMLSpanElement }>();
+  private paletteBtns = new Map<
+    ComponentKind,
+    { btn: HTMLButtonElement; badge: HTMLSpanElement; sym: HTMLElement }
+  >();
 
   private gGrid!: SVGGElement;
   private gWires!: SVGGElement;
@@ -235,7 +238,9 @@ export class Board {
       badge.className = 'tool-badge';
       badge.hidden = true;
       btn.appendChild(badge);
-      this.paletteBtns.set(tool, { btn, badge });
+      const sym = btn.querySelector('.tool-icon--symbol');
+      if (!sym) throw new Error('vignette CEI absente de la palette');
+      this.paletteBtns.set(tool, { btn, badge, sym: sym as HTMLElement });
     }
     // Outils d'édition, toujours disponibles en nombre infini, dans l'ordre du
     // geste : choisir → tourner → relier → gommer → tout effacer.
@@ -270,6 +275,19 @@ export class Board {
       if (e.tool) this.buttons.set(e.tool, btn);
     }
     this.setTool(this.tool);
+    this.syncPaletteOrientation();
+  }
+
+  /**
+   * Les vignettes de la réserve pivotent comme la prévisualisation de pose :
+   * l'orientation choisie par « Tourner » est visible avant de déposer le
+   * symbole, pas seulement après.
+   */
+  private syncPaletteOrientation(): void {
+    const deg = this.rot * 90;
+    for (const { sym } of this.paletteBtns.values()) {
+      sym.style.transform = deg ? `rotate(${deg}deg)` : '';
+    }
   }
 
   /**
@@ -379,6 +397,7 @@ export class Board {
       return;
     }
     this.rot = ((((this.rot + step) % 4) + 4) % 4) as 0 | 1 | 2 | 3;
+    this.syncPaletteOrientation();
     this.render();
   }
 
