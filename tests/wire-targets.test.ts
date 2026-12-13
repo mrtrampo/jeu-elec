@@ -13,8 +13,9 @@ import type { Schematic } from '../src/game/graph';
 
 interface Fixture {
   wireTarget: number;
-  best: number;
   clean: boolean;
+  /** true si la recherche a exploré tout l'espace : la cible est l'optimum prouvé. */
+  exhaustive: boolean;
   solution: Schematic;
 }
 
@@ -26,9 +27,12 @@ describe('objectifs « Économie de fils » (wireTarget)', () => {
     (_id, level) => {
       const fx = fixtures[level.id];
       expect(fx, `fixture absente pour ${level.id}`).toBeDefined();
-      expect(fx.wireTarget).toBeGreaterThan(0);
+      // 0 fil est un objectif valide (bornes qui se touchent, ex. pile + 3
+      // composants disposés en carré) — jamais négatif en revanche.
+      expect(fx.wireTarget).toBeGreaterThanOrEqual(0);
       expect(validateSchematic(fx.solution, level)).toBe('ok');
-      expect(wireLength(fx.solution)).toBeLessThanOrEqual(fx.wireTarget);
+      // La fixture DÉFIT l'objectif : sa longueur est exactement la cible.
+      expect(wireLength(fx.solution)).toBe(fx.wireTarget);
       if (fx.clean) expect(meetsNorms(fx.solution)).toBe(true);
       // mêmes composants que le niveau (mêmes identifiants, multiset de kinds).
       expect(fx.solution.components.map((c) => c.id).sort()).toEqual(
