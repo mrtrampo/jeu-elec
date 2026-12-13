@@ -210,10 +210,11 @@ function componentPos(kindIndex: number, kindCount: number, kind: string): [numb
   return [spread(0.56), 0, 0.02];
 }
 
-/** Le panneau du schéma recouvre une partie de l'écran (à droite sur grand
- *  écran, en bas sur petit écran) et le bandeau titre le haut : on recentre la
- *  boîte 3D dans la zone réellement visible. `panelAway` ignore le panneau
- *  (célébration : il est en train de s'effacer pour laisser voir le plateau). */
+/** Le panneau du schéma recouvre une partie de l'écran (colonne droite quand
+ *  l'écran est plus large que haut, bandeau bas quand il est plus haut que
+ *  large) et le bandeau titre le haut : on recentre la boîte 3D dans la zone
+ *  réellement visible. `panelAway` ignore le panneau (célébration : il est en
+ *  train de s'effacer pour laisser voir le plateau). */
 /** Centre ET taille de la zone libre (fractions de fenêtre), pour la 3D. */
 type ViewFocus = { x: number; y: number; w: number; h: number };
 
@@ -222,7 +223,7 @@ function computeViewFocus(panelAway: boolean): ViewFocus {
   const head = document.querySelector('.hud-top')!.getBoundingClientRect();
   const w = window.innerWidth;
   const h = window.innerHeight;
-  const rightDock = r.height > h * 0.75; // panneau plein cadre → collé à droite
+  const rightDock = r.width < w * 0.85; // panneau en colonne → collé à droite
   if (panelAway) {
     const bandTop = rightDock ? 0 : head.bottom; // sous le bandeau, sinon plein écran
     return { x: 0, y: 0.5 - (bandTop + h) / 2 / h, w: 1, h: Math.max(0.15, (h - bandTop) / h) };
@@ -242,6 +243,10 @@ function computeViewFocus(panelAway: boolean): ViewFocus {
 let focusNow: ViewFocus = { x: 0, y: 0, w: 1, h: 1 };
 
 function updateViewFocus(): void {
+  // Le panneau ancré à droite commence sous le bandeau, où qu'il s'arrête
+  // (une ou plusieurs lignes) : d'où cette variable de position haute.
+  const head = document.querySelector('.hud-top')!.getBoundingClientRect();
+  document.documentElement.style.setProperty('--panel-top', `${Math.round(head.bottom) + 12}px`);
   const f = computeViewFocus(schemaPanel.classList.contains('tucked'));
   focusNow = f;
   scene?.setViewFocus(f.x, f.y, f.w, f.h);
