@@ -19,6 +19,9 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   « Économie de fils » (`wireTarget`) de tous les niveaux par le solveur de
   placement déterministe (`scripts/wire-solver.ts`, ~18 min au total, puis
   `scripts/apply-wire-targets.ts` pour les injecter dans les JSON)
+- `node scripts/e2e-smoke.mjs` — test fumée navigateur headless (histogramme,
+  badges, bascule de la modale) ; présuppose `npx vite --port 5199` et un
+  chromium Playwright hors dépôt — en-tête du script pour la configuration
 
 ## Structure et conventions
 

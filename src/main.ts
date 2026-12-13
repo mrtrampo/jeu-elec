@@ -167,6 +167,7 @@ if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV) {
   hooks['__pick'] = (x: number, y: number): { kind: string; id: string } | null =>
     scene?.pickInfo(x, y) ?? null;
   hooks['__sim'] = (): SimState => simState;
+  hooks['__check'] = (): void => runCheck(board.exportSchematic());
   hooks['__refresh'] = (): void => refresh();
   hooks['__unlockAll'] = (): void => {
     progress.solved = [...LEVEL_IDS];
