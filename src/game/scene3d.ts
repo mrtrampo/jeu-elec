@@ -541,6 +541,12 @@ export function createScene3D(
   // schéma recouvre une partie de l'écran, main.ts recentre la boîte dans la
   // zone visible. x > 0 pousse l'image vers la droite, y > 0 vers le haut.
   const focus = { x: 0, y: 0 };
+  // Correction de recentrage, en unités monde sur les axes locaux de la
+  // caméra : la projection en perspective déplace la boîte englobante du
+  // contenu loin du point visé par l'orbite. `center` recentre non pas la
+  // cible de l'orbite, mais l'empreinte écran réelle du contenu, recalculée à
+  // chaque cadrage (voir `ensureFit`).
+  const center = { x: 0, y: 0 };
   // Taille de la zone libre (non recouverte par l'interface), en fractions de
   // fenêtre : la distance de la caméra est calculée pour que la scène entière
   // y tienne, quelle que soit la taille de l'écran.
@@ -611,25 +617,27 @@ export function createScene3D(
     );
     camera.lookAt(target);
     // Translation latérale : la caméra se déplace à l'opposé pour que la boîte
-    // reste centrée dans la zone libre de l'écran (voir `focus`).
-    if (focus.x !== 0 || focus.y !== 0) {
+    // reste centrée dans la zone libre de l'écran (fraction d'écran visée par
+    // la cible : `focus`, invariante sous le zoom ; recentrage fin de
+    // l'empreinte réelle : `center`, en unités monde — voir `ensureFit`).
+    if (focus.x !== 0 || focus.y !== 0 || center.x !== 0 || center.y !== 0) {
       const visH = 2 * orbit.radius * Math.tan((camera.fov * Math.PI) / 360);
-      camera.translateX(-focus.x * visH * camera.aspect);
-      camera.translateY(-focus.y * visH);
+      camera.translateX(-focus.x * visH * camera.aspect - center.x);
+      camera.translateY(-focus.y * visH - center.y);
     }
     camera.updateMatrixWorld();
   }
 
   /**
-   * Pire rapport (ombre écran du contenu ÷ zone libre) si la caméra recule à
-   * la distance `R` : 1 = ça rentre tout juste, en comptant le centrage.
+   * Empreinte écran (NDC) des 8 coins de la boîte `box` si la caméra recule à
+   * la distance `R`, décalage de cadrage courant inclus.
    */
-  function fitScaleAt(R: number, box: THREE.Box3): number {
+  function bboxAt(R: number, box: THREE.Box3): { x0: number; x1: number; y0: number; y1: number } {
     const saved = orbit.radius;
     orbit.radius = R;
     applyCamera();
     const v = new THREE.Vector3();
-    let s = 0;
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
     for (let i = 0; i < 8; i++) {
       v.set(
         i & 1 ? box.max.x : box.min.x,
@@ -637,17 +645,25 @@ export function createScene3D(
         i & 4 ? box.max.z : box.min.z,
       );
       v.project(camera);
-      // Centre de la zone libre en NDC : (2·focus.x, +2·focus.y) (NDC : y vers
-      // le haut, focus : y vers le haut aussi).
-      s = Math.max(
-        s,
-        Math.abs(v.x - focus.x * 2) / Math.max(0.1, viewArea.w),
-        Math.abs(v.y - focus.y * 2) / Math.max(0.1, viewArea.h),
-      );
+      x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x);
+      y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y);
     }
     orbit.radius = saved;
     applyCamera();
-    return s;
+    return { x0, x1, y0, y1 };
+  }
+
+  /**
+   * Pire rapport (demi-largeur ou demi-hauteur de l'empreinte écran ÷ zone
+   * libre — la zone est une demi-emprise, l'empreinte NDC entière valant 2)
+   * si la caméra recule à la distance `R` : 1 = ça rentre tout juste.
+   */
+  function fitScaleAt(R: number, box: THREE.Box3): number {
+    const b = bboxAt(R, box);
+    return Math.max(
+      (b.x1 - b.x0) / (2 * Math.max(0.1, viewArea.w)),
+      (b.y1 - b.y0) / (2 * Math.max(0.1, viewArea.h)),
+    );
   }
 
   /**
@@ -668,15 +684,36 @@ export function createScene3D(
     return hi;
   }
 
-  /** Recalcule la distance de cadrage si besoin (zone, aspect ou contenu). */
+  /**
+   * Recalcule distance ET recentrage si besoin (zone, aspect ou contenu).
+   * Passes alternées : à la distance trouvée, on mesure l'écart entre le
+   * centre de l'empreinte écran du contenu et celui de la zone libre (la
+   * perspective déplace l'un par rapport à l'autre), on corrige, on recadre.
+   * La conversion écran→monde n'étant exacte qu'au point focal, chaque passe
+   * n'en réabsorbe qu'une fraction : d'où la boucle, dont trois tours
+   * suffisent à converger même de très près.
+   */
   function ensureFit(): void {
     if (!fitDirty) return;
     fitDirty = false;
+    center.x = 0;
+    center.y = 0;
     if (contentBox.isEmpty()) {
       fitDist = DEFAULT_ORBIT.radius;
       return;
     }
     fitDist = solveFit(contentBox, 2.2);
+    const visH = 2 * fitDist * Math.tan((camera.fov * Math.PI) / 360);
+    for (let pass = 0; pass < 3; pass++) {
+      const b = bboxAt(fitDist, contentBox);
+      // Centre visé : centre de la zone libre en NDC, soit (2·focus).
+      const dx = 2 * focus.x - (b.x0 + b.x1) / 2;
+      const dy = 2 * focus.y - (b.y0 + b.y1) / 2;
+      if (Math.abs(dx) < 0.003 && Math.abs(dy) < 0.003) break;
+      center.x += dx * ((visH * camera.aspect) / 2);
+      center.y += dy * (visH / 2);
+      fitDist = solveFit(contentBox, 2.2);
+    }
   }
 
   /** Animation maison « vue initiale » (la boucle rAF s'arrête au repos). */
@@ -1354,6 +1391,7 @@ export function createScene3D(
       const PH = 720;
       const savedFocus = { ...focus };
       const savedArea = { ...viewArea };
+      const savedCenter = { ...center };
       const savedR = orbit.radius;
       const savedTheta = orbit.theta;
       const savedPhi = orbit.phi;
@@ -1361,6 +1399,8 @@ export function createScene3D(
       box.getCenter(target);
       focus.x = 0;
       focus.y = 0;
+      center.x = 0;
+      center.y = 0;
       viewArea.w = 1;
       viewArea.h = 1;
       orbit.theta = DEFAULT_ORBIT.theta;
@@ -1369,6 +1409,20 @@ export function createScene3D(
       camera.aspect = PW / PH;
       camera.updateProjectionMatrix();
       orbit.radius = box.isEmpty() ? orbit.radius : solveFit(box, 1.0);
+      if (!box.isEmpty()) {
+        // Même ancrage itéré que dans le jeu : sur l'empreinte écran réelle,
+        // que la perspective décale de la cible (unités monde photo).
+        for (let pass = 0; pass < 3; pass++) {
+          const b = bboxAt(orbit.radius, box);
+          const dx = -(b.x0 + b.x1) / 2;
+          const dy = -(b.y0 + b.y1) / 2;
+          if (Math.abs(dx) < 0.003 && Math.abs(dy) < 0.003) break;
+          const visH = 2 * orbit.radius * Math.tan((camera.fov * Math.PI) / 360);
+          center.x += dx * ((visH * camera.aspect) / 2);
+          center.y += dy * (visH / 2);
+          orbit.radius = solveFit(box, 1.0);
+        }
+      }
       applyCamera();
       // Rendu d'une image fraîche lue AVANT que le compositeur ne vide le
       // buffer : pas besoin de preserveDrawingBuffer (coûteux en GPU).
@@ -1380,6 +1434,8 @@ export function createScene3D(
       camera.updateProjectionMatrix();
       focus.x = savedFocus.x;
       focus.y = savedFocus.y;
+      center.x = savedCenter.x;
+      center.y = savedCenter.y;
       viewArea.w = savedArea.w;
       viewArea.h = savedArea.h;
       orbit.radius = savedR;
