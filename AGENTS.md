@@ -32,11 +32,18 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   interactions uniquement ; l'état du jeu vit dans `src/main.ts`.
 - `src/levels/*.json` : niveaux déclaratifs (composants + câblage + consigne + indices) ;
   le câblage est aussi la solution. Les importer dans `src/levels/index.ts`.
-- L'**ordre des niveaux est canonique** (courbe « dents de scie », tri croissant
-  du score de `complexityBreakdown` — composantes matérielles **et** stratégies
-  pédagogiques détectées par simulation ; voir `docs/progression.md`) :
+- `src/tutorial/pages.ts` : le tutoriel (une page par notion, figure SVG
+  « en vrai ↔ CEI ») ; chaque page est liée à un niveau **pourvoyeur** dont la
+  réussite débloque la page (`progress.tutorial` persisté). Les niveaux
+  pourvoyeurs sont l1 (× 3 pages), l2, l3, l4 et l23 — à garder cohérents avec
+  l'ordre canonique si les niveaux bougent.
+- L'**ordre des niveaux est canonique** (tri **strictement** croissant du score
+  de `complexityBreakdown` — composantes matérielles **et** stratégies
+  pédagogiques détectées par simulation ; plus de courbe « dents de scie », la
+  séquence didactique de tête et le premier court-circuit au milieu sont
+  calibrés dans les poids figés ; voir `docs/progression.md`) :
   `LEVELS[i].id === l{i+1}`. Déplacer un niveau = le renuméroter partout
-  (fichiers, ids, fixture wire-targets, refs des tests).
+  (fichiers, ids, fixture wire-targets, refs des tests, levelId du tutoriel).
 - **Détermination de l'interface** : pas de media queries de disposition.
   `applyUiLayout()` (`src/main.ts`) pose trois attributs sur `<html>` —
   `data-ui` (desktop/phone : petit côté ≤ 520 px), `data-flow` (columns/stack :

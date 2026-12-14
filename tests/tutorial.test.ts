@@ -1,0 +1,57 @@
+// Garantit la cohérence des données du tutoriel avec la campagne : chaque page
+// est liée à un niveau existant, l'ordre des pages suit l'ordre de la
+// campagne, et les notions attendues sont bien pourvues par les niveaux attendus
+// (tête didactique + premier court-circuit au milieu).
+import { describe, expect, it } from 'vitest';
+import { TUTORIAL_PAGES } from '../src/tutorial/pages';
+import { LEVELS } from '../src/levels';
+import { detectStrategies } from '../src/game/progression';
+
+const levelIndex = (id: string): number => LEVELS.findIndex((l) => l.id === id);
+
+describe('données du tutoriel', () => {
+  it('ids de pages uniques et contenu complet', () => {
+    const ids = TUTORIAL_PAGES.map((p) => p.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const p of TUTORIAL_PAGES) {
+      expect(p.notion.length, p.id).toBeGreaterThan(0);
+      expect(p.paragraphs.length, p.id).toBeGreaterThanOrEqual(2);
+      expect(p.paragraphs.every((t) => t.length > 20), p.id).toBe(true);
+      expect(p.figure.svg.startsWith('<svg'), p.id).toBe(true);
+      expect(p.figure.caption.length, p.id).toBeGreaterThan(10);
+    }
+  });
+
+  it('chaque page est liée à un niveau existant', () => {
+    for (const p of TUTORIAL_PAGES) {
+      expect(levelIndex(p.levelId), `page ${p.id} → ${p.levelId}`).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+  it('l’ordre des pages suit l’ordre de la campagne', () => {
+    const idx = TUTORIAL_PAGES.map((p) => levelIndex(p.levelId));
+    for (let i = 1; i < idx.length; i++) {
+      expect(idx[i]!, `page ${TUTORIAL_PAGES[i]!.id}`).toBeGreaterThanOrEqual(idx[i - 1]!);
+    }
+  });
+
+  it('la tête didactique couvre les cinq premières notions dès les premiers niveaux', () => {
+    const byPage = new Map(TUTORIAL_PAGES.map((p) => [p.id, p.levelId]));
+    // Niveau 1 : circuit + schéma normé, pile, ampoule.
+    expect(['l1', 'l1', 'l1']).toEqual([byPage.get('circuit'), byPage.get('pile'), byPage.get('lampe')]);
+    // Puis série (n°2), dérivation (n°3), interrupteur (n°4).
+    expect(byPage.get('serie')).toBe('l2');
+    expect(byPage.get('derivation')).toBe('l3');
+    expect(byPage.get('interrupteur')).toBe('l4');
+  });
+
+  it('le court-circuit est pourvu par le premier niveau qui en contient', () => {
+    // Le tutoriel du court-circuit doit arriver avec le PREMIER niveau dont la
+    // simulation révèle un court-circuit de pile — jamais avant, jamais après.
+    const firstCc = LEVELS.find((l) => detectStrategies(l).shortCircuit)!;
+    const cc = TUTORIAL_PAGES.find((p) => p.id === 'court-circuit')!;
+    expect(cc.levelId).toBe(firstCc.id);
+    expect(firstCc.id).toBe('l23');
+    expect(levelIndex('l23')).toBe(22); // rang 23/46 : en milieu de campagne
+  });
+});

@@ -10,6 +10,7 @@ import type { ComponentKind, SimState } from './game/types';
 import { componentCounts, type Schematic } from './game/graph';
 import { validateSchematic } from './game/validate';
 import { complexityBreakdown, firstUnsolvedIndex, isAccessible } from './game/progression';
+import { TUTORIAL_PAGES } from './tutorial/pages';
 import { burstConfetti } from './game/confetti';
 import {
   evaluateRewards,
@@ -28,6 +29,8 @@ interface Progress {
   backdrop?: BackdropName;
   /** Récompenses acquises par niveau (définitives, même après « Recommencer »). */
   rewards: Record<string, StoredRewards>;
+  /** Pages du tutoriel déjà débloquées (leur niveau pourvoyeur a été réussi au moins une fois). */
+  tutorial: string[];
   /** Panneaux repliés (utile sur téléphone, où l'espace est compté). */
   ui: UiState;
 }
@@ -74,13 +77,14 @@ function loadProgress(): Progress {
         schemas: p.schemas && typeof p.schemas === 'object' ? p.schemas : {},
         backdrop: BACKDROPS.includes(p.backdrop as BackdropName) ? (p.backdrop as BackdropName) : 'atelier',
         rewards: sanitizeRewards(p.rewards),
+        tutorial: Array.isArray(p.tutorial) ? p.tutorial.filter((id): id is string => typeof id === 'string') : [],
         ui: sanitizeUi(p.ui),
       };
     }
   } catch {
     // Progression corrompue : on repart de zéro.
   }
-  return { level: 0, solved: [], schemas: {}, backdrop: 'atelier', rewards: {}, ui: sanitizeUi(null) };
+  return { level: 0, solved: [], schemas: {}, backdrop: 'atelier', rewards: {}, tutorial: [], ui: sanitizeUi(null) };
 }
 
 function saveProgress(): void {
@@ -469,6 +473,7 @@ function setLevel(next: number): void {
     checkState = 'count';
     runCheck(board.exportSchematic(), true);
   }
+  maybeAutoOpenTutorial();
 }
 
 /** Recommencer le niveau courant : schéma vidé, boîte refermée, succès retiré
@@ -547,6 +552,11 @@ function runCheck(schematic: Schematic, silent = false): void {
     const photo = scene?.capturePhoto() ?? '';
     const finishedIdx = idx;
     if (!progress.solved.includes(level.id)) progress.solved.push(level.id);
+    // Les notions « pourvues » par ce niveau sont débloquées définitivement
+    // (un « Recommencer » ne les retire pas, comme les récompenses).
+    for (const p of TUTORIAL_PAGES) {
+      if (p.levelId === level.id && !progress.tutorial.includes(p.id)) progress.tutorial.push(p.id);
+    }
     // Récompenses : union avec celles déjà acquises (un « Recommencer » ne
     // les retire jamais), puis célébration de ce qui vient d'être débloqué.
     const fresh = evaluateRewards(schematic, {
@@ -703,8 +713,10 @@ function renderLevelGrid(): void {
       : `Aller au niveau ${i + 1} — ${state}`;
     card.setAttribute('aria-label', `Niveau ${i + 1} : ${level.title} (${state})`);
     card.addEventListener('click', () => {
-      setLevel(i);
+      // D'abord fermer : l'auto-ouverture du tutoriel (niveau pourvoyeur)
+      // prendrait le focus, que closeLevelModal() lui reprendrait ensuite.
       closeLevelModal();
+      setLevel(i);
     });
     levelGrid.appendChild(card);
   });
@@ -731,8 +743,9 @@ levelModal.addEventListener('click', (e) => {
 $('level-modal-close').addEventListener('click', closeLevelModal);
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
-  // Échap ferme d'abord la fenêtre du dessus (résultat, puis niveaux).
+  // Échap ferme d'abord la fenêtre du dessus (résultat, puis tutoriel, puis niveaux).
   if (resultModal.classList.contains('open')) closeResultModal();
+  else if (tutorialModal.classList.contains('open')) closeTutorial();
   else closeLevelModal();
 });
 // Le focus reste dans la fenêtre ouverte (tabulation circulaire simple).
@@ -754,6 +767,156 @@ levelModal.addEventListener('keydown', (e) => {
     first.focus();
   }
 });
+
+// --- tutoriel (fenêtre par pages de notion, débloquées par les niveaux) -------
+
+const tutorialModal = $('tutorial-modal');
+const tutorialBtn = $('tutorial-btn') as HTMLButtonElement;
+const tutorialChips = $('tutorial-chips');
+const tutorialPageEl = $('tutorial-page');
+const tutorialNote = $('tutorial-note');
+const tutorialPrevBtn = $('tutorial-prev') as HTMLButtonElement;
+const tutorialNextBtn = $('tutorial-next') as HTMLButtonElement;
+let tutorialIdx = 0;
+/** Auto-ouverture unique par session : réouvrir à chaque « Recommencer » serait lourd. */
+const tutorialAutoShown = new Set<string>();
+
+const TUTORIAL_LOCK_SVG = '<svg class="ic" aria-hidden="true"><use href="#ic-lock" /></svg>';
+
+function levelNumber(id: string): number {
+  return LEVELS.findIndex((l) => l.id === id) + 1;
+}
+
+/** Page lisible si son niveau pourvoyeur a été réussi au moins une fois, ou si on le joue. */
+function tutorialViewable(i: number): boolean {
+  const p = TUTORIAL_PAGES[i]!;
+  return progress.tutorial.includes(p.id) || p.levelId === currentLevel().id;
+}
+
+function tutorialNeighbor(from: number, dir: 1 | -1): number {
+  for (let i = from + dir; i >= 0 && i < TUTORIAL_PAGES.length; i += dir) {
+    if (tutorialViewable(i)) return i;
+  }
+  return -1;
+}
+
+function renderTutorial(): void {
+  // Pastilles d'accès direct ; les notions verrouillées restent visibles, cadenas.
+  tutorialChips.replaceChildren();
+  TUTORIAL_PAGES.forEach((p, i) => {
+    const viewable = tutorialViewable(i);
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = `tutorial-chip${i === tutorialIdx ? ' active' : ''}${viewable ? '' : ' locked'}`;
+    chip.disabled = !viewable;
+    chip.innerHTML = viewable ? '' : TUTORIAL_LOCK_SVG;
+    const name = document.createElement('span');
+    name.textContent = p.notion;
+    chip.appendChild(name);
+    chip.title = viewable ? p.notion : `Termine le niveau ${levelNumber(p.levelId)} pour débloquer cette page.`;
+    chip.addEventListener('click', () => {
+      tutorialIdx = i;
+      renderTutorial();
+    });
+    tutorialChips.appendChild(chip);
+  });
+  // Contenu de la page courante.
+  const page = TUTORIAL_PAGES[tutorialIdx]!;
+  tutorialPageEl.replaceChildren();
+  const h3 = document.createElement('h3');
+  h3.textContent = page.notion;
+  tutorialPageEl.appendChild(h3);
+  for (const text of page.paragraphs) {
+    const el = document.createElement('p');
+    el.textContent = text;
+    tutorialPageEl.appendChild(el);
+  }
+  const figure = document.createElement('figure');
+  const box = document.createElement('div');
+  box.className = 'tutorial-fig';
+  box.innerHTML = page.figure.svg;
+  const cap = document.createElement('figcaption');
+  cap.textContent = page.figure.caption;
+  figure.append(box, cap);
+  tutorialPageEl.appendChild(figure);
+  // Pied : pagination entre pages lisibles, rappel de la dérogation verrouillée.
+  const prev = tutorialNeighbor(tutorialIdx, -1);
+  const next = tutorialNeighbor(tutorialIdx, 1);
+  tutorialPrevBtn.disabled = prev < 0;
+  tutorialNextBtn.disabled = next < 0;
+  // onclick (et non addEventListener) : renderTutorial relance sans accumulation.
+  tutorialPrevBtn.onclick = () => {
+    tutorialIdx = prev;
+    renderTutorial();
+  };
+  tutorialNextBtn.onclick = () => {
+    tutorialIdx = next;
+    renderTutorial();
+  };
+  const lockedAhead = next < 0 && tutorialIdx < TUTORIAL_PAGES.length - 1;
+  tutorialNote.textContent = lockedAhead
+    ? `Page ${tutorialIdx + 1}/${TUTORIAL_PAGES.length} — la suite se débloque en réussissant le niveau ${levelNumber(TUTORIAL_PAGES[tutorialIdx + 1]!.levelId)}.`
+    : `Page ${tutorialIdx + 1} sur ${TUTORIAL_PAGES.length}.`;
+}
+
+function openTutorial(pageId?: string): void {
+  const wanted = pageId ? TUTORIAL_PAGES.findIndex((p) => p.id === pageId) : -1;
+  if (wanted >= 0) {
+    tutorialIdx = wanted;
+  } else {
+    // Par défaut : la dernière page débloquée (la plus récente des notions vues).
+    let last = 0;
+    TUTORIAL_PAGES.forEach((p, i) => {
+      if (progress.tutorial.includes(p.id)) last = i;
+    });
+    tutorialIdx = last;
+  }
+  renderTutorial();
+  tutorialModal.classList.add('open');
+  tutorialModal.setAttribute('aria-hidden', 'false');
+  ($('tutorial-close') as HTMLButtonElement).focus();
+}
+
+function closeTutorial(): void {
+  if (!tutorialModal.classList.contains('open')) return;
+  tutorialModal.classList.remove('open');
+  tutorialModal.setAttribute('aria-hidden', 'true');
+  tutorialBtn.focus();
+}
+
+tutorialBtn.addEventListener('click', () => openTutorial());
+$('tutorial-close').addEventListener('click', closeTutorial);
+tutorialModal.addEventListener('click', (e) => {
+  if (e.target === tutorialModal) closeTutorial();
+});
+tutorialModal.addEventListener('keydown', (e) => {
+  if (e.key !== 'Tab' || !tutorialModal.classList.contains('open')) return;
+  const focusables = tutorialModal.querySelectorAll<HTMLElement>('button:not(:disabled)');
+  if (focusables.length === 0) return;
+  const first = focusables[0]!;
+  const last = focusables[focusables.length - 1]!;
+  const active = document.activeElement;
+  if (!tutorialModal.contains(active)) {
+    e.preventDefault();
+    first.focus();
+  } else if (e.shiftKey && active === first) {
+    e.preventDefault();
+    last.focus();
+  } else if (!e.shiftKey && active === last) {
+    e.preventDefault();
+    first.focus();
+  }
+});
+
+/** Au début d'un niveau pourvoyeur jamais achevé : sa page s'ouvre d'elle-même. */
+function maybeAutoOpenTutorial(): void {
+  const page = TUTORIAL_PAGES.find((p) => p.levelId === currentLevel().id);
+  if (!page) return;
+  if (progress.tutorial.includes(page.id)) return;
+  if (tutorialAutoShown.has(page.id)) return;
+  tutorialAutoShown.add(page.id);
+  openTutorial(page.id);
+}
 
 // --- histogramme de difficulté (vue alternative de la fenêtre des niveaux) ----
 

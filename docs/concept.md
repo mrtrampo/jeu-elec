@@ -97,6 +97,24 @@ interactive sert à la **vérifier et la comprendre**, pas à la deviner à l'av
 - **Explication courte** après chaque validation (pourquoi c'est une série/dérivation).
 - **Son coupé par défaut** (confort de classe — pattern PhET-CC), optionnel.
 
+## Tutoriel intégré (décision 2026-12-14)
+
+- Bouton « Le tutoriel de l'électricité » (livre) dans le bandeau de niveaux ;
+  ouvre une modale à **une page par notion** (7 pages : circuit, pile, ampoule,
+  série, dérivation, interrupteur, court-circuit), chacune avec texte court +
+  figure SVG « en vrai ↔ schéma normalisé CEI ».
+- **Déblocage par la pratique** : chaque page est liée à un niveau *pourvoyeur*
+  (circuit/pile/ampoule → l1, série → l2, dérivation → l3, interrupteur → l4,
+  court-circuit → l23, le premier niveau avec court-circuit). Terminer le
+  niveau pourvoyeur débloque la page **définitivement** (`progress.tutorial`,
+  survit à « Recommencer »).
+- **Juste-à-temps** : au début d'un niveau pourvoyeur jamais achevé, sa page
+  s'ouvre automatiquement (une seule fois par session, sans marquer la page
+  « vue ») — l'élève rencontre la notion au moment où le niveau l'exige.
+- Contenu statique dans `src/tutorial/pages.ts` (données + figures), logique
+  d'ouverture dans `src/main.ts` ; test des liens niveau ↔ page dans
+  `tests/tutorial.test.ts`.
+
 ## Validation du schéma tracé (cœur technique n°2)
 
 - Le schéma du joueur est un **graphe** : nœuds = points de connexion, arêtes = fils et

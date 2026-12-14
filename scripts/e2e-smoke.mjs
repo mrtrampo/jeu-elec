@@ -38,6 +38,9 @@ page.on('pageerror', (e) => console.log('PAGEERROR: ' + e.message))
 page.on('dialog', (d) => d.accept())
 await page.goto(APP, { waitUntil: 'load' })
 await page.waitForFunction(() => typeof window.__board === 'object', null, { timeout: 15000 })
+// Sur sauvegarde vierge, la page de tutoriel du niveau courant s'ouvre toute
+// seule : on la ferme (Échap ne casse rien si aucune fenêtre n'est ouverte).
+await page.keyboard.press('Escape')
 
 // --- 1) Histogramme : barres empilées, segments avec infobulle, légende -----
 await page.evaluate(() => window.__unlockAll())
@@ -54,19 +57,19 @@ const hist = await page.evaluate(() => {
     legend: document.querySelectorAll('.hist-legend .sw').length,
   }
 })
-ok(hist.cols === 44, `histogramme : ${hist.cols} barres`)
+ok(hist.cols === 46, `histogramme : ${hist.cols} barres`)
 ok(hist.segs > 100, `histogramme : ${hist.segs} segments de score (survolables)`)
-ok(/×/.test(hist.segTitle), `infobulle segment : « ${hist.segTitle} »`)
+ok(/=/.test(hist.segTitle), `infobulle segment : « ${hist.segTitle} »`)
 ok(hist.segKeys.length >= 5, `composantes représentées : ${hist.segKeys.join(', ')}`)
 ok(hist.firstBarTall, 'les barres ont une hauteur rendue')
 ok(hist.legend === 6, `légende : ${hist.legend} couleurs`)
 await page.click('#level-modal-close')
 
 // --- 2) Badge « Économie de fils » avec cible à 0 carreau ---------------------
-await page.evaluate(() => window.__goto(2)) // l3 « Les jumelles » (cible 0)
+await page.evaluate(() => window.__goto(4)) // l5 « Les jumelles » (cible 0)
 await page.waitForTimeout(300)
 const badge = await page.textContent('#reward-slots')
-ok(/Fils = 0/.test(badge ?? ''), `badge « Fils = 0 » affiché sur l3`)
+ok(/Fils = 0/.test(badge ?? ''), `badge « Fils = 0 » affiché sur l5`)
 
 // --- 3) Victoire → modale → bascule scène 3D ↔ schéma ------------------------
 // Un niveau déjà réussi ne se « regagne » pas (runCheck ignore, par design) :
@@ -75,6 +78,9 @@ await page.click('#levels-btn')
 await page.click('#reset-progress-btn')
 await page.waitForTimeout(300)
 await page.evaluate(() => window.__goto(2))
+// l3 est pourvoyeur de la page « La dérivation » : sa page se rouvre après
+// la réinitialisation (progression vierge), on la referme avant de gagner.
+await page.keyboard.press('Escape')
 const fx = JSON.parse(readFileSync(new URL('../tests/fixtures/wire-targets.json', import.meta.url), 'utf8'))
 await page.evaluate((sol) => {
   window.__board.load(sol)
