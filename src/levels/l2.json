@@ -1,7 +1,7 @@
 {
   "id": "l2",
-  "title": "La lampe éternelle",
-  "prompt": "Dans cette boîte, aucun interrupteur… et pourtant la lampe est allumée en permanence. Trouve et dessine le schéma de ce circuit tout simple.",
+  "title": "À la suite",
+  "prompt": "Deux lampes brillent ici d'une lumière faible et égale, sans aucun interrupteur. Dévisse-en une : l'autre s'éteint aussitôt. Trace le schéma du circuit caché.",
   "components": [
     {
       "id": "B1",
@@ -19,6 +19,15 @@
         "a",
         "b"
       ]
+    },
+    {
+      "id": "LB",
+      "kind": "lamp",
+      "label": "B",
+      "terms": [
+        "a",
+        "b"
+      ]
     }
   ],
   "links": [
@@ -28,19 +37,23 @@
     ],
     [
       "LA.b",
+      "LB.a"
+    ],
+    [
+      "LB.b",
       "B1.neg"
     ]
   ],
   "hints": [
     {
-      "text": "Pas besoin d'appuyer quoi que ce soit : le courant sort de la pile, traverse la lampe, puis revient à la pile par un seul chemin."
+      "text": "Dévisse la lampe A : que devient la lampe B ? Aucune clé ici : le courant tourne en permanence, cherche le chemin unique."
     },
     {
-      "text": "Une boucle fermée suffit : un fil entre une borne de la pile et la lampe. Voici ce fil.",
+      "text": "Une ampoule dévissée éteint l'autre : le courant n'a qu'un seul chemin, il traverse la lampe A pour atteindre la lampe B. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : la pile reliée directement à la lampe, en une seule boucle fermée. C’est le circuit le plus simple qui existe.",
+      "text": "Câblage révélé : la pile, puis la lampe A, puis la lampe B, sur une seule boucle. Les deux lampes sont en série — chacune brille moins qu'une lampe seule.",
       "reveal": "all"
     }
   ],

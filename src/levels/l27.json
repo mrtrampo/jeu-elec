@@ -1,7 +1,7 @@
 {
   "id": "l27",
-  "title": "Le chef d’orchestre",
-  "prompt": "Un interrupteur général commande deux tandems de lampes. Trace le schéma.",
+  "title": "Le labyrinthe",
+  "prompt": "A brille en permanence, comme le tandem C-D. B, elle, attend son interrupteur. Dévisse A : plus rien ne brille. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -60,10 +60,6 @@
   "links": [
     [
       "B1.pos",
-      "S1.a"
-    ],
-    [
-      "S1.b",
       "LA.a"
     ],
     [
@@ -72,10 +68,14 @@
     ],
     [
       "LB.b",
-      "B1.neg"
+      "S1.a"
     ],
     [
       "S1.b",
+      "B1.neg"
+    ],
+    [
+      "LA.b",
       "LC.a"
     ],
     [
@@ -89,14 +89,14 @@
   ],
   "hints": [
     {
-      "text": "S1 fermé : deux tandems faibles s’allument. Un tandem démonté (ampoule dévissée), l’autre continue de briller."
+      "text": "Deux branches après A : le tandem C-D, et B avec son interrupteur S1. A domine : tout le courant passe par elle."
     },
     {
-      "text": "S1 d’abord sur le chemin principal, puis la séparation en deux branches-série. Voici un premier fil.",
+      "text": "A en série, puis dérivation : (B + S1) d’un côté, (C en série D) de l’autre. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : S1 général, puis (A en série B) ∥ (C en série D).",
+      "text": "Câblage révélé : A — [ (B + S1) ∥ (C + D) ]. La poupée russe, avec un interrupteur dans une branche.",
       "reveal": "all"
     }
   ],

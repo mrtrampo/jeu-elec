@@ -12,8 +12,8 @@ import { UnionFind } from '../src/game/unionfind';
  * placement 3D et unicité des solutions (pas deux niveaux identiques).
  */
 
-/** Niveau où un court-circuit de pile est LA mécanique pédagogique (l32, « Le danger »). */
-const SHORT_CIRCUIT_LEVELS = new Set(['l32']);
+/** Niveaux où un court-circuit de pile est LA mécanique pédagogique (« Le premier danger » l23, « Le danger » l37). */
+const SHORT_CIRCUIT_LEVELS = new Set(['l23', 'l37']);
 
 function inventory(level: LevelDef): string {
   let b = 0;
@@ -42,8 +42,8 @@ function allSwitchStates(level: LevelDef): Array<Record<string, boolean>> {
 }
 
 describe('collection de niveaux', () => {
-  it('les ids sont l1..l44 dans l’ordre', () => {
-    expect(LEVELS).toHaveLength(44);
+  it('les ids sont l1..l46 dans l’ordre', () => {
+    expect(LEVELS).toHaveLength(46);
     LEVELS.forEach((l, i) => expect(l.id).toBe(`l${i + 1}`));
   });
 

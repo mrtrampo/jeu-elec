@@ -1,7 +1,7 @@
 {
   "id": "l5",
-  "title": "Les deux interrupteurs",
-  "prompt": "La lampe ne s'allume que si les DEUX interrupteurs sont appuyés. Avec un seul interrupteur fermé, elle reste éteinte. Trace le schéma du circuit caché.",
+  "title": "Les jumelles",
+  "prompt": "Appuie sur l'interrupteur : les deux lampes s'allument, mais faiblement. Dévisse une ampoule : l'autre s'éteint aussi. Trace le schéma du circuit caché.",
   "components": [
     {
       "id": "B1",
@@ -21,18 +21,18 @@
       "initialClosed": false
     },
     {
-      "id": "S2",
-      "kind": "switch",
+      "id": "LA",
+      "kind": "lamp",
+      "label": "A",
       "terms": [
         "a",
         "b"
-      ],
-      "initialClosed": false
+      ]
     },
     {
-      "id": "L1",
+      "id": "LB",
       "kind": "lamp",
-      "label": "A",
+      "label": "B",
       "terms": [
         "a",
         "b"
@@ -46,27 +46,27 @@
     ],
     [
       "S1.b",
-      "S2.a"
+      "LA.a"
     ],
     [
-      "S2.b",
-      "L1.a"
+      "LA.b",
+      "LB.a"
     ],
     [
-      "L1.b",
+      "LB.b",
       "B1.neg"
     ]
   ],
   "hints": [
     {
-      "text": "Essaie les quatre combinaisons : aucun interrupteur, seulement celui de gauche, seulement celui de droite, puis les deux."
+      "text": "Dévisse la lampe A : que devient la lampe B ? Puis remonte-la, et fais le même essai avec B."
     },
     {
-      "text": "Si un seul des deux suffit à couper le courant, c'est qu'ils sont l'un à la suite de l'autre sur la même boucle. Voici un premier fil.",
+      "text": "Quand une ampoule dévissée éteint l'autre, le courant n'a qu'un seul chemin : les lampes sont l'une après l'autre sur la boucle. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : les deux interrupteurs sont en série sur la même boucle que la lampe. En série, l'ordre des éléments n'a pas d'importance.",
+      "text": "Câblage révélé : les deux lampes sont en série sur la même boucle. Le courant traverse la première pour atteindre la seconde — chacune est moins éclairée.",
       "reveal": "all"
     }
   ],

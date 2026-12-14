@@ -1,7 +1,7 @@
 {
   "id": "l13",
-  "title": "Deux paires",
-  "prompt": "Quatre lampes, deux groupes de deux. Elles brillent toutes d’une même luminosité moyenne — ni pleine, ni très faible. Dévisse A : les autres restent allumées mais changent d’intensité. Trace le schéma.",
+  "title": "Le triplett",
+  "prompt": "Trois lampes brillent à pleine lumière. Dévisse-en une : les deux autres continuent. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -37,15 +37,6 @@
         "a",
         "b"
       ]
-    },
-    {
-      "id": "LD",
-      "kind": "lamp",
-      "label": "D",
-      "terms": [
-        "a",
-        "b"
-      ]
     }
   ],
   "links": [
@@ -54,24 +45,20 @@
       "LA.a"
     ],
     [
+      "LA.b",
+      "B1.neg"
+    ],
+    [
       "B1.pos",
       "LB.a"
     ],
     [
       "LB.b",
-      "LA.b"
+      "B1.neg"
     ],
     [
-      "LA.b",
+      "B1.pos",
       "LC.a"
-    ],
-    [
-      "LA.b",
-      "LD.a"
-    ],
-    [
-      "LD.b",
-      "LC.b"
     ],
     [
       "LC.b",
@@ -80,14 +67,14 @@
   ],
   "hints": [
     {
-      "text": "Tout le courant traverse le groupe 1 PUIS le groupe 2 ; dans chaque groupe il se partage entre deux lampes. Résultat : du moyen partout."
+      "text": "Encore plus d’indépendance : dévisse une à une les trois ampoules, les autres ne bronchent pas."
     },
     {
-      "text": "Deux paires en dérivation, reliées en série l’une à l’autre. Voici un premier fil.",
+      "text": "Trois routes séparées entre les deux bornes de la pile : trois branches en dérivation. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : (A ∥ B) en série avec (C ∥ D). Chaque lampe reçoit la moitié du courant principal : luminosité moyenne.",
+      "text": "Câblage révélé : trois branches parallèles. C’est le montage des lampes de la maison : indépendantes et à pleine tension.",
       "reveal": "all"
     }
   ],

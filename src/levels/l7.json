@@ -1,7 +1,7 @@
 {
   "id": "l7",
-  "title": "Double sécurité",
-  "prompt": "Deux lampes et deux interrupteurs ! Les lampes ne brillent (faiblement) que si les DEUX interrupteurs sont fermés. Trace le schéma.",
+  "title": "Un interrupteur, une lampe",
+  "prompt": "Un seul interrupteur dans cette boîte… et il n’éteint qu’UNE des deux lampes : l’autre reste allumée en permanence. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -13,15 +13,6 @@
     },
     {
       "id": "S1",
-      "kind": "switch",
-      "terms": [
-        "a",
-        "b"
-      ],
-      "initialClosed": false
-    },
-    {
-      "id": "S2",
       "kind": "switch",
       "terms": [
         "a",
@@ -51,18 +42,18 @@
   "links": [
     [
       "B1.pos",
-      "S1.a"
-    ],
-    [
-      "S1.b",
-      "S2.a"
-    ],
-    [
-      "S2.b",
       "LA.a"
     ],
     [
       "LA.b",
+      "S1.a"
+    ],
+    [
+      "S1.b",
+      "B1.neg"
+    ],
+    [
+      "B1.pos",
       "LB.a"
     ],
     [
@@ -72,16 +63,16 @@
   ],
   "hints": [
     {
-      "text": "Un seul interrupteur fermé : rien. Les deux fermés : les deux lampes s’allument faiblement. Dévisse une lampe : l’autre s’éteint."
+      "text": "L’interrupteur n’éteint que la lampe A. Pour commander une seule lampe, il doit se trouver sur SON chemin, pas sur le chemin commun."
     },
     {
-      "text": "Tout est sur une seule boucle : les deux interrupteurs et les deux lampes, bout à bout. Voici un premier fil.",
+      "text": "A et B sont en dérivation, et l’interrupteur est en série uniquement dans la branche de A. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : une grande boucle en série. Un seul interrupteur ouvert suffit à tout couper, et les deux lampes se partagent le courant.",
+      "text": "Câblage révélé : deux branches parallèles ; l’interrupteur est dans la branche de A, donc seul A lui obéit. B est reliée directement à la pile.",
       "reveal": "all"
     }
   ],
-  "wireTarget": 2
+  "wireTarget": 4
 }

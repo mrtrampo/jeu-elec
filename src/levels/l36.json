@@ -1,7 +1,7 @@
 {
   "id": "l36",
-  "title": "La planche de trois",
-  "prompt": "Trois lampes, trois interrupteurs : chaque interrupteur commande sa lampe, parfaitement indépendamment des autres. Trace le schéma.",
+  "title": "Une libre, deux commandées",
+  "prompt": "Trois lampes : C est toujours allumée ; A et B s’allument séparément, chacune avec son interrupteur. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -22,15 +22,6 @@
     },
     {
       "id": "S2",
-      "kind": "switch",
-      "terms": [
-        "a",
-        "b"
-      ],
-      "initialClosed": false
-    },
-    {
-      "id": "S3",
       "kind": "switch",
       "terms": [
         "a",
@@ -97,25 +88,21 @@
     ],
     [
       "LC.b",
-      "S3.a"
-    ],
-    [
-      "S3.b",
       "B1.neg"
     ]
   ],
   "hints": [
     {
-      "text": "Chaque interrupteur n’allume qu’une lampe, jamais les voisines. Trois montages complets et séparés."
+      "text": "Repère la lampe sauvage : C ne s’éteint jamais. A et B ont chacune leur bouton, sans se gêner."
     },
     {
-      "text": "Trois branches en dérivation, chacune avec SA lampe et SON interrupteur en série. Voici un premier fil.",
+      "text": "Trois branches en dérivation : (A + S1), (B + S2) et C toute seule. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : trois branches parallèles (A+S1) ∥ (B+S2) ∥ (C+S3). Comme trois lampes de chevet avec leurs boutons.",
+      "text": "Câblage révélé : dérivation triple — deux branches commandées par leur interrupteur, une branche libre.",
       "reveal": "all"
     }
   ],
-  "wireTarget": 10
+  "wireTarget": 6
 }

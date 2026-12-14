@@ -1,7 +1,7 @@
 {
   "id": "l35",
-  "title": "L’autoroute",
-  "prompt": "Ferme l’interrupteur : B et C s’éteignent d’un coup, et A devient très brillante. Trace le schéma.",
+  "title": "Le quatuor",
+  "prompt": "Quatre lampes à pleine lumière, indépendantes les unes des autres. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -10,15 +10,6 @@
         "pos",
         "neg"
       ]
-    },
-    {
-      "id": "S1",
-      "kind": "switch",
-      "terms": [
-        "a",
-        "b"
-      ],
-      "initialClosed": false
     },
     {
       "id": "LA",
@@ -46,6 +37,15 @@
         "a",
         "b"
       ]
+    },
+    {
+      "id": "LD",
+      "kind": "lamp",
+      "label": "D",
+      "terms": [
+        "a",
+        "b"
+      ]
     }
   ],
   "links": [
@@ -55,6 +55,10 @@
     ],
     [
       "LA.b",
+      "B1.neg"
+    ],
+    [
+      "B1.pos",
       "LB.a"
     ],
     [
@@ -62,7 +66,7 @@
       "B1.neg"
     ],
     [
-      "LA.b",
+      "B1.pos",
       "LC.a"
     ],
     [
@@ -70,26 +74,26 @@
       "B1.neg"
     ],
     [
-      "LA.b",
-      "S1.a"
+      "B1.pos",
+      "LD.a"
     ],
     [
-      "S1.b",
+      "LD.b",
       "B1.neg"
     ]
   ],
   "hints": [
     {
-      "text": "L’interrupteur offre à tout le courant une autoroute qui évite à la fois B et C."
+      "text": "Toujours des dérivations : quatre branches parallèles, chaque lampe reçoit la tension complète."
     },
     {
-      "text": "Après A, trois branches parallèles : B, C… et un simple fil commandé par S1. Voici un premier fil.",
+      "text": "Quatre routes séparées entre les deux bornes de la pile. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : A en série, puis B ∥ C ∥ S1. Fermé, S1 court-circuite les deux lampes à la fois.",
+      "text": "Câblage révélé : quatre branches en dérivation. Beaucoup de lampes, mais toujours le même principe.",
       "reveal": "all"
     }
   ],
-  "wireTarget": 6
+  "wireTarget": 8
 }

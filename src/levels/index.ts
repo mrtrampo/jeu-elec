@@ -45,6 +45,8 @@ import l41 from './l41.json';
 import l42 from './l42.json';
 import l43 from './l43.json';
 import l44 from './l44.json';
+import l45 from './l45.json';
+import l46 from './l46.json';
 
 /** Vérifie la cohérence d'un niveau (erreurs de fichier vue tout de suite). */
 export function assertLevel(level: LevelDef): void {
@@ -74,7 +76,7 @@ export function assertLevel(level: LevelDef): void {
   if (level.hints.length === 0) throw new Error(`${where} : au moins un indice est requis.`);
 }
 
-const LEVELS: LevelDef[] = [l1, l2, l3, l4, l5, l6, l7, l8, l9, l10, l11, l12, l13, l14, l15, l16, l17, l18, l19, l20, l21, l22, l23, l24, l25, l26, l27, l28, l29, l30, l31, l32, l33, l34, l35, l36, l37, l38, l39, l40, l41, l42, l43, l44] as unknown as LevelDef[];
+const LEVELS: LevelDef[] = [l1, l2, l3, l4, l5, l6, l7, l8, l9, l10, l11, l12, l13, l14, l15, l16, l17, l18, l19, l20, l21, l22, l23, l24, l25, l26, l27, l28, l29, l30, l31, l32, l33, l34, l35, l36, l37, l38, l39, l40, l41, l42, l43, l44, l45, l46] as unknown as LevelDef[];
 for (const level of LEVELS) assertLevel(level);
 
 export { LEVELS };

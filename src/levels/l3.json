@@ -1,7 +1,7 @@
 {
   "id": "l3",
-  "title": "Les jumelles",
-  "prompt": "Appuie sur l'interrupteur : les deux lampes s'allument, mais faiblement. Dévisse une ampoule : l'autre s'éteint aussi. Trace le schéma du circuit caché.",
+  "title": "Deux routes indépendantes",
+  "prompt": "Deux lampes brillent à pleine lumière. Dévisse-en une : l’autre continue d’éclairer aussi fort. Trace le schéma du circuit caché.",
   "components": [
     {
       "id": "B1",
@@ -10,15 +10,6 @@
         "pos",
         "neg"
       ]
-    },
-    {
-      "id": "S1",
-      "kind": "switch",
-      "terms": [
-        "a",
-        "b"
-      ],
-      "initialClosed": false
     },
     {
       "id": "LA",
@@ -42,14 +33,14 @@
   "links": [
     [
       "B1.pos",
-      "S1.a"
-    ],
-    [
-      "S1.b",
       "LA.a"
     ],
     [
       "LA.b",
+      "B1.neg"
+    ],
+    [
+      "B1.pos",
       "LB.a"
     ],
     [
@@ -59,16 +50,16 @@
   ],
   "hints": [
     {
-      "text": "Dévisse la lampe A : que devient la lampe B ? Puis remonte-la, et fais le même essai avec B."
+      "text": "Dévisse A : B reste à pleine lumière, et inversement. Chacune reçoit le courant complet de la pile."
     },
     {
-      "text": "Quand une ampoule dévissée éteint l'autre, le courant n'a qu'un seul chemin : les lampes sont l'une après l'autre sur la boucle. Voici un premier fil.",
+      "text": "Le courant se sépare en deux routes parallèles entre les mêmes deux points. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : les deux lampes sont en série sur la même boucle. Le courant traverse la première pour atteindre la seconde — chacune est moins éclairée.",
+      "text": "Câblage révélé : les deux lampes sont en dérivation entre les bornes de la pile. Chacune possède sa propre boucle.",
       "reveal": "all"
     }
   ],
-  "wireTarget": 0
+  "wireTarget": 4
 }

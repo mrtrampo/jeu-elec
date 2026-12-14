@@ -1,7 +1,7 @@
 {
   "id": "l21",
-  "title": "Général et spécialiste",
-  "prompt": "S1 commande tout le monde. S2 ne commande que A. B, elle, brille dès que S1 est fermé, sans bouton à elle. Trace le schéma.",
+  "title": "Commandes séparées",
+  "prompt": "Deux interrupteurs, deux lampes : chaque interrupteur commande SA lampe, sans jamais toucher l’autre. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -51,39 +51,39 @@
   "links": [
     [
       "B1.pos",
-      "S1.a"
-    ],
-    [
-      "S1.b",
       "LA.a"
     ],
     [
       "LA.b",
+      "S1.a"
+    ],
+    [
+      "S1.b",
+      "B1.neg"
+    ],
+    [
+      "B1.pos",
+      "LB.a"
+    ],
+    [
+      "LB.b",
       "S2.a"
     ],
     [
       "S2.b",
       "B1.neg"
-    ],
-    [
-      "S1.b",
-      "LB.a"
-    ],
-    [
-      "LB.b",
-      "B1.neg"
     ]
   ],
   "hints": [
     {
-      "text": "S1 fermé seul : B allumée, A éteinte. S2 ajoute alors A. S2 seul, sans S1 : rien du tout."
+      "text": "S1 fermé : seule A. S2 fermé : seule B. Les deux fermés : les deux brillent à pleine lumière. Deux montages identiques côte à côte."
     },
     {
-      "text": "S1 est général ; après lui deux branches : A avec son interrupteur S2, et B sans interrupteur. Voici un premier fil.",
+      "text": "Chaque lampe possède sa branche ET son interrupteur dans cette même branche. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : S1 sur le chemin principal, puis dérivation (A + S2) ∥ (B seule).",
+      "text": "Câblage révélé : deux branches en dérivation, chacune avec sa lampe et son interrupteur en série.",
       "reveal": "all"
     }
   ],

@@ -1,7 +1,7 @@
 {
   "id": "l16",
-  "title": "Chef et adjointe",
-  "prompt": "S1 commande tout le monde. En se fermant, il révèle deux mondes : le tandem A-B, faible, et C toute seule, brillante. Trace le schéma.",
+  "title": "Double sécurité",
+  "prompt": "Deux lampes et deux interrupteurs ! Les lampes ne brillent (faiblement) que si les DEUX interrupteurs sont fermés. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -13,6 +13,15 @@
     },
     {
       "id": "S1",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
+      "id": "S2",
       "kind": "switch",
       "terms": [
         "a",
@@ -37,15 +46,6 @@
         "a",
         "b"
       ]
-    },
-    {
-      "id": "LC",
-      "kind": "lamp",
-      "label": "C",
-      "terms": [
-        "a",
-        "b"
-      ]
     }
   ],
   "links": [
@@ -55,6 +55,10 @@
     ],
     [
       "S1.b",
+      "S2.a"
+    ],
+    [
+      "S2.b",
       "LA.a"
     ],
     [
@@ -64,28 +68,20 @@
     [
       "LB.b",
       "B1.neg"
-    ],
-    [
-      "S1.b",
-      "LC.a"
-    ],
-    [
-      "LC.b",
-      "B1.neg"
     ]
   ],
   "hints": [
     {
-      "text": "S1 fermé : les trois lampes s’allument, mais pas pareil ! Le tandem A-B est nettement plus faible que C, qui se partage la tension avec personne."
+      "text": "Un seul interrupteur fermé : rien. Les deux fermés : les deux lampes s’allument faiblement. Dévisse une lampe : l’autre s’éteint."
     },
     {
-      "text": "S1 est sur le chemin principal ; après lui, deux branches : A en série avec B, et C toute seule. Voici un premier fil.",
+      "text": "Tout est sur une seule boucle : les deux interrupteurs et les deux lampes, bout à bout. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : S1 général, puis dérivation (A en série B) ∥ C. Le tandem se partage la tension, C l’a pour elle seule.",
+      "text": "Câblage révélé : une grande boucle en série. Un seul interrupteur ouvert suffit à tout couper, et les deux lampes se partagent le courant.",
       "reveal": "all"
     }
   ],
-  "wireTarget": 4
+  "wireTarget": 2
 }

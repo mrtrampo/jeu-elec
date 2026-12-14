@@ -1,7 +1,7 @@
 {
   "id": "l10",
-  "title": "Deux fois une",
-  "prompt": "Trois lampes : A et B forment un tandem qui brille faiblement, C brille fortement toute seule. Dévisse A : B s’éteint, mais C continue à pleine lumière. Trace le schéma.",
+  "title": "Trois en chaîne",
+  "prompt": "Appuie sur l’interrupteur : les TROIS lampes s’allument, mais bien faiblement. Dévisse n’importe quelle ampoule : toutes s’éteignent. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -10,6 +10,15 @@
         "pos",
         "neg"
       ]
+    },
+    {
+      "id": "S1",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
     },
     {
       "id": "LA",
@@ -42,6 +51,10 @@
   "links": [
     [
       "B1.pos",
+      "S1.a"
+    ],
+    [
+      "S1.b",
       "LA.a"
     ],
     [
@@ -50,10 +63,6 @@
     ],
     [
       "LB.b",
-      "B1.neg"
-    ],
-    [
-      "B1.pos",
       "LC.a"
     ],
     [
@@ -63,16 +72,16 @@
   ],
   "hints": [
     {
-      "text": "Deux groupes indépendants : le tandem A-B (faible, car il se partage la tension) et C toute seule (forte)."
+      "text": "Dévisse une ampoule : les deux autres s’éteignent. Le courant n’a qu’un seul chemin qui traverse les trois lampes l’une après l’autre."
     },
     {
-      "text": "Une branche contient deux lampes en série, l’autre branche une seule lampe ; les deux branches sont en dérivation. Voici un premier fil.",
+      "text": "Pile, interrupteur et les trois lampes sont sur la même boucle, bout à bout. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : (A en série B) en dérivation avec C. Le tandem se partage la tension : chacun est plus faible que C toute seule.",
+      "text": "Câblage révélé : pile → interrupteur → A → B → C → pile. En série, le courant traverse tout le monde et chaque lampe reçoit moins : elles sont faibles.",
       "reveal": "all"
     }
   ],
-  "wireTarget": 4
+  "wireTarget": 2
 }

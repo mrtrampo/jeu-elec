@@ -1,7 +1,7 @@
 {
   "id": "l34",
-  "title": "La pyramide",
-  "prompt": "S1 commande tout. Quand il est fermé, A est nettement plus brillante, pendant que B, C et D restent faibles. Trace le schéma.",
+  "title": "Triple verrou",
+  "prompt": "Cette lampe rechigne à s’allumer : il faut fermer les TROIS interrupteurs pour la faire briller. Ouvre-en un seul : elle s’éteint. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -21,36 +21,27 @@
       "initialClosed": false
     },
     {
+      "id": "S2",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
+      "id": "S3",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
       "id": "LA",
       "kind": "lamp",
       "label": "A",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
-      "id": "LB",
-      "kind": "lamp",
-      "label": "B",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
-      "id": "LC",
-      "kind": "lamp",
-      "label": "C",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
-      "id": "LD",
-      "kind": "lamp",
-      "label": "D",
       "terms": [
         "a",
         "b"
@@ -64,45 +55,33 @@
     ],
     [
       "S1.b",
+      "S2.a"
+    ],
+    [
+      "S2.b",
+      "S3.a"
+    ],
+    [
+      "S3.b",
       "LA.a"
     ],
     [
       "LA.b",
-      "LB.a"
-    ],
-    [
-      "LB.b",
-      "B1.neg"
-    ],
-    [
-      "LA.b",
-      "LC.a"
-    ],
-    [
-      "LC.b",
-      "B1.neg"
-    ],
-    [
-      "LA.b",
-      "LD.a"
-    ],
-    [
-      "LD.b",
       "B1.neg"
     ]
   ],
   "hints": [
     {
-      "text": "Tout le courant traverse S1 puis A avant de se séparer en trois branches faibles."
+      "text": "Teste les combinaisons : la lampe brille seulement quand les trois verrous sont fermés. Un chemin unique, trois portes."
     },
     {
-      "text": "S1 et A sur le chemin principal, puis trois branches : B, C et D en parallèle. Voici un premier fil.",
+      "text": "Les trois interrupteurs sont en série avec la lampe : chacun est un verrou sur le même chemin. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : pile → S1 → A, puis dérivation triple B ∥ C ∥ D. A reçoit tout le courant : elle brille plus fort.",
+      "text": "Câblage révélé : pile → trois interrupteurs en série → lampe → pile. En série, l’ordre des interrupteurs ne change rien au fonctionnement.",
       "reveal": "all"
     }
   ],
-  "wireTarget": 4
+  "wireTarget": 2
 }

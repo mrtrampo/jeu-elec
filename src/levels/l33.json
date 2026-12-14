@@ -1,7 +1,7 @@
 {
   "id": "l33",
-  "title": "Une libre, deux commandées",
-  "prompt": "Trois lampes : C est toujours allumée ; A et B s’allument séparément, chacune avec son interrupteur. Trace le schéma.",
+  "title": "La pyramide",
+  "prompt": "S1 commande tout. Quand il est fermé, A est nettement plus brillante, pendant que B, C et D restent faibles. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -13,15 +13,6 @@
     },
     {
       "id": "S1",
-      "kind": "switch",
-      "terms": [
-        "a",
-        "b"
-      ],
-      "initialClosed": false
-    },
-    {
-      "id": "S2",
       "kind": "switch",
       "terms": [
         "a",
@@ -55,54 +46,63 @@
         "a",
         "b"
       ]
+    },
+    {
+      "id": "LD",
+      "kind": "lamp",
+      "label": "D",
+      "terms": [
+        "a",
+        "b"
+      ]
     }
   ],
   "links": [
     [
       "B1.pos",
-      "LA.a"
-    ],
-    [
-      "LA.b",
       "S1.a"
     ],
     [
       "S1.b",
-      "B1.neg"
+      "LA.a"
     ],
     [
-      "B1.pos",
+      "LA.b",
       "LB.a"
     ],
     [
       "LB.b",
-      "S2.a"
-    ],
-    [
-      "S2.b",
       "B1.neg"
     ],
     [
-      "B1.pos",
+      "LA.b",
       "LC.a"
     ],
     [
       "LC.b",
       "B1.neg"
+    ],
+    [
+      "LA.b",
+      "LD.a"
+    ],
+    [
+      "LD.b",
+      "B1.neg"
     ]
   ],
   "hints": [
     {
-      "text": "Repère la lampe sauvage : C ne s’éteint jamais. A et B ont chacune leur bouton, sans se gêner."
+      "text": "Tout le courant traverse S1 puis A avant de se séparer en trois branches faibles."
     },
     {
-      "text": "Trois branches en dérivation : (A + S1), (B + S2) et C toute seule. Voici un premier fil.",
+      "text": "S1 et A sur le chemin principal, puis trois branches : B, C et D en parallèle. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : dérivation triple — deux branches commandées par leur interrupteur, une branche libre.",
+      "text": "Câblage révélé : pile → S1 → A, puis dérivation triple B ∥ C ∥ D. A reçoit tout le courant : elle brille plus fort.",
       "reveal": "all"
     }
   ],
-  "wireTarget": 6
+  "wireTarget": 4
 }

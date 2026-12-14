@@ -43,6 +43,13 @@ export interface Strategies {
   shunt: boolean;
   /** Deux branches parallèles ou plus (« plusieurs parties en parallèle »). */
   multiBranch: boolean;
+  /**
+   * Commande sélective : une clé commande une seule lampe tandis qu'une autre
+   * continue de briller (indépendance des dérivations). Distingue un
+   * interrupteur général d'une clé perchée sur une seule branche — matériellement
+   * identiques, pédagogiquement différents.
+   */
+  selective: boolean;
 }
 
 /** Une partie additive du score, affichable en segment de l'histogramme. */
@@ -100,6 +107,11 @@ function reducedGraph(level: LevelDef) {
  * révèle. Coût négligeable : ≤ 3 interrupteurs sur la collection (8 états).
  */
 export function detectStrategies(level: LevelDef): Strategies {
+  return analyzeStrategies(level).strategies;
+}
+
+/** Analyse interne : stratégies + amplitude du risque de court-circuit. */
+function analyzeStrategies(level: LevelDef): { strategies: Strategies; ccStates: number } {
   const { branches, hasSeriesPair } = reducedGraph(level);
   const switches = level.components.filter((c) => c.kind === 'switch');
   const lamps = level.components.filter((c) => c.kind === 'lamp');
@@ -115,12 +127,17 @@ export function detectStrategies(level: LevelDef): Strategies {
   });
 
   let shortCircuit = false;
+  let ccStates = 0;
   let shunt = false;
+  let selective = false;
   const n = switches.length;
   for (let mask = 0; mask < 1 << n; mask++) {
     const closed: Record<string, boolean> = {};
     switches.forEach((s, i) => (closed[s.id] = (mask >> i) % 2 === 1));
-    if (simulate(level, state(closed)).shortCircuit) shortCircuit = true;
+    if (simulate(level, state(closed)).shortCircuit) {
+      shortCircuit = true;
+      ccStates++;
+    }
   }
   // Détournement : passer d'une clé ouverte à fermée éteint une lampe qui
   // brillait, SANS provoquer le court-circuit de la pile (le courant est
@@ -144,15 +161,110 @@ export function detectStrategies(level: LevelDef): Strategies {
       if (shunt) break;
     }
   }
+  // Commande sélective : une clé qui change l'état d'exactement une lampe
+  // pendant qu'au moins une autre lampe brille pareil avant et après — la
+  // preuve par la simulation que les branches sont indépendantes. Les états
+  // en court-circuit sont exclus (l'extinction y est un accident de cc).
+  if (lamps.length > 1 && n > 0) {
+    outer: for (let k = 0; k < n; k++) {
+      const others = switches.filter((_, i) => i !== k);
+      for (let mask = 0; mask < 1 << others.length; mask++) {
+        const base: Record<string, boolean> = {};
+        others.forEach((s, i) => (base[s.id] = (mask >> i) % 2 === 1));
+        const s0 = state({ ...base, [switches[k]!.id]: false });
+        const s1 = state({ ...base, [switches[k]!.id]: true });
+        if (isShort(s0) || isShort(s1)) continue;
+        const open = litSet(s0);
+        const closed = litSet(s1);
+        let changed = 0;
+        for (const l of lamps) if (open.has(l.id) !== closed.has(l.id)) changed++;
+        const common = [...open].filter((id) => closed.has(id)).length;
+        if (changed === 1 && common >= 1) {
+          selective = true;
+          break outer;
+        }
+      }
+    }
+  }
 
   return {
-    series: hasSeriesPair,
-    parallel: branches >= 1,
-    mixed: hasSeriesPair && branches >= 1,
-    shortCircuit,
-    shunt,
-    multiBranch: branches >= 2,
+    ccStates,
+    strategies: {
+      series: hasSeriesPair,
+      parallel: branches >= 1,
+      mixed: hasSeriesPair && branches >= 1,
+      shortCircuit,
+      shunt,
+      multiBranch: branches >= 2,
+      selective,
+    },
   };
+}
+
+/**
+ * Poids de la formule de complexité. Chaque famille d'éléments a un coût
+ * MARGINAL strictement croissant (la 3e lampe coûte plus cher que la 2e…) :
+ * la difficulté d'un circuit n'est pas linéaire dans le nombre de pièces, et
+ * ces courbes raides gardent les niveaux riches en tête de campagne.
+ */
+export interface ScoreParams {
+  /** Coût de la 1re, puis 2e, 3e, 4e lampe (strictement croissant). */
+  lampMarginals: number[];
+  /** Coût du 1er, puis 2e, 3e interrupteur. */
+  switchMarginals: number[];
+  /** Coût de la 1re, puis 2e, 3e branche parallèle. */
+  branchMarginals: number[];
+  /** Bonus stratégie : paire forcée en série. */
+  series: number;
+  /** Bonus stratégie : série + parallèle dans le même circuit. */
+  mixed: number;
+  /** Bonus stratégie : une clé commande une lampe, l'autre brille encore. */
+  selective: number;
+  /** Bonus stratégie : extinction par détournement (sans cc de pile). */
+  shunt: number;
+  /** Bonus court-circuit : base + prime par combinaison de clés débitant la pile. */
+  ccBase: number;
+  ccPerState: number;
+  /** Coût par carreau d'objectif « Économie de fils ». */
+  wire: number;
+  /** Coût par indice (longueur de l'accompagnement prévu). */
+  hint: number;
+}
+
+/**
+ * Calibrage retenu par les essais (recherche aléatoire + raffinement sur les
+ * 46 niveaux, classement vérifié par `scripts/score-levels.ts`). Contraintes
+ * pédagogiques satisfaites : la tête didactique (circuit simple → série →
+ * dérivation → interrupteur général → commande sélective) est les 7 premiers
+ * scores strictement croissants ; le premier court-circuit tombe pile au
+ * milieu de la campagne (rang 23/46) ; scores tous distincts (écarts ≥ 0,5,
+ * sauf trois paires matériellement identiques) ; le niveau final reste le plus
+ * dur. Chaque famille a des coûts marginaux strictement croissants.
+ */
+export const DEFAULT_SCORE_PARAMS: ScoreParams = {
+  lampMarginals: [3.5, 5.5, 17.5, 27],
+  switchMarginals: [11.5, 33.5, 43.5],
+  branchMarginals: [5.5, 15, 19],
+  series: 5.5,
+  mixed: 2.5,
+  selective: 3,
+  shunt: 13.5,
+  ccBase: 50.5,
+  ccPerState: 0.5,
+  wire: 1.5,
+  hint: 1,
+};
+
+/** Somme des `count` premiers coûts marginaux (extrapolation raide au-delà). */
+function marginalSum(marginals: number[], count: number): number {
+  let v = 0;
+  for (let i = 0; i < count; i++) {
+    v +=
+      i < marginals.length
+        ? marginals[i]!
+        : marginals[marginals.length - 1]! + 4 * (i - marginals.length + 1);
+  }
+  return v;
 }
 
 /**
@@ -160,52 +272,82 @@ export function detectStrategies(level: LevelDef): Strategies {
  * chaque partie est affichable telle quelle (segment d'histogramme,
  * infobulle). Formule unique, partagée avec `scripts/score-levels.ts`.
  */
-export function complexityBreakdown(level: LevelDef): ComplexityBreakdown {
-  const lamps = level.components.filter((c) => c.kind === 'lamp').length;
-  const switches = level.components.filter((c) => c.kind === 'switch').length;
+export function complexityBreakdown(
+  level: LevelDef,
+  params: ScoreParams = DEFAULT_SCORE_PARAMS,
+): ComplexityBreakdown {
+  const lampCount = level.components.filter((c) => c.kind === 'lamp').length;
+  const switchCount = level.components.filter((c) => c.kind === 'switch').length;
   const { branches } = reducedGraph(level);
-  const strategies = detectStrategies(level);
+  const { strategies, ccStates } = analyzeStrategies(level);
   const wire = level.wireTarget ?? 0;
   const hints = level.hints.length;
+
+  const lamps = marginalSum(params.lampMarginals, lampCount);
+  const switches = marginalSum(params.switchMarginals, switchCount);
+  const branchPts = marginalSum(params.branchMarginals, branches);
 
   const strategyBits: string[] = [];
   let strategyPoints = 0;
   if (strategies.series) {
-    strategyPoints += 4;
-    strategyBits.push('série +4');
+    strategyPoints += params.series;
+    strategyBits.push(`série +${params.series}`);
   }
   if (strategies.mixed) {
-    strategyPoints += 10;
-    strategyBits.push('mixte série+parallèle +10');
+    strategyPoints += params.mixed;
+    strategyBits.push(`mixte série+parallèle +${params.mixed}`);
   }
-  if (strategies.shortCircuit) {
-    strategyPoints += 10;
-    strategyBits.push('court-circuit possible +10');
+  if (strategies.selective) {
+    strategyPoints += params.selective;
+    strategyBits.push(`commande sélective +${params.selective}`);
   }
   if (strategies.shunt) {
-    strategyPoints += 10;
-    strategyBits.push('détournement possible +10');
+    strategyPoints += params.shunt;
+    strategyBits.push(`détournement possible +${params.shunt}`);
   }
-  if (lamps >= 4) {
-    strategyPoints += 5;
-    strategyBits.push(`${lamps} lampes +5`);
+  if (strategies.shortCircuit) {
+    const cc = params.ccBase + params.ccPerState * ccStates;
+    strategyPoints += cc;
+    strategyBits.push(`court-circuit possible +${cc}`);
   }
+
+  const marginalDetail = (
+    name: string,
+    marginals: number[],
+    count: number,
+    total: number,
+  ): string =>
+    count === 0
+      ? 'aucun'
+      : count === 1
+        ? `${name} ${marginals[0]} = ${total}`
+        : `${count} ${name}s : ${marginals.slice(0, Math.min(count, marginals.length)).join(' + ')} = ${total}`;
 
   const parts: ScorePart[] = [];
   const push = (key: string, label: string, detail: string, value: number): void => {
     if (value > 0) parts.push({ key, label, detail, value });
   };
-  push('lampes', 'Lampes', `${lamps} × 3 = ${lamps * 3}`, lamps * 3);
-  push('interrupteurs', 'Interrupteurs', `${switches} × 6 = ${switches * 6}`, switches * 6);
+  push('lampes', 'Lampes', marginalDetail('lampe', params.lampMarginals, lampCount, lamps), lamps);
+  push(
+    'interrupteurs',
+    'Interrupteurs',
+    marginalDetail('interrupteur', params.switchMarginals, switchCount, switches),
+    switches,
+  );
   push(
     'branches',
     'Branches parallèles',
-    branches > 0 ? `${branches} × 8 = ${branches * 8}` : 'circuit à maille unique',
-    branches * 8,
+    branches > 0 ? marginalDetail('branche', params.branchMarginals, branches, branchPts) : 'circuit à maille unique',
+    branchPts,
   );
   push('strategies', 'Stratégies', strategyBits.join(', ') || 'aucune', strategyPoints);
-  push('fil', 'Économie de fils', `${wire} × 0,5 = ${(wire * 0.5).toFixed(1)}`, wire * 0.5);
-  push('indices', 'Indices', `${hints} × 2 = ${hints * 2}`, hints * 2);
+  push(
+    'fil',
+    'Économie de fils',
+    `${wire} × ${params.wire} = ${(wire * params.wire).toFixed(1)}`,
+    wire * params.wire,
+  );
+  push('indices', 'Indices', `${hints} × ${params.hint} = ${hints * params.hint}`, hints * params.hint);
 
   const total = Math.round(parts.reduce((s, p) => s + p.value, 0) * 10) / 10;
   return { total, parts, strategies };

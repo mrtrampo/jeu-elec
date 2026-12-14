@@ -1,7 +1,7 @@
 {
   "id": "l23",
-  "title": "Le tandem à deux clés",
-  "prompt": "La lampe C brille en permanence. Pour allumer le tandem A-B, il faut fermer les DEUX interrupteurs — un seul ne suffit pas. Trace le schéma.",
+  "title": "Le premier danger",
+  "prompt": "Attention : dans cette boîte, un interrupteur est branché directement entre les deux bornes de la pile. Ouvre-le et la lampe brille ; ferme-le… et observe ce qui se passe. Trace le schéma du circuit caché.",
   "components": [
     {
       "id": "B1",
@@ -10,24 +10,6 @@
         "pos",
         "neg"
       ]
-    },
-    {
-      "id": "S1",
-      "kind": "switch",
-      "terms": [
-        "a",
-        "b"
-      ],
-      "initialClosed": false
-    },
-    {
-      "id": "S2",
-      "kind": "switch",
-      "terms": [
-        "a",
-        "b"
-      ],
-      "initialClosed": false
     },
     {
       "id": "LA",
@@ -39,18 +21,8 @@
       ]
     },
     {
-      "id": "LB",
-      "kind": "lamp",
-      "label": "B",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
-      "id": "LC",
-      "kind": "lamp",
-      "label": "C",
+      "id": "S1",
+      "kind": "switch",
       "terms": [
         "a",
         "b"
@@ -64,41 +36,29 @@
     ],
     [
       "LA.b",
-      "LB.a"
-    ],
-    [
-      "LB.b",
-      "S1.a"
-    ],
-    [
-      "S1.b",
-      "S2.a"
-    ],
-    [
-      "S2.b",
       "B1.neg"
     ],
     [
       "B1.pos",
-      "LC.a"
+      "S1.a"
     ],
     [
-      "LC.b",
+      "S1.b",
       "B1.neg"
     ]
   ],
   "hints": [
     {
-      "text": "Deux groupes séparés : C, libre, toujours allumée ; et un tandem A-B dont les deux interrupteurs sont sur le même chemin — les deux clés verrouillent la même porte."
+      "text": "Ouvre l'interrupteur : la lampe brille normalement. Ferme-le : la lampe s'éteint d'un coup et la pile chauffe. Le courant choisit le chemin le plus facile."
     },
     {
-      "text": "Deux branches en dérivation : dans la première, A, B, S1 et S2 tous en série ; dans la seconde, C toute seule. Voici un premier fil.",
+      "text": "L'interrupteur est en dérivation directe sur la pile : quand il est fermé, il offre un chemin sans lampe, beaucoup plus facile. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : (A + B + S1 + S2 en série) en dérivation avec C. En série, l’ordre n’a pas d’importance : les deux boutons commandent le tandem.",
+      "text": "Câblage révélé : la lampe et l'interrupteur sont deux branches parallèles entre les bornes de la pile. Fermé, l'interrupteur court-circuite la pile — tout le courant le traverse et la lampe s'éteint.",
       "reveal": "all"
     }
   ],
-  "wireTarget": 3
+  "wireTarget": 4
 }

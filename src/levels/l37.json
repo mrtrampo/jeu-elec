@@ -1,7 +1,7 @@
 {
   "id": "l37",
-  "title": "Deux ponts",
-  "prompt": "Deux interrupteurs indépendants : l’un éteint B, l’autre éteint C — chacun rend les autres plus fortes. Fermés ensemble, il ne reste que A, à pleine puissance. Trace le schéma.",
+  "title": "Le danger",
+  "prompt": "La lampe est allumée : S1 est fermé. Mais S2 relie DIRECTEMENT les deux bornes de la pile par un fil. Ouvre et ferme S2 avec précaution, observe le voyant d’alerte… puis trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -18,7 +18,7 @@
         "a",
         "b"
       ],
-      "initialClosed": false
+      "initialClosed": true
     },
     {
       "id": "S2",
@@ -37,70 +37,40 @@
         "a",
         "b"
       ]
-    },
-    {
-      "id": "LB",
-      "kind": "lamp",
-      "label": "B",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
-      "id": "LC",
-      "kind": "lamp",
-      "label": "C",
-      "terms": [
-        "a",
-        "b"
-      ]
     }
   ],
   "links": [
     [
       "B1.pos",
+      "S1.a"
+    ],
+    [
+      "S1.b",
       "LA.a"
     ],
     [
       "LA.b",
-      "LB.a"
-    ],
-    [
-      "LB.b",
-      "LC.a"
-    ],
-    [
-      "LC.b",
       "B1.neg"
     ],
     [
-      "S1.a",
-      "LB.a"
-    ],
-    [
-      "S1.b",
-      "LB.b"
-    ],
-    [
       "S2.a",
-      "LC.a"
+      "B1.pos"
     ],
     [
       "S2.b",
-      "LC.b"
+      "B1.neg"
     ]
   ],
   "hints": [
     {
-      "text": "Deux ponts séparés sur la même chaîne de lampes : S1 enjambe B, S2 enjambe C. Fermés tous les deux, plus aucune lampe sur le chemin… sauf A."
+      "text": "Ferme S2 une seconde : la lampe s’éteint et l’alerte de court-circuit s’allume. Le courant choisit le chemin sans résistance — c’est dangereux et interdit."
     },
     {
-      "text": "A, B, C en série ; S1 en parallèle sur B, S2 en parallèle sur C. Voici un premier fil.",
+      "text": "Deux boucles indépendantes : la normale (pile — S1 — lampe) et le fil de secours maudit : S2 tout seul, relié aux deux bornes de la pile. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : A — B — C en série, un pont S1 sur B et un pont S2 sur C. Chaque pont fermé retire SA lampe du chemin et muscle les autres.",
+      "text": "Câblage révélé : la boucle pile-S1-lampe, et S2 « en court-circuit » directement sur la pile. Ne fais jamais ça avec une vraie pile !",
       "reveal": "all"
     }
   ],

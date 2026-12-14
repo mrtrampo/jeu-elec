@@ -1,7 +1,7 @@
 {
   "id": "l1",
-  "title": "La première lampe",
-  "prompt": "Dans la boîte se cachent une pile, un interrupteur et une lampe. Appuie sur l'interrupteur : la lampe s'allume. Trace le schéma normalisé du circuit caché.",
+  "title": "La lampe éternelle",
+  "prompt": "Dans cette boîte, aucun interrupteur… et pourtant la lampe est allumée en permanence. Trouve et dessine le schéma de ce circuit tout simple.",
   "components": [
     {
       "id": "B1",
@@ -12,16 +12,7 @@
       ]
     },
     {
-      "id": "S1",
-      "kind": "switch",
-      "terms": [
-        "a",
-        "b"
-      ],
-      "initialClosed": false
-    },
-    {
-      "id": "L1",
+      "id": "LA",
       "kind": "lamp",
       "label": "A",
       "terms": [
@@ -33,27 +24,23 @@
   "links": [
     [
       "B1.pos",
-      "S1.a"
+      "LA.a"
     ],
     [
-      "S1.b",
-      "L1.a"
-    ],
-    [
-      "L1.b",
+      "LA.b",
       "B1.neg"
     ]
   ],
   "hints": [
     {
-      "text": "Actionne l'interrupteur et observe la lampe : allumée quand il est fermé, éteinte quand il est ouvert."
+      "text": "Pas besoin d'appuyer quoi que ce soit : le courant sort de la pile, traverse la lampe, puis revient à la pile par un seul chemin."
     },
     {
-      "text": "Le courant fait une seule boucle. Voici un premier fil du câblage caché.",
+      "text": "Une boucle fermée suffit : un fil entre une borne de la pile et la lampe. Voici ce fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : une seule boucle, pile → interrupteur → lampe → pile. À toi de retrouver cet enchaînement dans ton schéma.",
+      "text": "Câblage révélé : la pile reliée directement à la lampe, en une seule boucle fermée. C’est le circuit le plus simple qui existe.",
       "reveal": "all"
     }
   ],

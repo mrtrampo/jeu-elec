@@ -1,7 +1,7 @@
 {
   "id": "l25",
-  "title": "Le quatuor",
-  "prompt": "Quatre lampes à pleine lumière, indépendantes les unes des autres. Trace le schéma.",
+  "title": "Deux paires",
+  "prompt": "Quatre lampes, deux groupes de deux. Elles brillent toutes d’une même luminosité moyenne — ni pleine, ni très faible. Dévisse A : les autres restent allumées mais changent d’intensité. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -54,46 +54,42 @@
       "LA.a"
     ],
     [
-      "LA.b",
-      "B1.neg"
-    ],
-    [
       "B1.pos",
       "LB.a"
     ],
     [
       "LB.b",
-      "B1.neg"
+      "LA.b"
     ],
     [
-      "B1.pos",
+      "LA.b",
       "LC.a"
     ],
     [
-      "LC.b",
-      "B1.neg"
-    ],
-    [
-      "B1.pos",
+      "LA.b",
       "LD.a"
     ],
     [
       "LD.b",
+      "LC.b"
+    ],
+    [
+      "LC.b",
       "B1.neg"
     ]
   ],
   "hints": [
     {
-      "text": "Toujours des dérivations : quatre branches parallèles, chaque lampe reçoit la tension complète."
+      "text": "Tout le courant traverse le groupe 1 PUIS le groupe 2 ; dans chaque groupe il se partage entre deux lampes. Résultat : du moyen partout."
     },
     {
-      "text": "Quatre routes séparées entre les deux bornes de la pile. Voici un premier fil.",
+      "text": "Deux paires en dérivation, reliées en série l’une à l’autre. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : quatre branches en dérivation. Beaucoup de lampes, mais toujours le même principe.",
+      "text": "Câblage révélé : (A ∥ B) en série avec (C ∥ D). Chaque lampe reçoit la moitié du courant principal : luminosité moyenne.",
       "reveal": "all"
     }
   ],
-  "wireTarget": 8
+  "wireTarget": 6
 }

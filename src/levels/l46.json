@@ -1,0 +1,138 @@
+{
+  "id": "l46",
+  "title": "Le défi final",
+  "prompt": "Le boss ! S3 éteint A seulement — et les autres brillent alors encore plus. S1 commande C, S2 commande D, et B reste allumée en permanence. Trace le schéma complet.",
+  "components": [
+    {
+      "id": "B1",
+      "kind": "battery",
+      "terms": [
+        "pos",
+        "neg"
+      ]
+    },
+    {
+      "id": "S1",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
+      "id": "S2",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
+      "id": "S3",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
+      "id": "LA",
+      "kind": "lamp",
+      "label": "A",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LB",
+      "kind": "lamp",
+      "label": "B",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LC",
+      "kind": "lamp",
+      "label": "C",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LD",
+      "kind": "lamp",
+      "label": "D",
+      "terms": [
+        "a",
+        "b"
+      ]
+    }
+  ],
+  "links": [
+    [
+      "B1.pos",
+      "LA.a"
+    ],
+    [
+      "LA.b",
+      "LB.a"
+    ],
+    [
+      "LB.b",
+      "B1.neg"
+    ],
+    [
+      "LA.b",
+      "LC.a"
+    ],
+    [
+      "LC.b",
+      "S1.a"
+    ],
+    [
+      "S1.b",
+      "B1.neg"
+    ],
+    [
+      "LA.b",
+      "LD.a"
+    ],
+    [
+      "LD.b",
+      "S2.a"
+    ],
+    [
+      "S2.b",
+      "B1.neg"
+    ],
+    [
+      "S3.a",
+      "B1.pos"
+    ],
+    [
+      "S3.b",
+      "LA.b"
+    ]
+  ],
+  "hints": [
+    {
+      "text": "S3 est en parallèle SUR A : fermé, il prend tout le courant et vide A, qui s’éteint. Derrière, trois branches indépendantes : B, (C + S1) et (D + S2)."
+    },
+    {
+      "text": "Chemin principal : A, enjambée par S3. Puis la grande dérivation : B, C + S1, D + S2. Voici un premier fil.",
+      "reveal": "wire"
+    },
+    {
+      "text": "Câblage révélé : [A ∥ S3] — puis [ B ∥ (C + S1) ∥ (D + S2) ]. Bravo : série, dérivation et court-circuit n’ont plus de secret pour toi !",
+      "reveal": "all"
+    }
+  ],
+  "wireTarget": 10
+}

@@ -4,8 +4,8 @@
  * La FORMULE vit dans `src/game/progression.ts` (`complexityBreakdown`) —
  * importée ici, comme par l'histogramme du jeu : plus rien n'est dupliqué.
  * Ce script ajoute les colonnes de diagnostic (stratégies détectées par
- * simulation) pour classer la campagne en courbe « dents de scie » (voir
- * docs/progression.md).
+ * simulation) pour vérifier le classement de la campagne, triée strictement
+ * par score (voir docs/progression.md).
  *
  * Lancement : npx vite-node scripts/score-levels.ts
  */

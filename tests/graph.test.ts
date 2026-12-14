@@ -96,13 +96,13 @@ describe('bornes d’un composant posé', () => {
 
 describe('pré-checks : inventaire et boucle fermée', () => {
   it('composants manquants ou en trop → « count »', () => {
-    const l = levelOf('l1');
+    const l = levelOf('l4');
     expect(validateSchematic(loopSchematic(['battery', 'lamp']), l)).toBe('count');
     expect(validateSchematic(loopSchematic(['battery', 'switch', 'lamp', 'lamp']), l)).toBe('count');
   });
 
   it('boucle ouverte → « dangling »', () => {
-    const l = levelOf('l1');
+    const l = levelOf('l4');
     const s = loopSchematic(['battery', 'switch', 'lamp']);
     s.wires.pop(); // coupe le fil de retour : une borne ne touche plus rien
     expect(freeTerminalKeys(s).size).toBeGreaterThan(0);
@@ -139,29 +139,29 @@ describe('pré-checks : inventaire et boucle fermée', () => {
 });
 
 describe('validation topologique par niveau', () => {
-  it('L1 : la boucle pile-interrupteur-lampe, quel que soit l’ordre des symboles', () => {
-    const l = levelOf('l1');
+  it('L4 : la boucle pile-interrupteur-lampe, quel que soit l’ordre des symboles', () => {
+    const l = levelOf('l4');
     expect(validateSchematic(loopSchematic(['battery', 'switch', 'lamp']), l)).toBe('ok');
     expect(validateSchematic(loopSchematic(['switch', 'lamp', 'battery']), l)).toBe('ok');
     expect(validateSchematic(loopSchematic(['lamp', 'battery', 'switch']), l)).toBe('ok');
   });
 
-  it('L5 : deux interrupteurs en série, joints ou séparés par la lampe', () => {
-    const l = levelOf('l5'); // « Les deux interrupteurs » (avant : l4)
+  it('L11 : deux interrupteurs en série, joints ou séparés par la lampe', () => {
+    const l = levelOf('l11'); // « Les deux interrupteurs »
     expect(validateSchematic(loopSchematic(['battery', 'switch', 'switch', 'lamp']), l)).toBe('ok');
     expect(validateSchematic(loopSchematic(['battery', 'switch', 'lamp', 'switch']), l)).toBe('ok');
     expect(validateSchematic(loopSchematic(['battery', 'lamp', 'switch', 'switch']), l)).toBe('ok');
   });
 
-  it('L3 : série acceptée (ordre libre), dérivation refusée', () => {
-    const l = levelOf('l3');
+  it('L5 : série acceptée (ordre libre), dérivation refusée', () => {
+    const l = levelOf('l5'); // « Les jumelles »
     expect(validateSchematic(loopSchematic(['battery', 'switch', 'lamp', 'lamp']), l)).toBe('ok');
     expect(validateSchematic(loopSchematic(['battery', 'lamp', 'switch', 'lamp']), l)).toBe('ok');
     expect(validateSchematic(derivationSchematic(), l)).toBe('topology');
   });
 
-  it('L14 : dérivation acceptée, série refusée', () => {
-    const l = levelOf('l14'); // « En dérivation » (avant : l9)
+  it('L6 : dérivation acceptée, série refusée', () => {
+    const l = levelOf('l6'); // « En dérivation »
     expect(freeTerminalKeys(derivationSchematic()).size).toBe(0);
     expect(validateSchematic(derivationSchematic(), l)).toBe('ok');
     expect(validateSchematic(loopSchematic(['battery', 'switch', 'lamp', 'lamp']), l)).toBe('topology');
@@ -170,7 +170,7 @@ describe('validation topologique par niveau', () => {
 
 describe('isomorphisme sur graphes réduits', () => {
   it('ignore les tracés de fils tortueux', () => {
-    const l = levelOf('l1');
+    const l = levelOf('l4');
     const s = loopSchematic(['battery', 'switch', 'lamp']);
     s.wires.push(wire(0, 0, 0, 0)); // segment dégénéré : sans effet
     expect(sameTopology(schematicToNetGraph(s), levelToNetGraph(l))).toBe(true);

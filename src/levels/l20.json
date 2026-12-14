@@ -1,7 +1,7 @@
 {
   "id": "l20",
-  "title": "Commandes séparées",
-  "prompt": "Deux interrupteurs, deux lampes : chaque interrupteur commande SA lampe, sans jamais toucher l’autre. Trace le schéma.",
+  "title": "L’interrupteur général",
+  "prompt": "Un seul interrupteur commande les TROIS lampes à la fois ; fermées, elles brillent toutes à pleine lumière. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -13,15 +13,6 @@
     },
     {
       "id": "S1",
-      "kind": "switch",
-      "terms": [
-        "a",
-        "b"
-      ],
-      "initialClosed": false
-    },
-    {
-      "id": "S2",
       "kind": "switch",
       "terms": [
         "a",
@@ -46,46 +37,59 @@
         "a",
         "b"
       ]
+    },
+    {
+      "id": "LC",
+      "kind": "lamp",
+      "label": "C",
+      "terms": [
+        "a",
+        "b"
+      ]
     }
   ],
   "links": [
     [
       "B1.pos",
-      "LA.a"
-    ],
-    [
-      "LA.b",
       "S1.a"
     ],
     [
       "S1.b",
+      "LA.a"
+    ],
+    [
+      "LA.b",
       "B1.neg"
     ],
     [
-      "B1.pos",
+      "S1.b",
       "LB.a"
     ],
     [
       "LB.b",
-      "S2.a"
+      "B1.neg"
     ],
     [
-      "S2.b",
+      "S1.b",
+      "LC.a"
+    ],
+    [
+      "LC.b",
       "B1.neg"
     ]
   ],
   "hints": [
     {
-      "text": "S1 fermé : seule A. S2 fermé : seule B. Les deux fermés : les deux brillent à pleine lumière. Deux montages identiques côte à côte."
+      "text": "L’interrupteur est général : il coupe tout. Il se trouve donc sur le chemin COMMUN, avant la séparation des branches."
     },
     {
-      "text": "Chaque lampe possède sa branche ET son interrupteur dans cette même branche. Voici un premier fil.",
+      "text": "S1 en série sur la boucle principale, près de la pile, puis trois branches parallèles. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : deux branches en dérivation, chacune avec sa lampe et son interrupteur en série.",
+      "text": "Câblage révélé : les trois lampes en dérivation, l’interrupteur sur le chemin principal. Comme le disjoncteur d’une maison.",
       "reveal": "all"
     }
   ],
-  "wireTarget": 4
+  "wireTarget": 6
 }

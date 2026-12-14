@@ -1,7 +1,7 @@
 {
   "id": "l38",
-  "title": "La forteresse",
-  "prompt": "S1 est le patron : ouvert, rien ne brille. Fermé, A brille plutôt fort pendant que B et C restent faibles. Et S2 ? Ferme-le : A s’éteint… mais B et C se mettent à briller ! Trace le schéma.",
+  "title": "Deux ponts",
+  "prompt": "Deux interrupteurs indépendants : l’un éteint B, l’autre éteint C — chacun rend les autres plus fortes. Fermés ensemble, il ne reste que A, à pleine puissance. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -60,10 +60,6 @@
   "links": [
     [
       "B1.pos",
-      "S1.a"
-    ],
-    [
-      "S1.b",
       "LA.a"
     ],
     [
@@ -72,10 +68,6 @@
     ],
     [
       "LB.b",
-      "B1.neg"
-    ],
-    [
-      "LA.b",
       "LC.a"
     ],
     [
@@ -83,26 +75,34 @@
       "B1.neg"
     ],
     [
+      "S1.a",
+      "LB.a"
+    ],
+    [
+      "S1.b",
+      "LB.b"
+    ],
+    [
       "S2.a",
-      "LA.a"
+      "LC.a"
     ],
     [
       "S2.b",
-      "LA.b"
+      "LC.b"
     ]
   ],
   "hints": [
     {
-      "text": "Deux phénomènes distincts : S2 est « assis » sur A, qu’il peut court-circuiter ; et B et C, elles, forment un duo qui se partage le courant."
+      "text": "Deux ponts séparés sur la même chaîne de lampes : S1 enjambe B, S2 enjambe C. Fermés tous les deux, plus aucune lampe sur le chemin… sauf A."
     },
     {
-      "text": "S1 sur le chemin principal, puis la lampe A enjambée par S2, et enfin B et C en parallèle. Voici un premier fil.",
+      "text": "A, B, C en série ; S1 en parallèle sur B, S2 en parallèle sur C. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : S1 — (A avec S2 en parallèle sur elle) — puis B ∥ C. Fermé, S2 détourne le courant : A s’éteint et toute la tension profite à B et C.",
+      "text": "Câblage révélé : A — B — C en série, un pont S1 sur B et un pont S2 sur C. Chaque pont fermé retire SA lampe du chemin et muscle les autres.",
       "reveal": "all"
     }
   ],
-  "wireTarget": 5
+  "wireTarget": 4
 }

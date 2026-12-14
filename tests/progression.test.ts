@@ -33,12 +33,12 @@ const SERIES = mkLevel({
 
 describe('levelComplexity', () => {
   it('applique la formule du scorer (série : pas de branche parallèle)', () => {
-    // 2 lampes (6) + 1 interrupteur (6) + 0 branche + stratégie série (4)
-    // + 4 fils (2) + 1 indice (2).
+    // 2 lampes (3,5 + 5,5) + 1 interrupteur (11,5) + 0 branche + stratégie série (5,5)
+    // + 4 fils (6) + 1 indice (1).
     const level = { ...SERIES, wireTarget: 4, hints: [{ text: 'x' }] };
-    expect(levelComplexity(level)).toBeCloseTo(20, 10);
+    expect(levelComplexity(level)).toBeCloseTo(33, 10);
   });
-  it('compte une branche parallèle excédentaire (+8)', () => {
+  it('compte une branche parallèle excédentaire (+5,5)', () => {
     // Pile + 2 lampes en dérivation : 2 boucles, donc 1 branche de plus.
     const level = mkLevel({
       components: [
@@ -53,9 +53,9 @@ describe('levelComplexity', () => {
         ['P.neg', 'L2.b'],
       ],
     });
-    // 2 lampes (6) + 0 interrupteur + 1 branche (8) — pas de bonus série :
+    // 2 lampes (3,5 + 5,5) + 0 interrupteur + 1 branche (5,5) — pas de bonus série :
     // aucune paire de composants n'est forcée en série dans cette maille.
-    expect(levelComplexity(level)).toBeCloseTo(14, 10);
+    expect(levelComplexity(level)).toBeCloseTo(14.5, 10);
   });
   it('ignore les liens redondants entre les mêmes bornes', () => {
     const dup = { ...SERIES, links: [...SERIES.links, ['P.pos', 'I.a']] };
@@ -178,8 +178,9 @@ describe('detectStrategies (par simulation du solveur)', () => {
     const strategies = b.parts.find((p) => p.key === 'strategies');
     expect(strategies).toBeDefined();
     expect(strategies!.detail).toContain('détournement');
-    // série (4) + mixte série+parallèle (10) + détournement (10) = 24.
-    expect(strategies!.value).toBeCloseTo(24, 10);
+    // série (5,5) + mixte série+parallèle (2,5) + commande sélective (3)
+    // + détournement (13,5) = 24,5.
+    expect(strategies!.value).toBeCloseTo(24.5, 10);
     expect(strategies!.detail).toContain('mixte');
   });
 });

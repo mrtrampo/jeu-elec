@@ -1,7 +1,7 @@
 {
   "id": "l43",
-  "title": "Cascade",
-  "prompt": "Un interrupteur éteint C sans éteindre D ; l’autre éteint TOUT, sauf la lampe A. Trace le schéma.",
+  "title": "La planche de trois",
+  "prompt": "Trois lampes, trois interrupteurs : chaque interrupteur commande sa lampe, parfaitement indépendamment des autres. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -22,6 +22,15 @@
     },
     {
       "id": "S2",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
+      "id": "S3",
       "kind": "switch",
       "terms": [
         "a",
@@ -55,15 +64,6 @@
         "a",
         "b"
       ]
-    },
-    {
-      "id": "LD",
-      "kind": "lamp",
-      "label": "D",
-      "terms": [
-        "a",
-        "b"
-      ]
     }
   ],
   "links": [
@@ -73,53 +73,49 @@
     ],
     [
       "LA.b",
+      "S1.a"
+    ],
+    [
+      "S1.b",
+      "B1.neg"
+    ],
+    [
+      "B1.pos",
       "LB.a"
     ],
     [
       "LB.b",
+      "S2.a"
+    ],
+    [
+      "S2.b",
       "B1.neg"
     ],
     [
-      "LA.b",
+      "B1.pos",
       "LC.a"
     ],
     [
       "LC.b",
-      "LD.a"
+      "S3.a"
     ],
     [
-      "LD.b",
+      "S3.b",
       "B1.neg"
-    ],
-    [
-      "S1.a",
-      "LC.a"
-    ],
-    [
-      "S1.b",
-      "LC.b"
-    ],
-    [
-      "S2.a",
-      "LC.a"
-    ],
-    [
-      "S2.b",
-      "LD.b"
     ]
   ],
   "hints": [
     {
-      "text": "Deux détours à deux échelles : l’un enjambe seulement C (D continue), l’autre enjambe tout le bloc après A (B comprise)."
+      "text": "Chaque interrupteur n’allume qu’une lampe, jamais les voisines. Trois montages complets et séparés."
     },
     {
-      "text": "Après A : B d’un côté, le tandem C-D de l’autre. S1 est en parallèle sur C ; S2 est en parallèle sur le bloc entier. Voici un premier fil.",
+      "text": "Trois branches en dérivation, chacune avec SA lampe et SON interrupteur en série. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : A — [ B ∥ (C + D) ], avec S1 sur C et S2 sur tout le bloc. Deux niveaux de court-circuit !",
+      "text": "Câblage révélé : trois branches parallèles (A+S1) ∥ (B+S2) ∥ (C+S3). Comme trois lampes de chevet avec leurs boutons.",
       "reveal": "all"
     }
   ],
-  "wireTarget": 9
+  "wireTarget": 10
 }

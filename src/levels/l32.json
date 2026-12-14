@@ -1,7 +1,7 @@
 {
   "id": "l32",
-  "title": "Le danger",
-  "prompt": "La lampe est allumée : S1 est fermé. Mais S2 relie DIRECTEMENT les deux bornes de la pile par un fil. Ouvre et ferme S2 avec précaution, observe le voyant d’alerte… puis trace le schéma.",
+  "title": "Étage et bureau",
+  "prompt": "S1 commande tout. Le tandem A-B s’allume toujours ensemble, faiblement ; C, toute seule, s’allume fortement mais seulement avec S2. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -18,7 +18,7 @@
         "a",
         "b"
       ],
-      "initialClosed": true
+      "initialClosed": false
     },
     {
       "id": "S2",
@@ -37,6 +37,24 @@
         "a",
         "b"
       ]
+    },
+    {
+      "id": "LB",
+      "kind": "lamp",
+      "label": "B",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LC",
+      "kind": "lamp",
+      "label": "C",
+      "terms": [
+        "a",
+        "b"
+      ]
     }
   ],
   "links": [
@@ -50,11 +68,19 @@
     ],
     [
       "LA.b",
+      "LB.a"
+    ],
+    [
+      "LB.b",
       "B1.neg"
     ],
     [
-      "S2.a",
-      "B1.pos"
+      "S1.b",
+      "LC.a"
+    ],
+    [
+      "LC.b",
+      "S2.a"
     ],
     [
       "S2.b",
@@ -63,14 +89,14 @@
   ],
   "hints": [
     {
-      "text": "Ferme S2 une seconde : la lampe s’éteint et l’alerte de court-circuit s’allume. Le courant choisit le chemin sans résistance — c’est dangereux et interdit."
+      "text": "S1 fermé seul : le tandem A-B, faible. S2 ajoute C à pleine lumière. S2 ne peut rien sans S1."
     },
     {
-      "text": "Deux boucles indépendantes : la normale (pile — S1 — lampe) et le fil de secours maudit : S2 tout seul, relié aux deux bornes de la pile. Voici un premier fil.",
+      "text": "S1 sur le chemin principal, puis deux branches : A en série avec B, et C en série avec S2. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : la boucle pile-S1-lampe, et S2 « en court-circuit » directement sur la pile. Ne fais jamais ça avec une vraie pile !",
+      "text": "Câblage révélé : S1 général, puis dérivation (A + B) ∥ (C + S2). Le tandem se partage la tension : plus faible que C seule.",
       "reveal": "all"
     }
   ],

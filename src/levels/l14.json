@@ -1,7 +1,7 @@
 {
   "id": "l14",
-  "title": "En dérivation",
-  "prompt": "Appuie sur l'interrupteur : les deux lampes brillent à pleine lumière. Dévisse une ampoule : l'autre reste allumée. Trace le schéma du circuit caché.",
+  "title": "Cache-cache",
+  "prompt": "Étrange : fermer l’interrupteur ÉTEINT la lampe B… et A se met à briller beaucoup plus fort. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -42,35 +42,35 @@
   "links": [
     [
       "B1.pos",
+      "LA.a"
+    ],
+    [
+      "LA.b",
+      "LB.a"
+    ],
+    [
+      "LB.b",
+      "B1.neg"
+    ],
+    [
+      "LA.b",
       "S1.a"
     ],
     [
       "S1.b",
-      "LA.a"
-    ],
-    [
-      "S1.b",
-      "LB.a"
-    ],
-    [
-      "LA.b",
-      "B1.neg"
-    ],
-    [
-      "LB.b",
       "B1.neg"
     ]
   ],
   "hints": [
     {
-      "text": "Dévisse A : B reste allumée. Dévisse B à la place : A reste allumée. Le courant passe-t-il par le même chemin dans les deux lampes ?"
+      "text": "L’interrupteur est « à côté » de B : le courant peut l’éviter. Une lampe court-circuitée n’est pas détruite — elle n’est simplement plus traversée."
     },
     {
-      "text": "Chaque lampe garde son propre chemin : le courant se sépare en deux branches. Voici un premier fil.",
+      "text": "A est sur le chemin principal ; ensuite B et S1 sont en parallèle. Fermer S1 crée un détour sans résistance. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : les deux lampes sont en dérivation (deux branches parallèles entre les mêmes deux nœuds). Chaque lampe reçoit la tension complète de la pile.",
+      "text": "Câblage révélé : A en série, puis B ∥ S1. Fermé, S1 court-circuite B : tout le courant passe par lui, A brille davantage.",
       "reveal": "all"
     }
   ],

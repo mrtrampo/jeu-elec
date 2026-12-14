@@ -1,7 +1,7 @@
 {
   "id": "l11",
-  "title": "La lampe de tête",
-  "prompt": "Les trois lampes n’ont pas la même force : A est la plus brillante, B et C sont faibles mais indépendantes. Trace le schéma.",
+  "title": "Les deux interrupteurs",
+  "prompt": "La lampe ne s'allume que si les DEUX interrupteurs sont appuyés. Avec un seul interrupteur fermé, elle reste éteinte. Trace le schéma du circuit caché.",
   "components": [
     {
       "id": "B1",
@@ -12,27 +12,27 @@
       ]
     },
     {
-      "id": "LA",
+      "id": "S1",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
+      "id": "S2",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
+      "id": "L1",
       "kind": "lamp",
       "label": "A",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
-      "id": "LB",
-      "kind": "lamp",
-      "label": "B",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
-      "id": "LC",
-      "kind": "lamp",
-      "label": "C",
       "terms": [
         "a",
         "b"
@@ -42,37 +42,33 @@
   "links": [
     [
       "B1.pos",
-      "LA.a"
+      "S1.a"
     ],
     [
-      "LA.b",
-      "LB.a"
+      "S1.b",
+      "S2.a"
     ],
     [
-      "LB.b",
-      "B1.neg"
+      "S2.b",
+      "L1.a"
     ],
     [
-      "LA.b",
-      "LC.a"
-    ],
-    [
-      "LC.b",
+      "L1.b",
       "B1.neg"
     ]
   ],
   "hints": [
     {
-      "text": "Dévisse B : C reste allumée mais leur intensité à toutes change. Tout le courant de la pile passe par A avant de se séparer entre B et C."
+      "text": "Essaie les quatre combinaisons : aucun interrupteur, seulement celui de gauche, seulement celui de droite, puis les deux."
     },
     {
-      "text": "A est sur le chemin principal, en série ; ensuite le courant se sépare entre B et C en dérivation. Voici un premier fil.",
+      "text": "Si un seul des deux suffit à couper le courant, c'est qu'ils sont l'un à la suite de l'autre sur la même boucle. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : A en série avant la dérivation de B et C. A reçoit tout le courant du circuit : elle brille plus que ses deux sœurs.",
+      "text": "Câblage révélé : les deux interrupteurs sont en série sur la même boucle que la lampe. En série, l'ordre des éléments n'a pas d'importance.",
       "reveal": "all"
     }
   ],
-  "wireTarget": 4
+  "wireTarget": 0
 }
