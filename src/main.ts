@@ -1019,23 +1019,51 @@ function showResultModal(levelIdx: number, photo: string, gained: RewardKey[], w
   for (const spec of rewardSpecs(level)) {
     const li = document.createElement('li');
     const isNew = gained.includes(spec.key);
-    li.className = `rr-item${got[spec.key] ? ' earned' : ''}${isNew ? ' gain' : ''}`;
-    li.innerHTML = `<svg class="ic" aria-hidden="true"><use href="#ic-${spec.icon}" /></svg>`;
+    li.className = `rr-item rr-kind-${spec.icon}${got[spec.key] ? ' earned' : ''}${isNew ? ' gain' : ''}`;
+    // Médaillon façon médaille (pièce pour les ampoules, rosette pour les
+    // badges) Pastille centrale : coche si obtenu, cadenas sinon — l'état se
+    // lit sans la couleur. Les rayons tournent doucement derrière l'obtenu.
+    const medal = document.createElement('span');
+    medal.className = 'rr-medal';
+    medal.innerHTML =
+      '<span class="rr-rays" aria-hidden="true"></span>' +
+      `<span class="rr-coin"><svg class="ic" aria-hidden="true"><use href="#ic-${spec.icon}" /></svg></span>` +
+      `<span class="rr-pip" aria-hidden="true">${
+        got[spec.key]
+          ? '<svg viewBox="0 0 24 24"><path d="M5 12.5 10 17.5 19 7" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+          : '<svg viewBox="0 0 24 24"><rect x="5.5" y="10.5" width="13" height="9.5" rx="2.2" fill="currentColor"/><path d="M8.4 10.5V8a3.6 3.6 0 0 1 7.2 0v2.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>'
+      }</span>`;
+    li.appendChild(medal);
     const label = document.createElement('span');
-    label.textContent = REWARD_NAMES[spec.key];
+    label.className = 'rr-name';
+    // Dans la fenêtre, le nom court suffit : la silhouette du médaillon (ronde
+    // ou rosette) dit déjà ampoule ou badge ; le nom complet reste en infobulle.
+    label.textContent = spec.label;
     li.appendChild(label);
-    li.title = got[spec.key] ? `Obtenu : ${REWARD_NAMES[spec.key]}.` : spec.criterion;
+    // Rainure de score à hauteur fixe, même vide : les mots d'état restent
+    // alignés d'une carte à l'autre.
+    const scoreSlot = document.createElement('span');
+    scoreSlot.className = 'rr-scorewrap';
     if (spec.key === 'wire' && level.wireTarget !== undefined && wireScore !== undefined) {
       // Le badge s'affiche chiffré : carreaux posés vs objectif du niveau.
       const score = document.createElement('span');
       score.className = 'rr-score';
       score.textContent = `${wireScore} / ${level.wireTarget}`;
-      li.appendChild(score);
+      scoreSlot.appendChild(score);
       li.title = `Fils posés : ${wireScore} carreau${wireScore > 1 ? 'x' : ''} — objectif ${level.wireTarget}.`;
     }
+    li.appendChild(scoreSlot);
+    const state = document.createElement('span');
+    state.className = `rr-state${isNew ? ' new' : ''}`;
+    state.textContent = isNew ? 'Nouveau !' : got[spec.key] ? 'Obtenu' : 'À gagner';
+    li.appendChild(state);
+    if (!li.title) li.title = got[spec.key] ? `Obtenu : ${REWARD_NAMES[spec.key]}.` : spec.criterion;
     if (isNew) {
-      // Animations successives : chaque nouveauté part 0,55 s après la précédente.
-      li.style.animationDelay = `${0.2 + rank * 0.55}s`;
+      // Animations successives : chaque nouveauté part 0,55 s après la
+      // précédente ; la brillante balaie le médaillon une fois le pop fini.
+      const delay = `${0.2 + rank * 0.55}s`;
+      li.style.animationDelay = delay;
+      li.style.setProperty('--rr-delay', delay);
       rank++;
     }
     resultRewards.appendChild(li);

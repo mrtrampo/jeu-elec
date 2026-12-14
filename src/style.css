@@ -1610,6 +1610,10 @@ button.danger:hover {
   width: min(560px, 100%);
   align-items: center;
   text-align: center;
+  /* Sur écran peu haut (téléphone, surtout en paysage), la photo et la bande
+     de médailles peuvent dépasser : le panneau fait défiler son contenu… */
+  overflow: auto;
+  overscroll-behavior: contain;
 }
 
 .result-title {
@@ -1654,52 +1658,195 @@ button.danger:hover {
   display: flex;
   justify-content: center;
   flex-wrap: wrap;
-  gap: 10px;
-  margin: 2px 0 0;
+  gap: 6px 8px;
+  margin: 6px 0 0;
   padding: 0;
   width: 100%;
 }
 
+/* Récompenses façon « étal de médailles » : chaque récompense est un
+   médaillon (pièce ronde pour les ampoules, rosette à douze dents pour les
+   badges — deux silhouettes qu'on distingue sans lire), sans cadre de carte.
+   L'état se lit sans couleur : pastille cochée ou verrouillée + mot d'état. */
 .rr-item {
+  --rr-delay: 0s;
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 5px;
-  width: 116px;
+  width: 124px;
   padding: 10px 6px;
-  border: 1px solid var(--edge);
-  border-radius: 12px;
-  font-size: 12px;
+  border-radius: 14px;
+  font-size: 11.5px;
   color: var(--ink-dim);
-  opacity: 0.55;
 }
 
-.rr-item .ic {
-  width: 26px;
-  height: 26px;
+.rr-medal {
+  position: relative;
+  width: 78px;
+  height: 78px;
+  display: grid;
+  place-items: center;
 }
 
-/* Score « Économie de fils » dans la fenêtre de résultat : obtenu / cible. */
-.rr-score {
-  font-size: 13.5px;
+/* Rayons de lumière derrière la médaille obtenue, en lente rotation. */
+.rr-rays {
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, rgba(255, 196, 92, 0.55) 0deg 7deg, transparent 7deg 18deg);
+  -webkit-mask: radial-gradient(circle, #000 46%, transparent 74%);
+  mask: radial-gradient(circle, #000 46%, transparent 74%);
+  opacity: 0;
+}
+.rr-item.earned .rr-rays {
+  opacity: 1;
+  animation: rr-rays-spin 16s linear infinite;
+}
+
+/* La médaille elle-même : pièce d'or bombée (lumière en haut à gauche,
+   épaisseur en bas à droite) ou graphite tant qu'elle n'est pas gagnée. */
+.rr-coin {
+  position: absolute;
+  inset: 7px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  overflow: hidden;
+  background: radial-gradient(circle at 34% 28%, #fff0c0, #ffcd5e 42%, #d89a26 72%, #97621a);
+  box-shadow:
+    inset 0 -3px 6px rgba(90, 50, 0, 0.5),
+    inset 0 2px 3px rgba(255, 255, 255, 0.65),
+    0 4px 10px rgba(0, 0, 0, 0.45);
+  color: #5c3a04;
+}
+.rr-item:not(.earned) .rr-coin {
+  background: radial-gradient(circle at 34% 28%, #4a5662, #333d47 55%, #222a32);
+  color: rgba(226, 238, 246, 0.55);
+  box-shadow:
+    inset 0 -3px 6px rgba(0, 0, 0, 0.55),
+    inset 0 2px 3px rgba(255, 255, 255, 0.14),
+    0 4px 10px rgba(0, 0, 0, 0.45);
+}
+.rr-coin .ic {
+  width: 34px;
+  height: 34px;
+  filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.35));
+}
+.rr-item.earned .rr-medal {
+  filter: drop-shadow(0 0 10px rgba(255, 190, 80, 0.38));
+}
+
+/* Badge : rosette à douze dents (découpe franche, pas de relief rapporté). */
+.rr-kind-medal .rr-coin {
+  --rosette: polygon(50% 0%, 60.6% 10.4%, 75% 6.7%, 79% 21%, 93.3% 25%, 89.6% 39.4%, 100% 50%, 89.6% 60.6%, 93.3% 75%, 79% 79%, 75% 93.3%, 60.6% 89.6%, 50% 100%, 39.4% 89.6%, 25% 93.3%, 21% 79%, 6.7% 75%, 10.4% 60.6%, 0% 50%, 10.4% 39.4%, 6.7% 25%, 21% 21%, 25% 6.7%, 39.4% 10.4%);
+  clip-path: var(--rosette);
+  border-radius: 0;
+  box-shadow: none;
+  background: radial-gradient(circle at 34% 28%, #ffeeb8, #ffcb55 46%, #cf8f1e 78%, #8c5716);
+}
+.rr-item:not(.earned).rr-kind-medal .rr-coin {
+  background: radial-gradient(circle at 34% 28%, #4a5662, #333d47 55%, #222a32);
+}
+
+/* Pastille d'état, scellée sous la médaille : coche ou verrou. */
+.rr-pip {
+  position: absolute;
+  bottom: -2px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--panel-strong);
+  border: 1px solid var(--edge);
+  color: rgba(226, 238, 246, 0.65);
+}
+.rr-pip svg {
+  width: 13px;
+  height: 13px;
+}
+.rr-item.earned .rr-pip {
+  background: linear-gradient(160deg, #ffe08a, #f0b23f);
+  border-color: #8c5716;
+  color: #4a2f06;
+}
+
+.rr-name {
+  margin-top: 9px;
+  font-weight: 700;
+  font-size: 12.5px;
+  line-height: 1.25;
+  text-align: center;
+  /* Cage de deux lignes : les noms longs (« Économie de fils ») ne poussent
+     pas les mots d'état plus bas que sur les cartes voisines. */
+  min-height: 2.5em;
+}
+.rr-item.earned .rr-name {
+  color: var(--ink);
+}
+
+.rr-state {
+  margin-top: 4px;
+  font-size: 10.5px;
   font-weight: 750;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+.rr-item.earned .rr-state {
+  color: var(--accent);
+  opacity: 1;
+}
+/* Une récompense gagnée à l'instant est déjà « earned » quand la fenêtre
+   s'ouvre : sélecteur aussi spécifique que la règle précédente, passé après
+   elle, sinon le texte hériterait du doré et disparaîtrait sur la pastille. */
+.rr-item .rr-state.new {
+  margin-top: 6px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  opacity: 1;
+}
+
+/* Rainure de score (hauteur constante, vide ou pleine) + pastille dorée. */
+.rr-scorewrap {
+  display: flex;
+  justify-content: center;
+  min-height: 21px;
+  margin-top: 4px;
+}
+.rr-score {
+  padding: 2px 10px;
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+  background: var(--chip);
+  font-size: 13px;
+  font-weight: 800;
   color: var(--ink);
 }
 .rr-item.earned .rr-score {
-  color: var(--accent);
+  color: var(--accent-ink);
+  background: var(--accent);
+  border-color: transparent;
 }
 
-.rr-item.earned {
-  color: var(--accent);
-  opacity: 1;
-  border-color: color-mix(in srgb, var(--accent) 55%, var(--edge));
-}
-
-/* Obtention : apparition « pop » différée (delai posé en JS) — les nouvelles
-   récompenses s'animent l'une après l'autre. `backwards` masque la carte
-   pendant son attente sans affecter les autres. */
+/* Obtention : pop différé (chaque nouveauté part 0,55 s après la précédente),
+   puis éclat de lumière qui balaie la médaille — l'instant « déverrouillage ».
+   `backwards` masque la carte pendant son attente sans affecter les autres. */
 .rr-item.gain {
-  animation: rr-gain 0.55s cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
+  animation: rr-gain 0.55s cubic-bezier(0.2, 1.4, 0.4, 1) var(--rr-delay) backwards;
+}
+.rr-item.gain .rr-coin::after {
+  content: '';
+  position: absolute;
+  inset: -40%;
+  background: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, 0.9) 50%, transparent 62%);
+  transform: translateX(-130%);
+  animation: rr-shine 0.8s ease-out calc(var(--rr-delay) + 0.5s) both;
 }
 
 @keyframes rr-gain {
@@ -1715,16 +1862,113 @@ button.danger:hover {
     transform: scale(1);
   }
 }
+@keyframes rr-shine {
+  to {
+    transform: translateX(130%);
+  }
+}
+@keyframes rr-rays-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
 
 /* En animations réduites, pas d'attente : tout apparaît d'un coup. */
 @media (prefers-reduced-motion: reduce) {
   .rr-item.gain {
     animation-delay: 0s !important;
   }
+  .rr-item.gain .rr-coin::after,
+  .rr-item.earned .rr-rays {
+    animation: none;
+  }
+  .rr-item.gain .rr-coin::after {
+    opacity: 0;
+  }
+}
+
+/* Téléphone : médailles compactes — la fenêtre doit garder de la place pour
+   la photo et les boutons. En pied (portrait), les cartes s'organisent en
+   deux rangées de deux ; en paysage, les quatre tiennent sur une rangée. */
+html[data-ui='phone'] .result-rewards {
+  gap: 4px 6px;
+}
+html[data-ui='phone'] .rr-item {
+  width: 104px;
+  padding: 6px 4px;
+}
+html[data-ui='phone'][data-flow='stack'] .rr-item {
+  width: 152px;
+}
+html[data-ui='phone'] .rr-medal {
+  width: 60px;
+  height: 60px;
+}
+html[data-ui='phone'] .rr-coin {
+  inset: 5px;
+}
+html[data-ui='phone'] .rr-coin .ic {
+  width: 26px;
+  height: 26px;
+}
+html[data-ui='phone'] .rr-pip {
+  width: 19px;
+  height: 19px;
+}
+html[data-ui='phone'] .rr-pip svg {
+  width: 11px;
+  height: 11px;
+}
+html[data-ui='phone'] .rr-name {
+  margin-top: 6px;
+  font-size: 11.5px;
+  min-height: 2.4em;
+}
+html[data-ui='phone'] .rr-scorewrap {
+  min-height: 19px;
+  margin-top: 2px;
+}
+html[data-ui='phone'] .rr-score {
+  font-size: 12px;
+  padding: 1px 8px;
+}
+html[data-ui='phone'] .rr-state {
+  margin-top: 2px;
+  font-size: 10px;
+}
+html[data-ui='phone'] .rr-item .rr-state.new {
+  margin-top: 3px;
+  padding: 1px 8px;
 }
 
 .modal-result .modal-foot {
   justify-content: center;
+  /* …et garde les boutons « Recommencer / Niveau suivant » épinglés en bas
+     du panneau plutôt que hors écran. Marges négatives : la bande de fond
+     va jusqu'au bord de la fenêtre. */
+  position: sticky;
+  bottom: 0;
+  margin: 0 -18px -16px;
+  padding: 10px 18px 16px;
+  background: rgba(16, 22, 28, 0.96);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  /* Ombre de défilement : le contenu qui passe sous la bande reste lisible
+     comme une invite à faire défiler, pas comme un défaut d'affichage. */
+  box-shadow: 0 -10px 18px rgba(4, 8, 12, 0.5);
+}
+
+/* Téléphone : la photo-souvenir se replie pour que titres, médailles et
+   boutons restent à portée de pouce sans (trop de) défilement. */
+html[data-ui='phone'] .result-photo,
+html[data-ui='phone'] .result-schema,
+html[data-ui='phone'] .result-schema svg {
+  max-height: 30vh;
+}
+html[data-ui='phone'][data-flow='columns'] .result-photo,
+html[data-ui='phone'][data-flow='columns'] .result-schema,
+html[data-ui='phone'][data-flow='columns'] .result-schema svg {
+  max-height: 26vh;
 }
 
 /* Téléphone — toujours en organisation côte à côte dans ce format : le chrome
