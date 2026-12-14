@@ -13,7 +13,7 @@
         const h = innerHeight;
         const r = document.documentElement;
         r.dataset.ui = Math.min(w, h) <= 520 ? 'phone' : 'desktop';
-        if (r.dataset.ui === 'phone' && h <= 340 && w > h) r.dataset.mini = 'pocket';
+        if (r.dataset.ui === 'phone' && Math.min(w, h) <= 340) r.dataset.mini = 'pocket';
         r.dataset.flow = w >= h * 0.9 ? 'columns' : 'stack';
       })();
     </script>

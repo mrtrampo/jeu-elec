@@ -223,9 +223,10 @@ type ViewFocus = { x: number; y: number; w: number; h: number };
  * Détermination de l'interface, en trois marches simples — la même quel que
  * soit l'écran (aucune détection d'appareil, aucun point d'arrêt magic) :
  * 1. les dimensions de la fenêtre seules distinguent l'ordinateur du
- *    téléphone (petit côté ≤ 520 px ; ≤ 340 px en paysage = format « poche »,
- *    par ex. 844 × 390) : le téléphone réduit le chrome des panneaux (labels,
- *    titre, bandeau) pour libérer l'affichage → `data-ui` / `data-mini` ;
+ *    téléphone (petit côté ≤ 520 px ; petit côté ≤ 340 px = format « poche »,
+ *    par ex. 812 × 264 en paysage avec barre de navigateur) : le téléphone
+ *    réduit le chrome des panneaux (labels, titre, bandeau) pour libérer
+ *    l'affichage → `data-ui` / `data-mini` ;
  * 2. la zone restante sous le bandeau décide de l'organisation : paysage →
  *    côte à côte (scène à gauche, schéma à droite), portrait → empilé (scène
  *    en haut, schéma en bas) → `data-flow` ;
@@ -239,7 +240,9 @@ function applyUiLayout(): void {
   const root = document.documentElement;
   const phone = Math.min(w, h) <= 520;
   root.dataset['ui'] = phone ? 'phone' : 'desktop';
-  if (phone && h <= 340 && w > h) root.dataset['mini'] = 'pocket';
+  // Format « poche » : téléphone de petit côté ≤ 340 px (paysage avec barre
+  // de navigateur visible, ou portrait très étroit).
+  if (phone && Math.min(w, h) <= 340) root.dataset['mini'] = 'pocket';
   else delete root.dataset['mini'];
   const head = document.querySelector('.hud-top')!.getBoundingClientRect();
   root.dataset['flow'] = w >= h - head.bottom - 12 ? 'columns' : 'stack';

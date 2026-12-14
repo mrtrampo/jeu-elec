@@ -40,8 +40,8 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
 - **Détermination de l'interface** : pas de media queries de disposition.
   `applyUiLayout()` (`src/main.ts`) pose trois attributs sur `<html>` —
   `data-ui` (desktop/phone : petit côté ≤ 520 px), `data-flow` (columns/stack :
-  largeur vs hauteur restante sous le bandeau) et `data-mini='pocket'` (paysage
-  ≤ 340 px de haut) — et le CSS réagit par sélecteurs `html[data-*]`. Le plan a
+  largeur vs hauteur restante sous le bandeau) et `data-mini='pocket'` (petit
+  côté ≤ 340 px) — et le CSS réagit par sélecteurs `html[data-*]`. Le plan a
   des proportions fixes (456×324) : la requête de conteneur `boardzone`
   (rapport ≥ 1,4074) décide si outils et réserve occupent les marges
   gauche/droite (colonnes) ou haut/bas (rangées).
