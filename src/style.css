@@ -1013,6 +1013,14 @@ select:focus-visible {
   font: 600 13px sans-serif;
 }
 
+/* Pile (CEI 60617) : le pôle − est un petit trait ÉPAIS, le pôle + un grand
+   trait fin. Sans cette règle, les deux platines auraient la même encre que
+   les fils et le symbole ne serait pas reconnaissable. */
+.sym .plate-short {
+  stroke-width: 7;
+  stroke-linecap: butt;
+}
+
 .sym-wire-stub {
   stroke-width: 3;
 }

@@ -202,9 +202,11 @@ export class Board {
   private static symThumb(kind: string): string {
     const inner =
       kind === 'battery'
-        ? '<line x1="16" y1="20" x2="16" y2="44"/><line x1="24" y1="26" x2="24" y2="38"/>' +
-          '<line x1="36" y1="20" x2="36" y2="44"/><line x1="44" y1="26" x2="44" y2="38"/>' +
-          '<line x1="2" y1="32" x2="16" y2="32"/><line x1="44" y1="32" x2="58" y2="32"/>'
+        ? // CEI 60617 : un seul élément — grand trait fin (borne +),
+          // petit trait épais (borne −).
+          '<line x1="23" y1="13" x2="23" y2="51"/>' +
+          '<line x1="37" y1="24" x2="37" y2="40" stroke-width="9" stroke-linecap="butt"/>' +
+          '<line x1="2" y1="32" x2="23" y2="32"/><line x1="37" y1="32" x2="58" y2="32"/>'
         : kind === 'lamp'
           ? '<circle cx="30" cy="32" r="12"/><line x1="21.5" y1="23.5" x2="38.5" y2="40.5"/>' +
             '<line x1="38.5" y1="23.5" x2="21.5" y2="40.5"/>' +
