@@ -54,4 +54,29 @@ describe('données du tutoriel', () => {
     expect(firstCc.id).toBe('l23');
     expect(levelIndex('l23')).toBe(22); // rang 23/46 : en milieu de campagne
   });
+
+  it('les vues 3D sont déclarées avec des références valides', () => {
+    // La spec est consommée par tutorial/view3d.ts : un indice de pièce ou de
+    // borne hors plage exploserait à l'ouverture de la page, sans test utile.
+    for (const p of TUTORIAL_PAGES) {
+      const v = p.view3d;
+      expect(v.parts.length, p.id).toBeGreaterThanOrEqual(1);
+      expect(v.caption.length, p.id).toBeGreaterThan(10);
+      const kinds = v.parts.map((x) => x.kind);
+      expect(kinds, p.id).toContain(p.id === 'lampe' ? 'lamp' : p.id === 'pile' ? 'battery' : 'battery');
+      for (const link of v.links) {
+        for (const end of [link.a, link.b]) {
+          expect(end[0], `${p.id} lien → pièce ${end[0]}`).toBeGreaterThanOrEqual(0);
+          expect(end[0], `${p.id} lien → pièce ${end[0]}`).toBeLessThan(v.parts.length);
+          expect([0, 1], p.id).toContain(end[1]); // deux bornes par pièce
+        }
+      }
+      if (v.toggle !== undefined) {
+        expect(v.parts[v.toggle]!.kind, p.id).toBe('switch');
+        expect(kinds, p.id).toContain('lamp'); // l'animation n'a de sens qu'avec une lampe à éteindre
+      }
+      if (v.heat) expect(kinds, p.id).toContain('battery');
+      if (v.links.some((l) => l.danger)) expect(v.heat, p.id).toBe(true);
+    }
+  });
 });

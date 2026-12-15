@@ -11,6 +11,7 @@ import { componentCounts, type Schematic } from './game/graph';
 import { validateSchematic } from './game/validate';
 import { complexityBreakdown, firstUnsolvedIndex, isAccessible } from './game/progression';
 import { TUTORIAL_PAGES } from './tutorial/pages';
+import { disposeTutorial3D, mountTutorial3D } from './tutorial/view3d';
 import { burstConfetti } from './game/confetti';
 import {
   evaluateRewards,
@@ -801,6 +802,9 @@ function tutorialNeighbor(from: number, dir: 1 | -1): number {
 }
 
 function renderTutorial(): void {
+  // La vue 3D de la page précédente rendait dans un canvas qui va être jeté :
+  // on libère son contexte WebGL avant de reconstruire.
+  disposeTutorial3D();
   // Pastilles d'accès direct ; les notions verrouillées restent visibles, cadenas.
   tutorialChips.replaceChildren();
   TUTORIAL_PAGES.forEach((p, i) => {
@@ -831,6 +835,19 @@ function renderTutorial(): void {
     el.textContent = text;
     tutorialPageEl.appendChild(el);
   }
+  // Vue 3D « en vrai » (mêmes modèles que le jeu), posée entre le texte et la
+  // figure : le concret avant la mise en relation picto ↔ symbole CEI.
+  let fig3d: HTMLElement | null = null;
+  if (page.view3d) {
+    fig3d = document.createElement('figure');
+    fig3d.className = 'tutorial-fig3d';
+    const holder = document.createElement('div');
+    holder.className = 'tutorial-fig3d-holder';
+    const cap3d = document.createElement('figcaption');
+    cap3d.textContent = page.view3d.caption;
+    fig3d.append(holder, cap3d);
+    tutorialPageEl.appendChild(fig3d);
+  }
   const figure = document.createElement('figure');
   const box = document.createElement('div');
   box.className = 'tutorial-fig';
@@ -839,6 +856,10 @@ function renderTutorial(): void {
   cap.textContent = page.figure.caption;
   figure.append(box, cap);
   tutorialPageEl.appendChild(figure);
+  if (fig3d && page.view3d) {
+    const holder = fig3d.querySelector('.tutorial-fig3d-holder') as HTMLElement;
+    if (!mountTutorial3D(holder, page.view3d)) fig3d.remove(); // pas de WebGL : le SVG suffit
+  }
   // Pied : pagination entre pages lisibles, rappel de la dérogation verrouillée.
   const prev = tutorialNeighbor(tutorialIdx, -1);
   const next = tutorialNeighbor(tutorialIdx, 1);
@@ -881,6 +902,7 @@ function closeTutorial(): void {
   if (!tutorialModal.classList.contains('open')) return;
   tutorialModal.classList.remove('open');
   tutorialModal.setAttribute('aria-hidden', 'true');
+  disposeTutorial3D(); // le canvas est masqué : inutile de continuer à rendre
   tutorialBtn.focus();
 }
 

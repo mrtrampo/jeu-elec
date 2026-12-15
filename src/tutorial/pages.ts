@@ -4,7 +4,8 @@
  * niveau n'a jamais été achevé, sa page s'ouvre automatiquement à son début).
  *
  * Contenu purement statique : texte vulnarisé + figure didactique en SVG
- * inline (picto « en vrai » à gauche, schéma normalisé CEI à droite).
+ * inline (picto « en vrai » à gauche, schéma normalisé CEI à droite) + spec
+ * déclarative de la vue 3D (rendue par tutorial/view3d.ts, jamais ici).
  * Les traits héritent de la couleur du thème (currentColor) ; la classe
  * `danger` est repeinte en rouge par la feuille de style.
  */
@@ -12,6 +13,44 @@
 export interface TutorialFigure {
   /** SVG autonome (viewBox 0 0 460 180), sans texte essentiel hors caption. */
   svg: string;
+  caption: string;
+}
+
+/**
+ * Vue 3D « en vrai » : description déclarative d'une mini-scène montrée par
+ * le visualiseur du tutoriel (tutorial/view3d.ts), qui réutilise les modèles
+ * exacts du jeu. Les modèles font ~0,3–0,7 unité : positionner les pièces à
+ * cette échelle sur le socle.
+ */
+export interface Tutorial3DPart {
+  kind: 'battery' | 'lamp' | 'switch';
+  /** Position sur le socle (axe X vers la droite, Z vers la caméra). */
+  x: number;
+  z: number;
+  /** Rotation d'assiette autour de Y, en radians (défaut : face caméra). */
+  rotY?: number;
+  /** Lampe : luminosité 0..1 (défaut 1). Les autres pièces l'ignorent. */
+  lit?: number;
+  /** Interrupteur : fermé au départ (défaut : true). */
+  closed?: boolean;
+}
+
+export interface Tutorial3DLink {
+  /** [index de pièce, index de borne] — pile : 0 = « − », 1 = « + ». */
+  a: [number, number];
+  b: [number, number];
+  /** Fil rouge sans récepteur : le fil du court-circuit. */
+  danger?: boolean;
+}
+
+export interface Tutorial3DView {
+  parts: Tutorial3DPart[];
+  links: Tutorial3DLink[];
+  /** Interrupteur (index de pièce) animé ouvert/fermé en boucle ; les lampes suivent. */
+  toggle?: number;
+  /** Court-circuit : les électrodes de la pile rougeoient (effet Joule). */
+  heat?: boolean;
+  /** Légende posée sous la vue. */
   caption: string;
 }
 
@@ -24,6 +63,8 @@ export interface TutorialPage {
   levelId: string;
   paragraphs: string[];
   figure: TutorialFigure;
+  /** Scène 3D « en vrai » de la notion (null = pas de vue 3D sur cette page). */
+  view3d: Tutorial3DView;
 }
 
 // --- briques de figure -------------------------------------------------------
@@ -241,6 +282,18 @@ export const TUTORIAL_PAGES: readonly TutorialPage[] = [
       'Pour noter un circuit sans le dessiner « en photo », les électriciens utilisent un langage commun : le schéma normalisé. Chaque objet devient un symbole (norme CEI) et les fils deviennent des traits droits. C’est exactement ce que tu traces dans le panneau « Mon schéma ».',
     ],
     figure: FIG_CIRCUIT,
+    view3d: {
+      parts: [
+        { kind: 'battery', x: -0.72, z: 0.18, rotY: 0.3 },
+        { kind: 'lamp', x: 0.48, z: -0.08, rotY: -0.5, lit: 1 },
+      ],
+      links: [
+        { a: [0, 1], b: [1, 0] },
+        { a: [1, 1], b: [0, 0] },
+      ],
+      caption:
+        'La boucle du circuit en volume : pile, lampe et fils. Fais tourner la scène avec le doigt ou la souris.',
+    },
   },
   {
     id: 'pile',
@@ -251,6 +304,12 @@ export const TUTORIAL_PAGES: readonly TutorialPage[] = [
       'Relie les deux bornes par un chemin conducteur et les charges se rejoignent enfin : c’est le courant. La pile se vide doucement en le distribuant.',
     ],
     figure: FIG_PILE,
+    view3d: {
+      parts: [{ kind: 'battery', x: 0, z: 0, rotY: -0.4 }],
+      links: [],
+      caption:
+        'Une vraie pile de Volta : trois bacques de verre reliées en série ; borne « + » cerclée de rouge, borne « − » cerclée de noir.',
+    },
   },
   {
     id: 'lampe',
@@ -261,6 +320,12 @@ export const TUTORIAL_PAGES: readonly TutorialPage[] = [
       'Son symbole est un cercle marqué d’une croix, avec deux bornes où viennent se raccorder les fils.',
     ],
     figure: FIG_LAMPE,
+    view3d: {
+      parts: [{ kind: 'lamp', x: 0, z: 0, lit: 1 }],
+      links: [],
+      caption:
+        'L’ampoule à vis et sa douille : dans le globe de verre, le filament porte jusqu’à l’incandescence.',
+    },
   },
   {
     id: 'serie',
@@ -271,6 +336,20 @@ export const TUTORIAL_PAGES: readonly TutorialPage[] = [
       'Comme chaque lampe récupère une partie de l’énergie de la pile, deux lampes en série brillent moins fort qu’une seule. Et si le chemin est coupé quelque part — une lampe dévissée — tout le circuit s’éteint.',
     ],
     figure: FIG_SERIE,
+    view3d: {
+      parts: [
+        { kind: 'battery', x: -0.78, z: 0.3, rotY: 0.5 },
+        { kind: 'lamp', x: -0.02, z: -0.3, rotY: -0.3, lit: 0.4 },
+        { kind: 'lamp', x: 0.66, z: 0.3, rotY: 0.8, lit: 0.4 },
+      ],
+      links: [
+        { a: [0, 1], b: [1, 0] },
+        { a: [1, 1], b: [2, 0] },
+        { a: [2, 1], b: [0, 0] },
+      ],
+      caption:
+        'En série : un seul chemin — le même courant traverse les deux lampes l’une après l’autre, et elles brillent plus faiblement.',
+    },
   },
   {
     id: 'derivation',
@@ -281,6 +360,21 @@ export const TUTORIAL_PAGES: readonly TutorialPage[] = [
       'Les branches sont indépendantes : une lampe dévissée dans une branche laisse les autres allumées. En contrepartie, la pile doit débiter le courant de toutes les branches additionné — elle se vide plus vite.',
     ],
     figure: FIG_DERIVATION,
+    view3d: {
+      parts: [
+        { kind: 'battery', x: -0.8, z: 0, rotY: 0.15 },
+        { kind: 'lamp', x: 0.42, z: -0.44, rotY: -0.7, lit: 1 },
+        { kind: 'lamp', x: 0.42, z: 0.44, rotY: 0.7, lit: 1 },
+      ],
+      links: [
+        { a: [0, 1], b: [1, 0] },
+        { a: [0, 1], b: [2, 0] },
+        { a: [1, 1], b: [0, 0] },
+        { a: [2, 1], b: [0, 0] },
+      ],
+      caption:
+        'En dérivation : chaque lampe possède sa propre paire de fils, branchée directement sur les bornes de la pile.',
+    },
   },
   {
     id: 'interrupteur',
@@ -291,6 +385,21 @@ export const TUTORIAL_PAGES: readonly TutorialPage[] = [
       'Sur le schéma, c’est un trait coupé avec une lame. Placé sur le chemin unique juste après la pile, il commande tout le circuit depuis cet emplacement : on l’appelle un interrupteur général.',
     ],
     figure: FIG_INTERRUPTEUR,
+    view3d: {
+      parts: [
+        { kind: 'battery', x: -0.88, z: 0.24, rotY: 0.45 },
+        { kind: 'switch', x: -0.02, z: -0.22, rotY: -0.15, closed: true },
+        { kind: 'lamp', x: 0.78, z: 0.28, rotY: -0.6, lit: 1 },
+      ],
+      links: [
+        { a: [0, 1], b: [1, 0] },
+        { a: [1, 1], b: [2, 0] },
+        { a: [2, 1], b: [0, 0] },
+      ],
+      toggle: 1,
+      caption:
+        'Le levier s’ouvre et se ferme tout seul : fermé, la lampe brille ; ouvert, la boucle est coupée, tout s’éteint.',
+    },
   },
   {
     id: 'court-circuit',
@@ -301,5 +410,19 @@ export const TUTORIAL_PAGES: readonly TutorialPage[] = [
       'Le courant y devient énorme, bien plus que la normale : le fil chauffe, la pile s’abîme, et les lampes court-circuitées s’éteignent faute de tension. Dans le jeu, un avertissement rouge t’alerte quand la pile débite trop : repère où part le courant de travers et corrige ton schéma !',
     ],
     figure: FIG_COURT_CIRCUIT,
+    view3d: {
+      parts: [
+        { kind: 'battery', x: -0.55, z: -0.22, rotY: 0.3 },
+        { kind: 'lamp', x: 0.58, z: 0.34, rotY: -0.45, lit: 0 },
+      ],
+      links: [
+        { a: [0, 1], b: [1, 0] },
+        { a: [1, 1], b: [0, 0] },
+        { a: [0, 0], b: [0, 1], danger: true },
+      ],
+      heat: true,
+      caption:
+        'Le fil rouge saute d’une borne à l’autre : le courant énorme fait rougir les électrodes de la pile, et la lampe s’éteint faute de tension.',
+    },
   },
 ];
