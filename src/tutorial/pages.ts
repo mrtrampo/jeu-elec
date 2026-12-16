@@ -342,13 +342,15 @@ export const TUTORIAL_PAGES: readonly TutorialPage[] = [
     figure: FIG_SERIE,
     view3d: {
       parts: [
-        { kind: 'battery', x: -0.78, z: 0.06, rotY: 0.45 },
-        { kind: 'lamp', x: 0.02, z: -0.02, rotY: -0.35, lit: 0.4 },
-        { kind: 'lamp', x: 0.8, z: 0.04, rotY: 0.6, lit: 0.4 },
+        // Le chapelet est câblé à plat et de façon lisible : pile et lampes
+        // alignées, broches dans l'axe — chaque maillon est un segment droit
+        // et le retour de la dernière lampe longe la rangée par l'arrière,
+        // sans jamais couper la chaîne.
+        { kind: 'battery', x: -0.82, z: 0.14, rotY: 0 },
+        { kind: 'lamp', x: 0.05, z: 0.14, rotY: 0, lit: 0.4 },
+        { kind: 'lamp', x: 0.85, z: 0.14, rotY: 0, lit: 0.4 },
       ],
       links: [
-        // Le chapelet est câblé à plat : chaque maillon longe les pièces, et
-        // le retour passe derrière la rangée sans jamais couper la chaîne.
         { a: [0, 1], b: [1, 0] },
         { a: [1, 1], b: [2, 0] },
         { a: [2, 1], b: [0, 0] },
@@ -368,14 +370,17 @@ export const TUTORIAL_PAGES: readonly TutorialPage[] = [
     figure: FIG_DERIVATION,
     view3d: {
       parts: [
-        { kind: 'battery', x: -0.84, z: 0, rotY: 0.15 },
-        { kind: 'lamp', x: 0.48, z: -0.5, rotY: -0.75, lit: 1 },
-        { kind: 'lamp', x: 0.48, z: 0.5, rotY: 0.75, lit: 1 },
+        // Disposition en éventail : la pile présente ses deux bornes aux
+        // lampes (broches dans l'axe, sans biais), chaque lampe est de
+        // l'autre côté de la médiane et regarde la borne « + » de son entrée ;
+        // les retours contournent leur lampe par l'extérieur (l'un par le
+        // haut, l'autre par le bas) et rejoignent « − » par-derrière la pile.
+        // Les quatre brins restent ainsi dans leur quadrant.
+        { kind: 'battery', x: -0.84, z: 0, rotY: 0 },
+        { kind: 'lamp', x: 0.55, z: -0.48, rotY: 0.4, lit: 1 },
+        { kind: 'lamp', x: 0.55, z: 0.48, rotY: -0.4, lit: 1 },
       ],
       links: [
-        // Dérivation bien séparée : chaque lampe reçoit sa paire de fils par
-        // son côté — aller devant elle, retour derrière — sans partager un
-        // seul brin avec l'autre branche.
         { a: [0, 1], b: [1, 0] },
         { a: [0, 1], b: [2, 0] },
         { a: [1, 1], b: [0, 0] },
@@ -423,12 +428,14 @@ export const TUTORIAL_PAGES: readonly TutorialPage[] = [
     figure: FIG_COURT_CIRCUIT,
     view3d: {
       parts: [
-        { kind: 'battery', x: -0.52, z: -0.08, rotY: 0.25 },
-        { kind: 'lamp', x: 0.58, z: -0.12, rotY: -0.45, lit: 0 },
+        // Pile et lampe alignées, broches dans l'axe : la boucle normale va à
+        // la lampe en ligne droite et lui revient par l'arrière du plateau ;
+        // le fil rouge, lui, est un anneau qui court d'une borne à l'autre par
+        // l'avant de la pile, sans jamais toucher la lampe.
+        { kind: 'battery', x: -0.62, z: 0.06, rotY: 0 },
+        { kind: 'lamp', x: 0.62, z: 0.06, rotY: 0, lit: 0 },
       ],
       links: [
-        // La boucle normale contourne la lampe éteinte ; le fil rouge, lui,
-        // saute d'une borne à l'autre en contournant la pile par le devant.
         { a: [0, 1], b: [1, 0] },
         { a: [1, 1], b: [0, 0] },
         { a: [0, 0], b: [0, 1], danger: true },
