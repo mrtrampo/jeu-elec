@@ -2132,6 +2132,20 @@ html[data-mini='pocket'] #tools-palette .tool-icon {
   gap: 4px;
 }
 
+/* Les deux visuels d'une page (maquette 3D + schéma CEI) : côte à côte quand
+   la place manque pas, empilés sinon — flex à wrapping avec une base assez
+   large pour que deux figures tiennent seulement sur écran ample. */
+.tutorial-visuals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.tutorial-visuals > figure {
+  flex: 1 1 300px;
+  min-width: 0;
+}
+
 .tutorial-fig {
   border: 1px solid var(--edge);
   border-radius: 12px;
@@ -2145,6 +2159,13 @@ html[data-mini='pocket'] #tools-palette .tool-icon {
   height: auto;
   max-height: 32vh;
   color: var(--ink);
+}
+
+/* Texte des figures : un <text> SVG se rend en noir par défaut, sans hériter
+   de la couleur — invisible sur le fond sombre. On le fait hériter du thème
+   (les textes .danger-txt restent rouges, leur règle est plus spécifique). */
+.tutorial-fig svg text {
+  fill: currentColor;
 }
 
 /* Vue 3D « en vrai » du tutoriel : le canvas WebGL (fond transparent) est

@@ -4,8 +4,11 @@
  * niveau n'a jamais été achevé, sa page s'ouvre automatiquement à son début).
  *
  * Contenu purement statique : texte vulnarisé + figure didactique en SVG
- * inline (picto « en vrai » à gauche, schéma normalisé CEI à droite) + spec
- * déclarative de la vue 3D (rendue par tutorial/view3d.ts, jamais ici).
+ * inline + spec déclarative de la vue 3D (rendue par tutorial/view3d.ts,
+ * jamais ici). La page 1 met en regard le picto « en vrai » et le schéma
+ * normalisé CEI (c'est la notion de traduction entre les deux) ; les autres
+ * pages ne montrent QUE le schéma CEI — le « en vrai », c'est la maquette 3D,
+ * et un deuxième picto non normalisé prêterait à confusion.
  * Les traits héritent de la couleur du thème (currentColor) ; la classe
  * `danger` est repeinte en rouge par la feuille de style.
  */
@@ -143,6 +146,18 @@ const fig = (inner: string, caption: string): TutorialFigure => ({
   caption,
 });
 
+/**
+ * Figure « schéma CEI seul » (toutes les pages sauf la première, où le « en
+ * vrai » est déjà fourni en volume par la maquette 3D). Les scènes ci-dessous
+ * ayant été dessinées dans la moitié droite du grand viewBox (x de 236 à 460),
+ * on la translate vers la gauche et on resserre la largeur : les symboles
+ * occupent tout l'espace au lieu de traîner un grand vide.
+ */
+const figCEI = (inner: string, caption: string): TutorialFigure => ({
+  svg: `<svg viewBox="0 0 232 180" role="img" aria-hidden="true" preserveAspectRatio="xMidYMid meet"><g transform="translate(-236 0)">${inner}</g></svg>`,
+  caption,
+});
+
 // --- pages -------------------------------------------------------------------
 
 const FIG_CIRCUIT: TutorialFigure = fig(
@@ -158,69 +173,41 @@ const FIG_CIRCUIT: TutorialFigure = fig(
   'Une pile et une lampe reliées par un fil, en boucle fermée : à gauche comme « en vrai », à droite en langage de schéma.',
 );
 
-const FIG_PILE: TutorialFigure = fig(
-  // picto : grande pile avec flèches de « réservation » des charges
-  `<rect x="60" y="35" width="100" height="46" rx="6" fill="none" stroke="currentColor" stroke-width="2.4"/>` +
-  `<rect x="160" y="47" width="11" height="22" rx="2.5" fill="currentColor"/>` +
-  `<text x="80" y="65" font-size="20" font-weight="700">+</text>` +
-  `<text x="142" y="65" font-size="20" font-weight="700">−</text>` +
-  label(118, 104, 'la pile stocke l’énergie') +
+const FIG_PILE: TutorialFigure = figCEI(
   // symbole CEI agrandi
   wire(260, 55, 330, 55) + wire(350, 55, 430, 55) +
   `<line x1="330" y1="25" x2="330" y2="85" stroke="currentColor" stroke-width="4"/>` +
   `<line x1="350" y1="38" x2="350" y2="72" stroke="currentColor" stroke-width="10"/>` +
   `<text x="320" y="18" font-size="14">+</text><text x="356" y="18" font-size="14">−</text>` +
-  label(345, 104, 'symbole CEI de la pile') +
-  label(120, 172, 'en vrai') + label(345, 172, 'schéma normalisé (CEI)'),
+  label(345, 104, 'symbole CEI de la pile'),
   'Le symbole de la pile : grand trait fin pour la borne « + », petit trait épais pour la borne « − ».',
 );
 
-const FIG_LAMPE: TutorialFigure = fig(
-  // picto : ampoule à vis
-  `<circle cx="115" cy="58" r="34" fill="none" stroke="currentColor" stroke-width="2.4"/>` +
-  `<path d="M103 68 L108 50 L115 68 L122 50 L127 68" fill="none" stroke="currentColor" stroke-width="1.6"/>` +
-  `<path d="M103 90 L103 104 Q103 112 115 112 L115 112 Q127 112 127 104 L127 90" fill="none" stroke="currentColor" stroke-width="2.4"/>` +
-  `<line x1="103" y1="95" x2="127" y2="95" stroke="currentColor" stroke-width="1.4"/>` +
-  `<line x1="103" y1="101" x2="127" y2="101" stroke="currentColor" stroke-width="1.4"/>` +
-  label(115, 132, 'le filament rougit') +
+const FIG_LAMPE: TutorialFigure = figCEI(
   // symbole CEI
   wire(268, 58, 324, 58) + wire(376, 58, 436, 58) + dot(268, 58) + dot(436, 58) +
   `<circle cx="350" cy="58" r="26" fill="none" stroke="currentColor" stroke-width="2.4"/>` +
   `<line x1="332" y1="40" x2="368" y2="76" stroke="currentColor" stroke-width="2.2"/>` +
   `<line x1="332" y1="76" x2="368" y2="40" stroke="currentColor" stroke-width="2.2"/>` +
-  label(352, 132, 'symbole CEI de la lampe') +
-  label(115, 172, 'en vrai') + label(352, 172, 'schéma normalisé (CEI)'),
+  label(352, 132, 'symbole CEI de la lampe'),
   'Le courant chauffe le filament jusqu’à l’incandescence : plus il est fort, plus la lampe brille.',
 );
 
-const FIG_SERIE: TutorialFigure = fig(
-  physBattery(30) + physLamp(140) + physLamp(195) +
-    wire(18, 55, 30, 55) + wire(93, 55, 125, 55) + wire(155, 55, 180, 55) + wire(210, 55, 222, 55) +
-    loopReturn(18, 222, 55, 145) +
+const FIG_SERIE: TutorialFigure = figCEI(
   ceiBattery(285) + ceiLamp(345) + ceiLamp(400) +
     wire(248, 55, 285, 55) + wire(294, 55, 332, 55) + wire(358, 55, 387, 55) + wire(413, 55, 452, 55) +
-    loopReturn(248, 452, 55, 145) +
-  label(120, 172, 'en vrai') + label(350, 172, 'schéma normalisé (CEI)'),
+    loopReturn(248, 452, 55, 145),
   'Deux lampes en série : un seul chemin, le même courant les traverse l’une après l’autre.',
 );
 
-const FIG_DERIVATION: TutorialFigure = fig(
-  // en vrai : pile sur la montée à gauche, deux lampes sur deux « barreaux »
-  // entre les deux rails (chaque lampe a sa propre boucle vers les bornes).
-  physBattery(24) +
-    wire(18, 55, 24, 55) + wire(87, 55, 200, 55) +
-    wire(18, 55, 18, 132) + wire(18, 132, 200, 132) +
-    lampPicto(120, 95) + wire(120, 55, 120, 80) + wire(120, 110, 120, 132) +
-    lampPicto(200, 95) + wire(200, 55, 200, 80) + wire(200, 110, 200, 132) +
-    dot(120, 55) + dot(200, 55) + dot(120, 132) + dot(200, 132) +
-  // schéma CEI : même échelle, symboles normalisés
+const FIG_DERIVATION: TutorialFigure = figCEI(
+  // schéma CEI : pile sur le rail du haut, deux lampes en travers entre les rails
   ceiBattery(288) +
     wire(250, 55, 288, 55) + wire(297, 55, 430, 55) +
     wire(250, 55, 250, 132) + wire(250, 132, 430, 132) +
     ceiLamp2(352, 95) + wire(352, 55, 352, 82) + wire(352, 108, 352, 132) +
     ceiLamp2(430, 95) + wire(430, 55, 430, 82) + wire(430, 108, 430, 132) +
-    dot(352, 55) + dot(430, 55) + dot(352, 132) + dot(430, 132) +
-  label(110, 172, 'en vrai') + label(350, 172, 'schéma normalisé (CEI)'),
+    dot(352, 55) + dot(430, 55) + dot(352, 132) + dot(430, 132),
   'Chaque lampe de la dérivation possède sa propre boucle entre les bornes de la pile.',
 );
 
@@ -233,31 +220,17 @@ function ceiLamp2(cx: number, cy: number): string {
   );
 }
 
-const FIG_INTERRUPTEUR: TutorialFigure = fig(
-  // en vrai : interrupteur fermé (levier posé), lampe allumée (traits de lumière)
-  physBattery(40) +
-    `<line x1="135" y1="55" x2="169" y2="55" stroke="currentColor" stroke-width="2.4"/>` + dot(135, 55) + dot(169, 55) +
-    physLamp(195) +
-    wire(18, 55, 40, 55) + wire(103, 55, 135, 55) + wire(169, 55, 180, 55) + wire(210, 55, 222, 55) +
-    loopReturn(18, 222, 55, 145) +
+const FIG_INTERRUPTEUR: TutorialFigure = figCEI(
   // schéma CEI : interrupteur ouvert, lampe éteinte
   ceiBattery(290) + ceiSwitchOpen(360) + ceiLamp(430) +
     wire(248, 55, 290, 55) + wire(299, 55, 360, 55) + wire(394, 55, 417, 55) + wire(443, 55, 452, 55) +
     loopReturn(248, 452, 55, 145) +
-  label(120, 172, 'fermé : le courant passe') + label(350, 172, 'ouvert : rien ne passe'),
+    label(350, 172, 'ouvert : rien ne passe'),
   'Fermé, l’interrupteur fait pont : le courant passe. Ouvert, la lame est levée : la boucle est coupée.',
 );
 
-const FIG_COURT_CIRCUIT: TutorialFigure = fig(
-  // en vrai : pile + lampe en boucle, un fil rouge en pont court-circuite la pile
-  physBattery(40) +
-    `<path class="danger" d="M40 55 L40 26 L103 26 L103 55" fill="none" stroke-width="2.6"/>` +
-    `<text class="danger-txt" x="71" y="19" font-size="15" text-anchor="middle">⚡</text>` +
-    physLamp(178, false) +
-    wire(18, 55, 40, 55) + wire(103, 55, 163, 55) + wire(193, 55, 222, 55) +
-    loopReturn(18, 222, 55, 145) +
-    `<text class="danger-txt" x="120" y="172" font-size="11" text-anchor="middle">le pont rouge saute la lampe</text>` +
-  // schéma CEI : boucle rectangulaire, pile à gauche, lampe à droite, pont rouge médian
+const FIG_COURT_CIRCUIT: TutorialFigure = figCEI(
+  // boucle rectangulaire, pile à gauche, lampe à droite, pont rouge médian
   //   pile verticale (grand plat + en haut, petit plat − en bas)
   wire(268, 55, 268, 92) +
     `<line x1="256" y1="92" x2="280" y2="92" stroke="currentColor" stroke-width="2.4"/>` +
@@ -349,13 +322,13 @@ export const TUTORIAL_PAGES: readonly TutorialPage[] = [
     figure: FIG_SERIE,
     view3d: {
       parts: [
-        // Le chapelet est câblé à plat et de façon lisible : pile et lampes
-        // alignées, broches dans l'axe — chaque maillon est un segment droit
-        // et le retour de la dernière lampe longe la rangée par l'arrière,
-        // sans jamais couper la chaîne.
-        { kind: 'battery', x: -0.82, z: 0.14, rotY: 0 },
-        { kind: 'lamp', x: 0.05, z: 0.14, rotY: 0, lit: 0.4 },
-        { kind: 'lamp', x: 0.85, z: 0.14, rotY: 0, lit: 0.4 },
+        // Triangle équilatéral (rayon 0,5) : chaque pièce regarde la suivante
+        // selon la tangente, les trois maillons sont des segments droits le
+        // long des arêtes et le montage reste compact — la caméra dézoome
+        // beaucoup moins qu'avec la rangée étirée.
+        { kind: 'battery', x: -0.5, z: 0, rotY: Math.PI / 2 },
+        { kind: 'lamp', x: 0.25, z: -0.433, rotY: -Math.PI / 6, lit: 0.4 },
+        { kind: 'lamp', x: 0.25, z: 0.433, rotY: (-5 * Math.PI) / 6, lit: 0.4 },
       ],
       links: [
         { a: [0, 1], b: [1, 0] },
@@ -378,21 +351,29 @@ export const TUTORIAL_PAGES: readonly TutorialPage[] = [
     figure: FIG_DERIVATION,
     view3d: {
       parts: [
-        // Disposition en éventail : la pile présente ses deux bornes aux
-        // lampes (broches dans l'axe, sans biais), chaque lampe est de
-        // l'autre côté de la médiane et regarde la borne « + » de son entrée ;
-        // les retours contournent leur lampe par l'extérieur (l'un par le
-        // haut, l'autre par le bas) et rejoignent « − » par-derrière la pile.
-        // Les quatre brins restent ainsi dans leur quadrant.
-        { kind: 'battery', x: -0.84, z: 0, rotY: 0 },
-        { kind: 'lamp', x: 0.55, z: -0.48, rotY: 0.4, lit: 1 },
-        { kind: 'lamp', x: 0.55, z: 0.48, rotY: -0.4, lit: 1 },
+        // La pile est au centre, une branche de chaque côté (est et ouest),
+        // broches perpendiculaires à l'axe pile-lampe : les quatre fils
+        // s'ourlent en deux couloirs parallèles, au nord et au sud de la
+        // pile — rien ne contourne rien, l'empreinte reste petite et la
+        // caméra dézoome peu. Les lampes restent assez loin pour que la
+        // zone de sécurité de la pile autour de ses broches ne soit pas
+        // mitée par les douilles.
+        { kind: 'battery', x: 0, z: 0, rotY: 0 },
+        { kind: 'lamp', x: 0.95, z: 0, rotY: Math.PI / 2, lit: 1 },
+        { kind: 'lamp', x: -0.95, z: 0, rotY: Math.PI / 2, lit: 1 },
       ],
+      // Dérivation classique : la borne « + » de la pile reçoit la face
+      // nord des deux lampes (couloir du haut), la borne « − » leur face
+      // sud (couloir du bas). Le brin du lampadaire proche est court, celui
+      // du lointain longe la pile, et leurs descentes vers la borne sont
+      // décalées d'une voie — comme deux cosses côte à côte sous le même
+      // capot. L'ordre compte ( chaque fil posé devient obstacle ) : le
+      // brin court d'une borne se pose avant son brin long.
       links: [
         { a: [0, 1], b: [1, 0] },
         { a: [0, 1], b: [2, 0] },
-        { a: [1, 1], b: [0, 0] },
-        { a: [2, 1], b: [0, 0] },
+        { a: [0, 0], b: [2, 1] },
+        { a: [0, 0], b: [1, 1] },
       ],
       screwCycle: true,
       caption:
@@ -410,9 +391,12 @@ export const TUTORIAL_PAGES: readonly TutorialPage[] = [
     figure: FIG_INTERRUPTEUR,
     view3d: {
       parts: [
-        { kind: 'battery', x: -0.88, z: 0.24, rotY: 0.45 },
-        { kind: 'switch', x: 0, z: -0.26, rotY: 0, closed: true },
-        { kind: 'lamp', x: 0.85, z: 0.28, rotY: -0.6, lit: 1 },
+        // Même triangle équilatéral qu'en série : pile → interrupteur → lampe
+        // le long des arêtes, câble au ras du plateau ; le retour de la lampe
+        // rejoint « − » par l'arête de gauche, sous la garde de la lame.
+        { kind: 'battery', x: -0.5, z: 0, rotY: Math.PI / 2 },
+        { kind: 'switch', x: 0.25, z: -0.433, rotY: -Math.PI / 6, closed: true },
+        { kind: 'lamp', x: 0.25, z: 0.433, rotY: (-5 * Math.PI) / 6, lit: 1 },
       ],
       links: [
         // Chaîne pile → interrupteur → lampe câblée au ras du plateau : le

@@ -230,12 +230,16 @@ export function mountTutorial3D(container: HTMLElement, view: Tutorial3DView): b
   interface End {
     pos: THREE.Vector3;
     dir: [number, number];
+    /** Dessus du capot de borne (là où la cosse du fil vient se visser). */
+    cap: THREE.Vector3;
+    /** Rang d'empilement quand plusieurs fils partagent la même borne. */
+    stack: number;
   }
   const endOf = (partIdx: number, termIdx: number): End => {
     const group = content.children[partIdx];
     if (!group) throw new Error(`vue 3D du tutoriel : pièce ${partIdx} absente`);
     let n = -1;
-    let found: { pos: THREE.Vector3; dir: [number, number] } | null = null;
+    let found: { pos: THREE.Vector3; dir: [number, number]; cap: THREE.Vector3 } | null = null;
     group.traverse((o) => {
       if (o.userData['terminal'] === undefined) return;
       n++;
@@ -246,15 +250,26 @@ export function mountTutorial3D(container: HTMLElement, view: Tutorial3DView): b
         d.y = 0;
         if (d.lengthSq() < 1e-9) d.set(1, 0, 0);
         else d.normalize();
-        found = { pos, dir: [d.x, d.z] };
+        // Capot de la borne (makeTerminal) : galette laiton centrée en y 0,082.
+        found = { pos, dir: [d.x, d.z], cap: o.localToWorld(new THREE.Vector3(0, 0.088, 0)) };
       }
     });
     if (!found) throw new Error(`vue 3D du tutoriel : borne ${termIdx} introuvable`);
     return found;
   };
   const ends: End[] = [];
+  const stackByTerminal = new Map<string, number>();
   for (const link of view.links) {
-    ends.push(endOf(link.a[0]!, link.a[1]!), endOf(link.b[0]!, link.b[1]!));
+    // Deux fils sur la même borne (dérivation) : chacun aura sa cosse, la
+    // seconde posée sur la première, comme une vraie pile de cosses sous un
+    // capot. On numérote les rangs au fil des extrémités rencontrées.
+    const mkEnd = (p: number, t: number): End => {
+      const key = `${p}:${t}`;
+      const stack = stackByTerminal.get(key) ?? 0;
+      stackByTerminal.set(key, stack + 1);
+      return { ...endOf(p, t), stack };
+    };
+    ends.push(mkEnd(link.a[0]!, link.a[1]!), mkEnd(link.b[0]!, link.b[1]!));
   }
   // Empreintes au sol des pièces = obstacles du routage ; la zone de routage
   // est l'empreinte de tout le monde, largement étendue pour laisser aux
@@ -382,6 +397,26 @@ export function mountTutorial3D(container: HTMLElement, view: Tutorial3DView): b
   for (const w of wires) {
     const radius = w.danger ? 0.016 : 0.013;
     content.add(new THREE.Mesh(new THREE.TubeGeometry(w.curve, 40, radius, 8), w.mat));
+  }
+
+  // --- cosses : chaque extrémité de fil est vissée sous le capot de sa borne --
+  // Anneau laiton plat enserrant le capot + languette sur laquelle le fil
+  // vient se poser, orientée selon la sortie du fil. Quand plusieurs fils
+  // partagent la même borne, leurs cosses s'empilent sous le capot.
+  const cosseRingGeo = new THREE.TorusGeometry(0.028, 0.005, 8, 22);
+  cosseRingGeo.rotateX(-Math.PI / 2); // à plat, collée au capot
+  const cosseTabGeo = new THREE.BoxGeometry(0.075, 0.005, 0.022);
+  const cosseMat = new THREE.MeshStandardMaterial({ color: COLORS.brass, metalness: 0.85, roughness: 0.3 });
+  for (const e of ends) {
+    const g = new THREE.Group();
+    const tab = new THREE.Mesh(cosseTabGeo, cosseMat);
+    tab.position.set(0.06, 0.001, 0);
+    g.add(new THREE.Mesh(cosseRingGeo, cosseMat), tab);
+    // Langue pointant vers la sortie du fil (+X local après rotation Y).
+    g.rotation.y = -Math.atan2(e.dir[1], e.dir[0]);
+    g.position.copy(e.cap);
+    g.position.y += 0.003 + e.stack * 0.0065;
+    content.add(g);
   }
 
   // --- caméra -------------------------------------------------------------
@@ -551,6 +586,8 @@ export function mountTutorial3D(container: HTMLElement, view: Tutorial3DView): b
     pieces: { kind: 'lamp' | 'switch'; x: number; y: number }[];
     /** true si tous les câbles suivent un tracé planaire (aucun arc). */
     flatWires: boolean;
+    /** Distance de la caméra donnée par le cadrage automatique. */
+    fit: number;
   } => {
     const rect = canvas.getBoundingClientRect();
     const pieces: { kind: 'lamp' | 'switch'; x: number; y: number }[] = [];
@@ -568,6 +605,9 @@ export function mountTutorial3D(container: HTMLElement, view: Tutorial3DView): b
       switches: switchStates.map((s) => ({ progress: s.parts.progress, target: s.target, manual: s.manual })),
       pieces,
       flatWires,
+      // Distance caméra recalculée par le cadrage automatique : plus elle est
+      // petite, moins la scène « dézoome » (comparaison de dispositions).
+      fit: fitDist,
     };
   };
 

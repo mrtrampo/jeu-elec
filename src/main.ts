@@ -849,8 +849,13 @@ function renderTutorial(): void {
     el.textContent = text;
     tutorialPageEl.appendChild(el);
   }
-  // Vue 3D « en vrai » (mêmes modèles que le jeu), posée entre le texte et la
-  // figure : le concret avant la mise en relation picto ↔ symbole CEI.
+  // Les deux visuels de la page (maquette 3D + figure) sont posés dans une
+  // rangée flex à wrapping : côte à côte sur écran ample (assez de place pour
+  // deux bases de 300 px), l'un sous l'autre sur écran étroit. Le concret
+  // (volume) se lit d'abord, la mise en relation schématique en regard.
+  const visuals = document.createElement('div');
+  visuals.className = 'tutorial-visuals';
+  tutorialPageEl.appendChild(visuals);
   let fig3d: HTMLElement | null = null;
   if (page.view3d) {
     fig3d = document.createElement('figure');
@@ -860,7 +865,7 @@ function renderTutorial(): void {
     const cap3d = document.createElement('figcaption');
     cap3d.textContent = page.view3d.caption;
     fig3d.append(holder, cap3d);
-    tutorialPageEl.appendChild(fig3d);
+    visuals.appendChild(fig3d);
   }
   const figure = document.createElement('figure');
   const box = document.createElement('div');
@@ -869,7 +874,7 @@ function renderTutorial(): void {
   const cap = document.createElement('figcaption');
   cap.textContent = page.figure.caption;
   figure.append(box, cap);
-  tutorialPageEl.appendChild(figure);
+  visuals.appendChild(figure);
   if (fig3d && page.view3d) {
     const holder = fig3d.querySelector('.tutorial-fig3d-holder') as HTMLElement;
     if (!mountTutorial3D(holder, page.view3d)) fig3d.remove(); // pas de WebGL : le SVG suffit
