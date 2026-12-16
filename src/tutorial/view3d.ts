@@ -3,6 +3,8 @@ import { BULB_Y_OUT, BULB_Y_REST, COLORS, makeBattery, makeLamp, makeSwitch } fr
 import type { BatteryParts, LampParts, SwitchParts } from '../game/models';
 import type { ComponentDef } from '../game/types';
 import type { Tutorial3DView } from './pages';
+import { planWires } from './wireplan';
+import type { PlanPoint, PlanRect } from './wireplan';
 
 // ---------------------------------------------------------------------------
 // Visualiseur 3D du tutoriel : mini-scène WebGL « en vrai » montrant la
@@ -140,47 +142,115 @@ export function mountTutorial3D(container: HTMLElement, view: Tutorial3DView): b
   // fil ne flotte hors du bois.
   const partsBox = new THREE.Box3().setFromObject(content);
 
-  // --- fils : câbles « de maquette » entre bornes --------------------------
+  // --- fils : câbles de maquette posés à plat, en contournant les pièces ----
+  // Un schéma sans croisement se câble à plat : `planWires` trouve pour chaque
+  // fil un chemin dans le plan qui passe entre les pièces sans jamais les
+  // survoler, chaque câble posé devenant obstacle pour les suivants (les
+  // câbles ne se croisent donc jamais non plus). Le câble 3D suit ce chemin à
+  // une altitude unique, avec de courtes descentes vers les bornes. Si le
+  // routage échouait (configuration impossible à plat), on retombe sur un arc
+  // aérien — visible et signalé, plutôt qu'un câble traversant les pièces.
   scene.updateMatrixWorld(true);
-  const anchorOf = (partIdx: number, termIdx: number): THREE.Vector3 => {
+  /** Altitude unique de tous les câbles (les ancres de borne sont vers 0,14). */
+  const WIRE_Y = 0.12;
+  interface End {
+    pos: THREE.Vector3;
+    dir: [number, number];
+  }
+  const endOf = (partIdx: number, termIdx: number): End => {
     const group = content.children[partIdx];
     if (!group) throw new Error(`vue 3D du tutoriel : pièce ${partIdx} absente`);
     let n = -1;
-    let pos: THREE.Vector3 | null = null;
+    let found: { pos: THREE.Vector3; dir: [number, number] } | null = null;
     group.traverse((o) => {
       if (o.userData['terminal'] === undefined) return;
       n++;
-      if (n === termIdx && !pos) {
-        pos = o.localToWorld((o.userData['wireAnchor'] as THREE.Vector3).clone());
+      if (n === termIdx && !found) {
+        const pos = o.localToWorld((o.userData['wireAnchor'] as THREE.Vector3).clone());
+        // La sortie du fil est l'horizontale « borne → ancre ».
+        const d = pos.clone().sub(o.getWorldPosition(new THREE.Vector3()));
+        d.y = 0;
+        if (d.lengthSq() < 1e-9) d.set(1, 0, 0);
+        else d.normalize();
+        found = { pos, dir: [d.x, d.z] };
       }
     });
-    if (!pos) throw new Error(`vue 3D du tutoriel : borne ${termIdx} introuvable`);
-    return pos;
+    if (!found) throw new Error(`vue 3D du tutoriel : borne ${termIdx} introuvable`);
+    return found;
   };
+  const ends: End[] = [];
+  for (const link of view.links) {
+    ends.push(endOf(link.a[0]!, link.a[1]!), endOf(link.b[0]!, link.b[1]!));
+  }
+  // Empreintes au sol des pièces = obstacles du routage ; la zone de routage
+  // est l'empreinte de tout le monde, largement étendue pour laisser aux
+  // câbles la place de passer derrière les pièces.
+  const obstacles: PlanRect[] = [];
+  const partsBounds = new THREE.Box3();
+  for (const child of content.children) {
+    const b = new THREE.Box3().setFromObject(child);
+    if (b.isEmpty()) continue;
+    partsBounds.union(b);
+    obstacles.push({ x0: b.min.x - 0.015, z0: b.min.z - 0.015, x1: b.max.x + 0.015, z1: b.max.z + 0.015 });
+  }
   /**
-   * Câble d'une borne à l'autre à la manière d'une vraie maquette : il
-   * s'élève au-dessus de chaque borne jusqu'à une hauteur de passage `lift`
-   * qui n'appartient qu'à lui (stratification : deux câbles qui se croisent
-   * dans le plan ne se touchent jamais s'ils n'ont pas la même altitude),
-   * traverse le plateau à cette altitude, décalé latéralement de `side` pour
-   * contourner les éléments plantés entre les deux bornes, puis redescend.
-   * Retourne aussi l'empreinte au sol du câble, pour que le socle l'englobe.
+   * Couloir de sortie percé le long de la broche : une pièce pivotée a une
+   * empreinte alignée plus large qu'elle, qui avale parfois ses propres
+   * ancres ; sans couloir, le routeur ne trouverait aucun départ libre sur
+   * l'axe de sortie du fil.
    */
-  const wireCurve = (a: THREE.Vector3, b: THREE.Vector3, lift: number, side: number) => {
-    const dx = b.x - a.x;
-    const dz = b.z - a.z;
-    const len = Math.hypot(dx, dz) || 1;
-    // Perpendiculaire horizontale au segment (droite en regardant de a vers b).
-    const px = -dz / len;
-    const pz = dx / len;
+  const stubRect = (e: End): PlanRect => {
+    const bx = e.pos.x + e.dir[0] * 0.52;
+    const bz = e.pos.z + e.dir[1] * 0.52;
+    const ax = e.pos.x - e.dir[0] * 0.03;
+    const az = e.pos.z - e.dir[1] * 0.03;
+    return {
+      x0: Math.min(ax, bx) - 0.08,
+      z0: Math.min(az, bz) - 0.08,
+      x1: Math.max(ax, bx) + 0.08,
+      z1: Math.max(az, bz) + 0.08,
+    };
+  };
+  let routes: Array<PlanPoint[] | null> = view.links.map(() => null);
+  if (view.links.length > 0 && !partsBounds.isEmpty()) {
+    const m = 0.42;
+    const res = planWires({
+      rect: {
+        x0: partsBounds.min.x - m,
+        z0: partsBounds.min.z - m,
+        x1: partsBounds.max.x + m,
+        z1: partsBounds.max.z + m,
+      },
+      pins: ends.map((e) => ({
+        x: e.pos.x,
+        z: e.pos.z,
+        dir: e.dir as readonly [number, number],
+        stub: stubRect(e),
+      })),
+      obstacles,
+      connections: view.links.map((_, i) => [2 * i, 2 * i + 1] as [number, number]),
+    });
+    routes = res.routes;
+    if (!res.ok) {
+      console.warn('tutoriel 3D : routage planaire incomplet, un câble passera par un arc aérien');
+    }
+  }
+  /** Câble à plat : ancre A → chemin plan (alt. WIRE_Y) → ancre B, coins doux. */
+  const flatCurve = (a: End, b: End, route: PlanPoint[]) => {
+    const pts: THREE.Vector3[] = [a.pos.clone()];
+    for (let i = 1; i < route.length - 1; i++) pts.push(new THREE.Vector3(route[i]!.x, WIRE_Y, route[i]!.z));
+    pts.push(b.pos.clone());
+    const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal', 0.5);
+    const shadow = new THREE.Box3();
+    for (const p of route) shadow.expandByPoint(new THREE.Vector3(p.x, 0, p.z));
+    return { curve, shadow };
+  };
+  /** Retombée si le routage à plat échoue : arc aérien au-dessus du plateau. */
+  const arcCurve = (a: THREE.Vector3, b: THREE.Vector3, lift: number) => {
     const ra = a.clone();
     const rb = b.clone();
     ra.y = Math.max(lift, a.y + 0.05);
     rb.y = Math.max(lift, b.y + 0.05);
-    ra.x += px * side;
-    ra.z += pz * side;
-    rb.x += px * side;
-    rb.z += pz * side;
     const curve = new THREE.CatmullRomCurve3([a, ra, rb, b], false, 'catmullrom', 0.4);
     const shadow = new THREE.Box3();
     for (const p of curve.getPoints(16)) shadow.expandByPoint(new THREE.Vector3(p.x, 0, p.z));
@@ -191,16 +261,22 @@ export function mountTutorial3D(container: HTMLElement, view: Tutorial3DView): b
   // avec des teintes alternées.
   const WIRE_COLORS = [0x9c2f24, 0x27405e, 0x2c2c30, 0x6b4a1e];
   let plainWire = 0;
+  /** false si au moins un câble a dû passer par un arc (routage incomplet). */
+  let flatWires = true;
   const wires: { curve: THREE.Curve<THREE.Vector3>; mat: THREE.MeshStandardMaterial; danger: boolean }[] = [];
   const deckBox = partsBox.clone();
-  for (const link of view.links) {
-    const a = anchorOf(link.a[0], link.a[1]);
-    const b = anchorOf(link.b[0], link.b[1]);
-    // Sans altitude écrite par la spec, on stratifie automatiquement : chaque
-    // fil prend une hauteur distincte, un peu au-dessus des bornes.
-    const lift = link.lift ?? 0.17 + 0.075 * wires.length;
-    const { curve, shadow } = wireCurve(a, b, lift, link.side ?? 0);
-    deckBox.union(shadow);
+  view.links.forEach((link, wi) => {
+    const a = ends[2 * wi]!;
+    const b = ends[2 * wi + 1]!;
+    const route = routes[wi];
+    let made: { curve: THREE.Curve<THREE.Vector3>; shadow: THREE.Box3 };
+    if (route) {
+      made = flatCurve(a, b, route);
+    } else {
+      flatWires = false;
+      made = arcCurve(a.pos, b.pos, 0.17 + 0.08 * wi);
+    }
+    deckBox.union(made.shadow);
     const mat = link.danger
       ? new THREE.MeshStandardMaterial({
           color: 0xd32f2f,
@@ -213,8 +289,8 @@ export function mountTutorial3D(container: HTMLElement, view: Tutorial3DView): b
           roughness: 0.5,
           metalness: 0.05,
         });
-    wires.push({ curve, mat, danger: !!link.danger });
-  }
+    wires.push({ curve: made.curve, mat, danger: !!link.danger });
+  });
 
   const pw = Math.max(0.55, deckBox.max.x - deckBox.min.x + 0.34);
   const pd = Math.max(0.55, deckBox.max.z - deckBox.min.z + 0.34);
@@ -391,6 +467,8 @@ export function mountTutorial3D(container: HTMLElement, view: Tutorial3DView): b
     switches: { progress: number; target: number; manual: boolean }[];
     /** Centre écran de chaque pièce cliquable (pour viser un clic réel). */
     pieces: { kind: 'lamp' | 'switch'; x: number; y: number }[];
+    /** true si tous les câbles suivent un tracé planaire (aucun arc). */
+    flatWires: boolean;
   } => {
     const rect = canvas.getBoundingClientRect();
     const pieces: { kind: 'lamp' | 'switch'; x: number; y: number }[] = [];
@@ -407,6 +485,7 @@ export function mountTutorial3D(container: HTMLElement, view: Tutorial3DView): b
       lamps: lampStates.map((l) => ({ progress: l.parts.progress, target: l.target })),
       switches: switchStates.map((s) => ({ progress: s.parts.progress, target: s.target, manual: s.manual })),
       pieces,
+      flatWires,
     };
   };
 

@@ -43,19 +43,6 @@ export interface Tutorial3DLink {
   b: [number, number];
   /** Fil rouge sans récepteur : le fil du court-circuit. */
   danger?: boolean;
-  /**
-   * Altitude de passage du câble (défaut : stratifié automatiquement, un
-   * étage par fil). Deux câbles à des altitudes différentes peuvent se
-   * croiser dans le plan sans jamais se toucher : la lecture reste claire.
-   */
-  lift?: number;
-  /**
-   * Décalage latéral du ventre du câble, perpendiculaire à sa direction
-   * (positif : à droite en regardant de `a` vers `b`). Sert à envoyer les
-   * câbles d'alimentation d'un côté du plateau et les retours de l'autre,
-   * et à contourner les éléments plantés entre deux bornes.
-   */
-  side?: number;
 }
 
 export interface Tutorial3DView {
@@ -303,10 +290,10 @@ export const TUTORIAL_PAGES: readonly TutorialPage[] = [
         { kind: 'lamp', x: 0.54, z: -0.14, rotY: -0.5, lit: 1 },
       ],
       links: [
-        // Une boucle lisible : l'aller file bas devant les pièces, le retour
-        // passe haut derrière elles — jamais les deux ne se croisent.
-        { a: [0, 1], b: [1, 0], lift: 0.17, side: 0.14 },
-        { a: [1, 1], b: [0, 0], lift: 0.3, side: 0.16 },
+        // La boucle s'ourle toute seule : le routeur planaire envoie chaque
+        // fil contourner les pièces, les deux brins ne se croisent jamais.
+        { a: [0, 1], b: [1, 0] },
+        { a: [1, 1], b: [0, 0] },
       ],
       caption:
         'La boucle du circuit en volume : pile, lampe et fils. Fais tourner la scène avec le doigt ou la souris.',
@@ -360,12 +347,11 @@ export const TUTORIAL_PAGES: readonly TutorialPage[] = [
         { kind: 'lamp', x: 0.8, z: 0.04, rotY: 0.6, lit: 0.4 },
       ],
       links: [
-        // Les trois pièces sont alignées : les maillons de la chaîne restent
-        // bas et courts, et le retour final survole tout le monde d'un seul
-        // arc — aucune diagonale ne recoupe le chapelet.
-        { a: [0, 1], b: [1, 0], lift: 0.21, side: 0.1 },
-        { a: [1, 1], b: [2, 0], lift: 0.17, side: 0.1 },
-        { a: [2, 1], b: [0, 0], lift: 0.4, side: -0.1 },
+        // Le chapelet est câblé à plat : chaque maillon longe les pièces, et
+        // le retour passe derrière la rangée sans jamais couper la chaîne.
+        { a: [0, 1], b: [1, 0] },
+        { a: [1, 1], b: [2, 0] },
+        { a: [2, 1], b: [0, 0] },
       ],
       caption:
         'En série : un seul chemin — le même courant traverse les deux lampes l’une après l’autre, et elles brillent plus faiblement.',
@@ -387,13 +373,13 @@ export const TUTORIAL_PAGES: readonly TutorialPage[] = [
         { kind: 'lamp', x: 0.48, z: 0.5, rotY: 0.75, lit: 1 },
       ],
       links: [
-        // Dérivation bien séparée : la branche du fond reste haut derrière
-        // les lampes, celle de devant bas devant elles ; chaque retour suit sa
-        // lampe en ligne à peine décalée, à sa propre altitude.
-        { a: [0, 1], b: [1, 0], lift: 0.3, side: -0.1 },
-        { a: [0, 1], b: [2, 0], lift: 0.2, side: 0.1 },
-        { a: [1, 1], b: [0, 0], lift: 0.4, side: -0.05 },
-        { a: [2, 1], b: [0, 0], lift: 0.24, side: 0.08 },
+        // Dérivation bien séparée : chaque lampe reçoit sa paire de fils par
+        // son côté — aller devant elle, retour derrière — sans partager un
+        // seul brin avec l'autre branche.
+        { a: [0, 1], b: [1, 0] },
+        { a: [0, 1], b: [2, 0] },
+        { a: [1, 1], b: [0, 0] },
+        { a: [2, 1], b: [0, 0] },
       ],
       caption:
         'En dérivation : chaque lampe possède sa propre paire de fils, branchée directement sur les bornes de la pile.',
@@ -415,11 +401,11 @@ export const TUTORIAL_PAGES: readonly TutorialPage[] = [
         { kind: 'lamp', x: 0.85, z: 0.28, rotY: -0.6, lit: 1 },
       ],
       links: [
-        // Chaîne pile → interrupteur → lampe à des altitudes croissantes ; le
-        // retour survole la rangée bien au-dessus de la lame levée.
-        { a: [0, 1], b: [1, 0], lift: 0.18, side: 0.1 },
-        { a: [1, 1], b: [2, 0], lift: 0.24, side: 0.1 },
-        { a: [2, 1], b: [0, 0], lift: 0.42, side: 0 },
+        // Chaîne pile → interrupteur → lampe câblée au ras du plateau : le
+        // retour contourne la rangée par l'arrière, sous la garde de la lame.
+        { a: [0, 1], b: [1, 0] },
+        { a: [1, 1], b: [2, 0] },
+        { a: [2, 1], b: [0, 0] },
       ],
       toggle: 1,
       caption:
@@ -441,11 +427,11 @@ export const TUTORIAL_PAGES: readonly TutorialPage[] = [
         { kind: 'lamp', x: 0.58, z: -0.12, rotY: -0.45, lit: 0 },
       ],
       links: [
-        // Les deux fils normaux s'effacent derrière le plateau ; le fil du
-        // court-circuit prend au contraire tout le devant, bien rouge.
-        { a: [0, 1], b: [1, 0], lift: 0.22, side: -0.16 },
-        { a: [1, 1], b: [0, 0], lift: 0.34, side: 0.18 },
-        { a: [0, 0], b: [0, 1], danger: true, lift: 0.3, side: 0.34 },
+        // La boucle normale contourne la lampe éteinte ; le fil rouge, lui,
+        // saute d'une borne à l'autre en contournant la pile par le devant.
+        { a: [0, 1], b: [1, 0] },
+        { a: [1, 1], b: [0, 0] },
+        { a: [0, 0], b: [0, 1], danger: true },
       ],
       heat: true,
       caption:
