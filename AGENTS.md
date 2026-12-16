@@ -36,7 +36,12 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   « en vrai ↔ CEI ») ; chaque page est liée à un niveau **pourvoyeur** dont la
   réussite débloque la page (`progress.tutorial` persisté). Les niveaux
   pourvoyeurs sont l1 (× 3 pages), l2, l3, l4 et l23 — à garder cohérents avec
-  l'ordre canonique si les niveaux bougent.
+  l'ordre canonique si les niveaux bougent. Deux modes d'ouverture
+  (`openTutorial(pageId?, intro)`, `src/main.ts`) : **découverte** (auto-ouverture
+  au début d'un niveau pourvoyeur jamais achevé — verrouille toutes les autres
+  pages, même déjà débloquées) et **consultation** (bouton « Tutoriel » — toutes
+  les pages débloquées par la progression sont parcourables, plus la dérogation
+  du niveau courant).
 - L'**ordre des niveaux est canonique** (tri **strictement** croissant du score
   de `complexityBreakdown` — composantes matérielles **et** stratégies
   pédagogiques détectées par simulation ; plus de courbe « dents de scie », la

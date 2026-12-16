@@ -779,6 +779,14 @@ const tutorialNote = $('tutorial-note');
 const tutorialPrevBtn = $('tutorial-prev') as HTMLButtonElement;
 const tutorialNextBtn = $('tutorial-next') as HTMLButtonElement;
 let tutorialIdx = 0;
+/**
+ * Mode « découverte » : la fenêtre s'est ouverte toute seule au début d'un
+ * niveau pourvoyeur jamais achevé. On ne présente alors QUE la page de la
+ * nouvelle notion — les autres pages, même déjà débloquées, restent verrouillées
+ * le temps de la découverte. Une fermeture suivie d'une réouverture depuis le
+ * bouton « Tutoriel » rend la bibliothèque complète (mode consultation).
+ */
+let tutorialIntro = false;
 /** Auto-ouverture unique par session : réouvrir à chaque « Recommencer » serait lourd. */
 const tutorialAutoShown = new Set<string>();
 
@@ -790,6 +798,8 @@ function levelNumber(id: string): number {
 
 /** Page lisible si son niveau pourvoyeur a été réussi au moins une fois, ou si on le joue. */
 function tutorialViewable(i: number): boolean {
+  // En découverte, seule la page de la nouvelle notion est accessible.
+  if (tutorialIntro) return i === tutorialIdx;
   const p = TUTORIAL_PAGES[i]!;
   return progress.tutorial.includes(p.id) || p.levelId === currentLevel().id;
 }
@@ -817,7 +827,11 @@ function renderTutorial(): void {
     const name = document.createElement('span');
     name.textContent = p.notion;
     chip.appendChild(name);
-    chip.title = viewable ? p.notion : `Termine le niveau ${levelNumber(p.levelId)} pour débloquer cette page.`;
+    chip.title = viewable
+      ? p.notion
+      : tutorialIntro
+        ? 'Une notion à la fois : tu retrouveras toutes tes pages avec le bouton « Tutoriel ».'
+        : `Termine le niveau ${levelNumber(p.levelId)} pour débloquer cette page.`;
     chip.addEventListener('click', () => {
       tutorialIdx = i;
       renderTutorial();
@@ -875,12 +889,22 @@ function renderTutorial(): void {
     renderTutorial();
   };
   const lockedAhead = next < 0 && tutorialIdx < TUTORIAL_PAGES.length - 1;
-  tutorialNote.textContent = lockedAhead
-    ? `Page ${tutorialIdx + 1}/${TUTORIAL_PAGES.length} — la suite se débloque en réussissant le niveau ${levelNumber(TUTORIAL_PAGES[tutorialIdx + 1]!.levelId)}.`
-    : `Page ${tutorialIdx + 1} sur ${TUTORIAL_PAGES.length}.`;
+  tutorialNote.textContent = tutorialIntro
+    ? `Nouvelle notion — page ${tutorialIdx + 1}/${TUTORIAL_PAGES.length}. Une fois cette fenêtre fermée, le bouton « Tutoriel » parcourt toutes tes pages débloquées.`
+    : lockedAhead
+      ? `Page ${tutorialIdx + 1}/${TUTORIAL_PAGES.length} — la suite se débloque en réussissant le niveau ${levelNumber(TUTORIAL_PAGES[tutorialIdx + 1]!.levelId)}.`
+      : `Page ${tutorialIdx + 1} sur ${TUTORIAL_PAGES.length}.`;
 }
 
-function openTutorial(pageId?: string): void {
+/**
+ * Ouvre la fenêtre du tutoriel. En mode consultation (défaut, bouton
+ * « Tutoriel »), toutes les pages débloquées par la progression sont
+ * parcourables. En mode découverte (`intro`, auto-ouverture sur un niveau
+ * pourvoyeur jamais achevé), seule la page de la nouvelle notion est ouverte,
+ * les autres restent derrière leur cadenas.
+ */
+function openTutorial(pageId?: string, intro = false): void {
+  tutorialIntro = intro;
   const wanted = pageId ? TUTORIAL_PAGES.findIndex((p) => p.id === pageId) : -1;
   if (wanted >= 0) {
     tutorialIdx = wanted;
@@ -930,14 +954,14 @@ tutorialModal.addEventListener('keydown', (e) => {
   }
 });
 
-/** Au début d'un niveau pourvoyeur jamais achevé : sa page s'ouvre d'elle-même. */
+/** Au début d'un niveau pourvoyeur jamais achevé : sa page s'ouvre d'elle-même, seule. */
 function maybeAutoOpenTutorial(): void {
   const page = TUTORIAL_PAGES.find((p) => p.levelId === currentLevel().id);
   if (!page) return;
   if (progress.tutorial.includes(page.id)) return;
   if (tutorialAutoShown.has(page.id)) return;
   tutorialAutoShown.add(page.id);
-  openTutorial(page.id);
+  openTutorial(page.id, true);
 }
 
 // --- histogramme de difficulté (vue alternative de la fenêtre des niveaux) ----
