@@ -157,11 +157,19 @@ export function createScene3D(
   const contentBox = new THREE.Box3();
   let fitDist = DEFAULT_ORBIT.radius;
   let fitDirty = true;
+  const components = new Map<string, ComponentParts>();
 
   /**
    * Remplit `box` avec la boîte englobante du contenu (plateau + composants) :
    * les objets invisibles ou « fantôme » (le plateau qui s'envole à la
    * révélation, entièrement transparent) ne comptent pas.
+   *
+   * Les pièces animées sont englobées à leurs deux positions extrêmes
+   * (ampoule vissée ↔ dévissée, lame fermée ↔ ouverte, plus une lame à
+   * mi-course que les deux poses seules ne couvriraient pas), et JAMAIS à
+   * leur pose courante seule : sans cette enveloppe d'animation, actionner
+   * un interrupteur ou visser une ampoule modifierait la boîte, donc
+   * recalerait distance et centrage de la caméra à chaque image.
    */
   function collectContentBox(box: THREE.Box3): void {
     box.makeEmpty();
@@ -192,8 +200,31 @@ export function createScene3D(
       }
       for (const c of obj.children) walk(c);
     };
+    const lamps = [...components.values()].filter((p) => p.kind === 'lamp');
+    const switches = [...components.values()].filter((p) => p.kind === 'switch');
+    // Repos d'abord, poses extrêmes ensuite, repos enfin : la scène ne doit
+    // jamais rester dans une pose d'inventaire.
+    const savedBulb = lamps.map((p) => p.bulb.position.y);
+    const savedBlade = switches.map((p) => p.pivot.rotation.z);
+    const restore = (): void => {
+      lamps.forEach((p, i) => (p.bulb.position.y = savedBulb[i] ?? BULB_Y_REST));
+      switches.forEach((p, i) => (p.pivot.rotation.z = savedBlade[i] ?? 0));
+      trayGroup.updateWorldMatrix(true, true);
+    };
+    const setPoses = (bulbY: number, bladeZ: number): void => {
+      for (const p of lamps) p.bulb.position.y = bulbY;
+      for (const p of switches) p.pivot.rotation.z = bladeZ;
+      trayGroup.updateWorldMatrix(true, true);
+      walk(trayGroup);
+    };
     trayGroup.updateWorldMatrix(true, true);
-    walk(trayGroup);
+    walk(trayGroup); // plateau, décors et pièces fixes à la pose courante
+    if (lamps.length || switches.length) {
+      setPoses(BULB_Y_OUT, 1.05); // ampoule dévissée, lame ouverte
+      setPoses(BULB_Y_REST, 0); // ampoule vissée, lame fermée
+      setPoses(BULB_Y_REST, 0.52); // mi-lame : la rotation n'est pas convexe
+    }
+    restore();
   }
 
   /** Reconstruit la boîte englobante du contenu et redemande le cadrage. */
@@ -518,7 +549,6 @@ export function createScene3D(
   applySupport(opts.backdrop);
 
   const pickables: THREE.Object3D[] = [];
-  const components = new Map<string, ComponentParts>();
   const animated = new Set<Animated>();
 
   function push(list: THREE.Object3D[], obj: THREE.Object3D, recursive = false): void {
