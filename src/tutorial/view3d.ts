@@ -142,6 +142,8 @@ export function mountTutorial3D(container: HTMLElement, view: Tutorial3DView): b
   const toggled: SwitchState | null =
     view.toggle === undefined ? null : (switchByPartIdx.get(view.toggle) ?? null);
   const heat: BatteryParts | null = view.heat ? (batteries[0] ?? null) : null;
+  /** Conductance du pont de court-circuit, recadrée chaque frame (voir tick). */
+  let shortK = 0;
 
   // --- lumière : le courant suit les fils ---------------------------------
   // Une ampoule n'éclaire que si un chemin, des bornes de la pile jusqu'à
@@ -210,6 +212,41 @@ export function mountTutorial3D(container: HTMLElement, view: Tutorial3DView): b
     if (paths.length === 0) paths.push([li]);
     lampPaths.set(li, paths);
   });
+
+  // --- court-circuit : le pont sans récepteur qui vide la pile -------------
+  // Un chemin entre les deux bornes de la pile qui ne traverse AUCUNE lampe
+  // est un court-circuit : tout le courant y précipite, les lampes faute de
+  // tension s'éteignent et les électrodes de la pile rougissent. Comme pour
+  // les lampes, la conductance du pont suit l'animation des interrupteurs
+  // qu'il franchit — lame à mi-course, le pont n'est qu'à moitié établi.
+  const shortPaths: number[][] = [];
+  const batIdx = kindByPart.indexOf('battery');
+  if (batIdx >= 0) {
+    const target = batIdx * 2 + 1;
+    const visited = new Set<number>([batIdx * 2]);
+    // Comme pour les lampes, on saute de borne en borne en traversant les
+    // pièces — mais JAMAIS une lampe : un chemin qui traverse un récepteur
+    // n'est pas un pont, c'est le circuit normal.
+    const dfsShort = (node: number, onPath: number[]): void => {
+      for (const m of adj.get(node) ?? []) {
+        const mp = m >> 1;
+        if (m === target) {
+          shortPaths.push([...onPath]);
+          continue;
+        }
+        if (mp === batIdx || kindByPart[mp] === 'lamp') continue;
+        if (visited.has(m)) continue;
+        const other = m ^ 1;
+        if (visited.has(other)) continue;
+        visited.add(m);
+        visited.add(other);
+        dfsShort(other, [...onPath, mp]);
+        visited.delete(m);
+        visited.delete(other);
+      }
+    };
+    dfsShort(batIdx * 2, []);
+  }
 
   // Socle en bois : ancre les pièces comme le plateau du jeu. Il s'étend
   // aussi sous les ventres des câbles (calculés juste après), pour qu'aucun
@@ -588,6 +625,8 @@ export function mountTutorial3D(container: HTMLElement, view: Tutorial3DView): b
     flatWires: boolean;
     /** Distance de la caméra donnée par le cadrage automatique. */
     fit: number;
+    /** Conductance du pont de court-circuit (0 = pas de pont, 1 = pont établi). */
+    short: number;
   } => {
     const rect = canvas.getBoundingClientRect();
     const pieces: { kind: 'lamp' | 'switch'; x: number; y: number }[] = [];
@@ -608,6 +647,7 @@ export function mountTutorial3D(container: HTMLElement, view: Tutorial3DView): b
       // Distance caméra recalculée par le cadrage automatique : plus elle est
       // petite, moins la scène « dézoome » (comparaison de dispositions).
       fit: fitDist,
+      short: shortK,
     };
   };
 
@@ -680,10 +720,20 @@ export function mountTutorial3D(container: HTMLElement, view: Tutorial3DView): b
       l.parts.progress += (l.target - l.parts.progress) * k;
       l.parts.bulb.position.y = BULB_Y_REST + (1 - l.parts.progress) * (BULB_Y_OUT - BULB_Y_REST);
     }
+    // Conductance du pont de court-circuit (0 = rien ne shunte la pile,
+    // 1 = pont entièrement conducteur) : le max des chemins sans récepteur
+    // énumérés à la construction, pondéré par l'ouverture des lames.
+    shortK = 0;
+    for (const path of shortPaths) {
+      let w = 1;
+      for (const pi of path) w *= weightOf(pi);
+      if (w > shortK) shortK = w;
+    }
     // Les lampes obéissent au circuit : chacune s'éteint quand son chemin
     // jusqu'à la pile est coupé — son propre globe ou celui d'une lampe en
     // série dévissée, une lame levée sur son passage ; en dérivation, les
-    // branches restent indépendantes.
+    // branches restent indépendantes. Et si un pont sans récepteur shunte
+    // la pile, le courant ne passe plus dans les lampes : elles s'éteignent.
     for (const [li, st] of lampByPartIdx) {
       let best = 0;
       for (const path of lampPaths.get(li)!) {
@@ -691,13 +741,14 @@ export function mountTutorial3D(container: HTMLElement, view: Tutorial3DView): b
         for (const pi of path) w *= weightOf(pi);
         if (w > best) best = w;
       }
-      st.litK = st.lit * best;
+      st.litK = st.lit * best * (1 - shortK);
       setLampLit(st.parts, st.litK);
     }
     if (heat) {
       // Le court-circuit fait osciller l'incandescence des électrodes : assez
       // fort pour que l'effet Joule se voie à travers le verre des bacques.
-      const h = 0.55 + 0.3 * Math.sin(t * 3.1);
+      // Pont ouvert = plus rien ne chauffe ; la rampe suit la lame qui tombe.
+      const h = shortK * (0.55 + 0.3 * Math.sin(t * 3.1));
       for (const m of heat.heatMats) m.emissiveIntensity = h;
     }
     if (!dragging && t - lastInteract > 2.5) theta += dt * 0.22;

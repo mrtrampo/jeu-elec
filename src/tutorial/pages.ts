@@ -244,11 +244,16 @@ const FIG_COURT_CIRCUIT: TutorialFigure = figCEI(
     `<circle cx="438" cy="100" r="13" fill="none" stroke="currentColor" stroke-width="2"/>` +
     `<line x1="429" y1="91" x2="447" y2="109" stroke="currentColor" stroke-width="1.6"/>` +
     `<line x1="429" y1="109" x2="447" y2="91" stroke="currentColor" stroke-width="1.6"/>` +
-  //   pont rouge médian : raccorde directement les deux rails → court-circuite la pile
-  `<line class="danger" x1="356" y1="55" x2="356" y2="145" stroke-width="2.6"/>` +
+  //   pont rouge médian : un interrupteur fermé raccorde les deux rails →
+  //   court-circuit de la pile (lame posée = pont, cf. page « interrupteur »)
+  `<line class="danger" x1="356" y1="55" x2="356" y2="97" stroke-width="2.6"/>` +
+    `<line class="danger" x1="356" y1="113" x2="356" y2="145" stroke-width="2.6"/>` +
+    `<line class="danger" x1="356" y1="97" x2="356" y2="113" stroke-width="3.4"/>` +
+    `<circle class="danger-txt" cx="356" cy="97" r="2.6"/>` +
+    `<circle class="danger-txt" cx="356" cy="113" r="2.6"/>` +
     dot(356, 55) + dot(356, 145) +
-    `<text class="danger-txt" x="356" y="82" font-size="15" text-anchor="middle">⚡</text>` +
-  label(350, 172, 'le pont rouge court-circuite la pile'),
+    `<text class="danger-txt" x="339" y="90" font-size="15" text-anchor="middle">⚡</text>` +
+  label(350, 172, 'interrupteur fermé : le pont court-circuite la pile'),
   'Un pont sans récepteur entre les deux bornes de la pile : tout le courant y passe, ça chauffe et les lampes s’éteignent.',
 );
 
@@ -421,21 +426,27 @@ export const TUTORIAL_PAGES: readonly TutorialPage[] = [
     figure: FIG_COURT_CIRCUIT,
     view3d: {
       parts: [
-        // Pile et lampe alignées, broches dans l'axe : la boucle normale va à
-        // la lampe en ligne droite et lui revient par l'arrière du plateau ;
-        // le fil rouge, lui, est un anneau qui court d'une borne à l'autre par
-        // l'avant de la pile, sans jamais toucher la lampe.
-        { kind: 'battery', x: -0.62, z: 0.06, rotY: 0 },
-        { kind: 'lamp', x: 0.62, z: 0.06, rotY: 0, lit: 0 },
+        // Triangle équilatéral comme les pages série et interrupteur : la
+        // boucle normale pile → lampe longe une arête, et le pont rouge
+        // passe par l'autre via un interrupteur — c'est son levier qui fait
+        // (et défait) le court-circuit sous les yeux du joueur.
+        { kind: 'battery', x: -0.5, z: 0, rotY: Math.PI / 2 },
+        { kind: 'switch', x: 0.25, z: -0.433, rotY: -Math.PI / 6, closed: true },
+        { kind: 'lamp', x: 0.25, z: 0.433, rotY: (-5 * Math.PI) / 6, lit: 1 },
       ],
       links: [
-        { a: [0, 1], b: [1, 0] },
-        { a: [1, 1], b: [0, 0] },
-        { a: [0, 0], b: [0, 1], danger: true },
+        // Boucle normale (non marquée) : pile → lampe → pile. Pont rouge :
+        // pile → interrupteur → pile, sans traverser la lampe — les deux
+        // brins sont « danger » puisqu'ils forment le court-circuit.
+        { a: [0, 1], b: [2, 0] },
+        { a: [2, 1], b: [0, 0] },
+        { a: [0, 0], b: [1, 0], danger: true },
+        { a: [1, 1], b: [0, 1], danger: true },
       ],
+      toggle: 1,
       heat: true,
       caption:
-        'Le fil rouge saute d’une borne à l’autre par-dessus le plateau : le courant énorme fait rougir les électrodes de la pile, et la lampe s’éteint faute de tension.',
+        'Le pont rouge est commandé par un interrupteur : fermé, tout le courant s’y précipite, les électrodes de la pile rougissent et la lampe s’éteint ; ouvert, le pont est coupé et la lampe rallume. Clique l’interrupteur pour le manœuvrer toi-même.',
     },
   },
 ];
