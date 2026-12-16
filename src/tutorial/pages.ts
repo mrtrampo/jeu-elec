@@ -31,6 +31,8 @@ export interface Tutorial3DPart {
   rotY?: number;
   /** Lampe : luminosité 0..1 (défaut 1). Les autres pièces l'ignorent. */
   lit?: number;
+  /** Lampe : vissée au départ (défaut : true ; false = déjà dévissée). */
+  screwed?: boolean;
   /** Interrupteur : fermé au départ (défaut : true). */
   closed?: boolean;
 }
@@ -41,6 +43,19 @@ export interface Tutorial3DLink {
   b: [number, number];
   /** Fil rouge sans récepteur : le fil du court-circuit. */
   danger?: boolean;
+  /**
+   * Altitude de passage du câble (défaut : stratifié automatiquement, un
+   * étage par fil). Deux câbles à des altitudes différentes peuvent se
+   * croiser dans le plan sans jamais se toucher : la lecture reste claire.
+   */
+  lift?: number;
+  /**
+   * Décalage latéral du ventre du câble, perpendiculaire à sa direction
+   * (positif : à droite en regardant de `a` vers `b`). Sert à envoyer les
+   * câbles d'alimentation d'un côté du plateau et les retours de l'autre,
+   * et à contourner les éléments plantés entre deux bornes.
+   */
+  side?: number;
 }
 
 export interface Tutorial3DView {
@@ -284,12 +299,14 @@ export const TUTORIAL_PAGES: readonly TutorialPage[] = [
     figure: FIG_CIRCUIT,
     view3d: {
       parts: [
-        { kind: 'battery', x: -0.72, z: 0.18, rotY: 0.3 },
-        { kind: 'lamp', x: 0.48, z: -0.08, rotY: -0.5, lit: 1 },
+        { kind: 'battery', x: -0.56, z: 0.16, rotY: 0.35 },
+        { kind: 'lamp', x: 0.54, z: -0.14, rotY: -0.5, lit: 1 },
       ],
       links: [
-        { a: [0, 1], b: [1, 0] },
-        { a: [1, 1], b: [0, 0] },
+        // Une boucle lisible : l'aller file bas devant les pièces, le retour
+        // passe haut derrière elles — jamais les deux ne se croisent.
+        { a: [0, 1], b: [1, 0], lift: 0.17, side: 0.14 },
+        { a: [1, 1], b: [0, 0], lift: 0.3, side: 0.16 },
       ],
       caption:
         'La boucle du circuit en volume : pile, lampe et fils. Fais tourner la scène avec le doigt ou la souris.',
@@ -338,14 +355,17 @@ export const TUTORIAL_PAGES: readonly TutorialPage[] = [
     figure: FIG_SERIE,
     view3d: {
       parts: [
-        { kind: 'battery', x: -0.78, z: 0.3, rotY: 0.5 },
-        { kind: 'lamp', x: -0.02, z: -0.3, rotY: -0.3, lit: 0.4 },
-        { kind: 'lamp', x: 0.66, z: 0.3, rotY: 0.8, lit: 0.4 },
+        { kind: 'battery', x: -0.78, z: 0.06, rotY: 0.45 },
+        { kind: 'lamp', x: 0.02, z: -0.02, rotY: -0.35, lit: 0.4 },
+        { kind: 'lamp', x: 0.8, z: 0.04, rotY: 0.6, lit: 0.4 },
       ],
       links: [
-        { a: [0, 1], b: [1, 0] },
-        { a: [1, 1], b: [2, 0] },
-        { a: [2, 1], b: [0, 0] },
+        // Les trois pièces sont alignées : les maillons de la chaîne restent
+        // bas et courts, et le retour final survole tout le monde d'un seul
+        // arc — aucune diagonale ne recoupe le chapelet.
+        { a: [0, 1], b: [1, 0], lift: 0.21, side: 0.1 },
+        { a: [1, 1], b: [2, 0], lift: 0.17, side: 0.1 },
+        { a: [2, 1], b: [0, 0], lift: 0.4, side: -0.1 },
       ],
       caption:
         'En série : un seul chemin — le même courant traverse les deux lampes l’une après l’autre, et elles brillent plus faiblement.',
@@ -362,15 +382,18 @@ export const TUTORIAL_PAGES: readonly TutorialPage[] = [
     figure: FIG_DERIVATION,
     view3d: {
       parts: [
-        { kind: 'battery', x: -0.8, z: 0, rotY: 0.15 },
-        { kind: 'lamp', x: 0.42, z: -0.44, rotY: -0.7, lit: 1 },
-        { kind: 'lamp', x: 0.42, z: 0.44, rotY: 0.7, lit: 1 },
+        { kind: 'battery', x: -0.84, z: 0, rotY: 0.15 },
+        { kind: 'lamp', x: 0.48, z: -0.5, rotY: -0.75, lit: 1 },
+        { kind: 'lamp', x: 0.48, z: 0.5, rotY: 0.75, lit: 1 },
       ],
       links: [
-        { a: [0, 1], b: [1, 0] },
-        { a: [0, 1], b: [2, 0] },
-        { a: [1, 1], b: [0, 0] },
-        { a: [2, 1], b: [0, 0] },
+        // Dérivation bien séparée : la branche du fond reste haut derrière
+        // les lampes, celle de devant bas devant elles ; chaque retour suit sa
+        // lampe en ligne à peine décalée, à sa propre altitude.
+        { a: [0, 1], b: [1, 0], lift: 0.3, side: -0.1 },
+        { a: [0, 1], b: [2, 0], lift: 0.2, side: 0.1 },
+        { a: [1, 1], b: [0, 0], lift: 0.4, side: -0.05 },
+        { a: [2, 1], b: [0, 0], lift: 0.24, side: 0.08 },
       ],
       caption:
         'En dérivation : chaque lampe possède sa propre paire de fils, branchée directement sur les bornes de la pile.',
@@ -388,17 +411,19 @@ export const TUTORIAL_PAGES: readonly TutorialPage[] = [
     view3d: {
       parts: [
         { kind: 'battery', x: -0.88, z: 0.24, rotY: 0.45 },
-        { kind: 'switch', x: -0.02, z: -0.22, rotY: -0.15, closed: true },
-        { kind: 'lamp', x: 0.78, z: 0.28, rotY: -0.6, lit: 1 },
+        { kind: 'switch', x: 0, z: -0.26, rotY: 0, closed: true },
+        { kind: 'lamp', x: 0.85, z: 0.28, rotY: -0.6, lit: 1 },
       ],
       links: [
-        { a: [0, 1], b: [1, 0] },
-        { a: [1, 1], b: [2, 0] },
-        { a: [2, 1], b: [0, 0] },
+        // Chaîne pile → interrupteur → lampe à des altitudes croissantes ; le
+        // retour survole la rangée bien au-dessus de la lame levée.
+        { a: [0, 1], b: [1, 0], lift: 0.18, side: 0.1 },
+        { a: [1, 1], b: [2, 0], lift: 0.24, side: 0.1 },
+        { a: [2, 1], b: [0, 0], lift: 0.42, side: 0 },
       ],
       toggle: 1,
       caption:
-        'Le levier s’ouvre et se ferme tout seul : fermé, la lampe brille ; ouvert, la boucle est coupée, tout s’éteint.',
+        'Le levier s’ouvre et se ferme tout seul : fermé, la lampe brille ; ouvert, la boucle est coupée, tout s’éteint. Clique dessus pour le manœuvrer toi-même.',
     },
   },
   {
@@ -412,17 +437,19 @@ export const TUTORIAL_PAGES: readonly TutorialPage[] = [
     figure: FIG_COURT_CIRCUIT,
     view3d: {
       parts: [
-        { kind: 'battery', x: -0.55, z: -0.22, rotY: 0.3 },
-        { kind: 'lamp', x: 0.58, z: 0.34, rotY: -0.45, lit: 0 },
+        { kind: 'battery', x: -0.52, z: -0.08, rotY: 0.25 },
+        { kind: 'lamp', x: 0.58, z: -0.12, rotY: -0.45, lit: 0 },
       ],
       links: [
-        { a: [0, 1], b: [1, 0] },
-        { a: [1, 1], b: [0, 0] },
-        { a: [0, 0], b: [0, 1], danger: true },
+        // Les deux fils normaux s'effacent derrière le plateau ; le fil du
+        // court-circuit prend au contraire tout le devant, bien rouge.
+        { a: [0, 1], b: [1, 0], lift: 0.22, side: -0.16 },
+        { a: [1, 1], b: [0, 0], lift: 0.34, side: 0.18 },
+        { a: [0, 0], b: [0, 1], danger: true, lift: 0.3, side: 0.34 },
       ],
       heat: true,
       caption:
-        'Le fil rouge saute d’une borne à l’autre : le courant énorme fait rougir les électrodes de la pile, et la lampe s’éteint faute de tension.',
+        'Le fil rouge saute d’une borne à l’autre par-dessus le plateau : le courant énorme fait rougir les électrodes de la pile, et la lampe s’éteint faute de tension.',
     },
   },
 ];

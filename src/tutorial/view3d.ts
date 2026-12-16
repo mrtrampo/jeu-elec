@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { COLORS, makeBattery, makeLamp, makeSwitch } from '../game/models';
+import { BULB_Y_OUT, BULB_Y_REST, COLORS, makeBattery, makeLamp, makeSwitch } from '../game/models';
 import type { BatteryParts, LampParts, SwitchParts } from '../game/models';
 import type { ComponentDef } from '../game/types';
 import type { Tutorial3DView } from './pages';
@@ -9,20 +9,42 @@ import type { Tutorial3DView } from './pages';
 // notion de la page avec les modèles exacts du jeu (game/models.ts). Vue
 // orbitale à la souris/au doigt, rotation lente quand on n'y touche pas,
 // animations pédagogiques (interrupteur qui manœuvre, pile qui rougit).
-// Une seule instance à la fois : changer de page remplace la scène, fermer
-// la modale libère le contexte WebGL.
+// Les pièces sont en outre manipulables : cliquer une ampoule la visse ou la
+// dévisse, cliquer un interrupteur manœuvre sa lame (et stoppe l'automatisme
+// de cette page). Une seule instance à la fois : changer de page remplace la
+// scène, fermer la modale libère le contexte WebGL.
 // ---------------------------------------------------------------------------
 
 const FOV = 32;
 /** Vue initiale : la même famille d'angle que la scène de jeu. */
 const DEFAULT_THETA = Math.PI / 2;
 const DEFAULT_PHI = 0.92;
+/** Amplitude totale de la lame d'interrupteur ouverte (comme dans le jeu). */
+const BLADE_OPEN = 1.05;
 
 interface Mounted {
   dispose(): void;
 }
 
 let mounted: Mounted | null = null;
+
+/** État animé d'une lampe de la maquette (vissée ⇄ dévissée). */
+interface LampState {
+  parts: LampParts;
+  /** Luminosité de base de la spec (0..1), multipliée par l'état du circuit. */
+  lit: number;
+  /** 1 = vissée, 0 = dévissée (cible de l'animation). */
+  target: number;
+}
+
+/** État animé d'un interrupteur de la maquette (lame fermée ⇄ ouverte). */
+interface SwitchState {
+  parts: SwitchParts;
+  /** 0 = fermé, 1 = ouvert (cible de l'animation). */
+  target: number;
+  /** Le joueur a mis les mains dessus : plus d'automatisme sur cette pièce. */
+  manual: boolean;
+}
 
 /**
  * Monte la vue 3D dans `container` (pleine largeur, hauteur fixée par le
@@ -59,9 +81,13 @@ export function mountTutorial3D(container: HTMLElement, view: Tutorial3DView): b
   scene.add(content);
 
   // --- pièces ------------------------------------------------------------
-  const lamps: { parts: LampParts; lit: number }[] = [];
-  const switches: SwitchParts[] = [];
+  const lampStates: LampState[] = [];
+  const switchStates: SwitchState[] = [];
   const batteries: BatteryParts[] = [];
+  /** Groupes cliquables → leur état animé (ampoule ou interrupteur). */
+  const clickable = new Map<THREE.Object3D, LampState | SwitchState>();
+  /** Index de pièce (séquentiel) → interrupteur correspondant. */
+  const switchByPartIdx = new Map<number, SwitchState>();
 
   view.parts.forEach((p, i) => {
     const def: ComponentDef = {
@@ -85,38 +111,36 @@ export function mountTutorial3D(container: HTMLElement, view: Tutorial3DView): b
     group.rotation.y = p.rotY ?? 0;
     content.add(group);
     if (made.parts.kind === 'lamp') {
-      lamps.push({ parts: made.parts, lit: p.lit ?? 1 });
+      const st: LampState = { parts: made.parts, lit: p.lit ?? 1, target: p.screwed === false ? 0 : 1 };
+      made.parts.progress = st.target;
+      made.parts.bulb.position.y = BULB_Y_REST + (1 - st.target) * (BULB_Y_OUT - BULB_Y_REST);
+      lampStates.push(st);
+      clickable.set(group, st);
     } else if (made.parts.kind === 'switch') {
-      made.parts.progress = made.parts.target = p.closed === false ? 1 : 0;
-      made.parts.pivot.rotation.z = made.parts.progress * 1.05;
-      switches.push(made.parts);
+      const closed = p.closed !== false;
+      const st: SwitchState = { parts: made.parts, target: closed ? 0 : 1, manual: false };
+      made.parts.progress = made.parts.target = st.target;
+      made.parts.pivot.rotation.z = st.target * BLADE_OPEN;
+      switchStates.push(st);
+      switchByPartIdx.set(i, st);
+      clickable.set(group, st);
     } else {
       batteries.push(made.parts);
     }
   });
   // Interrupteur animé et pile « qui chauffe » : ciblés après coup, pour que
-  // l'analyse de types sache qu'ils peuvent rester absents.
-  const toggled: SwitchParts | null =
-    view.toggle === undefined ? null : (switches[view.toggle] ?? null);
+  // l'analyse de types sache qu'ils peuvent rester absents. `toggle` est un
+  // index de PIÈCE (comme la spec l'écrit), pas un rang parmi les interrupteurs.
+  const toggled: SwitchState | null =
+    view.toggle === undefined ? null : (switchByPartIdx.get(view.toggle) ?? null);
   const heat: BatteryParts | null = view.heat ? (batteries[0] ?? null) : null;
 
-  // --- socle en bois : ancre les pièces comme le plateau du jeu ----------
+  // Socle en bois : ancre les pièces comme le plateau du jeu. Il s'étend
+  // aussi sous les ventres des câbles (calculés juste après), pour qu'aucun
+  // fil ne flotte hors du bois.
   const partsBox = new THREE.Box3().setFromObject(content);
-  const pw = Math.max(0.55, partsBox.max.x - partsBox.min.x + 0.34);
-  const pd = Math.max(0.55, partsBox.max.z - partsBox.min.z + 0.34);
-  const plate = new THREE.Mesh(
-    new THREE.BoxGeometry(pw, 0.035, pd),
-    new THREE.MeshStandardMaterial({ color: COLORS.tray, roughness: 0.62 }),
-  );
-  plate.position.set((partsBox.min.x + partsBox.max.x) / 2, -0.019, (partsBox.min.z + partsBox.max.z) / 2);
-  const plateEdge = new THREE.Mesh(
-    new THREE.BoxGeometry(pw + 0.05, 0.022, pd + 0.05),
-    new THREE.MeshStandardMaterial({ color: COLORS.trayEdge, roughness: 0.7 }),
-  );
-  plateEdge.position.set(plate.position.x, -0.047, plate.position.z);
-  content.add(plate, plateEdge);
 
-  // --- fils : arcs entre bornes (userData posé par makeTerminal) ---------
+  // --- fils : câbles « de maquette » entre bornes --------------------------
   scene.updateMatrixWorld(true);
   const anchorOf = (partIdx: number, termIdx: number): THREE.Vector3 => {
     const group = content.children[partIdx];
@@ -133,18 +157,50 @@ export function mountTutorial3D(container: HTMLElement, view: Tutorial3DView): b
     if (!pos) throw new Error(`vue 3D du tutoriel : borne ${termIdx} introuvable`);
     return pos;
   };
+  /**
+   * Câble d'une borne à l'autre à la manière d'une vraie maquette : il
+   * s'élève au-dessus de chaque borne jusqu'à une hauteur de passage `lift`
+   * qui n'appartient qu'à lui (stratification : deux câbles qui se croisent
+   * dans le plan ne se touchent jamais s'ils n'ont pas la même altitude),
+   * traverse le plateau à cette altitude, décalé latéralement de `side` pour
+   * contourner les éléments plantés entre les deux bornes, puis redescend.
+   * Retourne aussi l'empreinte au sol du câble, pour que le socle l'englobe.
+   */
+  const wireCurve = (a: THREE.Vector3, b: THREE.Vector3, lift: number, side: number) => {
+    const dx = b.x - a.x;
+    const dz = b.z - a.z;
+    const len = Math.hypot(dx, dz) || 1;
+    // Perpendiculaire horizontale au segment (droite en regardant de a vers b).
+    const px = -dz / len;
+    const pz = dx / len;
+    const ra = a.clone();
+    const rb = b.clone();
+    ra.y = Math.max(lift, a.y + 0.05);
+    rb.y = Math.max(lift, b.y + 0.05);
+    ra.x += px * side;
+    ra.z += pz * side;
+    rb.x += px * side;
+    rb.z += pz * side;
+    const curve = new THREE.CatmullRomCurve3([a, ra, rb, b], false, 'catmullrom', 0.4);
+    const shadow = new THREE.Box3();
+    for (const p of curve.getPoints(16)) shadow.expandByPoint(new THREE.Vector3(p.x, 0, p.z));
+    return { curve, shadow };
+  };
   // Les fils reprennent la palette du jeu (rouge, bleu, noir, brun) : sur le
   // bois, un gris uniforme serait illisible et les boucles se démêlent mieux
   // avec des teintes alternées.
   const WIRE_COLORS = [0x9c2f24, 0x27405e, 0x2c2c30, 0x6b4a1e];
   let plainWire = 0;
+  const wires: { curve: THREE.Curve<THREE.Vector3>; mat: THREE.MeshStandardMaterial; danger: boolean }[] = [];
+  const deckBox = partsBox.clone();
   for (const link of view.links) {
     const a = anchorOf(link.a[0], link.a[1]);
     const b = anchorOf(link.b[0], link.b[1]);
-    const mid = a.clone().add(b).multiplyScalar(0.5);
-    const lift = 0.1 + a.distanceTo(b) * 0.18 + (link.danger ? 0.18 : 0);
-    mid.y = Math.max(a.y, b.y) + lift;
-    const curve = new THREE.QuadraticBezierCurve3(a, mid, b);
+    // Sans altitude écrite par la spec, on stratifie automatiquement : chaque
+    // fil prend une hauteur distincte, un peu au-dessus des bornes.
+    const lift = link.lift ?? 0.17 + 0.075 * wires.length;
+    const { curve, shadow } = wireCurve(a, b, lift, link.side ?? 0);
+    deckBox.union(shadow);
     const mat = link.danger
       ? new THREE.MeshStandardMaterial({
           color: 0xd32f2f,
@@ -157,17 +213,58 @@ export function mountTutorial3D(container: HTMLElement, view: Tutorial3DView): b
           roughness: 0.5,
           metalness: 0.05,
         });
-    content.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 28, link.danger ? 0.016 : 0.013, 8), mat));
+    wires.push({ curve, mat, danger: !!link.danger });
   }
 
-  // Boîte englobante finale (pièces + socle + fils) : sert au cadrage.
-  const box = new THREE.Box3().setFromObject(content);
+  const pw = Math.max(0.55, deckBox.max.x - deckBox.min.x + 0.34);
+  const pd = Math.max(0.55, deckBox.max.z - deckBox.min.z + 0.34);
+  const plate = new THREE.Mesh(
+    new THREE.BoxGeometry(pw, 0.035, pd),
+    new THREE.MeshStandardMaterial({ color: COLORS.tray, roughness: 0.62 }),
+  );
+  plate.position.set((deckBox.min.x + deckBox.max.x) / 2, -0.019, (deckBox.min.z + deckBox.max.z) / 2);
+  const plateEdge = new THREE.Mesh(
+    new THREE.BoxGeometry(pw + 0.05, 0.022, pd + 0.05),
+    new THREE.MeshStandardMaterial({ color: COLORS.trayEdge, roughness: 0.7 }),
+  );
+  plateEdge.position.set(plate.position.x, -0.047, plate.position.z);
+  content.add(plate, plateEdge);
+  for (const w of wires) {
+    const radius = w.danger ? 0.016 : 0.013;
+    content.add(new THREE.Mesh(new THREE.TubeGeometry(w.curve, 40, radius, 8), w.mat));
+  }
+
+  // --- caméra -------------------------------------------------------------
+  // Boîte englobante finale : pièces + socle + fils, mesurée à l'enveloppe
+  // des animations (ampoule dévissée, lame levée, lame à mi-course) pour que
+  // visser une ampoule ou manœuvrer un interrupteur ne change jamais le
+  // cadrage — comme dans la scène de jeu.
+  const measure = (): THREE.Box3 => {
+    content.updateMatrixWorld(true);
+    return new THREE.Box3().setFromObject(content);
+  };
+  const posePoses = (bulbY: number, bladeZ: number): void => {
+    for (const l of lampStates) l.parts.bulb.position.y = bulbY;
+    for (const s of switchStates) s.parts.pivot.rotation.z = bladeZ;
+  };
+  const box = measure();
+  posePoses(BULB_Y_OUT, BLADE_OPEN);
+  box.union(measure());
+  posePoses(BULB_Y_REST, BLADE_OPEN / 2); // la rotation d'une lame n'est pas convexe
+  box.union(measure());
+  posePoses(BULB_Y_REST, 0);
+  box.union(measure());
+  // Retour à la pose réelle des pièces (état de départ de la spec).
+  for (const l of lampStates) {
+    l.parts.bulb.position.y = BULB_Y_REST + (1 - l.parts.progress) * (BULB_Y_OUT - BULB_Y_REST);
+  }
+  for (const s of switchStates) s.parts.pivot.rotation.z = s.parts.progress * BLADE_OPEN;
+
   const size = new THREE.Vector3();
   const center = new THREE.Vector3();
   box.getSize(size);
   box.getCenter(center);
 
-  // --- caméra -------------------------------------------------------------
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.05, 20);
   const target = center.clone();
   let theta = DEFAULT_THETA;
@@ -214,28 +311,67 @@ export function mountTutorial3D(container: HTMLElement, view: Tutorial3DView): b
   });
   ro.observe(container);
 
-  // --- interactions orbitales ---------------------------------------------
+  // --- interactions orbitales + clics sur les pièces ------------------------
+  const ray = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
+  /** Pièce manipulable (ampoule ou interrupteur) sous le pointeur, ou null. */
+  const pickPiece = (clientX: number, clientY: number): LampState | SwitchState | null => {
+    const r = canvas.getBoundingClientRect();
+    if (!r.width || !r.height) return null;
+    ndc.set(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    for (const hit of ray.intersectObjects(content.children, true)) {
+      let obj: THREE.Object3D | null = hit.object;
+      while (obj && !obj.userData['interactive']) obj = obj.parent;
+      if (!obj) continue; // plateau, câble : ça ne mange pas de pain
+      const info = obj.userData['interactive'] as { kind: string };
+      if (info.kind !== 'lamp' && info.kind !== 'switch') return null; // la pile s'observe
+      return clickable.get(obj) ?? null;
+    }
+    return null;
+  };
+
   let dragging = false;
   let px = 0;
   let py = 0;
+  let downX = 0;
+  let downY = 0;
+  let downAt = 0;
   let lastInteract = 0;
   const onDown = (e: PointerEvent) => {
     dragging = true;
-    px = e.clientX;
-    py = e.clientY;
+    px = downX = e.clientX;
+    py = downY = e.clientY;
+    downAt = performance.now();
     lastInteract = clock.elapsedTime;
     canvas.setPointerCapture(e.pointerId);
   };
   const onMove = (e: PointerEvent) => {
-    if (!dragging) return;
+    if (!dragging) {
+      // Le survol d'une pièce manipulable se voit (comme dans le jeu).
+      canvas.style.cursor = pickPiece(e.clientX, e.clientY) ? 'pointer' : '';
+      return;
+    }
     theta -= (e.clientX - px) * 0.008;
     phi = Math.min(1.5, Math.max(0.25, phi - (e.clientY - py) * 0.006));
     px = e.clientX;
     py = e.clientY;
     lastInteract = clock.elapsedTime;
   };
-  const onUp = () => {
+  const onUp = (e: PointerEvent) => {
     dragging = false;
+    // Un « clic » (peu bougé, court) sur une ampoule ou un interrupteur le
+    // manœuvre ; tout le reste du temps le geste tire la caméra.
+    const movedPx = Math.abs(e.clientX - downX) + Math.abs(e.clientY - downY);
+    if (movedPx > 6 || performance.now() - downAt > 600) return;
+    const piece = pickPiece(e.clientX, e.clientY);
+    if (!piece) return;
+    lastInteract = clock.elapsedTime;
+    if ('lit' in piece) piece.target = piece.target === 1 ? 0 : 1;
+    else {
+      piece.target = piece.target === 0 ? 1 : 0;
+      piece.manual = true; // le joueur a pris la main : plus d'automatisme
+    }
   };
   const onWheel = (e: WheelEvent) => {
     e.preventDefault();
@@ -248,9 +384,48 @@ export function mountTutorial3D(container: HTMLElement, view: Tutorial3DView): b
   canvas.addEventListener('pointercancel', onUp);
   canvas.addEventListener('wheel', onWheel, { passive: false });
 
+  // Pont de debug pour les scripts de fumée (comme __pick/__goto dans le jeu)
+  // : état interne des pièces manipulables, sans dépendre des pixels.
+  (window as unknown as { __tut3dState?: unknown })['__tut3dState'] = (): {
+    lamps: { progress: number; target: number }[];
+    switches: { progress: number; target: number; manual: boolean }[];
+    /** Centre écran de chaque pièce cliquable (pour viser un clic réel). */
+    pieces: { kind: 'lamp' | 'switch'; x: number; y: number }[];
+  } => {
+    const rect = canvas.getBoundingClientRect();
+    const pieces: { kind: 'lamp' | 'switch'; x: number; y: number }[] = [];
+    for (const [group, st] of clickable) {
+      const c = new THREE.Box3().setFromObject(group).getCenter(new THREE.Vector3());
+      c.project(camera);
+      pieces.push({
+        kind: 'lit' in st ? 'lamp' : 'switch',
+        x: rect.left + ((c.x + 1) / 2) * rect.width,
+        y: rect.top + ((1 - c.y) / 2) * rect.height,
+      });
+    }
+    return {
+      lamps: lampStates.map((l) => ({ progress: l.parts.progress, target: l.target })),
+      switches: switchStates.map((s) => ({ progress: s.parts.progress, target: s.target, manual: s.manual })),
+      pieces,
+    };
+  };
+
+  // Petit liseré qui dit ce qu'on peut toucher dans cette maquette.
+  let hint: HTMLElement | null = null;
+  if (lampStates.length || switchStates.length) {
+    hint = document.createElement('div');
+    hint.className = 'tutorial-fig3d-hint';
+    hint.textContent =
+      lampStates.length && switchStates.length
+        ? 'Clique sur l’ampoule pour la dévisser, sur l’interrupteur pour manœuvrer la lame.'
+        : lampStates.length
+          ? 'Clique sur l’ampoule pour la dévisser et la revisser.'
+          : 'Clique sur l’interrupteur pour manœuvrer la lame.';
+    container.appendChild(hint);
+  }
+
   // --- boucle d'animation ---------------------------------------------------
   const clock = new THREE.Clock();
-  let flipTarget = toggled ? toggled.progress : 0;
   let nextFlip = 2.4;
   let raf = 0;
   let running = true;
@@ -275,21 +450,33 @@ export function mountTutorial3D(container: HTMLElement, view: Tutorial3DView): b
     if (needsResize && resize()) needsResize = false;
     if (lastW === 0 || document.hidden) return; // pas encore de taille utile
 
-    if (toggled) {
-      const k = Math.min(1, dt * 9);
-      toggled.progress += (flipTarget - toggled.progress) * k;
-      if (Math.abs(flipTarget - toggled.progress) < 0.005) {
-        toggled.progress = flipTarget;
-        if (t > nextFlip) {
-          flipTarget = flipTarget === 0 ? 1 : 0;
-          nextFlip = t + 1.8;
-        }
+    const k = Math.min(1, dt * 9);
+    // Interrupteur automatique de la page : bascule en boucle tant que le
+    // joueur ne l'a pas pris en main.
+    if (toggled && !toggled.manual) {
+      if (Math.abs(toggled.target - toggled.parts.progress) < 0.005 && t > nextFlip) {
+        toggled.target = toggled.target === 0 ? 1 : 0;
+        nextFlip = t + 1.8;
       }
-      toggled.pivot.rotation.z = toggled.progress * 1.05;
     }
-    // Les lampes suivent l'interrupteur animé (page « interrupteur »).
-    const gate = toggled ? Math.min(1, Math.max(0, (0.45 - toggled.progress) / 0.35)) : 1;
-    for (const l of lamps) setLampLit(l.parts, l.lit * gate);
+    for (const s of switchStates) {
+      s.parts.progress += (s.target - s.parts.progress) * k;
+      s.parts.pivot.rotation.z = s.parts.progress * BLADE_OPEN;
+    }
+    for (const l of lampStates) {
+      l.parts.progress += (l.target - l.parts.progress) * k;
+      l.parts.bulb.position.y = BULB_Y_REST + (1 - l.parts.progress) * (BULB_Y_OUT - BULB_Y_REST);
+    }
+    // Les lampes obéissent au circuit : éteintes si une lame est levée ou si
+    // le globe n'est plus vissé (la boucle est alors coupée).
+    let gate = 1;
+    for (const s of switchStates) {
+      gate *= THREE.MathUtils.clamp((0.45 - s.parts.progress) / 0.35, 0, 1);
+    }
+    for (const l of lampStates) {
+      const screwed = THREE.MathUtils.clamp((l.parts.progress - 0.1) / 0.55, 0, 1);
+      setLampLit(l.parts, l.lit * gate * screwed);
+    }
     if (heat) {
       // Le court-circuit fait osciller l'incandescence des électrodes : assez
       // fort pour que l'effet Joule se voie à travers le verre des bacques.
@@ -321,6 +508,8 @@ export function mountTutorial3D(container: HTMLElement, view: Tutorial3DView): b
       canvas.removeEventListener('pointerup', onUp);
       canvas.removeEventListener('pointercancel', onUp);
       canvas.removeEventListener('wheel', onWheel);
+      delete (window as unknown as { __tut3dState?: unknown })['__tut3dState'];
+      hint?.remove();
       canvas.parentElement?.removeChild(canvas);
       scene.traverse((o) => {
         const m = o as THREE.Mesh;

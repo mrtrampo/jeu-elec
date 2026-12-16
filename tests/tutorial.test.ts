@@ -79,4 +79,33 @@ describe('données du tutoriel', () => {
       if (v.links.some((l) => l.danger)) expect(v.heat, p.id).toBe(true);
     }
   });
+
+  it('les câbles des vues 3D sont stratifiés et les pièces espacées', () => {
+    // Lisibilité du câblage (rendu par tutorial/view3d.ts) : chaque fil garde
+    // son altitude de passage — deux câbles qui se croisent dans le plan ne
+    // se touchent jamais — et les pièces sont assez écartées pour que les
+    // ventres de câble ne collent à aucun élément.
+    for (const p of TUTORIAL_PAGES) {
+      const v = p.view3d;
+      const lifts = v.links.map((l) => l.lift);
+      for (const lift of lifts) {
+        if (lift === undefined) continue;
+        expect(lift, `${p.id} altitude ${lift}`).toBeGreaterThan(0.12); // au-dessus des bornes
+        expect(lift, `${p.id} altitude ${lift}`).toBeLessThan(0.8);
+      }
+      for (const link of v.links) {
+        if (link.side !== undefined) {
+          expect(Number.isFinite(link.side), p.id).toBe(true);
+          expect(Math.abs(link.side), p.id).toBeLessThanOrEqual(0.6);
+        }
+      }
+      expect(new Set(lifts).size, `${p.id} altitudes non distinctes`).toBe(lifts.length);
+      for (let i = 0; i < v.parts.length; i++) {
+        for (let j = i + 1; j < v.parts.length; j++) {
+          const d = Math.hypot(v.parts[i]!.x - v.parts[j]!.x, v.parts[i]!.z - v.parts[j]!.z);
+          expect(d, `${p.id} pièces ${i}/${j} trop proches`).toBeGreaterThanOrEqual(0.6);
+        }
+      }
+    }
+  });
 });
