@@ -158,20 +158,27 @@ export function createScene3D(
   let fitDist = DEFAULT_ORBIT.radius;
   let fitDirty = true;
   const components = new Map<string, ComponentParts>();
+  /** Groupes des composants montés au plateau : le sujet du cadrage. */
+  const componentGroups: THREE.Group[] = [];
 
   /**
-   * Remplit `box` avec la boîte englobante du contenu (plateau + composants) :
-   * les objets invisibles ou « fantôme » (le plateau qui s'envole à la
-   * révélation, entièrement transparent) ne comptent pas.
+   * Remplit `box` avec la boîte englobante du contenu.
    *
-   * Les pièces animées sont englobées à leurs deux positions extrêmes
-   * (ampoule vissée ↔ dévissée, lame fermée ↔ ouverte, plus une lame à
-   * mi-course que les deux poses seules ne couvriraient pas), et JAMAIS à
-   * leur pose courante seule : sans cette enveloppe d'animation, actionner
-   * un interrupteur ou visser une ampoule modifierait la boîte, donc
-   * recalerait distance et centrage de la caméra à chaque image.
+   * Par défaut (caméra de jeu) : les SEULS composants, plus les fils révélés
+   * — plateau et décors en sont exclus, pour que le cadrage reste serré sur la
+   * zone du circuit ; le plateau peut donc déborder de l'image, c'est voulu.
+   * Avec `includeTray` (photo « souvenir ») : le plateau entier, lui, compte.
+   *
+   * Dans les deux cas, les objets invisibles ou « fantôme » (le plateau qui
+   * s'envole à la révélation, entièrement transparent) ne comptent pas, et les
+   * pièces animées sont englobées à leurs deux positions extrêmes (ampoule
+   * vissée ↔ dévissée, lame fermée ↔ ouverte, plus une lame à mi-course que
+   * les deux poses seules ne couvriraient pas), et JAMAIS à leur pose courante
+   * seule : sans cette enveloppe d'animation, actionner un interrupteur ou
+   * visser une ampoule modifierait la boîte, donc recalerait distance et
+   * centrage de la caméra à chaque image.
    */
-  function collectContentBox(box: THREE.Box3): void {
+  function collectContentBox(box: THREE.Box3, includeTray = false): void {
     box.makeEmpty();
     const leaf = new THREE.Box3();
     const walk = (obj: THREE.Object3D): void => {
@@ -200,6 +207,20 @@ export function createScene3D(
       }
       for (const c of obj.children) walk(c);
     };
+    // Le sujet du cadrage : tout le plateau (photo) ou les composants seuls
+    // (jeu), ces derniers augmentés des fils révélés, qui restent dans leur
+    // quartier mais débordent un peu des broches.
+    const walkAll = (): void => {
+      if (includeTray) {
+        walk(trayGroup);
+      } else {
+        for (const g of componentGroups) walk(g);
+        if (revealGroup.children.length > 0) {
+          revealGroup.updateWorldMatrix(true, true);
+          walk(revealGroup);
+        }
+      }
+    };
     const lamps = [...components.values()].filter((p) => p.kind === 'lamp');
     const switches = [...components.values()].filter((p) => p.kind === 'switch');
     // Repos d'abord, poses extrêmes ensuite, repos enfin : la scène ne doit
@@ -215,16 +236,17 @@ export function createScene3D(
       for (const p of lamps) p.bulb.position.y = bulbY;
       for (const p of switches) p.pivot.rotation.z = bladeZ;
       trayGroup.updateWorldMatrix(true, true);
-      walk(trayGroup);
+      walkAll();
     };
     trayGroup.updateWorldMatrix(true, true);
-    walk(trayGroup); // plateau, décors et pièces fixes à la pose courante
+    walkAll(); // plateau et pièces à la pose courante
     if (lamps.length || switches.length) {
       setPoses(BULB_Y_OUT, 1.05); // ampoule dévissée, lame ouverte
       setPoses(BULB_Y_REST, 0); // ampoule vissée, lame fermée
       setPoses(BULB_Y_REST, 0.52); // mi-lame : la rotation n'est pas convexe
     }
     restore();
+    if (!includeTray) box.expandByScalar(0.08); // marge fine autour du circuit
   }
 
   /** Reconstruit la boîte englobante du contenu et redemande le cadrage. */
@@ -576,6 +598,7 @@ export function createScene3D(
     trayGroup.add(group);
     push(pickables, group, true);
     components.set(def.id, parts);
+    componentGroups.push(group); // le cadrage serré ne compte que ces groupes
     refreshContentBox(); // le cadrage doit compter ce nouveau composant
   }
 
@@ -587,6 +610,7 @@ export function createScene3D(
     trayGroup.add(group);
     push(pickables, group, true);
     components.set(def.id, parts);
+    componentGroups.push(group); // le cadrage serré ne compte que ces groupes
     refreshContentBox(); // le cadrage doit compter ce nouveau composant
   }
 
@@ -601,6 +625,7 @@ export function createScene3D(
     trayGroup.add(group);
     push(pickables, group, true);
     components.set(def.id, parts);
+    componentGroups.push(group); // le cadrage serré ne compte que ces groupes
     refreshContentBox(); // le cadrage doit compter ce nouveau composant
   }
 
@@ -1009,7 +1034,7 @@ export function createScene3D(
       // vue de biais du jeu. L'angle gauche/droite reste celui de la vue
       // initiale, pour qu'on reconnaisse l'orientation du circuit.
       const box = new THREE.Box3();
-      collectContentBox(box); // plateau inclus : c'est lui qu'on veut entier
+      collectContentBox(box, true); // plateau inclus : c'est lui qu'on veut entier
       box.expandByScalar(0.06); // un peu d'air autour du plateau
       const PW = 960;
       const PH = 720;
@@ -1086,9 +1111,9 @@ export function createScene3D(
       ensureRunning();
     },
     debugView() {
-      // Empreinte écran réellement occupée par le contenu de la boîte (plateau
-      // + composants), en fractions de viewport (x vers la droite, y vers le
-      // bas) : sert aux tests à vérifier que rien ne dépasse de la zone libre.
+      // Empreinte écran réellement occupée par le contenu de la boîte
+      // (composants, fils révélés), en fractions de viewport (x vers la droite,
+      // y vers le bas) : sert aux tests à vérifier que rien ne dépasse.
       refreshContentBox();
       applyCamera();
       const box = contentBox;
