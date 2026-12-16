@@ -10,11 +10,12 @@ import type { PlanPoint, PlanRect } from './wireplan';
 // Visualiseur 3D du tutoriel : mini-scène WebGL « en vrai » montrant la
 // notion de la page avec les modèles exacts du jeu (game/models.ts). Vue
 // orbitale à la souris/au doigt, rotation lente quand on n'y touche pas,
-// animations pédagogiques (interrupteur qui manœuvre, pile qui rougit).
-// Les pièces sont en outre manipulables : cliquer une ampoule la visse ou la
-// dévisse, cliquer un interrupteur manœuvre sa lame (et stoppe l'automatisme
-// de cette page). Une seule instance à la fois : changer de page remplace la
-// scène, fermer la modale libère le contexte WebGL.
+// animations pédagogiques (interrupteur qui manœuvre, ampoules qui se
+// dévissent l'une après l'autre, pile qui rougit). Les pièces sont en outre
+// manipulables : cliquer une ampoule la visse ou la dévisse (et arrête le
+// cycle de démonstration de la page), cliquer un interrupteur manœuvre sa lame
+// (et stoppe l'automatisme de cette page). Une seule instance à la fois :
+// changer de page remplace la scène, fermer la modale libère le contexte WebGL.
 // ---------------------------------------------------------------------------
 
 const FOV = 32;
@@ -37,6 +38,8 @@ interface LampState {
   lit: number;
   /** 1 = vissée, 0 = dévissée (cible de l'animation). */
   target: number;
+  /** Luminosité réellement appliquée à la dernière frame (spec × circuit). */
+  litK: number;
 }
 
 /** État animé d'un interrupteur de la maquette (lame fermée ⇄ ouverte). */
@@ -90,6 +93,8 @@ export function mountTutorial3D(container: HTMLElement, view: Tutorial3DView): b
   const clickable = new Map<THREE.Object3D, LampState | SwitchState>();
   /** Index de pièce (séquentiel) → interrupteur correspondant. */
   const switchByPartIdx = new Map<number, SwitchState>();
+  /** Index de pièce (séquentiel) → ampoule correspondante. */
+  const lampByPartIdx = new Map<number, LampState>();
 
   view.parts.forEach((p, i) => {
     const def: ComponentDef = {
@@ -113,10 +118,11 @@ export function mountTutorial3D(container: HTMLElement, view: Tutorial3DView): b
     group.rotation.y = p.rotY ?? 0;
     content.add(group);
     if (made.parts.kind === 'lamp') {
-      const st: LampState = { parts: made.parts, lit: p.lit ?? 1, target: p.screwed === false ? 0 : 1 };
+      const st: LampState = { parts: made.parts, lit: p.lit ?? 1, target: p.screwed === false ? 0 : 1, litK: p.lit ?? 1 };
       made.parts.progress = st.target;
       made.parts.bulb.position.y = BULB_Y_REST + (1 - st.target) * (BULB_Y_OUT - BULB_Y_REST);
       lampStates.push(st);
+      lampByPartIdx.set(i, st);
       clickable.set(group, st);
     } else if (made.parts.kind === 'switch') {
       const closed = p.closed !== false;
@@ -136,6 +142,74 @@ export function mountTutorial3D(container: HTMLElement, view: Tutorial3DView): b
   const toggled: SwitchState | null =
     view.toggle === undefined ? null : (switchByPartIdx.get(view.toggle) ?? null);
   const heat: BatteryParts | null = view.heat ? (batteries[0] ?? null) : null;
+
+  // --- lumière : le courant suit les fils ---------------------------------
+  // Une ampoule n'éclaire que si un chemin, des bornes de la pile jusqu'à
+  // elle, passe par son filament sans croiser de coupure : un autre globe
+  // dévissé, une lame levée. Tous les chemins sont énumérés une fois pour
+  // toutes (les maquettes comptent au plus quatre liaisons) ; leur
+  // conductance, entre 0 et 1 et continue dans l'animation, est recalculée
+  // chaque frame — la lumière s'éteint en fondu, pas à coups. En série, le
+  // chemin de chaque lampe traverse l'autre : retirer une ampoule éteint
+  // tout le circuit. En dérivation, chaque branche a son chemin propre :
+  // rien ne s'éteint à côté.
+  const kindByPart = view.parts.map((p) => p.kind);
+  /** Graphe des fils : sommet = borne (pièce × 2 + index), arête = liaison. */
+  const adj = new Map<number, number[]>();
+  const addWire = (a: number, b: number): void => {
+    const la = adj.get(a);
+    if (la) la.push(b);
+    else adj.set(a, [b]);
+  };
+  for (const l of view.links) {
+    const a = l.a[0] * 2 + l.a[1];
+    const b = l.b[0] * 2 + l.b[1];
+    addWire(a, b);
+    addWire(b, a);
+  }
+  const hasBattery = kindByPart.includes('battery');
+  /** Conductance (0..1, lisse) d'un composant traversé, selon son animation. */
+  const weightOf = (pi: number): number => {
+    const l = lampByPartIdx.get(pi);
+    if (l) return THREE.MathUtils.clamp((l.parts.progress - 0.1) / 0.55, 0, 1);
+    const s = switchByPartIdx.get(pi);
+    if (s) return THREE.MathUtils.clamp((0.45 - s.parts.progress) / 0.35, 0, 1);
+    return 1; // pile : la source, toujours « passante »
+  };
+  /** Pour chaque ampoule, ses chemins possible (listes de pièces traversées). */
+  const lampPaths = new Map<number, number[][]>();
+  lampByPartIdx.forEach((_st, li) => {
+    const paths: number[][] = [];
+    if (hasBattery) {
+      const target = li * 2 + 1;
+      const visited = new Set<number>([li * 2]);
+      // Descente de la borne « a » vers la borne « b » en empruntant fils et
+      // composants (traversés de borne à borne) ; le chemin doit franchir la
+      // pile pour compter — c'est elle qui fait la différence de potentiel.
+      const dfs = (node: number, onPath: number[], usedBat: boolean): void => {
+        for (const m of adj.get(node) ?? []) {
+          const mp = m >> 1;
+          if (m === target) {
+            if (usedBat) paths.push([...onPath, li]);
+            continue;
+          }
+          if (mp === li || visited.has(m)) continue;
+          const other = m ^ 1;
+          if (visited.has(other)) continue;
+          visited.add(m);
+          visited.add(other);
+          const isBat = kindByPart[mp] === 'battery';
+          dfs(other, isBat ? onPath : [...onPath, mp], usedBat || isBat);
+          visited.delete(m);
+          visited.delete(other);
+        }
+      };
+      dfs(li * 2, [], false);
+    }
+    // Vitrine (page sans pile) ou ampoule non reliée : la spec commande seule.
+    if (paths.length === 0) paths.push([li]);
+    lampPaths.set(li, paths);
+  });
 
   // Socle en bois : ancre les pièces comme le plateau du jeu. Il s'étend
   // aussi sous les ventres des câbles (calculés juste après), pour qu'aucun
@@ -414,6 +488,12 @@ export function mountTutorial3D(container: HTMLElement, view: Tutorial3DView): b
   let downY = 0;
   let downAt = 0;
   let lastInteract = 0;
+  // Cycle de démonstration des ampoules (pages série et dérivation) :
+  // A levée, A baissée, B levée, B baissée… ; le premier clic sur une ampoule
+  // rend la main au joueur, comme pour la lame de l'interrupteur.
+  const screwDemo = view.screwCycle === true && lampStates.length > 0;
+  let demoStopped = false;
+  let demoIdx = 0;
   const onDown = (e: PointerEvent) => {
     dragging = true;
     px = downX = e.clientX;
@@ -443,8 +523,10 @@ export function mountTutorial3D(container: HTMLElement, view: Tutorial3DView): b
     const piece = pickPiece(e.clientX, e.clientY);
     if (!piece) return;
     lastInteract = clock.elapsedTime;
-    if ('lit' in piece) piece.target = piece.target === 1 ? 0 : 1;
-    else {
+    if ('lit' in piece) {
+      piece.target = piece.target === 1 ? 0 : 1;
+      demoStopped = true; // le joueur prend la main sur le cycle des ampoules
+    } else {
       piece.target = piece.target === 0 ? 1 : 0;
       piece.manual = true; // le joueur a pris la main : plus d'automatisme
     }
@@ -463,7 +545,7 @@ export function mountTutorial3D(container: HTMLElement, view: Tutorial3DView): b
   // Pont de debug pour les scripts de fumée (comme __pick/__goto dans le jeu)
   // : état interne des pièces manipulables, sans dépendre des pixels.
   (window as unknown as { __tut3dState?: unknown })['__tut3dState'] = (): {
-    lamps: { progress: number; target: number }[];
+    lamps: { progress: number; target: number; lit: number }[];
     switches: { progress: number; target: number; manual: boolean }[];
     /** Centre écran de chaque pièce cliquable (pour viser un clic réel). */
     pieces: { kind: 'lamp' | 'switch'; x: number; y: number }[];
@@ -482,7 +564,7 @@ export function mountTutorial3D(container: HTMLElement, view: Tutorial3DView): b
       });
     }
     return {
-      lamps: lampStates.map((l) => ({ progress: l.parts.progress, target: l.target })),
+      lamps: lampStates.map((l) => ({ progress: l.parts.progress, target: l.target, lit: l.litK })),
       switches: switchStates.map((s) => ({ progress: s.parts.progress, target: s.target, manual: s.manual })),
       pieces,
       flatWires,
@@ -494,8 +576,9 @@ export function mountTutorial3D(container: HTMLElement, view: Tutorial3DView): b
   if (lampStates.length || switchStates.length) {
     hint = document.createElement('div');
     hint.className = 'tutorial-fig3d-hint';
-    hint.textContent =
-      lampStates.length && switchStates.length
+    hint.textContent = screwDemo
+      ? 'La démo dévisse les ampoules l’une après l’autre — clique une ampoule pour prendre la main.'
+      : lampStates.length && switchStates.length
         ? 'Clique sur l’ampoule pour la dévisser, sur l’interrupteur pour manœuvrer la lame.'
         : lampStates.length
           ? 'Clique sur l’ampoule pour la dévisser et la revisser.'
@@ -538,6 +621,17 @@ export function mountTutorial3D(container: HTMLElement, view: Tutorial3DView): b
         nextFlip = t + 1.8;
       }
     }
+    // Cycle des ampoules : la lampe courante se dévisse puis se revisse, on
+    // passe à la suivante, et on recommence — l'équivalent ampoule par
+    // ampoule de la lame qui manœuvre sur la page « interrupteur ».
+    if (screwDemo && !demoStopped) {
+      const l = lampStates[demoIdx]!;
+      if (Math.abs(l.target - l.parts.progress) < 0.005 && t > nextFlip) {
+        l.target = l.target === 1 ? 0 : 1;
+        if (l.target === 1) demoIdx = (demoIdx + 1) % lampStates.length;
+        nextFlip = t + 1.8;
+      }
+    }
     for (const s of switchStates) {
       s.parts.progress += (s.target - s.parts.progress) * k;
       s.parts.pivot.rotation.z = s.parts.progress * BLADE_OPEN;
@@ -546,15 +640,19 @@ export function mountTutorial3D(container: HTMLElement, view: Tutorial3DView): b
       l.parts.progress += (l.target - l.parts.progress) * k;
       l.parts.bulb.position.y = BULB_Y_REST + (1 - l.parts.progress) * (BULB_Y_OUT - BULB_Y_REST);
     }
-    // Les lampes obéissent au circuit : éteintes si une lame est levée ou si
-    // le globe n'est plus vissé (la boucle est alors coupée).
-    let gate = 1;
-    for (const s of switchStates) {
-      gate *= THREE.MathUtils.clamp((0.45 - s.parts.progress) / 0.35, 0, 1);
-    }
-    for (const l of lampStates) {
-      const screwed = THREE.MathUtils.clamp((l.parts.progress - 0.1) / 0.55, 0, 1);
-      setLampLit(l.parts, l.lit * gate * screwed);
+    // Les lampes obéissent au circuit : chacune s'éteint quand son chemin
+    // jusqu'à la pile est coupé — son propre globe ou celui d'une lampe en
+    // série dévissée, une lame levée sur son passage ; en dérivation, les
+    // branches restent indépendantes.
+    for (const [li, st] of lampByPartIdx) {
+      let best = 0;
+      for (const path of lampPaths.get(li)!) {
+        let w = 1;
+        for (const pi of path) w *= weightOf(pi);
+        if (w > best) best = w;
+      }
+      st.litK = st.lit * best;
+      setLampLit(st.parts, st.litK);
     }
     if (heat) {
       // Le court-circuit fait osciller l'incandescence des électrodes : assez

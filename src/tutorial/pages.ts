@@ -50,6 +50,13 @@ export interface Tutorial3DView {
   links: Tutorial3DLink[];
   /** Interrupteur (index de pièce) animé ouvert/fermé en boucle ; les lampes suivent. */
   toggle?: number;
+  /**
+   * Ampoules : cycle de démonstration — each bulb is unscrewed and then screwed back
+   * in sequence (A raised, A lowered, B raised, B lowered…), in a loop; the other
+   * bulbs obey the circuit (in series everything goes out, in parallel nothing stays lit).
+   * A click on a bulb gives control back to the player.
+   */
+  screwCycle?: boolean;
   /** Court-circuit : les électrodes de la pile rougeoient (effet Joule). */
   heat?: boolean;
   /** Légende posée sous la vue. */
@@ -355,8 +362,9 @@ export const TUTORIAL_PAGES: readonly TutorialPage[] = [
         { a: [1, 1], b: [2, 0] },
         { a: [2, 1], b: [0, 0] },
       ],
+      screwCycle: true,
       caption:
-        'En série : un seul chemin — le même courant traverse les deux lampes l’une après l’autre, et elles brillent plus faiblement.',
+        'En série : un seul chemin — le même courant traverse les deux lampes l’une après l’autre, et elles brillent plus faiblement. Regarde : une ampoule dévissée, tout le circuit s’éteint.',
     },
   },
   {
@@ -386,8 +394,9 @@ export const TUTORIAL_PAGES: readonly TutorialPage[] = [
         { a: [1, 1], b: [0, 0] },
         { a: [2, 1], b: [0, 0] },
       ],
+      screwCycle: true,
       caption:
-        'En dérivation : chaque lampe possède sa propre paire de fils, branchée directement sur les bornes de la pile.',
+        'En dérivation : chaque lampe possède sa propre paire de fils, branchée directement sur les bornes de la pile. Regarde : une ampoule dévissée, l’autre branche reste allumée.',
     },
   },
   {
