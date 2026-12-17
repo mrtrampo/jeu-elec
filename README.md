@@ -1,4 +1,4 @@
-# Jeu Sacha — La boîte noire de l'électricité
+# Jeu Élec — La boîte noire de l'électricité
 
 Jeu pédagogique de circuits électriques pour le collège (6e–5e en v1) : le joueur
 expérimente une **boîte noire 3D interactive** (interrupteurs à actionner, ampoules à

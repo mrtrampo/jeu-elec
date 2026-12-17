@@ -1,4 +1,4 @@
-# Recherche — jeu-sacha (2026-12-07)
+# Recherche — jeu-elec (2026-12-07)
 
 **Concept retenu** : présenter des situations de circuits électriques simples sous forme de
 **scène 3D** (le circuit physique, tel qu'on le verrait sur une table) dont le joueur doit

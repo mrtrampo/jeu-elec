@@ -1,4 +1,4 @@
-# Concept du jeu — jeu-sacha (v1, 2026-12-07)
+# Concept du jeu — jeu-elec (v1, 2026-12-07)
 
 ## Pitch
 

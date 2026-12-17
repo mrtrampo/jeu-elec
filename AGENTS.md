@@ -1,7 +1,7 @@
 # AGENTS.md
 
 ## Projet
-- `jeu-sacha` : jeu pédagogique de circuits électriques. Le joueur expérimente une **boîte noire 3D interactive** (interrupteurs à actionner, ampoules à visser/dévisser) dont le **câblage est caché** ; il doit **tracer le schéma électrique normalisé** (CEI 60617) correspondant au comportement observé. Le câblage n'est **révélé qu'à la fin** (animation d'ouverture de la base). Difficulté croissante, type programme collège 6e→3e.
+- `jeu-elec` : jeu pédagogique de circuits électriques. Le joueur expérimente une **boîte noire 3D interactive** (interrupteurs à actionner, ampoules à visser/dévisser) dont le **câblage est caché** ; il doit **tracer le schéma électrique normalisé** (CEI 60617) correspondant au comportement observé. Le câblage n'est **révélé qu'à la fin** (animation d'ouverture de la base). Difficulté croissante, type programme collège 6e→3e.
 - **Docs de référence** : `docs/concept.md` (concept de jeu, boucle, validation, architecture) et `docs/recherche.md` (état de l'art, cadre pédagogique, bonnes pratiques 3D). Lire avant toute conception.
 - **Décisions confirmées (2026-12-07)** : cible = classe (navigateur, sans installation, hors-ligne) ; v1 = 6e-5e uniquement (pas de valeurs, pas d'instruments de mesure) ; dessin = symboles CEI + fils droits snapped à la grille.
 - **Stack validé (2026-12-07)** : app web statique — TypeScript + Vite (PWA) + Three.js (3D) + SVG (schéma) + solveur DC en TS + niveaux en JSON. Détails et justification : `docs/concept.md`.

@@ -41,7 +41,7 @@ interface UiState {
   schemaCollapsed: boolean;
 }
 
-const STORAGE_KEY = 'jeu-sacha.v1';
+const STORAGE_KEY = 'jeu-elec.v1';
 
 const REWARD_KEYS: RewardKey[] = ['success', 'no-help', 'wire', 'norms'];
 
