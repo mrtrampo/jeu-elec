@@ -1072,16 +1072,24 @@ function refreshLevelViews(): void {
   if (histVisible) renderHistogram();
 }
 
-/** Remise à zéro complète, sur confirmation : niveaux, schémas et récompenses. */
+/** Remise à zéro complète, sur confirmation : niveaux, schémas, récompenses et tutoriel. */
 $('reset-progress-btn').addEventListener('click', () => {
   const sure = window.confirm(
-    'Tout réinitialiser ? Les niveaux réussis, les schémas en cours et les récompenses seront effacés. Action irréversible.',
+    'Tout réinitialiser ? Les niveaux réussis, les schémas en cours, les récompenses et les pages du tutoriel seront effacés. Action irréversible.',
   );
   if (!sure) return;
   progress.solved = [];
   progress.schemas = {};
   progress.rewards = {};
+  progress.tutorial = [];
+  // Mémoire d'auto-ouverture purement mémoire : sans ce vidage, la
+  // découverte du niveau 1 ne se rejouerait pas avant le rechargement.
+  tutorialAutoShown.clear();
   saveProgress();
+  // On retourne à l'accueil de l'apprenant qui reprend : la fenêtre des
+  // niveaux se ferme, le niveau 1 s'affiche et sa découverte (ces trois
+  // pages) s'ouvre d'elle-même, comme à la toute première visite.
+  closeLevelModal();
   setLevel(0);
   refreshLevelViews();
 });
