@@ -68,26 +68,26 @@
     ],
     [
       "LA.b",
-      "LB.a"
+      "LB.b"
     ],
     [
-      "LB.b",
+      "LB.a",
       "B1.neg"
     ],
     [
       "LA.b",
-      "LC.a"
+      "LC.b"
     ],
     [
-      "LC.b",
+      "LC.a",
       "B1.neg"
     ],
     [
-      "S2.a",
+      "S2.b",
       "LA.a"
     ],
     [
-      "S2.b",
+      "S2.a",
       "LA.b"
     ]
   ],

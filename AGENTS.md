@@ -19,6 +19,13 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   « Économie de fils » (`wireTarget`) de tous les niveaux par le solveur de
   placement déterministe (`scripts/wire-solver.ts`, ~18 min au total, puis
   `scripts/apply-wire-targets.ts` pour les injecter dans les JSON)
+- `npx vite-node scripts/wire-crossings.ts [--apply]` — compte les croisements
+  (vue de dessus) des fils révélés de la 3D et cherche le minimum par
+  inversion des bornes des composants symétriques. Inverser `a`↔`b` d'une
+  lampe ou d'un interrupteur dans `links` est un **swap de données sans
+  effet** sur l'électricité ni la validation (symétrie) ; la pile ne se
+  touche jamais (polarité). Relancer après tout changement de câblage ou de
+  positions sur le plateau
 - `node scripts/e2e-smoke.mjs` — test fumée navigateur headless (histogramme,
   badges, bascule de la modale) ; présuppose `npx vite --port 5199` et un
   chromium Playwright hors dépôt — en-tête du script pour la configuration

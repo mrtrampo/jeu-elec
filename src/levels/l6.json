@@ -42,22 +42,22 @@
   "links": [
     [
       "B1.pos",
-      "S1.a"
+      "S1.b"
     ],
     [
-      "S1.b",
+      "S1.a",
       "LA.a"
     ],
     [
-      "S1.b",
-      "LB.a"
+      "S1.a",
+      "LB.b"
     ],
     [
       "LA.b",
       "B1.neg"
     ],
     [
-      "LB.b",
+      "LB.a",
       "B1.neg"
     ]
   ],

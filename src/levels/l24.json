@@ -51,10 +51,10 @@
   "links": [
     [
       "B1.pos",
-      "LA.a"
+      "LA.b"
     ],
     [
-      "LA.b",
+      "LA.a",
       "S1.a"
     ],
     [
@@ -63,18 +63,18 @@
     ],
     [
       "B1.pos",
-      "LB.a"
+      "LB.b"
     ],
     [
-      "LB.b",
+      "LB.a",
       "B1.neg"
     ],
     [
       "B1.pos",
-      "LC.a"
+      "LC.b"
     ],
     [
-      "LC.b",
+      "LC.a",
       "B1.neg"
     ]
   ],
