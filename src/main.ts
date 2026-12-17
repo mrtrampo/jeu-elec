@@ -792,9 +792,10 @@ const tutorialNextBtn = $('tutorial-next') as HTMLButtonElement;
 let tutorialIdx = 0;
 /**
  * Mode « découverte » : la fenêtre s'est ouverte toute seule au début d'un
- * niveau pourvoyeur jamais achevé. On ne présente alors QUE la page de la
- * nouvelle notion — les autres pages, même déjà débloquées, restent verrouillées
- * le temps de la découverte. Une fermeture suivie d'une réouverture depuis le
+ * niveau pourvoyeur jamais achevé. On ne présente alors QUE les pages de ce
+ * niveau — un niveau peut pourvoir plusieurs notions d'affilée (l1 en porte
+ * trois) ; les autres pages, même déjà débloquées, restent verrouillées le
+ * temps de la découverte. Une fermeture suivie d'une réouverture depuis le
  * bouton « Tutoriel » rend la bibliothèque complète (mode consultation).
  */
 let tutorialIntro = false;
@@ -809,9 +810,10 @@ function levelNumber(id: string): number {
 
 /** Page lisible si son niveau pourvoyeur a été réussi au moins une fois, ou si on le joue. */
 function tutorialViewable(i: number): boolean {
-  // En découverte, seule la page de la nouvelle notion est accessible.
-  if (tutorialIntro) return i === tutorialIdx;
   const p = TUTORIAL_PAGES[i]!;
+  // En découverte, seules les pages du niveau pourvoyeur sont accessibles
+  // (il peut en porter plusieurs : toutes ses notions forment la découverte).
+  if (tutorialIntro) return p.levelId === currentLevel().id;
   return progress.tutorial.includes(p.id) || p.levelId === currentLevel().id;
 }
 
@@ -916,7 +918,7 @@ function renderTutorial(): void {
  * Ouvre la fenêtre du tutoriel. En mode consultation (défaut, bouton
  * « Tutoriel »), toutes les pages débloquées par la progression sont
  * parcourables. En mode découverte (`intro`, auto-ouverture sur un niveau
- * pourvoyeur jamais achevé), seule la page de la nouvelle notion est ouverte,
+ * pourvoyeur jamais achevé), seules les pages de ce niveau sont ouvertes,
  * les autres restent derrière leur cadenas.
  */
 function openTutorial(pageId?: string, intro = false): void {
@@ -970,7 +972,7 @@ tutorialModal.addEventListener('keydown', (e) => {
   }
 });
 
-/** Au début d'un niveau pourvoyeur jamais achevé : sa page s'ouvre d'elle-même, seule. */
+/** Au début d'un niveau pourvoyeur jamais achevé : ses pages s'ouvrent d'elles-mêmes. */
 function maybeAutoOpenTutorial(): void {
   const page = TUTORIAL_PAGES.find((p) => p.levelId === currentLevel().id);
   if (!page) return;
