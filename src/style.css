@@ -331,12 +331,15 @@ option {
   color: var(--ink-dim);
 }
 
-/* Panneau schéma : l'atelier de dessin, à droite, translucide. */
+/* Panneau schéma : l'atelier de dessin, à droite, translucide. Sa largeur
+   laisse à la scène 3D exactement la même place : le bord gauche du panneau
+   tombe au milieu de l'écran (marge de 12 px à droite, scène sans marge à
+   gauche), donc les deux zones ont la même taille. */
 .hud-schema {
   right: 12px;
   top: var(--panel-top, 72px);
   bottom: 12px;
-  width: min(660px, 54vw);
+  width: calc((100vw - 12px) / 2);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -452,17 +455,23 @@ html[data-ui='phone'] #schema-panel.collapsed #schema-toggle .ic {
 /* Organisation empilée (scène en haut, panneau ancré en bas) : décidée par la
    forme de la zone restante sous le bandeau, en JS (data-flow). Le format
    paysage garde la disposition côte à côte, quelle que soit sa largeur. */
+html[data-flow='stack'] {
+  /* Partage strict de la place sous le bandeau : la bande 3D et le panneau
+     ont exactement la même hauteur (--panel-top = bord du bandeau + 12 px,
+     posé par applyUiLayout). */
+  --panel-h: calc((100vh - var(--panel-top, 132px)) / 2);
+}
 html[data-flow='stack'] .hud-schema {
   left: 8px;
   right: 8px;
   top: auto;
   bottom: 12px;
-  height: 58vh;
+  height: var(--panel-h);
   width: auto;
 }
 /* Empilé : le bloc « Ambiance » se pose au-dessus du panneau, pas dedans. */
 html[data-flow='stack'] .hud-scene-tools {
-  bottom: calc(58vh + 24px);
+  bottom: calc(var(--panel-h) + 24px);
 }
 
 /* Téléphone en paysage : la place manque en hauteur, pas en largeur. La
@@ -581,6 +590,9 @@ html[data-ui='phone'][data-flow='columns'] #prompt {
   }
   #tools-edit {
     flex-direction: column;
+    /* Écran « poche » (très bas) : la colonne d'outils ne tient pas entière,
+       elle doit pouvoir défiler comme la palette, pas rogner ses boutons. */
+    overflow-y: auto;
   }
   #tools-edit .tool-btn {
     flex: none;

@@ -226,6 +226,18 @@ function componentPos(kindIndex: number, kindCount: number, kind: string): [numb
 type ViewFocus = { x: number; y: number; w: number; h: number };
 
 /**
+ * Bord bas du bandeau, mesuré sur la boîte de mise en page : l'animation
+ * d'entrée des panneaux (transform) fausse getBoundingClientRect sans faire
+ * varier la boîte, et une position posée en cours d'animation resterait
+ * vieille de ces 10 px — le partage de la place sous le bandeau s'en
+ * trouverait faux d'autant.
+ */
+function headBottom(): number {
+  const el = document.querySelector<HTMLElement>('.hud-top')!;
+  return el.offsetTop + el.offsetHeight;
+}
+
+/**
  * Détermination de l'interface, en trois marches simples — la même quel que
  * soit l'écran (aucune détection d'appareil, aucun point d'arrêt magic) :
  * 1. les dimensions de la fenêtre seules distinguent l'ordinateur du
@@ -250,18 +262,17 @@ function applyUiLayout(): void {
   // de navigateur visible, ou portrait très étroit).
   if (phone && Math.min(w, h) <= 340) root.dataset['mini'] = 'pocket';
   else delete root.dataset['mini'];
-  const head = document.querySelector('.hud-top')!.getBoundingClientRect();
-  root.dataset['flow'] = w >= h - head.bottom - 12 ? 'columns' : 'stack';
+  root.dataset['flow'] = w >= h - headBottom() - 12 ? 'columns' : 'stack';
 }
 
 function computeViewFocus(panelAway: boolean): ViewFocus {
   const r = schemaPanel.getBoundingClientRect();
-  const head = document.querySelector('.hud-top')!.getBoundingClientRect();
+  const headBottomPx = headBottom();
   const w = window.innerWidth;
   const h = window.innerHeight;
   const rightDock = document.documentElement.dataset['flow'] !== 'stack';
   if (panelAway) {
-    const bandTop = rightDock ? 0 : head.bottom; // sous le bandeau, sinon plein écran
+    const bandTop = rightDock ? 0 : headBottomPx; // sous le bandeau, sinon plein écran
     return { x: 0, y: 0.5 - (bandTop + h) / 2 / h, w: 1, h: Math.max(0.15, (h - bandTop) / h) };
   }
   if (rightDock) {
@@ -269,7 +280,7 @@ function computeViewFocus(panelAway: boolean): ViewFocus {
     return { x: r.left / 2 / w - 0.5, y: 0, w: Math.max(0.15, r.left / w), h: 1 };
   }
   // Petit écran : bande horizontale entre le bandeau du haut et le panneau.
-  const bandTop = head.bottom;
+  const bandTop = headBottomPx;
   const bandBottom = r.top;
   const cy = (bandTop + bandBottom) / 2;
   return { x: 0, y: 0.5 - cy / h, w: 1, h: Math.max(0.15, (bandBottom - bandTop) / h) };
@@ -281,8 +292,7 @@ let focusNow: ViewFocus = { x: 0, y: 0, w: 1, h: 1 };
 function updateViewFocus(): void {
   // Le panneau ancré à droite commence sous le bandeau, où qu'il s'arrête
   // (une ou plusieurs lignes) : d'où cette variable de position haute.
-  const head = document.querySelector('.hud-top')!.getBoundingClientRect();
-  document.documentElement.style.setProperty('--panel-top', `${Math.round(head.bottom) + 12}px`);
+  document.documentElement.style.setProperty('--panel-top', `${headBottom() + 12}px`);
   const f = computeViewFocus(schemaPanel.classList.contains('tucked'));
   focusNow = f;
   scene?.setViewFocus(f.x, f.y, f.w, f.h);
