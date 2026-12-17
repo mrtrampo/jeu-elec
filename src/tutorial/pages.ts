@@ -449,7 +449,7 @@ export const TUTORIAL_PAGES: readonly TutorialPage[] = [
       toggle: 2,
       heat: true,
       caption:
-        'Le pont rouge est commandé par un interrupteur : fermé, tout le courant s’y précipite, les électrodes de la pile rougissent et la lampe s’éteint ; ouvert, le pont est coupé et la lampe rallume. Clique l’interrupteur pour le manœuvrer toi-même.',
+        'Le pont rouge est commandé par un interrupteur : fermé, tout le courant s’y précipite, les fils du pont et les électrodes de la pile rougissent de chaleur et la lampe s’éteint ; ouvert, le pont est coupé, les fils refroidissent et la lampe rallume. Clique l’interrupteur pour le manœuvrer toi-même.',
     },
   },
 ];

@@ -386,6 +386,10 @@ export function mountTutorial3D(container: HTMLElement, view: Tutorial3DView): b
   // bois, un gris uniforme serait illisible et les boucles se démêlent mieux
   // avec des teintes alternées.
   const WIRE_COLORS = [0x9c2f24, 0x27405e, 0x2c2c30, 0x6b4a1e];
+  // Gamme des fils du pont de court-circuit : rouge sombre d'avertissement
+  // (froid) → orange rouge incandescent (chaud), portée par tick.
+  const WIRE_COLD = new THREE.Color(0x6d1414);
+  const WIRE_HOT = new THREE.Color(0xff5a32);
   let plainWire = 0;
   /** false si au moins un câble a dû passer par un arc (routage incomplet). */
   let flatWires = true;
@@ -627,6 +631,8 @@ export function mountTutorial3D(container: HTMLElement, view: Tutorial3DView): b
     fit: number;
     /** Conductance du pont de court-circuit (0 = pas de pont, 1 = pont établi). */
     short: number;
+    /** Lueur du premier fil « danger » (0 = froid, ~0,9 = incandescent). */
+    dangerGlow: number;
   } => {
     const rect = canvas.getBoundingClientRect();
     const pieces: { kind: 'lamp' | 'switch'; x: number; y: number }[] = [];
@@ -648,6 +654,7 @@ export function mountTutorial3D(container: HTMLElement, view: Tutorial3DView): b
       // petite, moins la scène « dézoome » (comparaison de dispositions).
       fit: fitDist,
       short: shortK,
+      dangerGlow: wires.find((w) => w.danger)?.mat.emissiveIntensity ?? 0,
     };
   };
 
@@ -750,6 +757,19 @@ export function mountTutorial3D(container: HTMLElement, view: Tutorial3DView): b
       // Pont ouvert = plus rien ne chauffe ; la rampe suit la lame qui tombe.
       const h = shortK * (0.55 + 0.3 * Math.sin(t * 3.1));
       for (const m of heat.heatMats) m.emissiveIntensity = h;
+    }
+    // Les fils du pont chauffent avec lui : l'énorme courant qui les traverse
+    // les porte au rouge (effet Joule dans les fils), au rythme des électrodes
+    // de la pile — teinte comprise, sinon la lueur diffuse suffirait à masquer
+    // la nuance sous la lumière de la lampe. Pont coupé par la lame levée, le
+    // pont retrouve un rouge sombre de simple avertissement — et l'interrupteur
+    // fermé, lui, ne chauffe pas : sa résistance est si faible qu'il ne
+    // dissipe presque rien.
+    for (const w of wires) {
+      if (!w.danger) continue;
+      const heat = Math.min(1, shortK * (0.8 + 0.3 * Math.sin(t * 3.1)));
+      w.mat.emissiveIntensity = 0.05 + heat * 0.85;
+      w.mat.color.copy(WIRE_COLD).lerp(WIRE_HOT, heat);
     }
     if (!dragging && t - lastInteract > 2.5) theta += dt * 0.22;
 
