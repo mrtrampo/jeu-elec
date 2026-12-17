@@ -1,0 +1,125 @@
+/**
+ * Le didacticiel guidé : une machine à étapes **pure** (aucun DOM — testée
+ * sans navigateur) qui transforme la première venue au niveau 1 en apprentissage
+ * par le geste réel. Chaque étape attend un événement d'interface (cliquer une
+ * pièce de la boîte, tourner la vue, prendre un outil, poser, gommer…) : le
+ * joueur ne lit pas comment faire, il **le fait**, et la consigne suivante
+ * arrive seule. main.ts fabrique les événements et affiche la bannière ;
+ * l'écran sait tout, ici on ne fait que reconnaître le geste attendu.
+ *
+ * Les événements hors séquence sont ignorés : rien n'oblige à suivre l'ordre
+ * des doigts près, la machine attend son geste et « Passer » termine tout.
+ */
+
+export type CoachEventKind = 'click-part' | 'orbit' | 'toggle-lamp' | 'place' | 'erase' | 'tool';
+
+export interface CoachEvent {
+  kind: CoachEventKind;
+  /** Outil choisi, pour les événements « tool » (battery, lamp, wire, erase…). */
+  tool?: string;
+}
+
+export interface CoachStep {
+  /** Consigne affichée à la bannière. */
+  text: string;
+  /** Zone de l'interface à faire clignoter (résolue en sélecteur par main.ts). */
+  target: 'scene' | 'palette' | 'board' | 'edit' | null;
+  /** Le geste qui clôt cette étape. */
+  accepts(e: CoachEvent): boolean;
+}
+
+const toolIs = (e: CoachEvent, ...tools: string[]): boolean =>
+  e.kind === 'tool' && !!e.tool && tools.includes(e.tool);
+
+/** Le parcours complet, dans l'ordre du geste : la boîte d'abord (observer,
+ *  tourner, visser), le plan ensuite (réserve, pose, gomme, fil). */
+export function coachSteps(): CoachStep[] {
+  return [
+    {
+      text: 'Clique la pile, au fond de la boîte : examine-la sans crainte.',
+      target: 'scene',
+      accepts: (e) => e.kind === 'click-part',
+    },
+    {
+      text: 'Fais glisser le doigt ou la souris autour de la boîte : la caméra tourne.',
+      target: 'scene',
+      accepts: (e) => e.kind === 'orbit',
+    },
+    {
+      text: 'Clique l’ampoule : dévissée, elle s’éteint.',
+      target: 'scene',
+      accepts: (e) => e.kind === 'toggle-lamp',
+    },
+    {
+      text: 'Revisse-la d’un clic : la lampe repart.',
+      target: 'scene',
+      accepts: (e) => e.kind === 'toggle-lamp',
+    },
+    {
+      text: 'Sous le plan, la réserve : prends l’outil Lampe.',
+      target: 'palette',
+      accepts: (e) => toolIs(e, 'battery', 'lamp', 'switch'),
+    },
+    {
+      text: 'Clique une case du plan : le symbole se pose sur la grille.',
+      target: 'board',
+      accepts: (e) => e.kind === 'place',
+    },
+    {
+      text: 'Prends maintenant la Gomme, dans la rangée du haut.',
+      target: 'edit',
+      accepts: (e) => toolIs(e, 'erase'),
+    },
+    {
+      text: 'Clique ton symbole : la gomme l’efface d’un coup.',
+      target: 'board',
+      accepts: (e) => e.kind === 'erase',
+    },
+    {
+      text: 'Ne reste qu’à câbler : prends le Fil et relie les bornes. À toi de jouer !',
+      target: 'edit',
+      accepts: (e) => toolIs(e, 'wire'),
+    },
+  ];
+}
+
+/** Avance d'une étape quand le geste attendu arrive ; ignore tout le reste. */
+export class Coach {
+  private idx = 0;
+
+  constructor(private readonly steps: readonly CoachStep[]) {}
+
+  get done(): boolean {
+    return this.idx >= this.steps.length;
+  }
+
+  get index(): number {
+    return this.idx;
+  }
+
+  get total(): number {
+    return this.steps.length;
+  }
+
+  current(): CoachStep | null {
+    return this.done ? null : this.steps[this.idx]!;
+  }
+
+  /** Renvoie vrai si l'événement a fait avancer la machine. */
+  feed(e: CoachEvent): boolean {
+    const step = this.current();
+    if (!step || !step.accepts(e)) return false;
+    this.idx++;
+    return true;
+  }
+
+  /** « Passer le didacticiel » : fin immédiate, sans frustration. */
+  skip(): void {
+    this.idx = this.steps.length;
+  }
+
+  /** Remet le parcours à zéro (après une réinitialisation complète). */
+  reset(): void {
+    this.idx = 0;
+  }
+}

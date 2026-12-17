@@ -10,6 +10,7 @@ import type { ComponentKind, SimState } from './game/types';
 import { componentCounts, type Schematic } from './game/graph';
 import { validateSchematic } from './game/validate';
 import { complexityBreakdown, firstUnsolvedIndex, isAccessible } from './game/progression';
+import { Coach, coachSteps, type CoachEvent } from './game/coach';
 import { TUTORIAL_PAGES } from './tutorial/pages';
 import { disposeTutorial3D, mountTutorial3D } from './tutorial/view3d';
 import { burstConfetti } from './game/confetti';
@@ -32,6 +33,8 @@ interface Progress {
   rewards: Record<string, StoredRewards>;
   /** Pages du tutoriel déjà débloquées (leur niveau pourvoyeur a été réussi au moins une fois). */
   tutorial: string[];
+  /** Didacticiel guidé déjà terminé ou passé (le reset le remet à zéro). */
+  coach: boolean;
   /** Panneaux repliés (utile sur téléphone, où l'espace est compté). */
   ui: UiState;
 }
@@ -79,13 +82,14 @@ function loadProgress(): Progress {
         backdrop: BACKDROPS.includes(p.backdrop as BackdropName) ? (p.backdrop as BackdropName) : 'atelier',
         rewards: sanitizeRewards(p.rewards),
         tutorial: Array.isArray(p.tutorial) ? p.tutorial.filter((id): id is string => typeof id === 'string') : [],
+        coach: p.coach === true,
         ui: sanitizeUi(p.ui),
       };
     }
   } catch {
     // Progression corrompue : on repart de zéro.
   }
-  return { level: 0, solved: [], schemas: {}, backdrop: 'atelier', rewards: {}, tutorial: [], ui: sanitizeUi(null) };
+  return { level: 0, solved: [], schemas: {}, backdrop: 'atelier', rewards: {}, tutorial: [], coach: false, ui: sanitizeUi(null) };
 }
 
 function saveProgress(): void {
@@ -141,6 +145,79 @@ let required: Record<ComponentKind, number> = { battery: 0, switch: 0, lamp: 0 }
 type CheckState = 'count' | 'dangling' | 'topology' | 'ok';
 let checkState: CheckState = 'count';
 
+// --- didacticiel guidé : l'apprentissage de l'interface par le geste ---------
+
+/**
+ * Le didacticiel guide la toute première venue au niveau 1 : une machine à
+ * étapes pure (coach.ts), nourrie par les vrais gestes du joueur sur l'interface.
+ * Il tourne tant qu'il n'a pas été terminé ou passé (drapeau persisté), et le
+ * reset complet le remet à zéro. Les cibles attendues sont surlignées ; le
+ * joueur n'est jamais bloqué : tout le reste de l'interface reste utilisable.
+ */
+const coachEl = $('coach');
+const coach = new Coach(coachSteps());
+if (progress.coach) coach.skip();
+
+/** Zone attendue par l'étape → élément à mettre en avant. */
+const COACH_TARGETS: Record<'scene' | 'palette' | 'board' | 'edit', Element> = {
+  scene: scenePane,
+  palette: $('tools-palette'),
+  board: $('board'),
+  edit: $('tools-edit'),
+};
+let coachTargetEl: Element | null = null;
+
+/** Passe un geste à la machine ; à l'étape près, rien ne se passe. */
+function coachFeed(e: CoachEvent): void {
+  if (coach.done || !coach.feed(e)) return;
+  if (coach.done) {
+    progress.coach = true;
+    saveProgress();
+  }
+  renderCoach();
+}
+
+/** Redessine la bannière (consigne + progression + bouton « Passer »). */
+function renderCoach(): void {
+  const step = currentLevel().id === 'l1' ? coach.current() : null;
+  if (coachTargetEl) {
+    coachTargetEl.classList.remove('coach-target');
+    coachTargetEl = null;
+  }
+  coachEl.replaceChildren();
+  coachEl.hidden = !step;
+  if (!step) return;
+  const text = document.createElement('span');
+  text.className = 'coach-text';
+  text.textContent = step.text;
+  const row = document.createElement('div');
+  row.className = 'coach-row';
+  const dots = document.createElement('span');
+  dots.className = 'coach-steps';
+  dots.setAttribute('aria-hidden', 'true');
+  for (let i = 0; i < coach.total; i++) {
+    const dot = document.createElement('i');
+    if (i < coach.index) dot.className = 'done';
+    else if (i === coach.index) dot.className = 'now';
+    dots.appendChild(dot);
+  }
+  const skip = document.createElement('button');
+  skip.type = 'button';
+  skip.textContent = 'Passer le didacticiel';
+  skip.addEventListener('click', () => {
+    coach.skip();
+    progress.coach = true;
+    saveProgress();
+    renderCoach();
+  });
+  row.append(dots, skip);
+  coachEl.append(text, row);
+  if (step.target) {
+    coachTargetEl = COACH_TARGETS[step.target];
+    coachTargetEl.classList.add('coach-target');
+  }
+}
+
 const board = new Board(
   $('board') as unknown as SVGSVGElement,
   { edit: $('tools-edit'), palette: $('tools-palette') },
@@ -152,6 +229,7 @@ const board = new Board(
     },
     onMessage: (msg) => setStatus(msg, 'warn'),
     onToolChange: (tool) => {
+      coachFeed({ kind: 'tool', tool });
       const names: Record<string, string> = {
         battery: 'Outil Pile : clique la grille pour poser la pile.',
         lamp: 'Outil Lampe : clique la grille pour poser une lampe.',
@@ -162,6 +240,7 @@ const board = new Board(
       };
       if (names[tool]) setStatus(names[tool]!, '');
     },
+    onAction: (action) => coachFeed({ kind: action }),
   },
 );
 if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV) {
@@ -349,10 +428,13 @@ function buildScene(): void {
       refresh();
     },
     onToggleLamp: (id) => {
+      coachFeed({ kind: 'toggle-lamp' });
       simState.present[id] = !simState.present[id];
       refresh();
     },
+    onOrbit: () => coachFeed({ kind: 'orbit' }),
     onComponentClick: () => {
+      coachFeed({ kind: 'click-part' });
       if (!solved) setStatus('Continue à observer : ton schéma se vérifie tout seul dès qu’il est complet.', '');
     },
   });
@@ -486,6 +568,7 @@ function setLevel(next: number): void {
     checkState = 'count';
     runCheck(board.exportSchematic(), true);
   }
+  renderCoach();
   maybeAutoOpenTutorial();
 }
 
@@ -566,6 +649,13 @@ function runCheck(schematic: Schematic, silent = false): void {
     resultRevealedPhoto = ''; // la révélation en cours le rechargera en fin d'animation
     const finishedIdx = idx;
     if (!progress.solved.includes(level.id)) progress.solved.push(level.id);
+    // Résoudre le niveau prouve que l'interface est maîtrisée : le didacticiel
+    // guidé n'a plus lieu d'être, même s'il était encore en cours.
+    if (!progress.coach) {
+      progress.coach = true;
+      coach.skip();
+      renderCoach();
+    }
     // Les notions « pourvues » par ce niveau sont débloquées définitivement
     // (un « Recommencer » ne les retire pas, comme les récompenses).
     for (const p of TUTORIAL_PAGES) {
@@ -1075,13 +1165,16 @@ function refreshLevelViews(): void {
 /** Remise à zéro complète, sur confirmation : niveaux, schémas, récompenses et tutoriel. */
 $('reset-progress-btn').addEventListener('click', () => {
   const sure = window.confirm(
-    'Tout réinitialiser ? Les niveaux réussis, les schémas en cours, les récompenses et les pages du tutoriel seront effacés. Action irréversible.',
+    'Tout réinitialiser ? Les niveaux réussis, les schémas en cours, les récompenses, les pages du tutoriel et le didacticiel seront effacés. Action irréversible.',
   );
   if (!sure) return;
   progress.solved = [];
   progress.schemas = {};
   progress.rewards = {};
   progress.tutorial = [];
+  // Le didacticiel guidé reprend lui aussi dès le premier niveau.
+  progress.coach = false;
+  coach.reset();
   // Mémoire d'auto-ouverture purement mémoire : sans ce vidage, la
   // découverte du niveau 1 ne se rejouerait pas avant le rechargement.
   tutorialAutoShown.clear();

@@ -127,7 +127,8 @@ select {
 .hud-toast,
 .hud-warning,
 .hud-scene-tools,
-.hud-schema {
+.hud-schema,
+.coach {
   position: fixed;
   z-index: 5;
   border: 1px solid var(--edge);
@@ -160,6 +161,130 @@ select {
 
 .hud-scene-tools {
   animation-delay: 0.16s;
+}
+
+/* --- Le didacticiel guidé : bannière de consigne + cible mise en avant ----- */
+.coach {
+  z-index: 10;
+  /* sous le bandeau, au-dessus du toast d'état */
+  top: 118px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(540px, 86vw);
+  padding: 10px 12px 9px;
+  text-align: center;
+  background: var(--panel-strong);
+  border-color: var(--accent);
+  animation: coach-in 0.22s ease-out;
+}
+
+@keyframes coach-in {
+  from {
+    transform: translate(-50%, -8px);
+    opacity: 0;
+  }
+  to {
+    transform: translate(-50%, 0);
+    opacity: 1;
+  }
+}
+
+.coach[hidden] {
+  display: none;
+}
+
+.coach-text {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.coach-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.coach-steps {
+  display: flex;
+  gap: 4px;
+}
+
+.coach-steps i {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: 0.25;
+}
+
+.coach-steps i.done {
+  opacity: 0.55;
+}
+
+.coach-steps i.now {
+  opacity: 1;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+.coach button {
+  flex: none;
+  padding: 4px 10px;
+  font-size: 12.5px;
+  border-radius: 999px;
+  background: var(--chip);
+  border: 1px solid var(--edge);
+  color: var(--ink);
+  cursor: pointer;
+  opacity: 0.85;
+}
+
+.coach button:hover {
+  opacity: 1;
+}
+
+.coach button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* La cible attendue : halo pulsé, jamais masquée ni déplacée. */
+.coach-target {
+  position: relative;
+  z-index: 8;
+  animation: coach-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes coach-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent);
+  }
+
+  50% {
+    box-shadow: 0 0 0 9px color-mix(in srgb, var(--accent) 8%, transparent);
+  }
+}
+
+/* La surbrillance d'un bouton se pose sur le bouton, pas sur la rangée. */
+.toolbar.tool-coach {
+  border-radius: 14px;
+}
+
+/* Petit écran : le bandeau est plus haut (titre sur deux lignes, jusqu'à
+   ~140 px) : la consigne descend sous lui et se fait plus discrète. */
+html[data-ui='phone'] .coach {
+  top: 152px;
+  width: min(440px, 92vw);
+  padding: 8px 10px 7px;
+}
+
+html[data-ui='phone'] .coach-text {
+  font-size: 13.5px;
+  font-weight: 500;
 }
 
 @media (prefers-reduced-motion: reduce) {

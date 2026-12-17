@@ -222,7 +222,7 @@ function pinFor(parts: Tutorial3DPart[], partIdx: number, termIdx: number): Plan
 describe('câblage planaire des maquettes du tutoriel', () => {
   const pages = TUTORIAL_PAGES.filter((p) => p.view3d.links.length > 0);
   it('toutes les pages câblées sont testées', () => {
-    expect(pages.length).toBe(5); // circuit, série, dérivation, interrupteur, court-circuit
+    expect(pages.length).toBe(6); // circuit, série, dérivation, interrupteur, court-circuit, interface
   });
   for (const p of pages) {
     it(`${p.id} : routage possible, sans traversée ni croisement`, () => {

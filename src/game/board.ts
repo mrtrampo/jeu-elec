@@ -41,6 +41,8 @@ interface Options {
   onMessage?(msg: string): void;
   /** Informé du changement d'outil (panneau qui se replie, HUD…). */
   onToolChange?(tool: string): void;
+  /** Geste de dessin (didacticiel guidé) : une pose ou une gomme réussie. */
+  onAction?(action: 'place' | 'erase'): void;
 }
 
 interface Hover {
@@ -703,6 +705,7 @@ export class Board {
     }
     this.selWire = null;
     this.hover = null;
+    this.opts.onAction?.('erase');
     this.emit();
   }
 
@@ -731,6 +734,7 @@ export class Board {
     // maxIdOf après le push : l'id du composant qui vient d'être posé compte
     // aussi, sinon le suivant porterait le même identifiant.
     this.nextIds[kind] = this.maxIdOf(kind) + 1;
+    this.opts.onAction?.('place');
     this.emit();
   }
 

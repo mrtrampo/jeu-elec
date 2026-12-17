@@ -50,7 +50,8 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
 ## Structure et conventions
 
 - `src/game/` : logique **pure et testée sans DOM** — `solver.ts` (MNA, source de vérité),
-  `graph.ts` (schéma ↔ graphe + isomorphisme), `validate.ts`, `unionfind.ts`, `types.ts`.
+  `graph.ts` (schéma ↔ graphe + isomorphisme), `validate.ts`, `unionfind.ts`, `types.ts`,
+  `coach.ts` (machine à étapes du didacticiel guidé, alimentée par les gestes réels).
   Ne pas y importer Three.js ni toucher `document`.
 - Badge « Aux normes » (`rewards.ts`) : superposition, segment superflu, **bout de fil
   qui pend** (extrémité de fil qui n'est aucune borne) et **coude inutile** (chaînon plus
@@ -67,13 +68,22 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
 - `src/tutorial/pages.ts` : le tutoriel (une page par notion, figure SVG
   « en vrai ↔ CEI ») ; chaque page est liée à un niveau **pourvoyeur** dont la
   réussite débloque la page (`progress.tutorial` persisté). Les niveaux
-  pourvoyeurs sont l1 (× 3 pages), l2, l3, l4 et l23 — à garder cohérents avec
-  l'ordre canonique si les niveaux bougent. Deux modes d'ouverture
+  pourvoyeurs sont l1 (× 4 pages : interface, circuit, pile, lampe), l2, l3,
+  l4 et l23 — à garder cohérents avec l'ordre canonique si les niveaux bougent.
+  Deux modes d'ouverture
   (`openTutorial(pageId?, intro)`, `src/main.ts`) : **découverte** (auto-ouverture
   au début d'un niveau pourvoyeur jamais achevé — verrouille toutes les autres
   pages, même déjà débloquées) et **consultation** (bouton « Tutoriel » — toutes
   les pages débloquées par la progression sont parcourables, plus la dérogation
   du niveau courant).
+- **Didacticiel guidé** (`coach.ts`) : parcours par le geste (cliquer une pièce,
+  tourner la vue, prendre un outil, poser, gommer) présenté par la bannière
+  `#coach` au premier passage au niveau 1, jusqu'à « terminé ou passé »
+  (`progress.coach` ; réussir l1 le marque terminé, le reset complet le remet à
+  zéro). main.ts fabrique les événements (`onAction` du board, `onOrbit` de la
+  scène 3D, callbacks de clic) et surligne la cible ; la machine, pure, ne fait
+  que reconnaître le geste attendu. La page « interface » du tutoriel est le
+  mode d'emploi écrit de ce parcours.
 - L'**ordre des niveaux est canonique** (tri **strictement** croissant du score
   de `complexityBreakdown` — composantes matérielles **et** stratégies
   pédagogiques détectées par simulation ; plus de courbe « dents de scie », la

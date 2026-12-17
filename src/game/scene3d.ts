@@ -52,7 +52,7 @@ export interface Scene3D {
     focus: { x: number; y: number };
     bounds: { x0: number; x1: number; y0: number; y1: number };
   };
-  /** Composant sous le curseur (pour l'invite de clic), ou null. */
+  /** Composant interactif sous le curseur (pile comprise), ou null (diagnostic/test). */
   pickInfo(clientX: number, clientY: number): { kind: string; id: string } | null;
   dispose(): void;
 }
@@ -86,6 +86,8 @@ export function createScene3D(
     onToggleSwitch(id: string): void;
     onToggleLamp(id: string): void;
     onComponentClick(id: string): void;
+    /** Le joueur a réellement fait tourner ou zoomer la vue (didacticiel). */
+    onOrbit?(): void;
     render?: (elapsed: number, dt: number) => void;
     backdrop: BackdropName;
   },
@@ -1006,7 +1008,10 @@ export function createScene3D(
     }
     const dx = e.clientX - dragging.x;
     const dy = e.clientY - dragging.y;
-    if (Math.abs(e.clientX - downPos.x) + Math.abs(e.clientY - downPos.y) > 6) moved = true;
+    if (!moved && Math.abs(e.clientX - downPos.x) + Math.abs(e.clientY - downPos.y) > 6) {
+      moved = true;
+      opts.onOrbit?.(); // seuil franchi : le joueur a bien tourné la vue
+    }
     orbit.theta -= dx * 0.006;
     orbit.phi = Math.max(0.12, Math.min(1.5, orbit.phi - dy * 0.006));
     dragging.x = e.clientX;
@@ -1196,7 +1201,7 @@ export function createScene3D(
       const obj = pick(clientX, clientY);
       if (!obj) return null;
       const info = obj.userData['interactive'] as { kind: string; id: string } | undefined;
-      if (!info || info.kind === 'battery') return null;
+      if (!info) return null;
       return { kind: info.kind, id: info.id };
     },
     dispose() {

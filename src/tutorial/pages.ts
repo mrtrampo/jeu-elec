@@ -259,7 +259,75 @@ const FIG_COURT_CIRCUIT: TutorialFigure = figCEI(
 
 // --- contenu -----------------------------------------------------------------
 
+const FIG_INTERFACE: TutorialFigure = fig(
+  // À gauche, la boîte 3D : un boîtier, un circuit dedans, et par-dessus
+  // l'arc de rotation de la caméra (le geste « glisser »).
+  `<rect x="14" y="36" width="176" height="108" rx="10" fill="none" stroke="currentColor" stroke-width="2"/>` +
+    wire(26, 55, 44, 55) + physBattery(44) + wire(107, 55, 135, 55) + lampPicto(150, 55) + wire(165, 55, 178, 55) +
+    `<path d="M48 30 Q102 8 156 30" fill="none" stroke="currentColor" stroke-width="2"/>` +
+    `<path d="M156 30 l-9 -5 M156 30 l-2 9" fill="none" stroke="currentColor" stroke-width="2"/>` +
+    label(102, 160, 'glisser autour : la caméra tourne') +
+  // Au centre, la flèche : on traduit ce qu'on a observé en schéma.
+  wire(200, 90, 228, 90) +
+    `<path d="M228 84 l8 6 l-8 6" fill="none" stroke="currentColor" stroke-width="2"/>` +
+  // À droite, le plan quadrillé avec une lampe CEI posée dessus.
+  `<rect x="246" y="24" width="132" height="98" rx="8" fill="none" stroke="currentColor" stroke-width="2"/>` +
+    `<g stroke="currentColor" stroke-width="1" opacity="0.25">` +
+      `<line x1="279" y1="24" x2="279" y2="122"/><line x1="312" y1="24" x2="312" y2="122"/><line x1="345" y1="24" x2="345" y2="122"/>` +
+      `<line x1="246" y1="48" x2="378" y2="48"/><line x1="246" y1="73" x2="378" y2="73"/><line x1="246" y1="98" x2="378" y2="98"/>` +
+    `</g>` +
+    wire(246, 73, 300, 73) + wire(324, 73, 378, 73) +
+    `<circle cx="312" cy="73" r="12" fill="none" stroke="currentColor" stroke-width="2"/>` +
+    `<line x1="303" y1="64" x2="321" y2="82" stroke="currentColor" stroke-width="1.6"/>` +
+    `<line x1="303" y1="82" x2="321" y2="64" stroke="currentColor" stroke-width="1.6"/>` +
+    label(312, 18, 'plan de schéma') +
+  // En bas, la réserve : pile, lampe, interrupteur, gomme ; une flèche
+  // montre qu'on « monte » la pièce choisie sur le plan.
+  `<g fill="none" stroke="currentColor" stroke-width="2">` +
+    `<rect x="246" y="134" width="30" height="24" rx="6"/><rect x="282" y="134" width="30" height="24" rx="6"/>` +
+    `<rect x="318" y="134" width="30" height="24" rx="6"/><rect x="354" y="134" width="30" height="24" rx="6"/>` +
+  `</g>` +
+    `<line x1="257" y1="140" x2="257" y2="152" stroke="currentColor" stroke-width="2"/><line x1="263" y1="143" x2="263" y2="149" stroke="currentColor" stroke-width="5"/>` +
+    `<circle cx="297" cy="146" r="6" fill="none" stroke="currentColor" stroke-width="1.8"/><line x1="293" y1="142" x2="301" y2="150" stroke="currentColor" stroke-width="1.2"/><line x1="293" y1="150" x2="301" y2="142" stroke="currentColor" stroke-width="1.2"/>` +
+    `<circle cx="325" cy="148" r="2" fill="currentColor"/><line x1="325" y1="148" x2="333" y2="140" stroke="currentColor" stroke-width="2"/><circle cx="337" cy="148" r="2" fill="currentColor"/>` +
+    `<rect x="361" y="141" width="16" height="10" rx="2" fill="currentColor" opacity="0.8"/>` +
+    `<path d="M261 130 v-6 m-4 4 l4 -4 l4 4" fill="none" stroke="currentColor" stroke-width="1.6"/>` +
+    label(312, 174, 'réserve : pile, lampe, interrupteur, gomme'),
+  'Deux temps : à gauche on observe la boîte — on la fait tourner, on manœuvre interrupteurs et ampoules ; à droite on reproduit le circuit sur la grille, en prenant dans la réserve les symboles à poser, et la gomme efface les erreurs.',
+);
+
+
 export const TUTORIAL_PAGES: readonly TutorialPage[] = [
+  {
+    id: 'interface',
+    notion: 'Utiliser la boîte et les outils',
+    levelId: 'l1',
+    paragraphs: [
+      'La boîte d’abord : fais glisser le doigt ou la souris autour d’elle pour la regarder sous tous les angles (la molette ou un pincement zooment). Clique un interrupteur pour le basculer, une ampoule pour la dévisser ou la revisser : chaque geste change ce que tu observes, et rien ne casse.',
+      'Le schéma ensuite : sous le plan se trouve la réserve, avec exactement les composants présents dans la boîte. Prends un outil — Pile, Lampe ou Interrupteur — puis clique une case pour poser son symbole. « Tourner » (touche T) oriente le symbole avant de le poser.',
+      'La rangée du haut sert à câbler et à corriger : « Fil » relie deux bornes en deux clics, « Gomme » efface un symbole ou un fil, « Tout effacer » vide le plan. Avec « Sélection », fais glisser un élément pour le déplacer ; le raccourci clavier de chaque outil est dans son infobulle.',
+      'Deux repères pour ne pas te perdre : le bandeau du haut change de niveau, ouvre le tutoriel et les indices ; le message au-dessus du plan te dit où tu en es — compte des composants, connexions à vérifier, ou schéma juste.',
+    ],
+    figure: FIG_INTERFACE,
+    view3d: {
+      parts: [
+        // Triangle du niveau 1 : pile, interrupteur, lampe, câblés le long
+        // des arêtes — les trois pièces cliquables illustrées d’un coup.
+        { kind: 'battery', x: -0.5, z: 0, rotY: Math.PI / 2 },
+        { kind: 'switch', x: 0.25, z: -0.433, rotY: -Math.PI / 6, closed: true },
+        { kind: 'lamp', x: 0.25, z: 0.433, rotY: (-5 * Math.PI) / 6, lit: 1 },
+      ],
+      links: [
+        { a: [0, 1], b: [1, 0] },
+        { a: [1, 1], b: [2, 0] },
+        { a: [2, 1], b: [0, 0] },
+      ],
+      screwCycle: true,
+      toggle: 1,
+      caption:
+        'Tout se touche : glisse sur le fond pour faire tourner la caméra, clique l’interrupteur pour le basculer, l’ampoule pour la dévisser puis la revisser. Tu as le droit de tout manipuler, c’est fait pour ça.',
+    },
+  },
   {
     id: 'circuit',
     notion: 'Le circuit électrique',
