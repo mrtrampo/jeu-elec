@@ -143,8 +143,8 @@ export function createScene3D(
   // Correction de recentrage, en unités monde sur les axes locaux de la
   // caméra : la projection en perspective déplace la boîte englobante du
   // contenu loin du point visé par l'orbite. `center` recentre non pas la
-  // cible de l'orbite, mais l'empreinte écran réelle du contenu, recalculée à
-  // chaque cadrage (voir `ensureFit`).
+  // cible de l'orbite, mais l'empreinte écran réelle du contenu interactif
+  // (hors pile), recalculée à chaque cadrage (voir `ensureFit`).
   const center = { x: 0, y: 0 };
   // Taille de la zone libre (non recouverte par l'interface), en fractions de
   // fenêtre : la distance de la caméra est calculée pour que la scène entière
@@ -165,6 +165,10 @@ export function createScene3D(
   const components = new Map<string, ComponentParts>();
   /** Groupes des composants montés au plateau : le sujet du cadrage. */
   const componentGroups: THREE.Group[] = [];
+  /** Sous-ensemble des groupes qui ne sont pas des piles (le sujet du centrage). */
+  const interactiveGroups: THREE.Group[] = [];
+  /** Boîte englobante des seuls composants interactifs : sur elle qu'on centre. */
+  const interactiveBox = new THREE.Box3();
 
   /**
    * Remplit `box` avec la boîte englobante du contenu.
@@ -182,11 +186,21 @@ export function createScene3D(
    * seule : sans cette enveloppe d'animation, actionner un interrupteur ou
    * visser une ampoule modifierait la boîte, donc recalerait distance et
    * centrage de la caméra à chaque image.
+   *
+   * Avec `centerBox` (caméra de jeu) : remplie en plus de `box`, mais avec le
+   * seul sujet du centrage — les composants interactifs. La pile, jamais
+   * manipulée, compte pour le zoom (elle reste dans l'image) mais pas pour le
+   * centrage (la vue se centre sur ce que le joueur observe et actionne).
    */
-  function collectContentBox(box: THREE.Box3, includeTray = false): void {
+  function collectContentBox(
+    box: THREE.Box3,
+    includeTray = false,
+    centerBox?: THREE.Box3,
+  ): void {
     box.makeEmpty();
+    if (centerBox) centerBox.makeEmpty();
     const leaf = new THREE.Box3();
-    const walk = (obj: THREE.Object3D): void => {
+    const walk = (obj: THREE.Object3D, into: THREE.Box3[]): void => {
       if (!obj.visible) return;
       const mesh = obj as THREE.Mesh;
       if (mesh.isMesh && mesh.geometry) {
@@ -206,23 +220,27 @@ export function createScene3D(
           const bb = geo.boundingBox;
           if (bb) {
             leaf.copy(bb).applyMatrix4(mesh.matrixWorld);
-            box.union(leaf);
+            for (const t of into) t.union(leaf);
           }
         }
       }
-      for (const c of obj.children) walk(c);
+      for (const c of obj.children) walk(c, into);
     };
     // Le sujet du cadrage : tout le plateau (photo) ou les composants seuls
     // (jeu), ces derniers augmentés des fils révélés, qui restent dans leur
-    // quartier mais débordent un peu des broches.
+    // quartier mais débordent un peu des broches. La pile et les fils ne sont
+    // pas centrés : eux ne font qu'entrer dans le zoom.
     const walkAll = (): void => {
+      const zoomOnly: THREE.Box3[] = [box];
+      const framed: THREE.Box3[] = centerBox ? [box, centerBox] : [box];
       if (includeTray) {
-        walk(trayGroup);
+        walk(trayGroup, zoomOnly);
       } else {
-        for (const g of componentGroups) walk(g);
+        for (const g of componentGroups)
+          walk(g, centerBox && !interactiveGroups.includes(g) ? zoomOnly : framed);
         if (revealGroup.children.length > 0) {
           revealGroup.updateWorldMatrix(true, true);
-          walk(revealGroup);
+          walk(revealGroup, zoomOnly);
         }
       }
     };
@@ -256,7 +274,7 @@ export function createScene3D(
 
   /** Reconstruit la boîte englobante du contenu et redemande le cadrage. */
   function refreshContentBox(): void {
-    collectContentBox(contentBox);
+    collectContentBox(contentBox, false, interactiveBox);
     fitDirty = true;
   }
 
@@ -355,9 +373,12 @@ export function createScene3D(
       return;
     }
     fitDist = solveFit(contentBox, 2.2);
+    // On centre sur la part interactive (sans la pile, qui ne sert qu'au
+    // zoom) ; s'il n'y a rien d'autre qu'une pile, on retombe sur le contenu.
+    const centerBox = interactiveBox.isEmpty() ? contentBox : interactiveBox;
     const visH = 2 * fitDist * Math.tan((camera.fov * Math.PI) / 360);
     for (let pass = 0; pass < 3; pass++) {
-      const b = bboxAt(fitDist, contentBox);
+      const b = bboxAt(fitDist, centerBox);
       // Centre visé : centre de la zone libre en NDC, soit (2·focus).
       const dx = 2 * focus.x - (b.x0 + b.x1) / 2;
       const dy = 2 * focus.y - (b.y0 + b.y1) / 2;
@@ -604,6 +625,7 @@ export function createScene3D(
     push(pickables, group, true);
     components.set(def.id, parts);
     componentGroups.push(group); // le cadrage serré ne compte que ces groupes
+    interactiveGroups.push(group); // et l'ampoule est manipulable : elle centre
     refreshContentBox(); // le cadrage doit compter ce nouveau composant
   }
 
@@ -616,6 +638,7 @@ export function createScene3D(
     push(pickables, group, true);
     components.set(def.id, parts);
     componentGroups.push(group); // le cadrage serré ne compte que ces groupes
+    interactiveGroups.push(group); // et la lame est manipulable : elle centre
     refreshContentBox(); // le cadrage doit compter ce nouveau composant
   }
 
@@ -630,7 +653,8 @@ export function createScene3D(
     trayGroup.add(group);
     push(pickables, group, true);
     components.set(def.id, parts);
-    componentGroups.push(group); // le cadrage serré ne compte que ces groupes
+    componentGroups.push(group); // la pile entre dans le zoom…
+    // …mais pas dans interactiveGroups : jamais manipulée, elle ne centre pas.
     refreshContentBox(); // le cadrage doit compter ce nouveau composant
   }
 
