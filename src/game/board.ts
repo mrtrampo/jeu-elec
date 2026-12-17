@@ -28,11 +28,12 @@ const RING = 1;
 
 type Tool = ComponentKind | 'wire' | 'erase' | 'select';
 
-/** Composants à poser depuis la palette (quantités limitées par niveau). */
+/** Composants à poser depuis la palette (quantités limitées par niveau).
+ *  L'ordre est canonique : pile, interrupteurs, lampes. */
 const PALETTE_TOOLS: Array<{ tool: ComponentKind; label: string; hint: string }> = [
   { tool: 'battery', label: 'Pile', hint: 'Poser une pile' },
-  { tool: 'lamp', label: 'Lampe', hint: 'Poser une lampe' },
   { tool: 'switch', label: 'Interrupteur', hint: 'Poser un interrupteur' },
+  { tool: 'lamp', label: 'Lampe', hint: 'Poser une lampe' },
 ];
 
 interface Options {
@@ -375,7 +376,7 @@ export class Board {
   /**
    * Outil de pose qui prend la suite de `kind` quand sa réserve est épuisée :
    * le prochain type encore en réserve dans l'ordre de la palette (pile →
-   * lampes → interrupteurs, en bouclant), les fils quand il ne reste plus
+   * interrupteurs → lampes, en bouclant), les fils quand il ne reste plus
    * rien. Le joueur enchaîne ainsi ses poses sans jamais re-sélectionner.
    */
   private nextToolAfter(kind: ComponentKind): Tool {
