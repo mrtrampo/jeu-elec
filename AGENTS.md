@@ -30,6 +30,23 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   badges, bascule de la modale) ; présuppose `npx vite --port 5199` et un
   chromium Playwright hors dépôt — en-tête du script pour la configuration
 
+## Déploiement (Vercel)
+
+- Production : **`https://jeu-elec.alexandredomange.fr`** — projet Vercel
+  `jeu-elec` (`prj_IfQK2yzeGKKnwaxpybDBi5aPngJO`), **auto-déploiement GitHub** :
+  chaque push sur `main` construit (`npm run build` → `dist`) et publie.
+- Anti-indexation : `vercel.json` pose `X-Robots-Tag: noindex, nofollow` et
+  `public/robots.txt` interdit tout le site (jeu de classe, non public).
+- DNS chez OVH : CNAME `jeu-elec` → `4b9f88dcf7eb112e.vercel-dns-017.com`
+  (cible propre au projet, rang 1 de `GET /v6/domains/<domaine>/config`) ;
+  certificat HTTPS émis automatiquement par Vercel.
+- Token d'API Vercel scopé sur le projet : `/etc/ia/secrets/vercel/jeu-elec/token`
+  (convention machine : README de `/etc/ia/secrets/vercel/`). Utile pour
+  domaine, alias et statut des déploiements ; ne jamais écrire le token dans
+  les logs ni dans le dépôt.
+- Authentification Vercel sur les URLs de déploiement **désactivée**
+  (`ssoProtection: null`) — sinon la classe verrait un login.
+
 ## Structure et conventions
 
 - `src/game/` : logique **pure et testée sans DOM** — `solver.ts` (MNA, source de vérité),
