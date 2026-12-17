@@ -17,13 +17,18 @@ export interface Scene3D {
   updateState(states: Record<string, { closed?: boolean; screwed?: boolean }>, currents: Record<string, number>): void;
   /** Fait clignoter les fils de la liaison révélée, puis met à jour l'état. */
   flashWire(a: string, b: string): void;
-  /** Ouvre la boîte : les fils cachés sont posés SUR le plateau. */
-  revealWires(links: [string, string][], durationMs?: number): void;
   /**
-   * Photo JPEG (data URL) du plateau prise hors animation : vue plongeante du
-   * dessus, le plateau entier visible, la vue à l'écran n'est pas modifiée.
+   * Ouvre la boîte : les fils cachés sont posés SUR le plateau.
+   * `onDone` est appelé une fois, quand le couvercle est totalement levé
+   * (utile pour photographier l'état révélé).
    */
-  capturePhoto(): string;
+  revealWires(links: [string, string][], durationMs?: number, onDone?: () => void): void;
+  /**
+   * Photo JPEG (data URL) du plateau prise hors animation : par défaut vue
+   * plongeante du dessus, le plateau entier visible ; avec `overhead=false`
+   * (couvercle levé), angle de la vue de jeu. La vue à l'écran n'est pas modifiée.
+   */
+  capturePhoto(overhead?: boolean): string;
   /** Change le décor d'ambiance. */
   setBackdrop(name: BackdropName): void;
   /** Ramène doucement la caméra à sa vue initiale (face, légèrement plongée). */
@@ -767,7 +772,7 @@ export function createScene3D(
     }
   }
 
-  function revealWires(links: [string, string][], durationMs = 1100): void {
+  function revealWires(links: [string, string][], durationMs = 1100, onDone?: () => void): void {
     buildRevealWires(links);
     // Le plateau se soulève, bascule, puis devient fantôme : les fils roulés
     // dessous restent apparents au-dessus de la table.
@@ -799,6 +804,7 @@ export function createScene3D(
       updateCamera();
       renderer.render(scene, camera);
       if (k < 1) requestAnimationFrame(open);
+      else onDone?.();
     };
     requestAnimationFrame(open);
   }
@@ -1028,13 +1034,18 @@ export function createScene3D(
     },
     flashWire,
     revealWires,
-    capturePhoto() {
+    capturePhoto(overhead = true) {
       // Photo « souvenir » du niveau réussi : le plateau vu d'en haut (vue
       // plongeante), chaque composant bien identifiable — pas la table ni la
       // vue de biais du jeu. L'angle gauche/droite reste celui de la vue
       // initiale, pour qu'on reconnaisse l'orientation du circuit.
       const box = new THREE.Box3();
-      collectContentBox(box, true); // plateau inclus : c'est lui qu'on veut entier
+      // Couvercle baissé : le plateau entier est le sujet. Couvercle levé, il
+      // est entièrement fantôme et ne compte plus — on cadre alors sur les
+      // composants et les fils révélés (la boîte serait alors vide).
+      const trayMat = tray.material as THREE.Material;
+      const trayGone = trayMat.transparent && trayMat.opacity < 0.05;
+      collectContentBox(box, !trayGone);
       box.expandByScalar(0.06); // un peu d'air autour du plateau
       const PW = 960;
       const PH = 720;
@@ -1053,7 +1064,10 @@ export function createScene3D(
       viewArea.w = 1;
       viewArea.h = 1;
       orbit.theta = DEFAULT_ORBIT.theta;
-      orbit.phi = 0.26; // quasi à la verticale (à 0, la caméra regarde « à pic » et perd ses repères)
+      // Vue plongeante pour la boîte fermée ; pour la photo « couvercle levé »
+      // (plateau fantôme, fils à plat sur la table), l'angle de jeu rend mieux
+      // la scène et évite les décrochements du cadrage vertical.
+      orbit.phi = overhead ? 0.26 : DEFAULT_ORBIT.phi; // à la verticale (à 0, la caméra regarde « à pic » et perd ses repères)
       renderer.setSize(PW, PH, false);
       camera.aspect = PW / PH;
       camera.updateProjectionMatrix();

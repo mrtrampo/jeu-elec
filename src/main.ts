@@ -113,6 +113,7 @@ const rewardSlots = $('reward-slots');
 const resultModal = $('result-modal');
 const resultTitle = $('result-title');
 const resultPhoto = $('result-photo') as HTMLImageElement;
+const resultPhotoHint = $('result-photo-hint');
 const resultSchema = $('result-schema');
 const resultViewToggle = $('result-view-toggle') as HTMLButtonElement;
 const resultRewards = $('result-rewards');
@@ -551,6 +552,7 @@ function runCheck(schematic: Schematic, silent = false): void {
     // Photo du plateau TEL QU'IL ÉTAIT (boîte encore fermée) : la modale de
     // résultat la montrera pendant que le câblage se révèle en 3D.
     const photo = scene?.capturePhoto() ?? '';
+    resultRevealedPhoto = ''; // la révélation en cours le rechargera en fin d'animation
     const finishedIdx = idx;
     if (!progress.solved.includes(level.id)) progress.solved.push(level.id);
     // Les notions « pourvues » par ce niveau sont débloquées définitivement
@@ -588,7 +590,15 @@ function runCheck(schematic: Schematic, silent = false): void {
         reduced ? 400 : CELEBRATE_MS + 300,
       ),
     );
-    scene?.revealWires(level.links.map(([a, b]) => [a, b] as [string, string]), 2000);
+    scene?.revealWires(
+      level.links.map(([a, b]) => [a, b] as [string, string]),
+      2000,
+      // Couvercle entièrement levé : deuxième cliché, que la modale montrera
+      // quand on cliquera sur la boîte pour « lever » les fils.
+      () => {
+        resultRevealedPhoto = scene?.capturePhoto(false) ?? '';
+      },
+    );
     setCheckState('ok', true); // le toast « Bravo » suffit, pas de doublon
     return;
   }
@@ -1146,6 +1156,7 @@ function stopCelebration(): void {
   celebrateTimers.forEach((t) => window.clearTimeout(t));
   celebrateTimers = [];
   cancelAnimationFrame(celebrateRaf);
+  resultRevealedPhoto = ''; // une célébration interrompue n'aura pas de photo « boîte levée »
   closeResultModal(); // restaure panneau et caméra si la modale était ouverte
   if (schemaPanel.classList.contains('tucked')) {
     schemaPanel.classList.remove('tucked');
@@ -1193,6 +1204,7 @@ function setResultView(showSchema: boolean): void {
   const show = showSchema && hasSchema;
   resultSchema.hidden = !show;
   resultPhoto.hidden = show || !resultHasPhoto;
+  resultPhotoHint.hidden = resultPhoto.hidden;
   resultViewToggle.hidden = !resultHasPhoto || !hasSchema;
   const label = resultViewToggle.querySelector('span');
   const use = resultViewToggle.querySelector('use');
@@ -1203,6 +1215,53 @@ function setResultView(showSchema: boolean): void {
 // Le bouton n'est cliquable que si les deux vues existent : la photo visible
 // ⇔ le schéma est caché, et réciproquement.
 resultViewToggle.addEventListener('click', () => setResultView(!resultPhoto.hidden));
+
+// --- bascule « lever / baisser la boîte » au clic sur la photo --------------------
+
+/** Photo de la boîte fermée, prise à la victoire : on la remet en baissant le couvercle. */
+let resultPhotoClosedSrc = '';
+/** Photo du couvercle entièrement levé (câblage visible), prise à la fin de la révélation. */
+let resultRevealedPhoto = '';
+/** La photo de la modale montre-t-elle le couvercle levé (câblage révélé) ? */
+let resultPhotoOpen = false;
+
+/** Met l'état de bascule dans les textes : mot d'accessibilité de la photo et consigne. */
+function syncResultPhotoState(): void {
+  resultPhoto.setAttribute('aria-pressed', String(resultPhotoOpen));
+  resultPhoto.alt = resultPhotoOpen
+    ? 'Le couvercle soulevé laisse voir le câblage caché de la boîte'
+    : 'Le circuit avant l’ouverture de la boîte';
+  resultPhotoHint.textContent = resultPhotoOpen
+    ? 'Clique encore sur la boîte : le couvercle redescend et cache de nouveau les fils.'
+    : 'Clique sur la boîte : le couvercle se soulève et laisse voir le câblage caché.';
+}
+
+/**
+ * Lève ou baisse le couvercle sur la photo de la modale, en basculant entre la
+ * photo de la boîte fermée et celle prise une fois le câblage révélé. Si
+ * l'animation de révélation n'est pas encore terminée (clic très précoce en
+ * animations réduites), la scène est photographiée sur le moment — sans mise
+ * en cache — et un clic suivant prendra la photo finie.
+ */
+function toggleResultPhoto(): void {
+  if (!resultHasPhoto) return;
+  const open = !resultPhotoOpen;
+  const src = open ? resultRevealedPhoto || (scene?.capturePhoto(false) ?? '') : resultPhotoClosedSrc;
+  if (!src) return;
+  resultPhotoOpen = open;
+  resultPhoto.src = src;
+  syncResultPhotoState();
+  // Petit fondu : le couvercle semble coulisser plutôt que clignoter.
+  resultPhoto.animate([{ opacity: 0.15 }, { opacity: 1 }], { duration: 280, easing: 'ease-out' });
+}
+
+resultPhoto.addEventListener('click', toggleResultPhoto);
+resultPhoto.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault();
+    toggleResultPhoto();
+  }
+});
 
 /**
  * Fenêtre de résultat ouverte après l'animation de fin de niveau : titre,
@@ -1222,6 +1281,10 @@ function showResultModal(levelIdx: number, photo: string, gained: RewardKey[], w
     resultPhoto.removeAttribute('src');
     resultPhoto.hidden = true;
   }
+  // La bascule « lever / baisser la boîte » repart couvercle baissé.
+  resultPhotoClosedSrc = photo;
+  resultPhotoOpen = false;
+  syncResultPhotoState();
   // Bascule « scène 3D ↔ schéma » : cliché du plan de dessin (qui porte
   // encore le schéma vainqueur, le panneau n'est que glissé hors écran).
   resultHasPhoto = !resultPhoto.hidden;
@@ -1235,8 +1298,10 @@ function showResultModal(levelIdx: number, photo: string, gained: RewardKey[], w
     const isNew = gained.includes(spec.key);
     li.className = `rr-item rr-kind-${spec.icon}${got[spec.key] ? ' earned' : ''}${isNew ? ' gain' : ''}`;
     // Médaillon façon médaille (pièce pour les ampoules, rosette pour les
-    // badges) Pastille centrale : coche si obtenu, cadenas sinon — l'état se
-    // lit sans la couleur. Les rayons tournent doucement derrière l'obtenu.
+    // badges). Pastille centrale : coche si obtenu, cadenas sinon — l'état se
+    // lit sans la couleur. Trois régimes bien distincts : « À obtenir » (gris
+    // verrouillé), « Obtenu » (doré calme, sans halo ni animation) et
+    // « Nouveau ! » (halo de rayons pulsants, cf. style.css).
     const medal = document.createElement('span');
     medal.className = 'rr-medal';
     medal.innerHTML =
@@ -1269,7 +1334,7 @@ function showResultModal(levelIdx: number, photo: string, gained: RewardKey[], w
     li.appendChild(scoreSlot);
     const state = document.createElement('span');
     state.className = `rr-state${isNew ? ' new' : ''}`;
-    state.textContent = isNew ? 'Nouveau !' : got[spec.key] ? 'Obtenu' : 'À gagner';
+    state.textContent = isNew ? 'Nouveau !' : got[spec.key] ? 'Obtenu' : 'À obtenir';
     li.appendChild(state);
     if (!li.title) li.title = got[spec.key] ? `Obtenu : ${REWARD_NAMES[spec.key]}.` : spec.criterion;
     if (isNew) {

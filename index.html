@@ -220,7 +220,15 @@
     <div id="result-modal" class="modal-backdrop on-top" aria-hidden="true">
       <div class="modal modal-result" role="dialog" aria-modal="true" aria-labelledby="result-title">
         <h2 id="result-title" class="result-title"></h2>
-        <img id="result-photo" class="result-photo" alt="Le circuit avant l’ouverture de la boîte" />
+        <img
+          id="result-photo"
+          class="result-photo"
+          alt="Le circuit avant l’ouverture de la boîte"
+          role="button"
+          tabindex="0"
+          aria-pressed="false"
+        />
+        <p id="result-photo-hint" class="result-photo-hint" hidden></p>
         <div id="result-schema" class="result-schema" hidden aria-label="Mon schéma"></div>
         <button id="result-view-toggle" type="button" class="btn-quiet" hidden>
           <svg class="ic" aria-hidden="true"><use href="#ic-grid" /></svg><span></span>
