@@ -404,7 +404,8 @@ function rewardSpecs(level: LevelDef): RewardSpec[] {
     key: 'norms',
     icon: 'medal',
     label: 'Aux normes',
-    criterion: 'Badge : un tracé sans faute — pas de superposition, pas de segment en trop. La longueur ne compte pas.',
+    criterion:
+      'Badge : un tracé sans faute — pas de superposition, pas de segment en trop, aucun bout de fil qui pend, aucun coude évitable. La longueur ne compte pas.',
   });
   return specs;
 }

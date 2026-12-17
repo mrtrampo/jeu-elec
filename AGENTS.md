@@ -28,6 +28,14 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
 - `src/game/` : logique **pure et testée sans DOM** — `solver.ts` (MNA, source de vérité),
   `graph.ts` (schéma ↔ graphe + isomorphisme), `validate.ts`, `unionfind.ts`, `types.ts`.
   Ne pas y importer Three.js ni toucher `document`.
+- Badge « Aux normes » (`rewards.ts`) : superposition, segment superflu, **bout de fil
+  qui pend** (extrémité de fil qui n'est aucune borne) et **coude inutile** (chaînon plus
+  coudé que le minimum possible obstacles en place, Dijkstra lexicographique coudes×
+  longueur). Le routage automatique `findPath` (`board.ts`) est **minimal en coudes** par
+  construction — ne pas le dégrader, sinon le jeu punirait ses propres tracés. Le badge
+  n'évalue que des schémas validés : `wire-solver.ts` offline n'optimise que la longueur,
+  ses solutions peuvent donc être marquées `clean: false` (ou être retouchées à la main à
+  longueur égale, comme l41/l42/l43/l45).
 - `src/game/scene3d.ts` (Three.js) et `src/game/board.ts` (SVG) : affichage et
   interactions uniquement ; l'état du jeu vit dans `src/main.ts`.
 - `src/levels/*.json` : niveaux déclaratifs (composants + câblage + consigne + indices) ;

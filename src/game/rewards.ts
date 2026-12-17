@@ -17,7 +17,19 @@
  * - pas de superposition : deux segments ne partagent plus d'un point de
  *   grille (déjà interdit à l'édition, revérifié ici) ;
  * - pas de segment superflu : retirer n'importe quelle arête-unité doit
- *   changer la connectivité (tracé minimal, pas de cycle de fils).
+ *   changer la connectivité (tracé minimal, pas de cycle de fils) ;
+ * - pas de bout de fil qui pend : toute extrémité de fil est une borne — un
+ *   fil oublié en l'air ne porte aucun courant, il est invisible du solveur
+ *   mais reste une faute de dessin classique ;
+ * - pas de coude inutile : entre deux points notables (borne ou jonction),
+ *   le tracé ne doit pas compter plus de coudes que le MINIMUM possible avec
+ *   les obstacles en place. Sur la grille, tous les cheminements entre deux
+ *   points ont la même longueur (distance de Manhattan) : l'escalier est donc
+ *   invisible du badge « Économie de fils » — le nombre de coudes est la
+ *   seule mesure de la propreté du tracé que les autres badges ne voient pas.
+ *   Le routage automatique du jeu (`findPath` dans board.ts) est lui-même
+ *   minimal en coudes : cette règle ne peut jamais incriminer un fil que le
+ *   jeu a tracé tout seul, uniquement des chaînons posés par le joueur.
  *
  * Règle écartée — les croisements : sur la grille du jeu, deux fils qui
  * partagent un point de grille sont CONNECTÉS (règle moteur, documentée). Un
@@ -27,9 +39,10 @@
  * Jonction à ≥3 branches : la grille impose le point de jonction, règle
  * toujours satisfaite. Terminaux tous reliés : redondant avec la validation.
  */
+import { componentTerminals } from './graph'
 import type { Schematic } from './graph'
 
-export type NormViolation = 'overlap' | 'extra-segment'
+export type NormViolation = 'overlap' | 'extra-segment' | 'loose-end' | 'needless-corner'
 
 const key = (x: number, y: number): string => `${x},${y}`
 
@@ -132,9 +145,226 @@ export function hasExtraSegment(s: Schematic): boolean {
   const edges = unitEdges(s)
   for (const e of edges) {
     const [a, b] = e.split('~')
-    if (pathExists(edges, a, b, e)) return true
+    if (pathExists(edges, a!, b!, e)) return true
   }
   return false
+}
+
+// --- bouts qui pendent et coudes inutiles -------------------------------------------
+
+const parsePt = (k: string): { x: number; y: number } => {
+  const [x, y] = k.split(',').map(Number)
+  return { x: x!, y: y! }
+}
+
+/** Voisins de chaque point de grille dans le graphe des fils seuls. */
+function wireAdjacency(s: Schematic): Map<string, Set<string>> {
+  const adj = new Map<string, Set<string>>()
+  const link = (p: string, q: string): void => {
+    let set = adj.get(p)
+    if (!set) adj.set(p, (set = new Set()))
+    set.add(q)
+  }
+  for (const e of unitEdges(s)) {
+    const [a, b] = e.split('~')
+    link(a!, b!)
+    link(b!, a!)
+  }
+  return adj
+}
+
+/** Points de grille qui sont des bornes de composant. */
+function terminalKeys(s: Schematic): Set<string> {
+  const out = new Set<string>()
+  for (const c of s.components) {
+    const t = componentTerminals(c)
+    out.add(key(t.a.x, t.a.y))
+    out.add(key(t.b.x, t.b.y))
+  }
+  return out
+}
+
+/**
+ * Extrémités de fil qui ne sont aucune borne : le courant n'y va pas, le
+ * solveur ne les voit pas, la validation les ignore — mais « un fil qui pend
+ * au milieu de la planche » est une faute de dessin bien réelle.
+ */
+export function looseEndKeys(s: Schematic): string[] {
+  const adj = wireAdjacency(s)
+  const terms = terminalKeys(s)
+  const out: string[] = []
+  for (const [p, nbs] of adj) if (nbs.size === 1 && !terms.has(p)) out.push(p)
+  return out
+}
+
+/** Cases des composants (ancre + deux bornes) : obstacles au routage, comme le plateau. */
+function componentCells(s: Schematic): Set<string> {
+  const out = new Set<string>()
+  for (const c of s.components) {
+    out.add(key(c.x, c.y))
+    const t = componentTerminals(c)
+    out.add(key(t.a.x, t.a.y))
+    out.add(key(t.b.x, t.b.y))
+  }
+  return out
+}
+
+/**
+ * Chaîne maximale de fils entre deux points notables — borne ou jonction
+ * (point de degré ≠ 2). Les points de degré 2 intermédiaires sont le tracé
+ * lui-même, ses coudes compris.
+ */
+function wireChains(s: Schematic): string[][] {
+  const adj = wireAdjacency(s)
+  const terms = terminalKeys(s)
+  const isKey = (p: string): boolean => terms.has(p) || (adj.get(p)?.size ?? 0) !== 2
+  const edgeKey = (a: string, b: string): string => (a < b ? `${a}~${b}` : `${b}~${a}`)
+  const used = new Set<string>()
+  const chains: string[][] = []
+  for (const start of adj.keys()) {
+    if (!isKey(start)) continue
+    for (const first of adj.get(start) ?? []) {
+      if (used.has(edgeKey(start, first))) continue
+      const pts = [start, first]
+      used.add(edgeKey(start, first))
+      let cur = first
+      while (!isKey(cur)) {
+        const prevPt = pts[pts.length - 2]!
+        let nxt: string | undefined
+        for (const q of adj.get(cur) ?? []) if (q !== prevPt) nxt = q
+        if (nxt === undefined || used.has(edgeKey(cur, nxt))) break
+        used.add(edgeKey(cur, nxt))
+        pts.push(nxt)
+        cur = nxt
+      }
+      chains.push(pts)
+    }
+  }
+  return chains
+}
+
+/** Nombre de changements de direction (coudes) le long d'une suite de pas unité. */
+function countCorners(pts: string[]): number {
+  let n = 0
+  for (let i = 1; i < pts.length - 1; i++) {
+    const a = parsePt(pts[i - 1]!)
+    const b = parsePt(pts[i]!)
+    const c = parsePt(pts[i + 1]!)
+    if (c.x - b.x !== b.x - a.x || c.y - b.y !== b.y - a.y) n++
+  }
+  return n
+}
+
+// Coût encodé « coudes × BIG + longueur » : BIG dépasse toute longueur de
+// chemin simple sur la grille, donc minimiser ce coût = minimiser les coudes,
+// puis la longueur à coudes égaux.
+const CORNER_COST = 10000
+
+/**
+ * Plus petit nombre de coudes d'un chemin à angles droits rejoignant `from` à
+ * `to` : Dijkstra lexicographique (coudes, longueur) sur l'état
+ * (point, direction d'arrivée). `own` (les points de la chaîne comparée) est
+ * toujours franchissable — le tracé actuel est donc toujours une solution
+ * admissible et le retour ne peut jamais dépasser le nombre de coudes actuel ;
+ * `blocked` (composants et autres fils) est infranchissable, comme au plateau.
+ * `null` si aucun chemin — ne peut arriver que si la chaîne est coupée.
+ */
+function minCorners(
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+  own: Set<string>,
+  blocked: Set<string>,
+  bounds: { minX: number; maxX: number; minY: number; maxY: number },
+): number | null {
+  const allowed = (p: { x: number; y: number }): boolean =>
+    (p.x === from.x && p.y === from.y) ||
+    (p.x === to.x && p.y === to.y) ||
+    own.has(key(p.x, p.y)) ||
+    (p.x >= bounds.minX &&
+      p.x <= bounds.maxX &&
+      p.y >= bounds.minY &&
+      p.y <= bounds.maxY &&
+      !blocked.has(key(p.x, p.y)))
+  const dirs = [
+    [1, 0],
+    [-1, 0],
+    [0, 1],
+    [0, -1],
+  ]
+  const skey = (p: { x: number; y: number }, d: number): string => `${p.x},${p.y},${d}`
+  const dist = new Map<string, number>()
+  const seen = new Set<string>()
+  for (let d = 0; d < 4; d++) dist.set(skey(from, d), 0)
+  for (;;) {
+    let bestK: string | null = null
+    let bestV = Infinity
+    for (const [k, v] of dist) {
+      if (v < bestV && !seen.has(k)) {
+        bestV = v
+        bestK = k
+      }
+    }
+    if (bestK === null) return null
+    if (bestK.startsWith(`${to.x},${to.y},`)) return Math.floor(bestV / CORNER_COST)
+    seen.add(bestK)
+    const [x, y, d] = bestK.split(',').map(Number)
+    for (let nd = 0; nd < 4; nd++) {
+      if (nd === (d! ^ 1)) continue // on ne repart jamais en arrière
+      const np = { x: x! + dirs[nd]![0], y: y! + dirs[nd]![1] }
+      if (!allowed(np)) continue
+      const nk = skey(np, nd)
+      if (seen.has(nk)) continue
+      const nv = bestV + (nd === d ? 0 : CORNER_COST) + 1
+      if ((dist.get(nk) ?? Infinity) > nv) dist.set(nk, nv)
+    }
+  }
+}
+
+/**
+ * Chaînes dont le tracé compte plus de coudes que le strict nécessaire :
+ * l'escalier est une faute seulement si un tracé moins coudé passait avec les
+ * composants et les autres fils EN PLACE — un détour forcé n'est jamais puni.
+ */
+export function needlessCornerChains(s: Schematic): string[][] {
+  if (s.wires.length === 0) return []
+  const compCells = componentCells(s)
+  let minX = Infinity
+  let maxX = -Infinity
+  let minY = Infinity
+  let maxY = -Infinity
+  const grow = (x: number, y: number): void => {
+    minX = Math.min(minX, x)
+    maxX = Math.max(maxX, x)
+    minY = Math.min(minY, y)
+    maxY = Math.max(maxY, y)
+  }
+  const allWirePts = new Set<string>()
+  for (const w of s.wires)
+    for (const p of unitPoints(w)) {
+      allWirePts.add(p)
+      const { x, y } = parsePt(p)
+      grow(x, y)
+    }
+  for (const c of s.components) {
+    grow(c.x, c.y)
+    const t = componentTerminals(c)
+    grow(t.a.x, t.a.y)
+    grow(t.b.x, t.b.y)
+  }
+  // Marge d'un corridor autour du contenu : c'est exactement ce que le
+  // routage du plateau a le droit d'emprunter au-delà des pièces.
+  const bounds = { minX: minX - 1, maxX: maxX + 1, minY: minY - 1, maxY: maxY + 1 }
+  const bad: string[][] = []
+  for (const pts of wireChains(s)) {
+    const corners = countCorners(pts)
+    if (corners === 0) continue
+    const own = new Set(pts)
+    const blocked = new Set<string>(compCells)
+    for (const p of allWirePts) if (!own.has(p)) blocked.add(p)
+    const min = minCorners(parsePt(pts[0]!), parsePt(pts[pts.length - 1]!), own, blocked, bounds)
+    if (min !== null && corners > min) bad.push(pts)
+  }
+  return bad
 }
 
 export interface NormReport {
@@ -148,6 +378,8 @@ export function checkNorms(s: Schematic): NormReport {
   const overlaps = overlappingPairs(s)
   if (overlaps.length > 0) violations.push('overlap')
   if (hasExtraSegment(s)) violations.push('extra-segment')
+  if (looseEndKeys(s).length > 0) violations.push('loose-end')
+  if (needlessCornerChains(s).length > 0) violations.push('needless-corner')
   return { violations, overlaps }
 }
 

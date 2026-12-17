@@ -3,8 +3,10 @@ import {
   checkNorms,
   evaluateRewards,
   hasExtraSegment,
+  looseEndKeys,
   meetsNorms,
   mergeRewards,
+  needlessCornerChains,
   overlappingPairs,
   rewardCount,
   wireLength,
@@ -92,27 +94,97 @@ describe('règle — pas de segment superflu', () => {
   });
 });
 
+describe('règle — pas de bout de fil qui pend', () => {
+  it('un fil oublié en l’air sur la planche est une faute', () => {
+    const s: Schematic = { ...cleanLoop, wires: [...cleanLoop.wires, wire(1, 3, 1, 6)] };
+    expect(checkNorms(s).violations).toContain('loose-end');
+    expect(meetsNorms(s)).toBe(false);
+    expect(looseEndKeys(s)).toEqual(['1,6']);
+  });
+  it('un fil posé sur le corps d’une pile et non sur une borne est une faute', () => {
+    const s: Schematic = { ...cleanLoop, wires: [...cleanLoop.wires, wire(2, 2, 2, 6)] };
+    expect(checkNorms(s).violations).toContain('loose-end');
+  });
+  it('une solution dont chaque extrémité est une borne est licite', () => {
+    expect(looseEndKeys(cleanLoop)).toEqual([]);
+  });
+});
+
+describe('règle — pas de coude inutile', () => {
+  /** Pile en (2,2), lampe en (6,4) : reliées par un escalier à trois coudes. */
+  const stair: Schematic = {
+    components: [comp('B1', 'battery', 2, 2), comp('L1', 'lamp', 6, 4)],
+    wires: [wire(3, 2, 4, 2), wire(4, 2, 4, 3), wire(4, 3, 5, 3), wire(5, 3, 5, 4)],
+  };
+  it('un escalier remplaçable par un simple L est une faute', () => {
+    expect(checkNorms(stair).violations).toEqual(['needless-corner']);
+    expect(needlessCornerChains(stair).length).toBe(1);
+    expect(meetsNorms(stair)).toBe(false);
+  });
+  it('le même raccordement avec un seul coude est soigné', () => {
+    const s: Schematic = { components: stair.components, wires: [wire(3, 2, 3, 4), wire(3, 4, 5, 4)] };
+    expect(checkNorms(s).violations).toEqual([]);
+  });
+  it('un détour forcé par un obstacle ne coûte pas le badge', () => {
+    // (1,2) et (3,2) sont les deux bornes de la pile : le fil tout droit
+    // traverserait son corps ; la descente par (1,3)-(3,3) compte deux
+    // coudes, ce qui est le minimum ici — rien à reprocher.
+    const s: Schematic = {
+      components: [comp('B1', 'battery', 2, 2)],
+      wires: [wire(1, 2, 1, 3), wire(1, 3, 3, 3), wire(3, 3, 3, 2)],
+    };
+    expect(checkNorms(s).violations).toEqual([]);
+  });
+  it('un pas d’escalier de trop sur ce même détour est une faute', () => {
+    const s: Schematic = {
+      components: [comp('B1', 'battery', 2, 2)],
+      wires: [wire(1, 2, 1, 3), wire(1, 3, 2, 3), wire(2, 3, 2, 4), wire(2, 4, 3, 4), wire(3, 4, 3, 2)],
+    };
+    expect(checkNorms(s).violations).toEqual(['needless-corner']);
+  });
+  it('un coude pris sur une jonction n’est pas imputable au chaînon', () => {
+    // T en (6,2) : trois chaînons tout droits aboutissent à la jonction.
+    // Le « coude » apparent entre deux branches appartient à la jonction,
+    // pas au tracé — chaque chaînon, pris seul, est irréprochable.
+    const s: Schematic = {
+      components: [
+        comp('B1', 'battery', 2, 2), // bornes (1,2) et (3,2)
+        comp('L2', 'lamp', 8, 2), // borne a en (7,2)
+        comp('L3', 'lamp', 6, 4, 1), // borne a en (6,3)
+      ],
+      wires: [wire(3, 2, 6, 2), wire(6, 2, 7, 2), wire(6, 2, 6, 3)],
+    };
+    expect(checkNorms(s).violations).toEqual([]);
+  });
+});
+
 describe('règle écartée — les croisements à 4 branches sont des bus licites', () => {
   // Sur la grille, un point partagé connecte : une croix est la seule façon
   // de dessiner un bus à 4 branches (4 lampes en parallèle sur une borne).
   // La refuser serait une faute du jeu, pas du joueur (voir rewards.ts).
   it('une croix à quatre branches est conforme', () => {
-    const bus = onlyWires(wire(4, 5, 6, 5), wire(5, 4, 5, 6));
-    expect(checkNorms(bus).violations).toEqual([]);
+    // Les quatre extrémités sont des bornes : le carrefour (5,5) est un bus,
+    // rien ne pend au bout des branches.
+    const s: Schematic = {
+      components: [
+        comp('B1', 'battery', 3, 5), // borne b en (4,5)
+        comp('L1', 'lamp', 7, 5), // borne a en (6,5)
+        comp('L2', 'lamp', 5, 3, 1), // borne a en (5,4)
+        comp('L3', 'lamp', 5, 7, 1), // borne a en (5,6)
+      ],
+      wires: [wire(4, 5, 6, 5), wire(5, 4, 5, 6)],
+    };
+    expect(checkNorms(s).violations).toEqual([]);
   });
   it('quatre ampoules raccordées en croix gardent le badge normes', () => {
     const s: Schematic = {
       components: [
-        comp('B1', 'battery', 1, 5),
-        comp('L1', 'lamp', 5, 1),
-        comp('L2', 'lamp', 5, 3, 1),
-        comp('L3', 'lamp', 7, 3, 1),
-        comp('L4', 'lamp', 5, 5, 1),
+        comp('B1', 'battery', 1, 4), // borne b en (2,4)
+        comp('LB', 'lamp', 6, 4), // borne a en (5,4)
+        comp('LD', 'lamp', 4, 2, 1), // borne b en (4,3)
+        comp('LC', 'lamp', 4, 6, 1), // borne a en (4,5)
       ],
-      wires: [
-        wire(2, 5, 4, 5), wire(4, 5, 4, 3), wire(4, 3, 4, 1), wire(4, 1, 5, 1),
-        wire(4, 3, 5, 3), wire(4, 5, 5, 5),
-      ],
+      wires: [wire(2, 4, 4, 4), wire(4, 4, 5, 4), wire(4, 4, 4, 3), wire(4, 4, 4, 5)],
     };
     expect(checkNorms(s).violations).toEqual([]);
     expect(evaluateRewards(s, { validated: true, aidUsed: false }).has('norms')).toBe(true);

@@ -550,57 +550,61 @@ export class Board {
     if ((start.x === end.x || start.y === end.y) && this.pathClear(start, end, allowed)) {
       return [start, end];
     }
-    // coudes en L puis BFS complet
-    for (const corner of [
-      { x: end.x, y: start.y },
-      { x: start.x, y: end.y },
-    ]) {
-      if (
-        this.pathClear(start, corner, allowed) &&
-        this.pathClear(corner, end, allowed) &&
-        allowed(corner)
-      ) {
-        return [start, corner, end];
-      }
-    }
-    const prev = new Map<string, string>();
-    const key = ptKey;
-    const queue: Point[] = [start];
-    const seen = new Set<string>([key(start)]);
+    // Dijkstra lexicographique « coudes d'abord, longueur ensuite » (coût
+    // encodé coudes × BIG + longueur, BIG dépasse toute longueur de chemin
+    // simple) sur l'état (point, direction d'arrivée). Le tracé posé a donc
+    // TOUJOURS le minimum de coudes possible avec les obstacles en place :
+    // la règle « pas de coude inutile » des normes ne peut jamais incriminer
+    // un fil que le jeu a routé lui-même, uniquement des chaînons posés par
+    // le joueur.
+    const BIG = 10000;
     const dirs = [
       [1, 0],
       [-1, 0],
       [0, 1],
       [0, -1],
     ];
-    while (queue.length > 0) {
-      const cur = queue.shift()!;
-      if (samePoint(cur, end)) {
-        // reconstruction
-        const path: Point[] = [];
-        let k = key(end);
-        let guard = 0;
-        while (guard++ < 10000) {
-          const [x, y] = k.split(',').map(Number);
-          path.push({ x: x!, y: y! });
-          if (k === key(start)) break;
-          const pk = prev.get(k);
-          if (pk === undefined) return null;
-          k = pk;
+    const skey = (x: number, y: number, d: number): string => `${x},${y},${d}`;
+    const dist = new Map<string, number>();
+    const seen = new Set<string>();
+    const prev = new Map<string, string>();
+    for (let d = 0; d < 4; d++) dist.set(skey(start.x, start.y, d), 0);
+    for (;;) {
+      let bestK: string | null = null;
+      let bestV = Infinity;
+      for (const [k, v] of dist) {
+        if (v < bestV && !seen.has(k)) {
+          bestV = v;
+          bestK = k;
         }
-        path.reverse();
-        return this.simplify(path);
       }
-      for (const [dx, dy] of dirs) {
-        const nxt = { x: cur.x + dx, y: cur.y + dy };
-        const nk = key(nxt);
-        if (seen.has(nk) || !allowed(nxt)) continue;
-        seen.add(nk);
-        prev.set(nk, key(cur));
-        queue.push(nxt);
+      if (bestK === null) return null;
+      const [bx, by, bd] = bestK.split(',').map(Number);
+      seen.add(bestK);
+      if (bx === end.x && by === end.y) {
+        const pts: Point[] = [];
+        let k: string | undefined = bestK;
+        while (k !== undefined) {
+          const [x, y] = k.split(',').map(Number);
+          pts.push({ x: x!, y: y! });
+          k = prev.get(k);
+        }
+        pts.reverse();
+        return this.simplify(pts);
+      }
+      for (let nd = 0; nd < 4; nd++) {
+        if (nd === (bd! ^ 1)) continue; // on ne repart jamais en arrière
+        const np = { x: bx! + dirs[nd]![0], y: by! + dirs[nd]![1] };
+        if (!allowed(np)) continue;
+        const nk = skey(np.x, np.y, nd);
+        if (seen.has(nk)) continue;
+        const nv = bestV + (nd === bd ? 0 : BIG) + 1;
+        if ((dist.get(nk) ?? Infinity) > nv) {
+          dist.set(nk, nv);
+          prev.set(nk, bestK);
+        }
       }
     }
-    return null;
   }
 
   /** Tous les points intéremédiaires d'un segment droit sont-ils autorisés ? */
