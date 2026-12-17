@@ -1642,9 +1642,14 @@ button.danger:hover {
 }
 
 /* La photo se clique pour lever ou baisser le couvercle de la boîte (cf.
-   toggleResultPhoto dans main.ts) : le curseur et le survol le signalent. */
+   toggleResultPhoto dans main.ts) : le curseur et le survol le signalent.
+   Les clichés sortent du solveur en 4:3 (960 × 720) ; le même ratio impose
+   à la photo et au schéma des boîtes de taille identique (cf. .result-schema),
+   la bascule de l'un à l'autre ne fait plus sauter la mise en page. */
 .result-photo {
   width: 100%;
+  flex-shrink: 0; /* la modale fait défiler, elle ne compacte pas les boîtes */
+  aspect-ratio: 4 / 3;
   max-height: 44vh;
   object-fit: cover;
   border: 1px solid var(--edge);
@@ -1665,9 +1670,15 @@ button.danger:hover {
 }
 
 /* « Vue schéma » de la modale de résultat : clone du plan de dessin posé sur
-   un fond de planche (mêmes variables d'encre, le schéma est déjà en theme). */
+   un fond de planche (mêmes variables d'encre, le schéma est déjà en theme).
+   Même boîte que la photo (ratio 4:3, mêmes bornes) : en basculant de l'une
+   à l'autre, seule l'image change, pas la taille du cadre. */
 .result-schema {
+  display: grid;
+  place-items: center;
   width: 100%;
+  flex-shrink: 0; /* idem photo : mêmes règles de boîte, donc même taille */
+  aspect-ratio: 4 / 3;
   max-height: 44vh;
   overflow: hidden;
   border: 1px solid var(--edge);
@@ -1677,22 +1688,24 @@ button.danger:hover {
 
 .result-schema svg {
   display: block;
-  width: 100%;
+  /* « contain » dans la boîte de la photo : ratio propre au contenu recadré
+     (porté en style par buildResultSchema), rien ne déborne du cadre. */
+  width: auto;
   height: auto;
-  /* Vue recadrée sur le circuit : le ratio du croppé varie, on borne la
-     hauteur au lieu de rogner le bas du schéma. */
-  max-height: 44vh;
+  max-width: 100%;
+  max-height: 100%;
 }
 
 #result-view-toggle {
   margin: -2px 0 0;
 }
 
+/* Récompenses : toujours sur une seule ligne — les cartes se resserrent au
+   besoin (min-width plus bas) plutôt que de passer à la ligne. */
 .result-rewards {
   list-style: none;
   display: flex;
   justify-content: center;
-  flex-wrap: wrap;
   gap: 6px 8px;
   margin: 6px 0 0;
   padding: 0;
@@ -1710,6 +1723,7 @@ button.danger:hover {
   flex-direction: column;
   align-items: center;
   width: 124px;
+  min-width: 0; /* la ligne unique : la carte peut se serrer sous sa largeur */
   padding: 10px 6px;
   border-radius: 14px;
   font-size: 11.5px;
@@ -1843,9 +1857,17 @@ button.danger:hover {
 }
 /* Une récompense gagnée à l'instant est déjà « earned » quand la fenêtre
    s'ouvre : sélecteur aussi spécifique que la règle précédente, passé après
-   elle, sinon le texte hériterait du doré et disparaîtrait sur la pastille. */
+   elle, sinon le texte hériterait du doré et disparaîtrait sur la pastille.
+   L'étiquette « Nouveau ! » se pose AU-DESSUS du médaillon, hors du flux :
+   la médaille garde la même place et la même distance au contenu du haut. */
 .rr-item .rr-state.new {
-  margin-top: 6px;
+  position: absolute;
+  top: 1px;
+  left: 50%;
+  transform: translateX(-50%);
+  margin-top: 0;
+  z-index: 2;
+  white-space: nowrap;
   padding: 2px 9px;
   border-radius: 999px;
   background: var(--accent);
@@ -1952,17 +1974,14 @@ button.danger:hover {
 }
 
 /* Téléphone : médailles compactes — la fenêtre doit garder de la place pour
-   la photo et les boutons. En pied (portrait), les cartes s'organisent en
-   deux rangées de deux ; en paysage, les quatre tiennent sur une rangée. */
+   la photo et les boutons. Elles restent sur une ligne unique, serrées si
+   la largeur manque (flexion native des cartes). */
 html[data-ui='phone'] .result-rewards {
   gap: 4px 6px;
 }
 html[data-ui='phone'] .rr-item {
   width: 104px;
   padding: 6px 4px;
-}
-html[data-ui='phone'][data-flow='stack'] .rr-item {
-  width: 152px;
 }
 html[data-ui='phone'] .rr-medal {
   width: 60px;
@@ -2000,9 +2019,13 @@ html[data-ui='phone'] .rr-state {
   margin-top: 2px;
   font-size: 10px;
 }
+/* En poche, la pilule « Nouveau ! » doit rester plus étroite que la carte
+   la plus serrée : typo resserrée plutôt que débord sur les voisines. */
 html[data-ui='phone'] .rr-item .rr-state.new {
-  margin-top: 3px;
-  padding: 1px 8px;
+  top: 0;
+  padding: 1px 5px;
+  font-size: 8.5px;
+  letter-spacing: 0;
 }
 
 .modal-result .modal-foot {
@@ -2023,15 +2046,14 @@ html[data-ui='phone'] .rr-item .rr-state.new {
 }
 
 /* Téléphone : la photo-souvenir se replie pour que titres, médailles et
-   boutons restent à portée de pouce sans (trop de) défilement. */
+   boutons restent à portée de pouce sans (trop de) défilement. Le schéma
+   suit la même boîte, il n'a pas de règle propre. */
 html[data-ui='phone'] .result-photo,
-html[data-ui='phone'] .result-schema,
-html[data-ui='phone'] .result-schema svg {
+html[data-ui='phone'] .result-schema {
   max-height: 30vh;
 }
 html[data-ui='phone'][data-flow='columns'] .result-photo,
-html[data-ui='phone'][data-flow='columns'] .result-schema,
-html[data-ui='phone'][data-flow='columns'] .result-schema svg {
+html[data-ui='phone'][data-flow='columns'] .result-schema {
   max-height: 26vh;
 }
 

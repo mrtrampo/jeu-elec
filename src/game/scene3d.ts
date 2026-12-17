@@ -24,11 +24,13 @@ export interface Scene3D {
    */
   revealWires(links: [string, string][], durationMs?: number, onDone?: () => void): void;
   /**
-   * Photo JPEG (data URL) du plateau prise hors animation : par défaut vue
-   * plongeante du dessus, le plateau entier visible ; avec `overhead=false`
-   * (couvercle levé), angle de la vue de jeu. La vue à l'écran n'est pas modifiée.
+   * Photo JPEG (data URL) du plateau prise hors animation : toujours le même
+   * point de vue — angle de la vue de jeu, plateau cadré entier — que la vue
+   * à l'écran ne soit modifiée ni entre les deux clichés de la modale
+   * (couvercle baissé / câblage révélé, cadrage identique pour qu'on les
+   * compare sans que la boîte semble bouger).
    */
-  capturePhoto(overhead?: boolean): string;
+  capturePhoto(): string;
   /** Change le décor d'ambiance. */
   setBackdrop(name: BackdropName): void;
   /** Ramène doucement la caméra à sa vue initiale (face, légèrement plongée). */
@@ -1048,6 +1050,13 @@ export function createScene3D(
   dom.addEventListener('pointerup', onPointerUp);
   dom.addEventListener('wheel', onWheel, { passive: false });
 
+  // Cadrage de la photo « boîte fermée » (plateau visible) : la photo
+  // « couvercle levé » le reprend à l'identique — plateau fantôme, on ne
+  // peut plus le mesurer — pour que les deux clichés aient exactement le
+  // même point de vue et que la boîte ne semble pas bouger au clic.
+  let closedPhotoFit: { radius: number; cx: number; cy: number; target: THREE.Vector3 } | null =
+    null;
+
   return {
     registerLamp,
     registerSwitch,
@@ -1058,15 +1067,15 @@ export function createScene3D(
     },
     flashWire,
     revealWires,
-    capturePhoto(overhead = true) {
-      // Photo « souvenir » du niveau réussi : le plateau vu d'en haut (vue
-      // plongeante), chaque composant bien identifiable — pas la table ni la
-      // vue de biais du jeu. L'angle gauche/droite reste celui de la vue
-      // initiale, pour qu'on reconnaisse l'orientation du circuit.
+    capturePhoto() {
+      // Photo « souvenir » du niveau réussi : le plateau entier est le sujet,
+      // sous l'angle de la vue de jeu — même point de vue pour les deux
+      // clichés de la modale (couvercle baissé et câblage révélé).
       const box = new THREE.Box3();
       // Couvercle baissé : le plateau entier est le sujet. Couvercle levé, il
-      // est entièrement fantôme et ne compte plus — on cadre alors sur les
-      // composants et les fils révélés (la boîte serait alors vide).
+      // est entièrement fantôme et ne compte plus — on recadre alors sur les
+      // composants et les fils révélés, sauf si la photo fermée a déjà fixé
+      // le cadrage commun des deux clichés.
       const trayMat = tray.material as THREE.Material;
       const trayGone = trayMat.transparent && trayMat.opacity < 0.05;
       collectContentBox(box, !trayGone);
@@ -1080,7 +1089,9 @@ export function createScene3D(
       const savedTheta = orbit.theta;
       const savedPhi = orbit.phi;
       const savedTarget = target.clone();
-      box.getCenter(target);
+      const reused = trayGone && closedPhotoFit !== null;
+      if (reused) target.copy(closedPhotoFit!.target);
+      else box.getCenter(target);
       focus.x = 0;
       focus.y = 0;
       center.x = 0;
@@ -1088,26 +1099,32 @@ export function createScene3D(
       viewArea.w = 1;
       viewArea.h = 1;
       orbit.theta = DEFAULT_ORBIT.theta;
-      // Vue plongeante pour la boîte fermée ; pour la photo « couvercle levé »
-      // (plateau fantôme, fils à plat sur la table), l'angle de jeu rend mieux
-      // la scène et évite les décrochements du cadrage vertical.
-      orbit.phi = overhead ? 0.26 : DEFAULT_ORBIT.phi; // à la verticale (à 0, la caméra regarde « à pic » et perd ses repères)
+      orbit.phi = DEFAULT_ORBIT.phi; // l'angle de la vue de jeu, pour les deux clichés
       renderer.setSize(PW, PH, false);
       camera.aspect = PW / PH;
       camera.updateProjectionMatrix();
-      orbit.radius = box.isEmpty() ? orbit.radius : solveFit(box, 1.0);
-      if (!box.isEmpty()) {
-        // Même ancrage itéré que dans le jeu : sur l'empreinte écran réelle,
-        // que la perspective décale de la cible (unités monde photo).
-        for (let pass = 0; pass < 3; pass++) {
-          const b = bboxAt(orbit.radius, box);
-          const dx = -(b.x0 + b.x1) / 2;
-          const dy = -(b.y0 + b.y1) / 2;
-          if (Math.abs(dx) < 0.003 && Math.abs(dy) < 0.003) break;
-          const visH = 2 * orbit.radius * Math.tan((camera.fov * Math.PI) / 360);
-          center.x += dx * ((visH * camera.aspect) / 2);
-          center.y += dy * (visH / 2);
-          orbit.radius = solveFit(box, 1.0);
+      if (reused) {
+        orbit.radius = closedPhotoFit!.radius;
+        center.x = closedPhotoFit!.cx;
+        center.y = closedPhotoFit!.cy;
+      } else {
+        orbit.radius = box.isEmpty() ? orbit.radius : solveFit(box, 1.0);
+        if (!box.isEmpty()) {
+          // Même ancrage itéré que dans le jeu : sur l'empreinte écran réelle,
+          // que la perspective décale de la cible (unités monde photo).
+          for (let pass = 0; pass < 3; pass++) {
+            const b = bboxAt(orbit.radius, box);
+            const dx = -(b.x0 + b.x1) / 2;
+            const dy = -(b.y0 + b.y1) / 2;
+            if (Math.abs(dx) < 0.003 && Math.abs(dy) < 0.003) break;
+            const visH = 2 * orbit.radius * Math.tan((camera.fov * Math.PI) / 360);
+            center.x += dx * ((visH * camera.aspect) / 2);
+            center.y += dy * (visH / 2);
+            orbit.radius = solveFit(box, 1.0);
+          }
+        }
+        if (!trayGone && !box.isEmpty()) {
+          closedPhotoFit = { radius: orbit.radius, cx: center.x, cy: center.y, target: target.clone() };
         }
       }
       applyCamera();

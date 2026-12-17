@@ -607,7 +607,7 @@ function runCheck(schematic: Schematic, silent = false): void {
       // Couvercle entièrement levé : deuxième cliché, que la modale montrera
       // quand on cliquera sur la boîte pour « lever » les fils.
       () => {
-        resultRevealedPhoto = scene?.capturePhoto(false) ?? '';
+        resultRevealedPhoto = scene?.capturePhoto() ?? '';
       },
     );
     setCheckState('ok', true); // le toast « Bravo » suffit, pas de doublon
@@ -1202,7 +1202,18 @@ function buildResultSchema(): void {
   clone.removeAttribute('width'); // la CSS de .result-schema dimensionne
   clone.removeAttribute('height');
   const bounds = board.contentBounds();
-  if (bounds) clone.setAttribute('viewBox', `${bounds.x} ${bounds.y} ${bounds.w} ${bounds.h}`);
+  // Ratio du contenu recadré, porté en style : le CSS dimensionne le SVG
+  // dessus (« contain ») — aucune marge de letterbox ne peut donc laisser
+  // passer des points de grille hors du recadrage.
+  let ratio: string;
+  if (bounds) {
+    clone.setAttribute('viewBox', `${bounds.x} ${bounds.y} ${bounds.w} ${bounds.h}`);
+    ratio = `${bounds.w} / ${bounds.h}`;
+  } else {
+    const vb = (svg.getAttribute('viewBox') ?? '0 0 456 324').trim().split(/\s+/).map(Number);
+    ratio = `${vb[2]!} / ${vb[3]!}`;
+  }
+  clone.style.aspectRatio = ratio;
   clone.setAttribute('role', 'img');
   clone.setAttribute('aria-label', 'Le schéma que j’ai tracé pour ce niveau');
   resultSchema.appendChild(clone);
@@ -1259,7 +1270,7 @@ function syncResultPhotoState(): void {
 function toggleResultPhoto(): void {
   if (!resultHasPhoto) return;
   const open = !resultPhotoOpen;
-  const src = open ? resultRevealedPhoto || (scene?.capturePhoto(false) ?? '') : resultPhotoClosedSrc;
+  const src = open ? resultRevealedPhoto || (scene?.capturePhoto() ?? '') : resultPhotoClosedSrc;
   if (!src) return;
   resultPhotoOpen = open;
   resultPhoto.src = src;
