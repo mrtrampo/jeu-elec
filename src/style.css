@@ -1685,6 +1685,12 @@ button.danger:hover {
   border-radius: 12px;
   background: var(--panel-strong);
 }
+/* [hidden] doit l'emporter sur le display:grid ci-dessus (même convention
+   que .level-grid plus haut) : la bascule photo ↔ schéma masque l'un ou
+   l'autre, jamais les deux à la fois. */
+.result-schema[hidden] {
+  display: none;
+}
 
 .result-schema svg {
   display: block;
