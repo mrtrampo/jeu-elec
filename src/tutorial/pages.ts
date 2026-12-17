@@ -426,24 +426,27 @@ export const TUTORIAL_PAGES: readonly TutorialPage[] = [
     figure: FIG_COURT_CIRCUIT,
     view3d: {
       parts: [
-        // Triangle équilatéral comme les pages série et interrupteur : la
-        // boucle normale pile → lampe longe une arête, et le pont rouge
-        // passe par l'autre via un interrupteur — c'est son levier qui fait
-        // (et défait) le court-circuit sous les yeux du joueur.
-        { kind: 'battery', x: -0.5, z: 0, rotY: Math.PI / 2 },
-        { kind: 'switch', x: 0.25, z: -0.433, rotY: -Math.PI / 6, closed: true },
-        { kind: 'lamp', x: 0.25, z: 0.433, rotY: (-5 * Math.PI) / 6, lit: 1 },
+        // Comme en dérivation : pile au centre, une branche de chaque côté —
+        // la lampe à l'est, l'interrupteur du pont rouge à l'ouest, broches
+        // perpendiculaires à l'axe. Les quatre fils s'ourlent en deux
+        // couloirs parallèles au nord et au sud de la pile, un noir et un
+        // rouge par couloir : rien ne se croise, rien ne contourne rien.
+        { kind: 'battery', x: 0, z: 0, rotY: 0 },
+        { kind: 'lamp', x: 0.95, z: 0, rotY: Math.PI / 2, lit: 1 },
+        { kind: 'switch', x: -0.95, z: 0, rotY: Math.PI / 2, closed: true },
       ],
       links: [
-        // Boucle normale (non marquée) : pile → lampe → pile. Pont rouge :
-        // pile → interrupteur → pile, sans traverser la lampe — les deux
-        // brins sont « danger » puisqu'ils forment le court-circuit.
-        { a: [0, 1], b: [2, 0] },
-        { a: [2, 1], b: [0, 0] },
-        { a: [0, 0], b: [1, 0], danger: true },
-        { a: [1, 1], b: [0, 1], danger: true },
+        // Même appariement que la dérivation : la borne « + » reçoit la face
+        // nord des deux branches (couloir du haut), la borne « − » leur face
+        // sud (couloir du bas) ; le brin court d'une borne se pose avant son
+        // brin long. Les deux brins de l'interrupteur sont « danger » : avec
+        // la lame posée, ils forment le pont qui court-circuite la pile.
+        { a: [0, 1], b: [1, 0] },
+        { a: [0, 1], b: [2, 0], danger: true },
+        { a: [0, 0], b: [2, 1], danger: true },
+        { a: [0, 0], b: [1, 1] },
       ],
-      toggle: 1,
+      toggle: 2,
       heat: true,
       caption:
         'Le pont rouge est commandé par un interrupteur : fermé, tout le courant s’y précipite, les électrodes de la pile rougissent et la lampe s’éteint ; ouvert, le pont est coupé et la lampe rallume. Clique l’interrupteur pour le manœuvrer toi-même.',
