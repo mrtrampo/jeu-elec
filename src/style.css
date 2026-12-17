@@ -2223,11 +2223,33 @@ html[data-mini='pocket'] #tools-palette .tool-icon {
   display: flex;
   flex-wrap: wrap;
   gap: 9px;
+  container-type: inline-size;
+  /* Hauteur des deux zones visuelles côte à côte (voir @container plus bas) :
+     unifiée, elle cale à la fois le holder 3D et la carte du schéma CEI. La
+     requête conteneur ne peut pas stylonner son propre conteneur, d'où la
+     définition ici (les unités cqw se résolvent chez les descendants). */
+  --tut-vis-h: clamp(160px, 30cqw, 235px);
 }
 
 .tutorial-visuals > figure {
   flex: 1 1 300px;
   min-width: 0;
+}
+
+/* Côte à côte (conteneur assez large pour deux bases de 300 px) : les deux
+   zones visuelles ont la HAUTEUR IDENTIQUE — une variable commune cale à la
+   fois le holder 3D et la carte du schéma CEI ; le SVG en viewBox se centre
+   dans sa carte (preserveAspectRatio « meet »). Empilés, chaque figure garde
+   sa hauteur naturelle (ha = largeur), plus lisible sur écran étroit. */
+@container (min-width: 610px) {
+  .tutorial-visuals .tutorial-fig svg {
+    height: calc(var(--tut-vis-h) - 18px); /* 18px = padding + bordure : carte à la hauteur totale du holder 3D */
+    max-height: none;
+  }
+
+  .tutorial-visuals .tutorial-fig3d-holder {
+    height: var(--tut-vis-h);
+  }
 }
 
 .tutorial-fig {
