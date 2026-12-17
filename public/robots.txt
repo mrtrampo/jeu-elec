@@ -1,0 +1,3 @@
+# Jeu privé de classe : ne pas indexer.
+User-agent: *
+Disallow: /
