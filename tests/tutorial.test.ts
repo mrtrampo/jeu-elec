@@ -3,7 +3,7 @@
 // campagne, et les notions attendues sont bien pourvues par les niveaux attendus
 // (tête didactique + premier court-circuit au milieu).
 import { describe, expect, it } from 'vitest';
-import { TUTORIAL_PAGES } from '../src/tutorial/pages';
+import { TUTORIAL_PAGES, type Tutorial3DView } from '../src/tutorial/pages';
 import { LEVELS } from '../src/levels';
 import { detectStrategies } from '../src/game/progression';
 
@@ -116,5 +116,46 @@ describe('données du tutoriel', () => {
     for (const v of [d.view3d, d.alt!.view3d]) {
       expect(v.links.length).toBe(4);
     }
+  });
+
+  it('la dérivation colore chaque boucle d’une teinte unique', () => {
+    // Lisibilité demandée : les deux fils d’une même boucle de dérivation
+    // portent la même teinte, et les deux boucles des teintes distinctes —
+    // le joueur démêle les boucles d’un coup d’œil.
+    const d = TUTORIAL_PAGES.find((p) => p.id === 'derivation')!;
+    for (const v of [d.view3d, d.alt!.view3d]) {
+      for (const l of v.links) expect(l.color, 'fil sans couleur').toBeDefined();
+      const colors = new Set(v.links.map((l) => l.color));
+      expect(colors.size).toBe(2); // deux boucles, deux couleurs
+      for (const c of colors) expect(v.links.filter((l) => l.color === c).length).toBe(2);
+    }
+    // Forme « boucles » : une couleur par lampe (les deux fils qui partent
+    // de la même lampe), et les deux lampes de couleurs distinctes.
+    const byLamp = [1, 2].map((lamp) => {
+      const cs = new Set(
+        d.view3d.links.filter((l) => l.a[0] === lamp || l.b[0] === lamp).map((l) => l.color),
+      );
+      expect(cs.size, `lampe ${lamp} câblée en plusieurs couleurs`).toBe(1);
+      return [...cs][0];
+    });
+    expect(byLamp[0]).not.toBe(byLamp[1]);
+    // Forme « échelle » : pile → lampe A → pile d’un côté, lampe A → lampe B
+    // → lampe A de l’autre — soit les deux fils branchés sur la pile d’une
+    // part, les deux fils branchés sur la lampe B de l’autre.
+    const endColor = (v: Tutorial3DView, part: number) => {
+      const cs = new Set(v.links.filter((l) => l.a[0] === part || l.b[0] === part).map((l) => l.color));
+      expect(cs.size, `pièce ${part} câblée en plusieurs couleurs`).toBe(1);
+      return [...cs][0];
+    };
+    expect(endColor(d.alt!.view3d, 0)).not.toBe(endColor(d.alt!.view3d, 2));
+  });
+
+  it('la forme « boucles » pose la pile entre les deux fils (pivotée de −90°)', () => {
+    // Le schéma CEI montre une pile verticale entre les rails du haut et du
+    // bas ; la maquette 3D doit la miroiter : broches nord/sud, soit une
+    // rotation de −90° autour de Y (borne « + » au nord).
+    const d = TUTORIAL_PAGES.find((p) => p.id === 'derivation')!;
+    expect(d.view3d.parts[0]!.kind).toBe('battery');
+    expect(d.view3d.parts[0]!.rotY).toBeCloseTo(-Math.PI / 2);
   });
 });

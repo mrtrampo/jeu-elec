@@ -46,6 +46,13 @@ export interface Tutorial3DLink {
   b: [number, number];
   /** Fil rouge sans récepteur : le fil du court-circuit. */
   danger?: boolean;
+  /**
+   * Couleur du câble imposée : index dans la palette de `view3d.ts`
+   * (0 = rouge brique, 1 = bleu nuit, 2 = noir, 3 = brun). Absence = palette
+   * qui tourne ; à fixer quand deux fils appartiennent à la même boucle et
+   * doivent se reconnaître à la même teinte.
+   */
+  color?: number;
 }
 
 export interface Tutorial3DView {
@@ -137,6 +144,14 @@ const ceiBattery = (x: number): string =>
   `<line x1="${x + 9}" y1="46" x2="${x + 9}" y2="64" stroke="currentColor" stroke-width="6"/>` +
   `<text x="${x - 7}" y="35" font-size="12">+</text>` +
   `<text x="${x + 12}" y="35" font-size="12">−</text>`;
+
+/** Pile CEI verticale : le fil descend de (x, yTop) au grand plat (+), et
+ *  repart de yTop+9 (petit plat, −) vers le fil du bas. Bornes à droite. */
+const ceiBatteryV = (x: number, yTop: number): string =>
+  `<line x1="${x - 15}" y1="${yTop}" x2="${x + 15}" y2="${yTop}" stroke="currentColor" stroke-width="2.4"/>` +
+  `<line x1="${x - 9}" y1="${yTop + 9}" x2="${x + 9}" y2="${yTop + 9}" stroke="currentColor" stroke-width="6"/>` +
+  `<text x="${x + 20}" y="${yTop + 4}" font-size="12">+</text>` +
+  `<text x="${x + 20}" y="${yTop + 15}" font-size="12">−</text>`;
 
 /** Lampe CEI : cercle + croix, centrée sur le fil (cx, 55). */
 const ceiLamp = (cx: number): string =>
@@ -234,16 +249,18 @@ function ceiLamp2(cx: number, cy: number): string {
 }
 
 const FIG_DERIVATION_BOUCLES: TutorialFigure = figCEI(
-  // même circuit, vu en deux boucles : pile au centre du rail du haut, une
-  // lampe de chaque côté — le miroir exact de la maquette 3D. La boucle de
-  // gauche (lampe A + pile) et celle de droite (lampe B + pile) se raccordent
-  // chacune directement aux bornes de la pile.
-  ceiBattery(330) +
-    wire(252, 55, 330, 55) + wire(339, 55, 428, 55) +
-    wire(252, 55, 252, 82) + ceiLamp2(252, 95) + wire(252, 108, 252, 132) +
-    wire(428, 55, 428, 82) + ceiLamp2(428, 95) + wire(428, 108, 428, 132) +
-    wire(252, 132, 428, 132),
-  'La même dérivation, vue en deux boucles : chaque lampe possède la sienne, de part et d’autre de la pile.',
+  // même circuit, vu en deux boucles : pile verticale à gauche, raccordée
+  // entre les deux fils horizontaux (le « montant » de la maquette 3D), et
+  // deux lampes en travers, une par fenêtre. Chaque fenêtre — pile + lampe —
+  // est une boucle indépendante sur la pile : lecture immédiate de la
+  // dérivation, impossible à confondre avec une série.
+  ceiBatteryV(254, 84) +
+    wire(254, 55, 254, 84) + wire(254, 93, 254, 132) +
+    wire(254, 55, 424, 55) + wire(254, 132, 424, 132) +
+    ceiLamp2(337, 95) + wire(337, 55, 337, 82) + wire(337, 108, 337, 132) +
+    ceiLamp2(424, 95) + wire(424, 55, 424, 82) + wire(424, 108, 424, 132) +
+    dot(337, 55) + dot(424, 55) + dot(337, 132) + dot(424, 132),
+  'La même dérivation, en deux boucles : la pile verticale à gauche, une lampe par fenêtre — chaque fenêtre est une boucle branchée sur la pile.',
 );
 
 const FIG_INTERRUPTEUR: TutorialFigure = figCEI(
@@ -452,30 +469,29 @@ export const TUTORIAL_PAGES: readonly TutorialPage[] = [
     figure: FIG_DERIVATION_BOUCLES,
     view3d: {
       parts: [
-        // La pile est au centre, une branche de chaque côté (est et ouest),
-        // broches perpendiculaires à l'axe pile-lampe : les quatre fils
-        // s'ourlent en deux couloirs parallèles, au nord et au sud de la
-        // pile — rien ne contourne rien, l'empreinte reste petite et la
-        // caméra dézoome peu. Les lampes restent assez loin pour que la
-        // zone de sécurité de la pile autour de ses broches ne soit pas
-        // mitée par les douilles.
-        { kind: 'battery', x: 0, z: 0, rotY: 0 },
+        // La pile est au centre, sa face « broches » regardant nord et sud
+        // (rotY −π/2 : borne « + » au nord, « − » au sud) — le miroir de la
+        // pile verticale du schéma, posée entre les deux fils horizontaux.
+        // Une lampe de chaque côté (est et ouest), broches également
+        // nord/sud : les quatre fils s'ourlent en deux couloirs parallèles,
+        // rien ne contourne rien, l'empreinte reste petite et la caméra
+        // dézoome peu.
+        { kind: 'battery', x: 0, z: 0, rotY: -Math.PI / 2 },
         { kind: 'lamp', x: 0.95, z: 0, rotY: Math.PI / 2, lit: 1 },
         { kind: 'lamp', x: -0.95, z: 0, rotY: Math.PI / 2, lit: 1 },
       ],
       // Dérivation en boucles (comme le câblage révélé du niveau 3) : la
       // borne « + » de la pile reçoit la face nord des deux lampes (couloir
-      // du haut), la borne « − » leur face sud (couloir du bas). Le brin du
-      // lampadaire proche est court, celui du lointain longe la pile, et
-      // leurs descentes vers la borne sont décalées d'une voie — comme deux
-      // cosses côte à côte sous le même capot. L'ordre compte ( chaque fil
-      // posé devient obstacle ) : le brin court d'une borne se pose avant
-      // son brin long.
+      // du haut), la borne « − » leur face sud (couloir du bas). Les deux
+      // fils d'une même boucle portent la même couleur (rouge pour la lampe
+      // de l'ouest, bleu pour celle de l'est) : les deux boucles se démêlent
+      // d'un coup d'œil. L'ordre compte ( chaque fil posé devient obstacle )
+      // : le brin court d'une borne se pose avant son brin long.
       links: [
-        { a: [0, 1], b: [1, 0] },
-        { a: [0, 1], b: [2, 0] },
-        { a: [0, 0], b: [2, 1] },
-        { a: [0, 0], b: [1, 1] },
+        { a: [0, 1], b: [1, 0], color: 1 },
+        { a: [0, 1], b: [2, 0], color: 0 },
+        { a: [0, 0], b: [2, 1], color: 0 },
+        { a: [0, 0], b: [1, 1], color: 1 },
       ],
       screwCycle: true,
       caption:
@@ -500,11 +516,13 @@ export const TUTORIAL_PAGES: readonly TutorialPage[] = [
           // Rail du nord : la borne « −» traverse la douille de la lampe
           // proche puis court jusqu'à la lointaine ; le fil qui repart vers
           // la seconde lampe se pose après le premier arrivé sur la borne.
-          { a: [0, 0], b: [1, 0] },
-          { a: [1, 0], b: [2, 0] },
+          // Couleurs par boucle : pile → lampe A → pile en bleu, lampe A →
+          // lampe B → lampe A en rouge — chaque boucle se suit du regard.
+          { a: [0, 0], b: [1, 0], color: 1 },
+          { a: [1, 0], b: [2, 0], color: 0 },
           // Rail du sud, pareil depuis la borne « + ».
-          { a: [0, 1], b: [1, 1] },
-          { a: [1, 1], b: [2, 1] },
+          { a: [0, 1], b: [1, 1], color: 1 },
+          { a: [1, 1], b: [2, 1], color: 0 },
         ],
         screwCycle: true,
         caption:

@@ -1034,6 +1034,10 @@ export function createScene3D(
       const segs = Math.min(360, Math.max(96, (route?.length ?? 4) * 12));
       const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, segs, WIRE_R, 10, false), mat);
       tube.renderOrder = 5;
+      // Posé mais caché : le tracé s'anime par la portée de tracé (voir
+      // `revealWires`). Caché ne veut pas dire absent : la géométrie compte
+      // déjà dans la boîte englobante, donc dans le cadrage des photos.
+      tube.geometry.setDrawRange(0, 0);
       revealGroup.add(tube);
       addClip(mat, a.cap, a.dir);
       addClip(mat, b.cap, b.dir);
@@ -1333,14 +1337,15 @@ export function createScene3D(
     flashWire,
     revealWires,
     capturePhoto() {
-      // Photo « souvenir » du niveau réussi : le plateau entier est le sujet,
-      // sous l'angle de la vue de jeu — même point de vue pour les deux
-      // clichés de la modale (câblage caché et câblage révélé), le plateau
-      // étant resté posé et les fils tenant sous ses bords : la boîte
-      // englobante est identique, le cadrage aussi.
+      // Photo « souvenir » du niveau réussi : le sujet est le CIRCUIT (pile,
+      // lampes, câblage révélé), pas la table — le plateau peut déborder du
+      // cadre. Les deux clichés de la modale (câblage caché puis révélé) se
+      // cabrent à l'identique : le premier est pris APRÈS que `revealWires`
+      // a posé les câbles cachés (portée de tracé 0), et la géométrie des
+      // fils compte dans la boîte englobante même invisible.
       const box = new THREE.Box3();
-      collectContentBox(box, true);
-      box.expandByScalar(0.06); // un peu d'air autour du plateau
+      collectContentBox(box, false);
+      box.expandByScalar(0.1); // un peu d'air autour du circuit
       const PW = 960;
       const PH = 720;
       const savedFocus = { ...focus };

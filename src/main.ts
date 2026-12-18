@@ -649,6 +649,20 @@ function runCheck(schematic: Schematic, silent = false): void {
     const away = computeViewFocus(true);
     focusNow = away;
     scene?.setViewFocus(away.x, away.y, away.w, away.h);
+    // Le câblage est d'abord posé, encore caché (portée de tracé 0) : la
+    // photo « boîte fermée » ci-dessous encadre ainsi exactement la même
+    // boîte englobante que la photo « câblage révélé », cadrage identique à
+    // la bascule de la modale. L'animation de révélation démarre à la frame
+    // suivante, le temps de tirer le cliché.
+    scene?.revealWires(
+      level.links.map(([a, b]) => [a, b] as [string, string]),
+      2000,
+      // Couvercle entièrement levé : deuxième cliché, que la modale montrera
+      // quand on cliquera sur la boîte pour « lever » les fils.
+      () => {
+        resultRevealedPhoto = scene?.capturePhoto() ?? '';
+      },
+    );
     // Photo du plateau TEL QU'IL ÉTAIT (boîte encore fermée) : la modale de
     // résultat la montrera pendant que le câblage se révèle en 3D.
     const photo = scene?.capturePhoto() ?? '';
@@ -696,15 +710,6 @@ function runCheck(schematic: Schematic, silent = false): void {
         () => showResultModal(finishedIdx, photo, gained, wireScore),
         reduced ? 400 : CELEBRATE_MS + 300,
       ),
-    );
-    scene?.revealWires(
-      level.links.map(([a, b]) => [a, b] as [string, string]),
-      2000,
-      // Couvercle entièrement levé : deuxième cliché, que la modale montrera
-      // quand on cliquera sur la boîte pour « lever » les fils.
-      () => {
-        resultRevealedPhoto = scene?.capturePhoto() ?? '';
-      },
     );
     setCheckState('ok', true); // le toast « Bravo » suffit, pas de doublon
     return;
@@ -1032,18 +1037,31 @@ function renderTutorial(): void {
   const prev = tutorialNeighbor(tutorialIdx, -1);
   const next = tutorialNeighbor(tutorialIdx, 1);
   tutorialPrevBtn.disabled = prev < 0;
-  tutorialNextBtn.disabled = next < 0;
+  // La dernière page n'est pas un cul-de-sac : quand il n'y a plus de vue à
+  // défiler, le bouton devient « Fermer » (le laisser grisé piégerait le
+  // joueur dans la fenêtre, surtout en ouverture automatique).
+  const nextLabel = tutorialNextBtn.querySelector('span');
+  const nextIcon = tutorialNextBtn.querySelector('use');
   // onclick (et non addEventListener) : renderTutorial relance sans accumulation.
   tutorialPrevBtn.onclick = () => {
     tutorialIdx = prev;
     tutorialAlt = false;
     renderTutorial();
   };
-  tutorialNextBtn.onclick = () => {
-    tutorialIdx = next;
-    tutorialAlt = false;
-    renderTutorial();
-  };
+  if (next < 0) {
+    if (nextLabel) nextLabel.textContent = 'Fermer';
+    if (nextIcon) nextIcon.setAttribute('href', '#ic-x');
+    tutorialNextBtn.disabled = false;
+    tutorialNextBtn.onclick = closeTutorial;
+  } else {
+    if (nextLabel) nextLabel.textContent = 'Suivant';
+    if (nextIcon) nextIcon.setAttribute('href', '#ic-right');
+    tutorialNextBtn.onclick = () => {
+      tutorialIdx = next;
+      tutorialAlt = false;
+      renderTutorial();
+    };
+  }
   const lockedAhead = next < 0 && tutorialIdx < TUTORIAL_PAGES.length - 1;
   tutorialNote.textContent = tutorialIntro
     ? `Nouvelle notion — page ${tutorialIdx + 1}/${TUTORIAL_PAGES.length}. Une fois cette fenêtre fermée, le bouton « Tutoriel » parcourt toutes tes pages débloquées.`
@@ -1462,6 +1480,16 @@ function showResultModal(levelIdx: number, photo: string, gained: RewardKey[], w
     const li = document.createElement('li');
     const isNew = gained.includes(spec.key);
     li.className = `rr-item rr-kind-${spec.icon}${got[spec.key] ? ' earned' : ''}${isNew ? ' gain' : ''}`;
+    // Le badge « Économie de fils » s'affiche chiffré : carreaux posés vs
+    // objectif. Le score tient lieu de vérification — il remplace la coche
+    // (et la rainure latérale, qui faisait déborder la fenêtre).
+    const wirePill =
+      spec.key === 'wire' && level.wireTarget !== undefined && wireScore !== undefined
+        ? `${wireScore} / ${level.wireTarget}`
+        : null;
+    if (wirePill) {
+      li.title = `Fils posés : ${wireScore} carreau${wireScore! > 1 ? 'x' : ''} — objectif ${level.wireTarget}.`;
+    }
     // Médaillon façon médaille (pièce pour les ampoules, rosette pour les
     // badges). Pastille centrale : coche si obtenu, cadenas sinon — l'état se
     // lit sans la couleur. Trois régimes bien distincts : « À obtenir » (gris
@@ -1472,11 +1500,13 @@ function showResultModal(levelIdx: number, photo: string, gained: RewardKey[], w
     medal.innerHTML =
       '<span class="rr-rays" aria-hidden="true"></span>' +
       `<span class="rr-coin"><svg class="ic" aria-hidden="true"><use href="#ic-${spec.icon}" /></svg></span>` +
-      `<span class="rr-pip" aria-hidden="true">${
-        got[spec.key]
-          ? '<svg viewBox="0 0 24 24"><path d="M5 12.5 10 17.5 19 7" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
-          : '<svg viewBox="0 0 24 24"><rect x="5.5" y="10.5" width="13" height="9.5" rx="2.2" fill="currentColor"/><path d="M8.4 10.5V8a3.6 3.6 0 0 1 7.2 0v2.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>'
-      }</span>`;
+      (wirePill
+        ? `<span class="rr-pip rr-pip-score">${wirePill}</span>`
+        : `<span class="rr-pip" aria-hidden="true">${
+            got[spec.key]
+              ? '<svg viewBox="0 0 24 24"><path d="M5 12.5 10 17.5 19 7" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+              : '<svg viewBox="0 0 24 24"><rect x="5.5" y="10.5" width="13" height="9.5" rx="2.2" fill="currentColor"/><path d="M8.4 10.5V8a3.6 3.6 0 0 1 7.2 0v2.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>'
+          }</span>`);
     li.appendChild(medal);
     const label = document.createElement('span');
     label.className = 'rr-name';
@@ -1484,19 +1514,6 @@ function showResultModal(levelIdx: number, photo: string, gained: RewardKey[], w
     // ou rosette) dit déjà ampoule ou badge ; le nom complet reste en infobulle.
     label.textContent = spec.label;
     li.appendChild(label);
-    // Rainure de score à hauteur fixe, même vide : les mots d'état restent
-    // alignés d'une carte à l'autre.
-    const scoreSlot = document.createElement('span');
-    scoreSlot.className = 'rr-scorewrap';
-    if (spec.key === 'wire' && level.wireTarget !== undefined && wireScore !== undefined) {
-      // Le badge s'affiche chiffré : carreaux posés vs objectif du niveau.
-      const score = document.createElement('span');
-      score.className = 'rr-score';
-      score.textContent = `${wireScore} / ${level.wireTarget}`;
-      scoreSlot.appendChild(score);
-      li.title = `Fils posés : ${wireScore} carreau${wireScore > 1 ? 'x' : ''} — objectif ${level.wireTarget}.`;
-    }
-    li.appendChild(scoreSlot);
     const state = document.createElement('span');
     state.className = `rr-state${isNew ? ' new' : ''}`;
     state.textContent = isNew ? 'Nouveau !' : got[spec.key] ? 'Obtenu' : 'À obtenir';

@@ -411,6 +411,9 @@ export function mountTutorial3D(container: HTMLElement, view: Tutorial3DView): b
       made = arcCurve(a.pos, b.pos, 0.17 + 0.08 * wi);
     }
     deckBox.union(made.shadow);
+    // Couleur : celle imposée par la spec (les deux fils d'une même boucle
+    // de dérivation portent la même teinte), sinon la palette qui tourne.
+    const ci = link.color ?? plainWire++;
     const mat = link.danger
       ? new THREE.MeshStandardMaterial({
           color: 0xd32f2f,
@@ -419,7 +422,7 @@ export function mountTutorial3D(container: HTMLElement, view: Tutorial3DView): b
           emissiveIntensity: 0.45,
         })
       : new THREE.MeshStandardMaterial({
-          color: WIRE_COLORS[plainWire++ % WIRE_COLORS.length],
+          color: WIRE_COLORS[ci % WIRE_COLORS.length],
           roughness: 0.5,
           metalness: 0.05,
         });
@@ -631,6 +634,8 @@ export function mountTutorial3D(container: HTMLElement, view: Tutorial3DView): b
     pieces: { kind: 'lamp' | 'switch'; x: number; y: number }[];
     /** true si tous les câbles suivent un tracé planaire (aucun arc). */
     flatWires: boolean;
+    /** Couleur (0xRRGGBB) de chaque câble, dans l'ordre des liens de la vue. */
+    wireColors: number[];
     /** Distance de la caméra donnée par le cadrage automatique. */
     fit: number;
     /** Conductance du pont de court-circuit (0 = pas de pont, 1 = pont établi). */
@@ -654,6 +659,7 @@ export function mountTutorial3D(container: HTMLElement, view: Tutorial3DView): b
       switches: switchStates.map((s) => ({ progress: s.parts.progress, target: s.target, manual: s.manual })),
       pieces,
       flatWires,
+      wireColors: wires.map((w) => w.mat.color.getHex()),
       // Distance caméra recalculée par le cadrage automatique : plus elle est
       // petite, moins la scène « dézoome » (comparaison de dispositions).
       fit: fitDist,
