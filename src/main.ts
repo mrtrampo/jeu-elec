@@ -1183,8 +1183,20 @@ function setLevelView(hist: boolean): void {
  * reste lisible par un liseré au sommet de la barre. Un clic sur une barre
  * débloquée joue le niveau.
  */
+/** Les niveaux sont fixes pendant une session : un breakdown (2ⁿ simulations
+ * par niveau) n'est calculé qu'une fois, memoïsés par index dans LEVELS. */
+const breakdownCache = new Map<number, ReturnType<typeof complexityBreakdown>>();
+const breakdownOf = (i: number): ReturnType<typeof complexityBreakdown> => {
+  let b = breakdownCache.get(i);
+  if (!b) {
+    b = complexityBreakdown(LEVELS[i]!);
+    breakdownCache.set(i, b);
+  }
+  return b;
+};
+
 function renderHistogram(): void {
-  const breakdowns = LEVELS.map((l) => complexityBreakdown(l));
+  const breakdowns = LEVELS.map((_, i) => breakdownOf(i));
   const max = Math.max(...breakdowns.map((b) => b.total), 1);
   levelHist.replaceChildren();
   LEVELS.forEach((level, i) => {

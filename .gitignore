@@ -5,3 +5,6 @@ dist/
 
 # Sorties d'analyse regenerables (scripts/enum-topologies.ts)
 scripts/out-*.json
+
+# Shards temporaires du calcul parallèle des objectifs de fils
+tests/fixtures/wire-shard-*.json
