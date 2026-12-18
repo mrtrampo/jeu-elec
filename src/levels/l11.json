@@ -1,7 +1,7 @@
 {
   "id": "l11",
-  "title": "Les deux interrupteurs",
-  "prompt": "La lampe ne s'allume que si les DEUX interrupteurs sont appuyés. Avec un seul interrupteur fermé, elle reste éteinte. Trace le schéma du circuit caché.",
+  "title": "Trois en chaîne",
+  "prompt": "Appuie sur l’interrupteur : les TROIS lampes s’allument, mais bien faiblement. Dévisse n’importe quelle ampoule : toutes s’éteignent. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -21,18 +21,27 @@
       "initialClosed": false
     },
     {
-      "id": "S2",
-      "kind": "switch",
+      "id": "LA",
+      "kind": "lamp",
+      "label": "A",
       "terms": [
         "a",
         "b"
-      ],
-      "initialClosed": false
+      ]
     },
     {
-      "id": "L1",
+      "id": "LB",
       "kind": "lamp",
-      "label": "A",
+      "label": "B",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LC",
+      "kind": "lamp",
+      "label": "C",
       "terms": [
         "a",
         "b"
@@ -42,33 +51,37 @@
   "links": [
     [
       "B1.pos",
-      "S1.a"
+      "S1.b"
     ],
     [
-      "S1.b",
-      "S2.a"
+      "S1.a",
+      "LA.a"
     ],
     [
-      "S2.b",
-      "L1.a"
+      "LA.b",
+      "LB.a"
     ],
     [
-      "L1.b",
+      "LB.b",
+      "LC.a"
+    ],
+    [
+      "LC.b",
       "B1.neg"
     ]
   ],
+  "wireTarget": 2,
   "hints": [
     {
-      "text": "Essaie les quatre combinaisons : aucun interrupteur, seulement celui de gauche, seulement celui de droite, puis les deux."
+      "text": "Dévisse une ampoule : les deux autres s’éteignent. Le courant n’a qu’un seul chemin qui traverse les trois lampes l’une après l’autre."
     },
     {
-      "text": "Si un seul des deux suffit à couper le courant, c'est qu'ils sont l'un à la suite de l'autre sur la même boucle. Voici un premier fil.",
+      "text": "Pile, interrupteur et les trois lampes sont sur la même boucle, bout à bout. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : les deux interrupteurs sont en série sur la même boucle que la lampe. En série, l'ordre des éléments n'a pas d'importance.",
+      "text": "Câblage révélé : pile → interrupteur → A → B → C → pile. En série, le courant traverse tout le monde et chaque lampe reçoit moins : elles sont faibles.",
       "reveal": "all"
     }
-  ],
-  "wireTarget": 0
+  ]
 }

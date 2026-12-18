@@ -1,5 +1,5 @@
 // Générateur des niveaux l5 → l44 (difficulté croissante).
-// Exécution : node scripts/gen-levels.mjs — régénère src/levels/l*.json et index.ts.
+// Exécution : node scripts/gen-campagne-v1.mjs — régénère src/levels/l*.json et index.ts.
 // Chaque niveau = une pile + interrupteurs/lampes reliés par « links » (le câblage
 // caché EST la solution). Pédagogie : série → dérivation → mixes → courts-circuits.
 import { writeFileSync } from 'node:fs';

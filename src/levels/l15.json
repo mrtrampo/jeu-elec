@@ -1,7 +1,7 @@
 {
   "id": "l15",
-  "title": "Chef et adjointe",
-  "prompt": "S1 commande tout le monde. En se fermant, il révèle deux mondes : le tandem A-B, faible, et C toute seule, brillante. Trace le schéma.",
+  "title": "La sentinelle",
+  "prompt": "Un interrupteur et trois lampes : S1 commande tout. Quand il est fermé, A brille fortement pendant que B et C restent faibles. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -66,7 +66,7 @@
       "B1.neg"
     ],
     [
-      "S1.a",
+      "LA.b",
       "LC.b"
     ],
     [
@@ -74,18 +74,18 @@
       "B1.neg"
     ]
   ],
+  "wireTarget": 2,
   "hints": [
     {
-      "text": "S1 fermé : les trois lampes s’allument, mais pas pareil ! Le tandem A-B est nettement plus faible que C, qui se partage la tension avec personne."
+      "text": "S1 fermé, compare les lampes : A est nettement plus brillante que B et C, qui sont faibles mais indépendantes."
     },
     {
-      "text": "S1 est sur le chemin principal ; après lui, deux branches : A en série avec B, et C toute seule. Voici un premier fil.",
+      "text": "S1 ET A sont tous les deux sur le chemin commun, puis vient la séparation entre B et C. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : S1 général, puis dérivation (A en série B) ∥ C. Le tandem se partage la tension, C l’a pour elle seule.",
+      "text": "Câblage révélé : pile → S1 → A, puis B et C en dérivation, puis retour à la pile.",
       "reveal": "all"
     }
-  ],
-  "wireTarget": 4
+  ]
 }

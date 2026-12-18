@@ -1,7 +1,7 @@
 {
   "id": "l41",
-  "title": "La double ruse",
-  "prompt": "S1 éteint seulement C. S2, lui, éteint B et C en même temps, laissant A toute brillante. Trace le schéma.",
+  "title": "L’interrupteur général",
+  "prompt": "Un seul interrupteur commande les TROIS lampes à la fois ; fermées, elles brillent toutes à pleine lumière. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -13,15 +13,6 @@
     },
     {
       "id": "S1",
-      "kind": "switch",
-      "terms": [
-        "a",
-        "b"
-      ],
-      "initialClosed": false
-    },
-    {
-      "id": "S2",
       "kind": "switch",
       "terms": [
         "a",
@@ -60,10 +51,18 @@
   "links": [
     [
       "B1.pos",
-      "LA.a"
+      "S1.b"
     ],
     [
-      "LA.b",
+      "S1.a",
+      "LA.b"
+    ],
+    [
+      "LA.a",
+      "B1.neg"
+    ],
+    [
+      "S1.a",
       "LB.a"
     ],
     [
@@ -71,38 +70,26 @@
       "B1.neg"
     ],
     [
-      "LA.b",
-      "LC.a"
-    ],
-    [
-      "LC.b",
-      "S1.b"
-    ],
-    [
       "S1.a",
-      "B1.neg"
+      "LC.b"
     ],
     [
-      "LA.b",
-      "S2.a"
-    ],
-    [
-      "S2.b",
+      "LC.a",
       "B1.neg"
     ]
   ],
+  "wireTarget": 6,
   "hints": [
     {
-      "text": "S1 est le compagnon de C dans sa branche. S2, lui, enjambe TOUT le bloc des branches : fermé, il récupère tout le courant."
+      "text": "L’interrupteur est général : il coupe tout. Il se trouve donc sur le chemin COMMUN, avant la séparation des branches."
     },
     {
-      "text": "Après A : trois branches parallèles — B, (C + S1), et un simple fil avec S2. Voici un premier fil.",
+      "text": "S1 en série sur la boucle principale, près de la pile, puis trois branches parallèles. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : A — [ B ∥ (C + S1) ∥ S2 ]. S2 fermé, plus aucun courant ne traverse B ni C.",
+      "text": "Câblage révélé : les trois lampes en dérivation, l’interrupteur sur le chemin principal. Comme le disjoncteur d’une maison.",
       "reveal": "all"
     }
-  ],
-  "wireTarget": 8
+  ]
 }

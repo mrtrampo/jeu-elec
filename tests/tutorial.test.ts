@@ -1,10 +1,11 @@
 // Garantit la cohérence des données du tutoriel avec la campagne : chaque page
 // est liée à un niveau existant, l'ordre des pages suit l'ordre de la
 // campagne, et les notions attendues sont bien pourvues par les niveaux attendus
-// (tête didactique + premier court-circuit au milieu).
+// (tête didactique en tête de campagne, premier court-circuit au rang 45).
 import { describe, expect, it } from 'vitest';
 import { TUTORIAL_PAGES, type Tutorial3DView } from '../src/tutorial/pages';
 import { LEVELS } from '../src/levels';
+import { ID_MIGRATION } from '../src/levels/migration';
 import { detectStrategies } from '../src/game/progression';
 
 const levelIndex = (id: string): number => LEVELS.findIndex((l) => l.id === id);
@@ -56,8 +57,10 @@ describe('données du tutoriel', () => {
     const firstCc = LEVELS.find((l) => detectStrategies(l).shortCircuit)!;
     const cc = TUTORIAL_PAGES.find((p) => p.id === 'court-circuit')!;
     expect(cc.levelId).toBe(firstCc.id);
-    expect(firstCc.id).toBe('l23');
-    expect(levelIndex('l23')).toBe(22); // rang 23/46 : en milieu de campagne
+    // L'ancien « Le premier danger » (l23 sur 46 niveaux) est resté le premier
+    // niveau à court-circuit après le renumérotage exhaustif (rang 45 sur 788).
+    expect(firstCc.id).toBe(ID_MIGRATION['l23']);
+    expect(levelIndex(firstCc.id)).toBeGreaterThanOrEqual(44);
   });
 
   it('les vues 3D sont déclarées avec des références valides', () => {

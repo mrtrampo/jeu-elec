@@ -1,0 +1,108 @@
+{
+  "id": "l228",
+  "title": "Deux ponts",
+  "prompt": "Deux interrupteurs indépendants : l’un éteint B, l’autre éteint C — chacun rend les autres plus fortes. Fermés ensemble, il ne reste que A, à pleine puissance. Trace le schéma.",
+  "components": [
+    {
+      "id": "B1",
+      "kind": "battery",
+      "terms": [
+        "pos",
+        "neg"
+      ]
+    },
+    {
+      "id": "S1",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
+      "id": "S2",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
+      "id": "LA",
+      "kind": "lamp",
+      "label": "A",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LB",
+      "kind": "lamp",
+      "label": "B",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LC",
+      "kind": "lamp",
+      "label": "C",
+      "terms": [
+        "a",
+        "b"
+      ]
+    }
+  ],
+  "links": [
+    [
+      "B1.pos",
+      "LA.a"
+    ],
+    [
+      "LA.b",
+      "LB.a"
+    ],
+    [
+      "LB.b",
+      "LC.b"
+    ],
+    [
+      "LC.a",
+      "B1.neg"
+    ],
+    [
+      "S1.a",
+      "LB.a"
+    ],
+    [
+      "S1.b",
+      "LB.b"
+    ],
+    [
+      "S2.b",
+      "LC.b"
+    ],
+    [
+      "S2.a",
+      "LC.a"
+    ]
+  ],
+  "wireTarget": 4,
+  "hints": [
+    {
+      "text": "Deux ponts séparés sur la même chaîne de lampes : S1 enjambe B, S2 enjambe C. Fermés tous les deux, plus aucune lampe sur le chemin… sauf A."
+    },
+    {
+      "text": "A, B, C en série ; S1 en parallèle sur B, S2 en parallèle sur C. Voici un premier fil.",
+      "reveal": "wire"
+    },
+    {
+      "text": "Câblage révélé : A — B — C en série, un pont S1 sur B et un pont S2 sur C. Chaque pont fermé retire SA lampe du chemin et muscle les autres.",
+      "reveal": "all"
+    }
+  ]
+}

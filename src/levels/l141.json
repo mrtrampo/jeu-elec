@@ -1,0 +1,99 @@
+{
+  "id": "l141",
+  "title": "Le quatuor",
+  "prompt": "Quatre lampes à pleine lumière, indépendantes les unes des autres. Trace le schéma.",
+  "components": [
+    {
+      "id": "B1",
+      "kind": "battery",
+      "terms": [
+        "pos",
+        "neg"
+      ]
+    },
+    {
+      "id": "LA",
+      "kind": "lamp",
+      "label": "A",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LB",
+      "kind": "lamp",
+      "label": "B",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LC",
+      "kind": "lamp",
+      "label": "C",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LD",
+      "kind": "lamp",
+      "label": "D",
+      "terms": [
+        "a",
+        "b"
+      ]
+    }
+  ],
+  "links": [
+    [
+      "B1.pos",
+      "LA.b"
+    ],
+    [
+      "LA.a",
+      "B1.neg"
+    ],
+    [
+      "B1.pos",
+      "LB.b"
+    ],
+    [
+      "LB.a",
+      "B1.neg"
+    ],
+    [
+      "B1.pos",
+      "LC.a"
+    ],
+    [
+      "LC.b",
+      "B1.neg"
+    ],
+    [
+      "B1.pos",
+      "LD.a"
+    ],
+    [
+      "LD.b",
+      "B1.neg"
+    ]
+  ],
+  "wireTarget": 8,
+  "hints": [
+    {
+      "text": "Toujours des dérivations : quatre branches parallèles, chaque lampe reçoit la tension complète."
+    },
+    {
+      "text": "Quatre routes séparées entre les deux bornes de la pile. Voici un premier fil.",
+      "reveal": "wire"
+    },
+    {
+      "text": "Câblage révélé : quatre branches en dérivation. Beaucoup de lampes, mais toujours le même principe.",
+      "reveal": "all"
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 {
   "id": "l18",
-  "title": "Deux duos",
-  "prompt": "Deux tandems de lampes. Dévisse une ampoule : sa partenaire s’éteint avec elle, mais l’autre tandem continue. Trace le schéma.",
+  "title": "Le triplett",
+  "prompt": "Trois lampes brillent à pleine lumière. Dévisse-en une : les deux autres continuent. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -37,55 +37,46 @@
         "a",
         "b"
       ]
-    },
-    {
-      "id": "LD",
-      "kind": "lamp",
-      "label": "D",
-      "terms": [
-        "a",
-        "b"
-      ]
     }
   ],
   "links": [
     [
       "B1.pos",
-      "LA.a"
+      "LA.b"
     ],
     [
-      "LA.b",
-      "LB.a"
-    ],
-    [
-      "LB.b",
+      "LA.a",
       "B1.neg"
     ],
     [
       "B1.pos",
-      "LC.a"
+      "LB.b"
     ],
     [
-      "LC.b",
-      "LD.a"
+      "LB.a",
+      "B1.neg"
     ],
     [
-      "LD.b",
+      "B1.pos",
+      "LC.b"
+    ],
+    [
+      "LC.a",
       "B1.neg"
     ]
   ],
+  "wireTarget": 6,
   "hints": [
     {
-      "text": "Dévisse A : B s’éteint (même branche), mais C et D restent allumées. Deux groupes série, les groupes en parallèle."
+      "text": "Encore plus d’indépendance : dévisse une à une les trois ampoules, les autres ne bronchent pas."
     },
     {
-      "text": "Chaque branche contient deux lampes en série ; les deux branches sont en dérivation. Voici un premier fil.",
+      "text": "Trois routes séparées entre les deux bornes de la pile : trois branches en dérivation. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : (A en série B) en dérivation avec (C en série D). Chaque tandem se partage la tension : il est faible.",
+      "text": "Câblage révélé : trois branches parallèles. C’est le montage des lampes de la maison : indépendantes et à pleine tension.",
       "reveal": "all"
     }
-  ],
-  "wireTarget": 4
+  ]
 }

@@ -1,7 +1,7 @@
 {
   "id": "l10",
-  "title": "Trois en chaîne",
-  "prompt": "Appuie sur l’interrupteur : les TROIS lampes s’allument, mais bien faiblement. Dévisse n’importe quelle ampoule : toutes s’éteignent. Trace le schéma.",
+  "title": "La lampe de tête",
+  "prompt": "Les trois lampes n’ont pas la même force : A est la plus brillante, B et C sont faibles mais indépendantes. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -10,15 +10,6 @@
         "pos",
         "neg"
       ]
-    },
-    {
-      "id": "S1",
-      "kind": "switch",
-      "terms": [
-        "a",
-        "b"
-      ],
-      "initialClosed": false
     },
     {
       "id": "LA",
@@ -51,10 +42,6 @@
   "links": [
     [
       "B1.pos",
-      "S1.b"
-    ],
-    [
-      "S1.a",
       "LA.a"
     ],
     [
@@ -63,6 +50,10 @@
     ],
     [
       "LB.b",
+      "B1.neg"
+    ],
+    [
+      "LA.b",
       "LC.a"
     ],
     [
@@ -70,18 +61,18 @@
       "B1.neg"
     ]
   ],
+  "wireTarget": 4,
   "hints": [
     {
-      "text": "Dévisse une ampoule : les deux autres s’éteignent. Le courant n’a qu’un seul chemin qui traverse les trois lampes l’une après l’autre."
+      "text": "Dévisse B : C reste allumée mais leur intensité à toutes change. Tout le courant de la pile passe par A avant de se séparer entre B et C."
     },
     {
-      "text": "Pile, interrupteur et les trois lampes sont sur la même boucle, bout à bout. Voici un premier fil.",
+      "text": "A est sur le chemin principal, en série ; ensuite le courant se sépare entre B et C en dérivation. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : pile → interrupteur → A → B → C → pile. En série, le courant traverse tout le monde et chaque lampe reçoit moins : elles sont faibles.",
+      "text": "Câblage révélé : A en série avant la dérivation de B et C. A reçoit tout le courant du circuit : elle brille plus que ses deux sœurs.",
       "reveal": "all"
     }
-  ],
-  "wireTarget": 2
+  ]
 }

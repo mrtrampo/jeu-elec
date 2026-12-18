@@ -1,7 +1,7 @@
 {
   "id": "l36",
-  "title": "Une libre, deux commandées",
-  "prompt": "Trois lampes : C est toujours allumée ; A et B s’allument séparément, chacune avec son interrupteur. Trace le schéma.",
+  "title": "La branche dans la branche",
+  "prompt": "Dévisse A : tout le monde s’éteint. Dévisse C : D s’éteint, mais B continue. Dévisse B : C et D restent allumées, plus faibles. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -10,24 +10,6 @@
         "pos",
         "neg"
       ]
-    },
-    {
-      "id": "S1",
-      "kind": "switch",
-      "terms": [
-        "a",
-        "b"
-      ],
-      "initialClosed": false
-    },
-    {
-      "id": "S2",
-      "kind": "switch",
-      "terms": [
-        "a",
-        "b"
-      ],
-      "initialClosed": false
     },
     {
       "id": "LA",
@@ -55,54 +37,55 @@
         "a",
         "b"
       ]
+    },
+    {
+      "id": "LD",
+      "kind": "lamp",
+      "label": "D",
+      "terms": [
+        "a",
+        "b"
+      ]
     }
   ],
   "links": [
     [
       "B1.pos",
-      "LA.b"
+      "LA.a"
     ],
     [
-      "LA.a",
-      "S1.a"
+      "LA.b",
+      "LB.b"
     ],
     [
-      "S1.b",
+      "LB.a",
       "B1.neg"
     ],
     [
-      "B1.pos",
-      "LB.a"
-    ],
-    [
-      "LB.b",
-      "S2.b"
-    ],
-    [
-      "S2.a",
-      "B1.neg"
-    ],
-    [
-      "B1.pos",
+      "LA.b",
       "LC.a"
     ],
     [
       "LC.b",
+      "LD.a"
+    ],
+    [
+      "LD.b",
       "B1.neg"
     ]
   ],
+  "wireTarget": 4,
   "hints": [
     {
-      "text": "Repère la lampe sauvage : C ne s’éteint jamais. A et B ont chacune leur bouton, sans se gêner."
+      "text": "A est la patronne : tout le courant passe par elle. Puis le courant choisit entre B toute seule et le tandem C-D."
     },
     {
-      "text": "Trois branches en dérivation : (A + S1), (B + S2) et C toute seule. Voici un premier fil.",
+      "text": "Après A, une dérivation : une branche pour B, une branche pour le tandem C en série D. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : dérivation triple — deux branches commandées par leur interrupteur, une branche libre.",
+      "text": "Câblage révélé : A en série, puis B en parallèle avec (C en série D). Un montage en poupées russes.",
       "reveal": "all"
     }
-  ],
-  "wireTarget": 6
+  ]
 }

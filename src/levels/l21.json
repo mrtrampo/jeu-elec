@@ -1,7 +1,7 @@
 {
   "id": "l21",
-  "title": "Commandes séparées",
-  "prompt": "Deux interrupteurs, deux lampes : chaque interrupteur commande SA lampe, sans jamais toucher l’autre. Trace le schéma.",
+  "title": "Dérivation et Multi-branches — 3 lampes, 1 interrupteur",
+  "prompt": "Dans cette boîte se cachent 3 lampes et 1 interrupteur. Interrupteur ouvert, A brille normalement, B reste éteinte et C reste éteinte. Fermez S1 : A brille normalement, B brille normalement et C brille normalement. Trace le schéma du circuit caché.",
   "components": [
     {
       "id": "B1",
@@ -12,25 +12,7 @@
       ]
     },
     {
-      "id": "S1",
-      "kind": "switch",
-      "terms": [
-        "a",
-        "b"
-      ],
-      "initialClosed": false
-    },
-    {
-      "id": "S2",
-      "kind": "switch",
-      "terms": [
-        "a",
-        "b"
-      ],
-      "initialClosed": false
-    },
-    {
-      "id": "LA",
+      "id": "L1",
       "kind": "lamp",
       "label": "A",
       "terms": [
@@ -39,53 +21,74 @@
       ]
     },
     {
-      "id": "LB",
+      "id": "L2",
       "kind": "lamp",
       "label": "B",
       "terms": [
         "a",
         "b"
       ]
+    },
+    {
+      "id": "L3",
+      "kind": "lamp",
+      "label": "C",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "S1",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
     }
   ],
   "links": [
     [
       "B1.pos",
-      "LA.b"
-    ],
-    [
-      "LA.a",
-      "S1.a"
-    ],
-    [
-      "S1.b",
-      "B1.neg"
+      "L1.a"
     ],
     [
       "B1.pos",
-      "LB.a"
+      "L2.a"
     ],
     [
-      "LB.b",
-      "S2.b"
+      "B1.pos",
+      "L3.a"
     ],
     [
-      "S2.a",
-      "B1.neg"
+      "B1.neg",
+      "L1.b"
+    ],
+    [
+      "B1.neg",
+      "S1.a"
+    ],
+    [
+      "L2.b",
+      "L3.b"
+    ],
+    [
+      "L2.b",
+      "S1.b"
     ]
   ],
   "hints": [
     {
-      "text": "S1 fermé : seule A. S2 fermé : seule B. Les deux fermés : les deux brillent à pleine lumière. Deux montages identiques côte à côte."
+      "text": "Chaque lampe possède son propre chemin direct entre les bornes de la pile : ce sont des branches en dérivation. Compare avec ce que tu observes dans la boîte."
     },
     {
-      "text": "Chaque lampe possède sa branche ET son interrupteur dans cette même branche. Voici un premier fil.",
+      "text": "Voici un premier fil du câblage caché.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : deux branches en dérivation, chacune avec sa lampe et son interrupteur en série.",
+      "text": "Câblage révélé : 2 branches entre les bornes de la pile : 1) la lampe A ; 2) l’interrupteur S1 puis (la lampe B et la lampe C en dérivation) en série.",
       "reveal": "all"
     }
-  ],
-  "wireTarget": 4
+  ]
 }

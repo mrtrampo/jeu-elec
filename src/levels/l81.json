@@ -1,0 +1,104 @@
+{
+  "id": "l81",
+  "title": "Le tandem à deux clés",
+  "prompt": "La lampe C brille en permanence. Pour allumer le tandem A-B, il faut fermer les DEUX interrupteurs — un seul ne suffit pas. Trace le schéma.",
+  "components": [
+    {
+      "id": "B1",
+      "kind": "battery",
+      "terms": [
+        "pos",
+        "neg"
+      ]
+    },
+    {
+      "id": "S1",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
+      "id": "S2",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
+      "id": "LA",
+      "kind": "lamp",
+      "label": "A",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LB",
+      "kind": "lamp",
+      "label": "B",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LC",
+      "kind": "lamp",
+      "label": "C",
+      "terms": [
+        "a",
+        "b"
+      ]
+    }
+  ],
+  "links": [
+    [
+      "B1.pos",
+      "LA.a"
+    ],
+    [
+      "LA.b",
+      "LB.a"
+    ],
+    [
+      "LB.b",
+      "S1.a"
+    ],
+    [
+      "S1.b",
+      "S2.a"
+    ],
+    [
+      "S2.b",
+      "B1.neg"
+    ],
+    [
+      "B1.pos",
+      "LC.b"
+    ],
+    [
+      "LC.a",
+      "B1.neg"
+    ]
+  ],
+  "wireTarget": 3,
+  "hints": [
+    {
+      "text": "Deux groupes séparés : C, libre, toujours allumée ; et un tandem A-B dont les deux interrupteurs sont sur le même chemin — les deux clés verrouillent la même porte."
+    },
+    {
+      "text": "Deux branches en dérivation : dans la première, A, B, S1 et S2 tous en série ; dans la seconde, C toute seule. Voici un premier fil.",
+      "reveal": "wire"
+    },
+    {
+      "text": "Câblage révélé : (A + B + S1 + S2 en série) en dérivation avec C. En série, l’ordre n’a pas d’importance : les deux boutons commandent le tandem.",
+      "reveal": "all"
+    }
+  ]
+}

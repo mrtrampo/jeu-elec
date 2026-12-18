@@ -1,7 +1,7 @@
 {
   "id": "l32",
-  "title": "Étage et bureau",
-  "prompt": "S1 commande tout. Le tandem A-B s’allume toujours ensemble, faiblement ; C, toute seule, s’allume fortement mais seulement avec S2. Trace le schéma.",
+  "title": "Commandes séparées et Étages — 2 lampes, 2 interrupteurs",
+  "prompt": "Dans cette boîte se cachent 2 lampes et 2 interrupteurs. Interrupteurs ouverts, A brille normalement et B reste éteinte. Fermez S1 : A brille normalement et B reste éteinte. Fermez S2 : A brille normalement et B reste éteinte. Fermez-les tous les deux : A brille normalement et B brille normalement. Trace le schéma du circuit caché.",
   "components": [
     {
       "id": "B1",
@@ -9,6 +9,24 @@
       "terms": [
         "pos",
         "neg"
+      ]
+    },
+    {
+      "id": "L1",
+      "kind": "lamp",
+      "label": "A",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "L2",
+      "kind": "lamp",
+      "label": "B",
+      "terms": [
+        "a",
+        "b"
       ]
     },
     {
@@ -28,77 +46,45 @@
         "b"
       ],
       "initialClosed": false
-    },
-    {
-      "id": "LA",
-      "kind": "lamp",
-      "label": "A",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
-      "id": "LB",
-      "kind": "lamp",
-      "label": "B",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
-      "id": "LC",
-      "kind": "lamp",
-      "label": "C",
-      "terms": [
-        "a",
-        "b"
-      ]
     }
   ],
   "links": [
     [
       "B1.pos",
-      "S1.b"
+      "L1.a"
     ],
     [
-      "S1.a",
-      "LA.a"
+      "B1.pos",
+      "L2.a"
     ],
     [
-      "LA.b",
-      "LB.a"
+      "B1.neg",
+      "L1.b"
     ],
     [
-      "LB.b",
-      "B1.neg"
+      "B1.neg",
+      "S1.a"
     ],
     [
-      "S1.a",
-      "LC.a"
+      "L2.b",
+      "S2.a"
     ],
     [
-      "LC.b",
+      "S1.b",
       "S2.b"
-    ],
-    [
-      "S2.a",
-      "B1.neg"
     ]
   ],
   "hints": [
     {
-      "text": "S1 fermé seul : le tandem A-B, faible. S2 ajoute C à pleine lumière. S2 ne peut rien sans S1."
+      "text": "Chaque interrupteur commande sa propre branche : les lampes s’allument et s’éteignent indépendamment. Compare avec ce que tu observes dans la boîte."
     },
     {
-      "text": "S1 sur le chemin principal, puis deux branches : A en série avec B, et C en série avec S2. Voici un premier fil.",
+      "text": "Voici un premier fil du câblage caché.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : S1 général, puis dérivation (A + B) ∥ (C + S2). Le tandem se partage la tension : plus faible que C seule.",
+      "text": "Câblage révélé : 2 branches entre les bornes de la pile : 1) la lampe A ; 2) l’interrupteur S1 puis la lampe B puis l’interrupteur S2 en série.",
       "reveal": "all"
     }
-  ],
-  "wireTarget": 4
+  ]
 }

@@ -218,7 +218,7 @@
       "wires": []
     }
   },
-  "l6": {
+  "l7": {
     "wireTarget": 4,
     "clean": true,
     "exhaustive": true,
@@ -277,7 +277,7 @@
       ]
     }
   },
-  "l7": {
+  "l8": {
     "wireTarget": 4,
     "clean": true,
     "exhaustive": true,
@@ -327,65 +327,6 @@
           "a": {
             "x": 5,
             "y": 3
-          },
-          "b": {
-            "x": 5,
-            "y": 4
-          }
-        }
-      ]
-    }
-  },
-  "l8": {
-    "wireTarget": 4,
-    "clean": true,
-    "exhaustive": true,
-    "solution": {
-      "components": [
-        {
-          "id": "B1",
-          "kind": "battery",
-          "x": 4,
-          "y": 3,
-          "rot": 0
-        },
-        {
-          "id": "LA",
-          "kind": "lamp",
-          "x": 3,
-          "y": 2,
-          "rot": 1
-        },
-        {
-          "id": "LB",
-          "kind": "lamp",
-          "x": 4,
-          "y": 1,
-          "rot": 0
-        },
-        {
-          "id": "LC",
-          "kind": "lamp",
-          "x": 4,
-          "y": 4,
-          "rot": 0
-        }
-      ],
-      "wires": [
-        {
-          "a": {
-            "x": 3,
-            "y": 3
-          },
-          "b": {
-            "x": 3,
-            "y": 4
-          }
-        },
-        {
-          "a": {
-            "x": 5,
-            "y": 1
           },
           "b": {
             "x": 5,
@@ -418,6 +359,65 @@
         {
           "id": "LB",
           "kind": "lamp",
+          "x": 4,
+          "y": 1,
+          "rot": 0
+        },
+        {
+          "id": "LC",
+          "kind": "lamp",
+          "x": 4,
+          "y": 4,
+          "rot": 0
+        }
+      ],
+      "wires": [
+        {
+          "a": {
+            "x": 3,
+            "y": 3
+          },
+          "b": {
+            "x": 3,
+            "y": 4
+          }
+        },
+        {
+          "a": {
+            "x": 5,
+            "y": 1
+          },
+          "b": {
+            "x": 5,
+            "y": 4
+          }
+        }
+      ]
+    }
+  },
+  "l10": {
+    "wireTarget": 4,
+    "clean": true,
+    "exhaustive": true,
+    "solution": {
+      "components": [
+        {
+          "id": "B1",
+          "kind": "battery",
+          "x": 4,
+          "y": 3,
+          "rot": 0
+        },
+        {
+          "id": "LA",
+          "kind": "lamp",
+          "x": 3,
+          "y": 2,
+          "rot": 1
+        },
+        {
+          "id": "LB",
+          "kind": "lamp",
           "x": 5,
           "y": 2,
           "rot": 1
@@ -454,7 +454,7 @@
       ]
     }
   },
-  "l10": {
+  "l11": {
     "wireTarget": 2,
     "clean": true,
     "exhaustive": true,
@@ -510,7 +510,7 @@
       ]
     }
   },
-  "l11": {
+  "l14": {
     "wireTarget": 0,
     "clean": true,
     "exhaustive": true,
@@ -548,7 +548,7 @@
       "wires": []
     }
   },
-  "l12": {
+  "l15": {
     "wireTarget": 2,
     "clean": true,
     "exhaustive": true,
@@ -614,7 +614,7 @@
       ]
     }
   },
-  "l13": {
+  "l18": {
     "wireTarget": 6,
     "clean": true,
     "exhaustive": true,
@@ -673,7 +673,7 @@
       ]
     }
   },
-  "l14": {
+  "l19": {
     "wireTarget": 4,
     "clean": true,
     "exhaustive": true,
@@ -742,7 +742,7 @@
       ]
     }
   },
-  "l15": {
+  "l20": {
     "wireTarget": 4,
     "clean": true,
     "exhaustive": true,
@@ -808,7 +808,7 @@
       ]
     }
   },
-  "l16": {
+  "l24": {
     "wireTarget": 2,
     "clean": true,
     "exhaustive": true,
@@ -864,7 +864,7 @@
       ]
     }
   },
-  "l17": {
+  "l34": {
     "wireTarget": 2,
     "clean": true,
     "exhaustive": true,
@@ -930,7 +930,7 @@
       ]
     }
   },
-  "l18": {
+  "l35": {
     "wireTarget": 4,
     "clean": true,
     "exhaustive": true,
@@ -996,7 +996,7 @@
       ]
     }
   },
-  "l19": {
+  "l36": {
     "wireTarget": 4,
     "clean": true,
     "exhaustive": true,
@@ -1062,7 +1062,7 @@
       ]
     }
   },
-  "l20": {
+  "l41": {
     "wireTarget": 6,
     "clean": true,
     "exhaustive": false,
@@ -1128,7 +1128,7 @@
       ]
     }
   },
-  "l21": {
+  "l42": {
     "wireTarget": 4,
     "clean": true,
     "exhaustive": true,
@@ -1194,7 +1194,7 @@
       ]
     }
   },
-  "l22": {
+  "l43": {
     "wireTarget": 4,
     "clean": true,
     "exhaustive": true,
@@ -1260,7 +1260,7 @@
       ]
     }
   },
-  "l23": {
+  "l45": {
     "wireTarget": 4,
     "clean": true,
     "exhaustive": true,
@@ -1312,7 +1312,7 @@
       ]
     }
   },
-  "l24": {
+  "l47": {
     "wireTarget": 6,
     "clean": true,
     "exhaustive": false,
@@ -1378,7 +1378,7 @@
       ]
     }
   },
-  "l25": {
+  "l61": {
     "wireTarget": 6,
     "clean": true,
     "exhaustive": false,
@@ -1454,7 +1454,7 @@
       ]
     }
   },
-  "l26": {
+  "l66": {
     "wireTarget": 4,
     "clean": true,
     "exhaustive": true,
@@ -1547,7 +1547,7 @@
       ]
     }
   },
-  "l27": {
+  "l74": {
     "wireTarget": 4,
     "clean": true,
     "exhaustive": false,
@@ -1640,7 +1640,7 @@
       ]
     }
   },
-  "l28": {
+  "l80": {
     "wireTarget": 6,
     "clean": true,
     "exhaustive": false,
@@ -1716,7 +1716,7 @@
       ]
     }
   },
-  "l29": {
+  "l81": {
     "wireTarget": 3,
     "clean": true,
     "exhaustive": true,
@@ -1789,7 +1789,7 @@
       ]
     }
   },
-  "l30": {
+  "l82": {
     "wireTarget": 2,
     "clean": true,
     "exhaustive": true,
@@ -1852,7 +1852,7 @@
       ]
     }
   },
-  "l31": {
+  "l83": {
     "wireTarget": 4,
     "clean": true,
     "exhaustive": false,
@@ -1945,7 +1945,7 @@
       ]
     }
   },
-  "l32": {
+  "l101": {
     "wireTarget": 4,
     "clean": true,
     "exhaustive": false,
@@ -2038,7 +2038,7 @@
       ]
     }
   },
-  "l33": {
+  "l114": {
     "wireTarget": 4,
     "clean": true,
     "exhaustive": false,
@@ -2111,7 +2111,7 @@
       ]
     }
   },
-  "l34": {
+  "l120": {
     "wireTarget": 2,
     "clean": true,
     "exhaustive": true,
@@ -2167,7 +2167,7 @@
       ]
     }
   },
-  "l35": {
+  "l141": {
     "wireTarget": 8,
     "clean": true,
     "exhaustive": false,
@@ -2233,7 +2233,7 @@
       ]
     }
   },
-  "l36": {
+  "l162": {
     "wireTarget": 6,
     "clean": true,
     "exhaustive": false,
@@ -2316,7 +2316,7 @@
       ]
     }
   },
-  "l37": {
+  "l223": {
     "wireTarget": 4,
     "clean": true,
     "exhaustive": true,
@@ -2375,7 +2375,7 @@
       ]
     }
   },
-  "l38": {
+  "l228": {
     "wireTarget": 4,
     "clean": true,
     "exhaustive": false,
@@ -2468,7 +2468,7 @@
       ]
     }
   },
-  "l39": {
+  "l229": {
     "wireTarget": 5,
     "clean": true,
     "exhaustive": false,
@@ -2551,7 +2551,7 @@
       ]
     }
   },
-  "l40": {
+  "l230": {
     "wireTarget": 8,
     "clean": true,
     "exhaustive": false,
@@ -2624,7 +2624,7 @@
       ]
     }
   },
-  "l41": {
+  "l288": {
     "wireTarget": 8,
     "clean": true,
     "exhaustive": false,
@@ -2707,7 +2707,7 @@
       ]
     }
   },
-  "l42": {
+  "l492": {
     "wireTarget": 10,
     "clean": true,
     "exhaustive": false,
@@ -2807,7 +2807,7 @@
       ]
     }
   },
-  "l43": {
+  "l588": {
     "wireTarget": 10,
     "clean": true,
     "exhaustive": false,
@@ -2907,7 +2907,7 @@
       ]
     }
   },
-  "l44": {
+  "l653": {
     "wireTarget": 9,
     "clean": true,
     "exhaustive": false,
@@ -3027,7 +3027,7 @@
       ]
     }
   },
-  "l45": {
+  "l759": {
     "wireTarget": 13,
     "clean": true,
     "exhaustive": false,
@@ -3154,7 +3154,7 @@
       ]
     }
   },
-  "l46": {
+  "l776": {
     "wireTarget": 10,
     "clean": true,
     "exhaustive": false,

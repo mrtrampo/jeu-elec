@@ -1,0 +1,99 @@
+{
+  "id": "l493",
+  "title": "Court-circuit et Dérivation — 2 lampes, 2 interrupteurs (bis)",
+  "prompt": "Dans cette boîte se cachent 2 lampes et 2 interrupteurs. Interrupteurs ouverts, A brille normalement et B brille normalement. Fermez S1 : court-circuit, la pile chauffe et tout s’éteint. Fermez S2 : court-circuit, la pile chauffe et tout s’éteint. Fermez-les tous les deux : court-circuit, la pile chauffe et tout s’éteint. Trace le schéma du circuit caché.",
+  "mayShortCircuit": true,
+  "components": [
+    {
+      "id": "B1",
+      "kind": "battery",
+      "terms": [
+        "pos",
+        "neg"
+      ]
+    },
+    {
+      "id": "L1",
+      "kind": "lamp",
+      "label": "A",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "L2",
+      "kind": "lamp",
+      "label": "B",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "S1",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
+      "id": "S2",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    }
+  ],
+  "links": [
+    [
+      "B1.pos",
+      "L1.a"
+    ],
+    [
+      "B1.pos",
+      "L2.a"
+    ],
+    [
+      "B1.pos",
+      "S1.a"
+    ],
+    [
+      "B1.pos",
+      "S2.a"
+    ],
+    [
+      "B1.neg",
+      "L1.b"
+    ],
+    [
+      "B1.neg",
+      "L2.b"
+    ],
+    [
+      "B1.neg",
+      "S1.b"
+    ],
+    [
+      "B1.neg",
+      "S2.b"
+    ]
+  ],
+  "hints": [
+    {
+      "text": "Attention : fermé, l’un des interrupteurs offre un chemin sans aucune lampe — la pile est court-circuitée et les lampes s’éteignent. Compare avec ce que tu observes dans la boîte."
+    },
+    {
+      "text": "Voici un premier fil du câblage caché.",
+      "reveal": "wire"
+    },
+    {
+      "text": "Câblage révélé : 4 branches entre les bornes de la pile : 1) la lampe A ; 2) la lampe B ; 3) l’interrupteur S1 ; 4) l’interrupteur S2. Fermé en travers de la pile, l’interrupteur court-circuite tout le montage.",
+      "reveal": "all"
+    }
+  ]
+}

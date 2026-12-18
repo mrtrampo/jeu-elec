@@ -1,7 +1,7 @@
 {
   "id": "l46",
-  "title": "Le défi final",
-  "prompt": "Le boss ! S3 éteint A seulement — et les autres brillent alors encore plus. S1 commande C, S2 commande D, et B reste allumée en permanence. Trace le schéma complet.",
+  "title": "Commandes séparées et Dérivation — 2 lampes, 2 interrupteurs",
+  "prompt": "Dans cette boîte se cachent 2 lampes et 2 interrupteurs. Interrupteurs ouverts, A brille normalement et B reste éteinte. Fermez S1 : A brille normalement et B brille normalement. Fermez S2 : A brille normalement et B brille normalement. Trace le schéma du circuit caché.",
   "components": [
     {
       "id": "B1",
@@ -9,6 +9,24 @@
       "terms": [
         "pos",
         "neg"
+      ]
+    },
+    {
+      "id": "L1",
+      "kind": "lamp",
+      "label": "A",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "L2",
+      "kind": "lamp",
+      "label": "B",
+      "terms": [
+        "a",
+        "b"
       ]
     },
     {
@@ -28,111 +46,49 @@
         "b"
       ],
       "initialClosed": false
-    },
-    {
-      "id": "S3",
-      "kind": "switch",
-      "terms": [
-        "a",
-        "b"
-      ],
-      "initialClosed": false
-    },
-    {
-      "id": "LA",
-      "kind": "lamp",
-      "label": "A",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
-      "id": "LB",
-      "kind": "lamp",
-      "label": "B",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
-      "id": "LC",
-      "kind": "lamp",
-      "label": "C",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
-      "id": "LD",
-      "kind": "lamp",
-      "label": "D",
-      "terms": [
-        "a",
-        "b"
-      ]
     }
   ],
   "links": [
     [
       "B1.pos",
-      "LA.a"
+      "L1.a"
     ],
     [
-      "LA.b",
-      "LB.b"
+      "B1.pos",
+      "L2.a"
     ],
     [
-      "LB.a",
-      "B1.neg"
+      "B1.neg",
+      "L1.b"
     ],
     [
-      "LA.b",
-      "LC.a"
+      "B1.neg",
+      "S1.a"
     ],
     [
-      "LC.b",
+      "B1.neg",
+      "S2.a"
+    ],
+    [
+      "L2.b",
       "S1.b"
     ],
     [
-      "S1.a",
-      "B1.neg"
-    ],
-    [
-      "LA.b",
-      "LD.a"
-    ],
-    [
-      "LD.b",
+      "L2.b",
       "S2.b"
-    ],
-    [
-      "S2.a",
-      "B1.neg"
-    ],
-    [
-      "S3.b",
-      "B1.pos"
-    ],
-    [
-      "S3.a",
-      "LA.b"
     ]
   ],
   "hints": [
     {
-      "text": "S3 est en parallèle SUR A : fermé, il prend tout le courant et vide A, qui s’éteint. Derrière, trois branches indépendantes : B, (C + S1) et (D + S2)."
+      "text": "Chaque interrupteur commande sa propre branche : les lampes s’allument et s’éteignent indépendamment. Compare avec ce que tu observes dans la boîte."
     },
     {
-      "text": "Chemin principal : A, enjambée par S3. Puis la grande dérivation : B, C + S1, D + S2. Voici un premier fil.",
+      "text": "Voici un premier fil du câblage caché.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : [A ∥ S3] — puis [ B ∥ (C + S1) ∥ (D + S2) ]. Bravo : série, dérivation et court-circuit n’ont plus de secret pour toi !",
+      "text": "Câblage révélé : 2 branches entre les bornes de la pile : 1) la lampe A ; 2) la lampe B puis (l’interrupteur S1 et l’interrupteur S2 en dérivation) en série.",
       "reveal": "all"
     }
-  ],
-  "wireTarget": 10
+  ]
 }

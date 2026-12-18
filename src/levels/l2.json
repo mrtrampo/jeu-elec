@@ -44,6 +44,7 @@
       "B1.neg"
     ]
   ],
+  "wireTarget": 2,
   "hints": [
     {
       "text": "Dévisse la lampe A : que devient la lampe B ? Aucune clé ici : le courant tourne en permanence, cherche le chemin unique."
@@ -56,6 +57,5 @@
       "text": "Câblage révélé : la pile, puis la lampe A, puis la lampe B, sur une seule boucle. Les deux lampes sont en série — chacune brille moins qu'une lampe seule.",
       "reveal": "all"
     }
-  ],
-  "wireTarget": 2
+  ]
 }

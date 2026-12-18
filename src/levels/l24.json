@@ -1,7 +1,7 @@
 {
   "id": "l24",
-  "title": "La veilleuse",
-  "prompt": "Deux lampes sont allumées en permanence ; la troisième s’allume avec un interrupteur. Trace le schéma.",
+  "title": "Double sécurité",
+  "prompt": "Deux lampes et deux interrupteurs ! Les lampes ne brillent (faiblement) que si les DEUX interrupteurs sont fermés. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -13,6 +13,15 @@
     },
     {
       "id": "S1",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
+      "id": "S2",
       "kind": "switch",
       "terms": [
         "a",
@@ -37,59 +46,42 @@
         "a",
         "b"
       ]
-    },
-    {
-      "id": "LC",
-      "kind": "lamp",
-      "label": "C",
-      "terms": [
-        "a",
-        "b"
-      ]
     }
   ],
   "links": [
     [
       "B1.pos",
-      "LA.b"
-    ],
-    [
-      "LA.a",
       "S1.a"
     ],
     [
       "S1.b",
-      "B1.neg"
+      "S2.a"
     ],
     [
-      "B1.pos",
-      "LB.b"
+      "S2.b",
+      "LA.b"
     ],
     [
-      "LB.a",
-      "B1.neg"
+      "LA.a",
+      "LB.a"
     ],
     [
-      "B1.pos",
-      "LC.b"
-    ],
-    [
-      "LC.a",
+      "LB.b",
       "B1.neg"
     ]
   ],
+  "wireTarget": 2,
   "hints": [
     {
-      "text": "B et C ne s’éteignent jamais : chacune sur sa branche directe. A seule possède un bouton."
+      "text": "Un seul interrupteur fermé : rien. Les deux fermés : les deux lampes s’allument faiblement. Dévisse une lampe : l’autre s’éteint."
     },
     {
-      "text": "Trois branches en dérivation, mais une seule contient un interrupteur, en série avec SA lampe. Voici un premier fil.",
+      "text": "Tout est sur une seule boucle : les deux interrupteurs et les deux lampes, bout à bout. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : (A + S1) ∥ B ∥ C. L’interrupteur ne commande que sa lampe.",
+      "text": "Câblage révélé : une grande boucle en série. Un seul interrupteur ouvert suffit à tout couper, et les deux lampes se partagent le courant.",
       "reveal": "all"
     }
-  ],
-  "wireTarget": 6
+  ]
 }

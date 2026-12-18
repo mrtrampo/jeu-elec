@@ -1,0 +1,121 @@
+{
+  "id": "l492",
+  "title": "Le moulin",
+  "prompt": "Trois branches : A et D ont chacune leur bouton ; le tandem B-C, lui, s’allume toujours en entier, sans interrupteur. Trace le schéma.",
+  "components": [
+    {
+      "id": "B1",
+      "kind": "battery",
+      "terms": [
+        "pos",
+        "neg"
+      ]
+    },
+    {
+      "id": "S1",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
+      "id": "S2",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
+      "id": "LA",
+      "kind": "lamp",
+      "label": "A",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LB",
+      "kind": "lamp",
+      "label": "B",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LC",
+      "kind": "lamp",
+      "label": "C",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LD",
+      "kind": "lamp",
+      "label": "D",
+      "terms": [
+        "a",
+        "b"
+      ]
+    }
+  ],
+  "links": [
+    [
+      "B1.pos",
+      "LA.b"
+    ],
+    [
+      "LA.a",
+      "S1.a"
+    ],
+    [
+      "S1.b",
+      "B1.neg"
+    ],
+    [
+      "B1.pos",
+      "LB.b"
+    ],
+    [
+      "LB.a",
+      "LC.a"
+    ],
+    [
+      "LC.b",
+      "B1.neg"
+    ],
+    [
+      "B1.pos",
+      "LD.a"
+    ],
+    [
+      "LD.b",
+      "S2.b"
+    ],
+    [
+      "S2.a",
+      "B1.neg"
+    ]
+  ],
+  "wireTarget": 10,
+  "hints": [
+    {
+      "text": "Repère le tandem solidaire : B et C s’allument et s’éteignent ensemble, faiblement. A et D obéissent chacune à leur bouton."
+    },
+    {
+      "text": "Trois branches en dérivation : (A + S1), le tandem (B en série C), et (D + S2). Voici un premier fil.",
+      "reveal": "wire"
+    },
+    {
+      "text": "Câblage révélé : (A + S1) ∥ (B + C) ∥ (D + S2). Trois mondes différents sous le même toit.",
+      "reveal": "all"
+    }
+  ]
+}

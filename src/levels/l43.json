@@ -1,7 +1,7 @@
 {
   "id": "l43",
-  "title": "La planche de trois",
-  "prompt": "Trois lampes, trois interrupteurs : chaque interrupteur commande sa lampe, parfaitement indépendamment des autres. Trace le schéma.",
+  "title": "Général et spécialiste",
+  "prompt": "S1 commande tout le monde. S2 ne commande que A. B, elle, brille dès que S1 est fermé, sans bouton à elle. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -30,15 +30,6 @@
       "initialClosed": false
     },
     {
-      "id": "S3",
-      "kind": "switch",
-      "terms": [
-        "a",
-        "b"
-      ],
-      "initialClosed": false
-    },
-    {
       "id": "LA",
       "kind": "lamp",
       "label": "A",
@@ -55,36 +46,19 @@
         "a",
         "b"
       ]
-    },
-    {
-      "id": "LC",
-      "kind": "lamp",
-      "label": "C",
-      "terms": [
-        "a",
-        "b"
-      ]
     }
   ],
   "links": [
     [
       "B1.pos",
-      "LA.b"
-    ],
-    [
-      "LA.a",
       "S1.a"
     ],
     [
       "S1.b",
-      "B1.neg"
+      "LA.a"
     ],
     [
-      "B1.pos",
-      "LB.a"
-    ],
-    [
-      "LB.b",
+      "LA.b",
       "S2.b"
     ],
     [
@@ -92,30 +66,26 @@
       "B1.neg"
     ],
     [
-      "B1.pos",
-      "LC.a"
+      "S1.b",
+      "LB.a"
     ],
     [
-      "LC.b",
-      "S3.b"
-    ],
-    [
-      "S3.a",
+      "LB.b",
       "B1.neg"
     ]
   ],
+  "wireTarget": 4,
   "hints": [
     {
-      "text": "Chaque interrupteur n’allume qu’une lampe, jamais les voisines. Trois montages complets et séparés."
+      "text": "S1 fermé seul : B allumée, A éteinte. S2 ajoute alors A. S2 seul, sans S1 : rien du tout."
     },
     {
-      "text": "Trois branches en dérivation, chacune avec SA lampe et SON interrupteur en série. Voici un premier fil.",
+      "text": "S1 est général ; après lui deux branches : A avec son interrupteur S2, et B sans interrupteur. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : trois branches parallèles (A+S1) ∥ (B+S2) ∥ (C+S3). Comme trois lampes de chevet avec leurs boutons.",
+      "text": "Câblage révélé : S1 sur le chemin principal, puis dérivation (A + S2) ∥ (B seule).",
       "reveal": "all"
     }
-  ],
-  "wireTarget": 10
+  ]
 }

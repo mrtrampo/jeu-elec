@@ -31,6 +31,7 @@
       "B1.neg"
     ]
   ],
+  "wireTarget": 2,
   "hints": [
     {
       "text": "Pas besoin d'appuyer quoi que ce soit : le courant sort de la pile, traverse la lampe, puis revient à la pile par un seul chemin."
@@ -43,6 +44,5 @@
       "text": "Câblage révélé : la pile reliée directement à la lampe, en une seule boucle fermée. C’est le circuit le plus simple qui existe.",
       "reveal": "all"
     }
-  ],
-  "wireTarget": 2
+  ]
 }

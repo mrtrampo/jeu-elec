@@ -53,6 +53,11 @@ export interface LevelDef {
   /** Consigne affichée au-dessus du plan de schéma. */
   prompt: string;
   goal?: string;
+  /**
+   * Court-circuit de pile = mécanique pédagogique de ce niveau (« le danger ») :
+   * les tests tolèrent alors un court-circuit dans les états à interrupteurs fermés.
+   */
+  mayShortCircuit?: boolean;
   components: ComponentDef[];
   /** Câblage caché : paires de bornes « composant.terminal ». */
   links: string[][];

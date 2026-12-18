@@ -12,8 +12,8 @@ import { UnionFind } from '../src/game/unionfind';
  * placement 3D et unicité des solutions (pas deux niveaux identiques).
  */
 
-/** Niveaux où un court-circuit de pile est LA mécanique pédagogique (« Le premier danger » l23, « Le danger » l37). */
-const SHORT_CIRCUIT_LEVELS = new Set(['l23', 'l37']);
+/** Un niveau autorise le court-circuit de pile quand il le déclare (mécanique pédagogique « le danger »). */
+const mayShort = (level: LevelDef): boolean => level.mayShortCircuit === true;
 
 function inventory(level: LevelDef): string {
   let b = 0;
@@ -42,8 +42,8 @@ function allSwitchStates(level: LevelDef): Array<Record<string, boolean>> {
 }
 
 describe('collection de niveaux', () => {
-  it('les ids sont l1..l46 dans l’ordre', () => {
-    expect(LEVELS).toHaveLength(46);
+  it('les ids sont l1..l788 dans l’ordre', () => {
+    expect(LEVELS).toHaveLength(788);
     LEVELS.forEach((l, i) => expect(l.id).toBe(`l${i + 1}`));
   });
 
@@ -70,7 +70,7 @@ describe('collection de niveaux', () => {
   it.each(LEVELS.map((l) => [l.id, l] as const))('%s : simulation stable dans tous les états', (_id, level) => {
     const lamps = level.components.filter((c) => c.kind === 'lamp').map((c) => c.id);
     const switches = level.components.filter((c) => c.kind === 'switch').map((c) => c.id);
-    const allowShort = SHORT_CIRCUIT_LEVELS.has(level.id);
+    const allowShort = mayShort(level);
     let sawShort = false;
     let sawLit = false;
 

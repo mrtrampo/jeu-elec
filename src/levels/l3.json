@@ -48,6 +48,7 @@
       "B1.neg"
     ]
   ],
+  "wireTarget": 4,
   "hints": [
     {
       "text": "Dévisse A : B reste à pleine lumière, et inversement. Chacune reçoit le courant complet de la pile."
@@ -60,6 +61,5 @@
       "text": "Câblage révélé : les deux lampes sont en dérivation entre les bornes de la pile. Chacune possède sa propre boucle.",
       "reveal": "all"
     }
-  ],
-  "wireTarget": 4
+  ]
 }

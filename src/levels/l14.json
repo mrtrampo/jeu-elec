@@ -1,7 +1,7 @@
 {
   "id": "l14",
-  "title": "Cache-cache",
-  "prompt": "Étrange : fermer l’interrupteur ÉTEINT la lampe B… et A se met à briller beaucoup plus fort. Trace le schéma.",
+  "title": "Les deux interrupteurs",
+  "prompt": "La lampe ne s'allume que si les DEUX interrupteurs sont appuyés. Avec un seul interrupteur fermé, elle reste éteinte. Trace le schéma du circuit caché.",
   "components": [
     {
       "id": "B1",
@@ -21,18 +21,18 @@
       "initialClosed": false
     },
     {
-      "id": "LA",
-      "kind": "lamp",
-      "label": "A",
+      "id": "S2",
+      "kind": "switch",
       "terms": [
         "a",
         "b"
-      ]
+      ],
+      "initialClosed": false
     },
     {
-      "id": "LB",
+      "id": "L1",
       "kind": "lamp",
-      "label": "B",
+      "label": "A",
       "terms": [
         "a",
         "b"
@@ -42,37 +42,33 @@
   "links": [
     [
       "B1.pos",
-      "LA.a"
+      "S1.a"
     ],
     [
-      "LA.b",
-      "LB.b"
+      "S1.b",
+      "S2.a"
     ],
     [
-      "LB.a",
-      "B1.neg"
+      "S2.b",
+      "L1.a"
     ],
     [
-      "LA.b",
-      "S1.b"
-    ],
-    [
-      "S1.a",
+      "L1.b",
       "B1.neg"
     ]
   ],
+  "wireTarget": 0,
   "hints": [
     {
-      "text": "L’interrupteur est « à côté » de B : le courant peut l’éviter. Une lampe court-circuitée n’est pas détruite — elle n’est simplement plus traversée."
+      "text": "Essaie les quatre combinaisons : aucun interrupteur, seulement celui de gauche, seulement celui de droite, puis les deux."
     },
     {
-      "text": "A est sur le chemin principal ; ensuite B et S1 sont en parallèle. Fermer S1 crée un détour sans résistance. Voici un premier fil.",
+      "text": "Si un seul des deux suffit à couper le courant, c'est qu'ils sont l'un à la suite de l'autre sur la même boucle. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : A en série, puis B ∥ S1. Fermé, S1 court-circuite B : tout le courant passe par lui, A brille davantage.",
+      "text": "Câblage révélé : les deux interrupteurs sont en série sur la même boucle que la lampe. En série, l'ordre des éléments n'a pas d'importance.",
       "reveal": "all"
     }
-  ],
-  "wireTarget": 4
+  ]
 }

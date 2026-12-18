@@ -1,7 +1,7 @@
 {
   "id": "l20",
-  "title": "L’interrupteur général",
-  "prompt": "Un seul interrupteur commande les TROIS lampes à la fois ; fermées, elles brillent toutes à pleine lumière. Trace le schéma.",
+  "title": "Chef et adjointe",
+  "prompt": "S1 commande tout le monde. En se fermant, il révèle deux mondes : le tandem A-B, faible, et C toute seule, brillante. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -55,18 +55,14 @@
     ],
     [
       "S1.a",
-      "LA.b"
+      "LA.a"
     ],
     [
-      "LA.a",
-      "B1.neg"
+      "LA.b",
+      "LB.b"
     ],
     [
-      "S1.a",
-      "LB.a"
-    ],
-    [
-      "LB.b",
+      "LB.a",
       "B1.neg"
     ],
     [
@@ -78,18 +74,18 @@
       "B1.neg"
     ]
   ],
+  "wireTarget": 4,
   "hints": [
     {
-      "text": "L’interrupteur est général : il coupe tout. Il se trouve donc sur le chemin COMMUN, avant la séparation des branches."
+      "text": "S1 fermé : les trois lampes s’allument, mais pas pareil ! Le tandem A-B est nettement plus faible que C, qui se partage la tension avec personne."
     },
     {
-      "text": "S1 en série sur la boucle principale, près de la pile, puis trois branches parallèles. Voici un premier fil.",
+      "text": "S1 est sur le chemin principal ; après lui, deux branches : A en série avec B, et C toute seule. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : les trois lampes en dérivation, l’interrupteur sur le chemin principal. Comme le disjoncteur d’une maison.",
+      "text": "Câblage révélé : S1 général, puis dérivation (A en série B) ∥ C. Le tandem se partage la tension, C l’a pour elle seule.",
       "reveal": "all"
     }
-  ],
-  "wireTarget": 6
+  ]
 }

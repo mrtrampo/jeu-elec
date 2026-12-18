@@ -1412,6 +1412,11 @@ html[data-flow='stack'] #schema-panel.tucked {
   flex-direction: column;
   gap: 10px;
   width: min(780px, 100%);
+  /* En 788 niveaux, l'histogramme (barres de 16 px min) et la grille de cartes
+     sont d'énormes contenus : sans ces minimum à 0, leur taille minimale
+     déborde de la modale — celle-ci sort alors du viewport (centrage grid). */
+  min-width: 0;
+  min-height: 0;
   max-height: min(86vh, 860px);
   padding: 16px 18px;
   border: 1px solid var(--edge);
@@ -1454,6 +1459,7 @@ html[data-flow='stack'] #schema-panel.tucked {
   grid-template-columns: repeat(auto-fill, minmax(216px, 1fr));
   gap: 10px;
   overflow-y: auto;
+  min-height: 0; /* permet au flex parent (modale à max-height) de la faire défiler */
   padding: 2px;
 }
 
@@ -1618,6 +1624,7 @@ button.danger:hover {
   gap: 3px;
   height: clamp(160px, 34vh, 250px);
   overflow-x: auto;
+  min-width: 0; /* sinon les 788 barres dilatent la largeur minimale de la modale */
   padding: 4px 2px 0;
   border-bottom: 1px solid var(--edge);
 }

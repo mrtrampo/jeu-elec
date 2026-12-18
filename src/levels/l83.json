@@ -1,0 +1,108 @@
+{
+  "id": "l83",
+  "title": "Poste de contrôle",
+  "prompt": "S1 commande les QUATRE lampes… mais il ne touche à aucune pile ni à aucune lampe : il se trouve ENTRE les deux groupes de lampes. Trace le schéma.",
+  "components": [
+    {
+      "id": "B1",
+      "kind": "battery",
+      "terms": [
+        "pos",
+        "neg"
+      ]
+    },
+    {
+      "id": "S1",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
+      "id": "LA",
+      "kind": "lamp",
+      "label": "A",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LB",
+      "kind": "lamp",
+      "label": "B",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LC",
+      "kind": "lamp",
+      "label": "C",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LD",
+      "kind": "lamp",
+      "label": "D",
+      "terms": [
+        "a",
+        "b"
+      ]
+    }
+  ],
+  "links": [
+    [
+      "B1.pos",
+      "LA.b"
+    ],
+    [
+      "B1.pos",
+      "LB.b"
+    ],
+    [
+      "LB.a",
+      "LA.a"
+    ],
+    [
+      "LA.a",
+      "S1.a"
+    ],
+    [
+      "S1.b",
+      "LC.a"
+    ],
+    [
+      "S1.b",
+      "LD.b"
+    ],
+    [
+      "LD.a",
+      "LC.b"
+    ],
+    [
+      "LC.b",
+      "B1.neg"
+    ]
+  ],
+  "wireTarget": 4,
+  "hints": [
+    {
+      "text": "S1 ouvert : rien ne brille. Il est donc sur le chemin UNIQUE que tout le courant parcourt entre le groupe 1 et le groupe 2."
+    },
+    {
+      "text": "Groupe 1 : A ∥ B. Groupe 2 : C ∥ D. S1 relie les deux groupes, en série au milieu du couloir. Voici un premier fil.",
+      "reveal": "wire"
+    },
+    {
+      "text": "Câblage révélé : (A ∥ B) — S1 — (C ∥ D). Un interrupteur en série peut se placer n’importe où sur le chemin principal : ici, au centre.",
+      "reveal": "all"
+    }
+  ]
+}

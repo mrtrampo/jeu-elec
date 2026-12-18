@@ -1,7 +1,7 @@
 {
   "id": "l8",
-  "title": "Deux fois une",
-  "prompt": "Trois lampes : A et B forment un tandem qui brille faiblement, C brille fortement toute seule. Dévisse A : B s’éteint, mais C continue à pleine lumière. Trace le schéma.",
+  "title": "Un interrupteur, une lampe",
+  "prompt": "Un seul interrupteur dans cette boîte… et il n’éteint qu’UNE des deux lampes : l’autre reste allumée en permanence. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -10,6 +10,15 @@
         "pos",
         "neg"
       ]
+    },
+    {
+      "id": "S1",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
     },
     {
       "id": "LA",
@@ -28,15 +37,6 @@
         "a",
         "b"
       ]
-    },
-    {
-      "id": "LC",
-      "kind": "lamp",
-      "label": "C",
-      "terms": [
-        "a",
-        "b"
-      ]
     }
   ],
   "links": [
@@ -46,33 +46,33 @@
     ],
     [
       "LA.b",
-      "LB.a"
+      "S1.b"
     ],
     [
-      "LB.b",
+      "S1.a",
       "B1.neg"
     ],
     [
       "B1.pos",
-      "LC.a"
+      "LB.b"
     ],
     [
-      "LC.b",
+      "LB.a",
       "B1.neg"
     ]
   ],
+  "wireTarget": 4,
   "hints": [
     {
-      "text": "Deux groupes indépendants : le tandem A-B (faible, car il se partage la tension) et C toute seule (forte)."
+      "text": "L’interrupteur n’éteint que la lampe A. Pour commander une seule lampe, il doit se trouver sur SON chemin, pas sur le chemin commun."
     },
     {
-      "text": "Une branche contient deux lampes en série, l’autre branche une seule lampe ; les deux branches sont en dérivation. Voici un premier fil.",
+      "text": "A et B sont en dérivation, et l’interrupteur est en série uniquement dans la branche de A. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : (A en série B) en dérivation avec C. Le tandem se partage la tension : chacun est plus faible que C toute seule.",
+      "text": "Câblage révélé : deux branches parallèles ; l’interrupteur est dans la branche de A, donc seul A lui obéit. B est reliée directement à la pile.",
       "reveal": "all"
     }
-  ],
-  "wireTarget": 4
+  ]
 }

@@ -57,7 +57,7 @@ const hist = await page.evaluate(() => {
     legend: document.querySelectorAll('.hist-legend .sw').length,
   }
 })
-ok(hist.cols === 46, `histogramme : ${hist.cols} barres`)
+ok(hist.cols === 788, `histogramme : ${hist.cols} barres`)
 ok(hist.segs > 100, `histogramme : ${hist.segs} segments de score (survolables)`)
 ok(/=/.test(hist.segTitle), `infobulle segment : « ${hist.segTitle} »`)
 ok(hist.segKeys.length >= 5, `composantes représentées : ${hist.segKeys.join(', ')}`)

@@ -1,7 +1,7 @@
 {
   "id": "l30",
-  "title": "Deux montages secrets",
-  "prompt": "Pas d’interrupteur général ici : A a son bouton ; le tandem B-C possède un bouton commun. Trace le schéma.",
+  "title": "Étages et Dérivation — 2 lampes, 2 interrupteurs (bis)",
+  "prompt": "Dans cette boîte se cachent 2 lampes et 2 interrupteurs. Interrupteurs ouverts, A reste éteinte et B reste éteinte. Fermez S1 : A brille faiblement et B brille faiblement. Fermez S2 : A brille faiblement et B brille faiblement. Trace le schéma du circuit caché.",
   "components": [
     {
       "id": "B1",
@@ -9,6 +9,24 @@
       "terms": [
         "pos",
         "neg"
+      ]
+    },
+    {
+      "id": "L1",
+      "kind": "lamp",
+      "label": "A",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "L2",
+      "kind": "lamp",
+      "label": "B",
+      "terms": [
+        "a",
+        "b"
       ]
     },
     {
@@ -28,77 +46,45 @@
         "b"
       ],
       "initialClosed": false
-    },
-    {
-      "id": "LA",
-      "kind": "lamp",
-      "label": "A",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
-      "id": "LB",
-      "kind": "lamp",
-      "label": "B",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
-      "id": "LC",
-      "kind": "lamp",
-      "label": "C",
-      "terms": [
-        "a",
-        "b"
-      ]
     }
   ],
   "links": [
     [
       "B1.pos",
-      "LA.a"
+      "L1.a"
     ],
     [
-      "LA.b",
-      "S1.b"
+      "B1.neg",
+      "S1.a"
     ],
     [
-      "S1.a",
-      "B1.neg"
-    ],
-    [
-      "B1.pos",
-      "LB.a"
-    ],
-    [
-      "LB.b",
-      "LC.a"
-    ],
-    [
-      "LC.b",
+      "B1.neg",
       "S2.a"
     ],
     [
-      "S2.b",
-      "B1.neg"
+      "L1.b",
+      "L2.a"
+    ],
+    [
+      "L2.b",
+      "S1.b"
+    ],
+    [
+      "L2.b",
+      "S2.b"
     ]
   ],
   "hints": [
     {
-      "text": "S1 fermé : A seule, à pleine lumière. S2 fermé : B et C ensemble, faibles. Les deux mondes sont indépendants."
+      "text": "Ce circuit mélange les deux montages : des lampes se partagent un même chemin, d’autres suivent leur propre branche. Compare avec ce que tu observes dans la boîte."
     },
     {
-      "text": "Deux branches en dérivation : (A + S1) d’un côté, (B en série C en série S2) de l’autre. Voici un premier fil.",
+      "text": "Voici un premier fil du câblage caché.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : (A + S1) ∥ (B + C + S2). Dans une branche en série, l’ordre des éléments ne change rien.",
+      "text": "Câblage révélé : une seule boucle : (l’interrupteur S1 et l’interrupteur S2 en dérivation) puis la lampe A puis la lampe B en série.",
       "reveal": "all"
     }
-  ],
-  "wireTarget": 2
+  ]
 }

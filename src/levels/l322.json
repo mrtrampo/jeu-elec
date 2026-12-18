@@ -1,0 +1,120 @@
+{
+  "id": "l322",
+  "title": "Commandes séparées et Étages — 4 lampes, 2 interrupteurs (variante 39)",
+  "prompt": "Dans cette boîte se cachent 4 lampes et 2 interrupteurs. Interrupteurs ouverts, A brille faiblement, B brille faiblement, C reste éteinte et D reste éteinte. Fermez S1 : A brille faiblement, B brille faiblement, C brille faiblement et D reste éteinte. Fermez S2 : A brille faiblement, B brille faiblement, C reste éteinte et D reste éteinte. Fermez-les tous les deux : A luit à peine, B brille normalement, C luit à peine et D luit à peine. Dévissez A : B s’éteint ou faiblit. Trace le schéma du circuit caché.",
+  "components": [
+    {
+      "id": "B1",
+      "kind": "battery",
+      "terms": [
+        "pos",
+        "neg"
+      ]
+    },
+    {
+      "id": "L1",
+      "kind": "lamp",
+      "label": "A",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "L2",
+      "kind": "lamp",
+      "label": "B",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "L3",
+      "kind": "lamp",
+      "label": "C",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "L4",
+      "kind": "lamp",
+      "label": "D",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "S1",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
+      "id": "S2",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    }
+  ],
+  "links": [
+    [
+      "B1.pos",
+      "L1.a"
+    ],
+    [
+      "B1.pos",
+      "S1.a"
+    ],
+    [
+      "B1.neg",
+      "L2.a"
+    ],
+    [
+      "L1.b",
+      "L2.b"
+    ],
+    [
+      "L1.b",
+      "L3.a"
+    ],
+    [
+      "L1.b",
+      "L4.a"
+    ],
+    [
+      "L3.b",
+      "S1.b"
+    ],
+    [
+      "L3.b",
+      "S2.a"
+    ],
+    [
+      "L4.b",
+      "S2.b"
+    ]
+  ],
+  "hints": [
+    {
+      "text": "Chaque interrupteur commande sa propre branche : les lampes s’allument et s’éteignent indépendamment. Compare avec ce que tu observes dans la boîte."
+    },
+    {
+      "text": "Voici un premier fil du câblage caché.",
+      "reveal": "wire"
+    },
+    {
+      "text": "Câblage révélé : une seule boucle : la lampe B puis (la lampe A et (l’interrupteur S1 puis (la lampe C et (la lampe D puis l’interrupteur S2) en dérivation)) en dérivation) en série.",
+      "reveal": "all"
+    }
+  ]
+}

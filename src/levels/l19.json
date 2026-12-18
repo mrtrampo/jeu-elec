@@ -1,7 +1,7 @@
 {
   "id": "l19",
-  "title": "La branche dans la branche",
-  "prompt": "Dévisse A : tout le monde s’éteint. Dévisse C : D s’éteint, mais B continue. Dévisse B : C et D restent allumées, plus faibles. Trace le schéma.",
+  "title": "Cache-cache",
+  "prompt": "Étrange : fermer l’interrupteur ÉTEINT la lampe B… et A se met à briller beaucoup plus fort. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -10,6 +10,15 @@
         "pos",
         "neg"
       ]
+    },
+    {
+      "id": "S1",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
     },
     {
       "id": "LA",
@@ -24,24 +33,6 @@
       "id": "LB",
       "kind": "lamp",
       "label": "B",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
-      "id": "LC",
-      "kind": "lamp",
-      "label": "C",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
-      "id": "LD",
-      "kind": "lamp",
-      "label": "D",
       "terms": [
         "a",
         "b"
@@ -63,29 +54,25 @@
     ],
     [
       "LA.b",
-      "LC.a"
+      "S1.b"
     ],
     [
-      "LC.b",
-      "LD.a"
-    ],
-    [
-      "LD.b",
+      "S1.a",
       "B1.neg"
     ]
   ],
+  "wireTarget": 4,
   "hints": [
     {
-      "text": "A est la patronne : tout le courant passe par elle. Puis le courant choisit entre B toute seule et le tandem C-D."
+      "text": "L’interrupteur est « à côté » de B : le courant peut l’éviter. Une lampe court-circuitée n’est pas détruite — elle n’est simplement plus traversée."
     },
     {
-      "text": "Après A, une dérivation : une branche pour B, une branche pour le tandem C en série D. Voici un premier fil.",
+      "text": "A est sur le chemin principal ; ensuite B et S1 sont en parallèle. Fermer S1 crée un détour sans résistance. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : A en série, puis B en parallèle avec (C en série D). Un montage en poupées russes.",
+      "text": "Câblage révélé : A en série, puis B ∥ S1. Fermé, S1 court-circuite B : tout le courant passe par lui, A brille davantage.",
       "reveal": "all"
     }
-  ],
-  "wireTarget": 4
+  ]
 }

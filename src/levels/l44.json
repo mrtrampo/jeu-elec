@@ -1,7 +1,7 @@
 {
   "id": "l44",
-  "title": "Cascade",
-  "prompt": "Un interrupteur éteint C sans éteindre D ; l’autre éteint TOUT, sauf la lampe A. Trace le schéma.",
+  "title": "Série — 3 lampes, 2 interrupteurs",
+  "prompt": "Dans cette boîte se cachent 3 lampes et 2 interrupteurs. Interrupteurs ouverts, A reste éteinte, B reste éteinte et C reste éteinte. Fermez S1 : A reste éteinte, B reste éteinte et C reste éteinte. Fermez S2 : A reste éteinte, B reste éteinte et C reste éteinte. Fermez-les tous les deux : A brille faiblement, B brille faiblement et C brille faiblement. Trace le schéma du circuit caché.",
   "components": [
     {
       "id": "B1",
@@ -9,6 +9,33 @@
       "terms": [
         "pos",
         "neg"
+      ]
+    },
+    {
+      "id": "L1",
+      "kind": "lamp",
+      "label": "A",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "L2",
+      "kind": "lamp",
+      "label": "B",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "L3",
+      "kind": "lamp",
+      "label": "C",
+      "terms": [
+        "a",
+        "b"
       ]
     },
     {
@@ -28,98 +55,45 @@
         "b"
       ],
       "initialClosed": false
-    },
-    {
-      "id": "LA",
-      "kind": "lamp",
-      "label": "A",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
-      "id": "LB",
-      "kind": "lamp",
-      "label": "B",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
-      "id": "LC",
-      "kind": "lamp",
-      "label": "C",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
-      "id": "LD",
-      "kind": "lamp",
-      "label": "D",
-      "terms": [
-        "a",
-        "b"
-      ]
     }
   ],
   "links": [
     [
       "B1.pos",
-      "LA.a"
+      "L1.a"
     ],
     [
-      "LA.b",
-      "LB.b"
+      "B1.neg",
+      "L2.a"
     ],
     [
-      "LB.a",
-      "B1.neg"
+      "L1.b",
+      "L3.a"
     ],
     [
-      "LA.b",
-      "LC.a"
+      "L2.b",
+      "S1.a"
     ],
     [
-      "LC.b",
-      "LD.a"
-    ],
-    [
-      "LD.b",
-      "B1.neg"
-    ],
-    [
-      "S1.a",
-      "LC.a"
+      "L3.b",
+      "S2.a"
     ],
     [
       "S1.b",
-      "LC.b"
-    ],
-    [
-      "S2.a",
-      "LC.a"
-    ],
-    [
-      "S2.b",
-      "LD.b"
+      "S2.b"
     ]
   ],
   "hints": [
     {
-      "text": "Deux détours à deux échelles : l’un enjambe seulement C (D continue), l’autre enjambe tout le bloc après A (B comprise)."
+      "text": "Le courant n’a qu’un seul chemin : toutes les lampes sont en série sur la même boucle. Compare avec ce que tu observes dans la boîte."
     },
     {
-      "text": "Après A : B d’un côté, le tandem C-D de l’autre. S1 est en parallèle sur C ; S2 est en parallèle sur le bloc entier. Voici un premier fil.",
+      "text": "Voici un premier fil du câblage caché.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : A — [ B ∥ (C + D) ], avec S1 sur C et S2 sur tout le bloc. Deux niveaux de court-circuit !",
+      "text": "Câblage révélé : une seule boucle : la lampe B puis l’interrupteur S1 puis l’interrupteur S2 puis la lampe A puis la lampe C en série.",
       "reveal": "all"
     }
-  ],
-  "wireTarget": 9
+  ]
 }

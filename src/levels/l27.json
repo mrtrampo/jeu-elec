@@ -1,7 +1,7 @@
 {
   "id": "l27",
-  "title": "Le labyrinthe",
-  "prompt": "A brille en permanence, comme le tandem C-D. B, elle, attend son interrupteur. Dévisse A : plus rien ne brille. Trace le schéma.",
+  "title": "Étages et Dérivation — 4 lampes (bis)",
+  "prompt": "Dans cette boîte se cachent 4 lampes. A brille faiblement, B brille faiblement, C luit à peine et D luit à peine. Dévissez A : B s’éteint ou faiblit. Trace le schéma du circuit caché.",
   "components": [
     {
       "id": "B1",
@@ -12,16 +12,7 @@
       ]
     },
     {
-      "id": "S1",
-      "kind": "switch",
-      "terms": [
-        "a",
-        "b"
-      ],
-      "initialClosed": false
-    },
-    {
-      "id": "LA",
+      "id": "L1",
       "kind": "lamp",
       "label": "A",
       "terms": [
@@ -30,7 +21,7 @@
       ]
     },
     {
-      "id": "LB",
+      "id": "L2",
       "kind": "lamp",
       "label": "B",
       "terms": [
@@ -39,7 +30,7 @@
       ]
     },
     {
-      "id": "LC",
+      "id": "L3",
       "kind": "lamp",
       "label": "C",
       "terms": [
@@ -48,7 +39,7 @@
       ]
     },
     {
-      "id": "LD",
+      "id": "L4",
       "kind": "lamp",
       "label": "D",
       "terms": [
@@ -60,45 +51,40 @@
   "links": [
     [
       "B1.pos",
-      "LA.a"
+      "L1.a"
     ],
     [
-      "LA.b",
-      "LB.a"
+      "B1.neg",
+      "L2.a"
     ],
     [
-      "LB.b",
-      "S1.b"
+      "L1.b",
+      "L3.a"
     ],
     [
-      "S1.a",
-      "B1.neg"
+      "L1.b",
+      "L4.a"
     ],
     [
-      "LA.b",
-      "LC.a"
+      "L2.b",
+      "L3.b"
     ],
     [
-      "LC.b",
-      "LD.a"
-    ],
-    [
-      "LD.b",
-      "B1.neg"
+      "L2.b",
+      "L4.b"
     ]
   ],
   "hints": [
     {
-      "text": "Deux branches après A : le tandem C-D, et B avec son interrupteur S1. A domine : tout le courant passe par elle."
+      "text": "Ce circuit mélange les deux montages : des lampes se partagent un même chemin, d’autres suivent leur propre branche. Compare avec ce que tu observes dans la boîte."
     },
     {
-      "text": "A en série, puis dérivation : (B + S1) d’un côté, (C en série D) de l’autre. Voici un premier fil.",
+      "text": "Voici un premier fil du câblage caché.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : A — [ (B + S1) ∥ (C + D) ]. La poupée russe, avec un interrupteur dans une branche.",
+      "text": "Câblage révélé : une seule boucle : la lampe B puis la lampe A puis (la lampe C et la lampe D en dérivation) en série.",
       "reveal": "all"
     }
-  ],
-  "wireTarget": 4
+  ]
 }

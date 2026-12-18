@@ -1,0 +1,112 @@
+{
+  "id": "l230",
+  "title": "Quatuor commandé",
+  "prompt": "Un interrupteur général et quatre lampes qui brillent à pleine lumière quand il est fermé. Trace le schéma.",
+  "components": [
+    {
+      "id": "B1",
+      "kind": "battery",
+      "terms": [
+        "pos",
+        "neg"
+      ]
+    },
+    {
+      "id": "S1",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
+      "id": "LA",
+      "kind": "lamp",
+      "label": "A",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LB",
+      "kind": "lamp",
+      "label": "B",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LC",
+      "kind": "lamp",
+      "label": "C",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LD",
+      "kind": "lamp",
+      "label": "D",
+      "terms": [
+        "a",
+        "b"
+      ]
+    }
+  ],
+  "links": [
+    [
+      "B1.pos",
+      "S1.a"
+    ],
+    [
+      "S1.b",
+      "LA.a"
+    ],
+    [
+      "LA.b",
+      "B1.neg"
+    ],
+    [
+      "S1.b",
+      "LB.b"
+    ],
+    [
+      "LB.a",
+      "B1.neg"
+    ],
+    [
+      "S1.b",
+      "LC.b"
+    ],
+    [
+      "LC.a",
+      "B1.neg"
+    ],
+    [
+      "S1.b",
+      "LD.a"
+    ],
+    [
+      "LD.b",
+      "B1.neg"
+    ]
+  ],
+  "wireTarget": 8,
+  "hints": [
+    {
+      "text": "Le même quatuor que le niveau précédent, mais avec un chef : l’interrupteur est avant la séparation des branches."
+    },
+    {
+      "text": "S1 sur le chemin principal, puis quatre branches parallèles. Voici un premier fil.",
+      "reveal": "wire"
+    },
+    {
+      "text": "Câblage révélé : S1 en série sur la boucle principale, quatre lampes en dérivation.",
+      "reveal": "all"
+    }
+  ]
+}

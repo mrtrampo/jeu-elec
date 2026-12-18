@@ -146,8 +146,8 @@ describe('validation topologique par niveau', () => {
     expect(validateSchematic(loopSchematic(['lamp', 'battery', 'switch']), l)).toBe('ok');
   });
 
-  it('L11 : deux interrupteurs en série, joints ou séparés par la lampe', () => {
-    const l = levelOf('l11'); // « Les deux interrupteurs »
+  it('L14 : deux interrupteurs en série, joints ou séparés par la lampe', () => {
+    const l = levelOf('l14'); // « Les deux interrupteurs »
     expect(validateSchematic(loopSchematic(['battery', 'switch', 'switch', 'lamp']), l)).toBe('ok');
     expect(validateSchematic(loopSchematic(['battery', 'switch', 'lamp', 'switch']), l)).toBe('ok');
     expect(validateSchematic(loopSchematic(['battery', 'lamp', 'switch', 'switch']), l)).toBe('ok');
@@ -160,8 +160,8 @@ describe('validation topologique par niveau', () => {
     expect(validateSchematic(derivationSchematic(), l)).toBe('topology');
   });
 
-  it('L6 : dérivation acceptée, série refusée', () => {
-    const l = levelOf('l6'); // « En dérivation »
+  it('L7 : dérivation acceptée, série refusée', () => {
+    const l = levelOf('l7'); // « En dérivation »
     expect(freeTerminalKeys(derivationSchematic()).size).toBe(0);
     expect(validateSchematic(derivationSchematic(), l)).toBe('ok');
     expect(validateSchematic(loopSchematic(['battery', 'switch', 'lamp', 'lamp']), l)).toBe('topology');

@@ -44,6 +44,7 @@
       "B1.neg"
     ]
   ],
+  "wireTarget": 2,
   "hints": [
     {
       "text": "Actionne l'interrupteur et observe la lampe : allumée quand il est fermé, éteinte quand il est ouvert."
@@ -56,6 +57,5 @@
       "text": "Câblage révélé : une seule boucle, pile → interrupteur → lampe → pile. À toi de retrouver cet enchaînement dans ton schéma.",
       "reveal": "all"
     }
-  ],
-  "wireTarget": 2
+  ]
 }

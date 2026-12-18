@@ -23,6 +23,11 @@ for (const level of LEVELS) {
   const path = resolve(import.meta.dirname, `../src/levels/${level.id}.json`);
   const def = JSON.parse(readFileSync(path, 'utf8')) as Record<string, unknown>;
   def['wireTarget'] = fx.wireTarget;
-  writeFileSync(path, JSON.stringify(def, null, 2) + '\n');
+  // Ordre des clés canonique des fichiers de niveau (wireTarget avant hints).
+  const order = ['id', 'title', 'prompt', 'goal', 'mayShortCircuit', 'components', 'links', 'wireTarget', 'hints'];
+  const ordered: Record<string, unknown> = {};
+  for (const k of order) if (k in def) ordered[k] = def[k];
+  for (const k of Object.keys(def)) if (!(k in ordered)) ordered[k] = def[k];
+  writeFileSync(path, JSON.stringify(ordered, null, 2) + '\n');
   console.log(`${level.id}: wireTarget = ${fx.wireTarget}`);
 }

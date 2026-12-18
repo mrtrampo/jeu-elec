@@ -1,7 +1,7 @@
 {
   "id": "l42",
-  "title": "Le moulin",
-  "prompt": "Trois branches : A et D ont chacune leur bouton ; le tandem B-C, lui, s’allume toujours en entier, sans interrupteur. Trace le schéma.",
+  "title": "Commandes séparées",
+  "prompt": "Deux interrupteurs, deux lampes : chaque interrupteur commande SA lampe, sans jamais toucher l’autre. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -46,24 +46,6 @@
         "a",
         "b"
       ]
-    },
-    {
-      "id": "LC",
-      "kind": "lamp",
-      "label": "C",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
-      "id": "LD",
-      "kind": "lamp",
-      "label": "D",
-      "terms": [
-        "a",
-        "b"
-      ]
     }
   ],
   "links": [
@@ -81,22 +63,10 @@
     ],
     [
       "B1.pos",
-      "LB.b"
+      "LB.a"
     ],
     [
-      "LB.a",
-      "LC.a"
-    ],
-    [
-      "LC.b",
-      "B1.neg"
-    ],
-    [
-      "B1.pos",
-      "LD.a"
-    ],
-    [
-      "LD.b",
+      "LB.b",
       "S2.b"
     ],
     [
@@ -104,18 +74,18 @@
       "B1.neg"
     ]
   ],
+  "wireTarget": 4,
   "hints": [
     {
-      "text": "Repère le tandem solidaire : B et C s’allument et s’éteignent ensemble, faiblement. A et D obéissent chacune à leur bouton."
+      "text": "S1 fermé : seule A. S2 fermé : seule B. Les deux fermés : les deux brillent à pleine lumière. Deux montages identiques côte à côte."
     },
     {
-      "text": "Trois branches en dérivation : (A + S1), le tandem (B en série C), et (D + S2). Voici un premier fil.",
+      "text": "Chaque lampe possède sa branche ET son interrupteur dans cette même branche. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : (A + S1) ∥ (B + C) ∥ (D + S2). Trois mondes différents sous le même toit.",
+      "text": "Câblage révélé : deux branches en dérivation, chacune avec sa lampe et son interrupteur en série.",
       "reveal": "all"
     }
-  ],
-  "wireTarget": 10
+  ]
 }

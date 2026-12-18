@@ -1,7 +1,7 @@
 {
   "id": "l28",
-  "title": "L’autoroute",
-  "prompt": "Ferme l’interrupteur : B et C s’éteignent d’un coup, et A devient très brillante. Trace le schéma.",
+  "title": "Étages et Dérivation — 4 lampes (variante 3)",
+  "prompt": "Dans cette boîte se cachent 4 lampes. A luit à peine, B luit à peine, C brille faiblement et D brille faiblement. Dévissez A : B brille davantage. Trace le schéma du circuit caché.",
   "components": [
     {
       "id": "B1",
@@ -12,16 +12,7 @@
       ]
     },
     {
-      "id": "S1",
-      "kind": "switch",
-      "terms": [
-        "a",
-        "b"
-      ],
-      "initialClosed": false
-    },
-    {
-      "id": "LA",
+      "id": "L1",
       "kind": "lamp",
       "label": "A",
       "terms": [
@@ -30,7 +21,7 @@
       ]
     },
     {
-      "id": "LB",
+      "id": "L2",
       "kind": "lamp",
       "label": "B",
       "terms": [
@@ -39,9 +30,18 @@
       ]
     },
     {
-      "id": "LC",
+      "id": "L3",
       "kind": "lamp",
       "label": "C",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "L4",
+      "kind": "lamp",
+      "label": "D",
       "terms": [
         "a",
         "b"
@@ -51,45 +51,40 @@
   "links": [
     [
       "B1.pos",
-      "LA.a"
+      "L1.a"
     ],
     [
-      "LA.b",
-      "LB.b"
+      "B1.pos",
+      "L2.a"
     ],
     [
-      "LB.a",
-      "B1.neg"
+      "B1.neg",
+      "L3.a"
     ],
     [
-      "LA.b",
-      "LC.a"
+      "L1.b",
+      "L2.b"
     ],
     [
-      "LC.b",
-      "B1.neg"
+      "L1.b",
+      "L4.a"
     ],
     [
-      "LA.b",
-      "S1.b"
-    ],
-    [
-      "S1.a",
-      "B1.neg"
+      "L3.b",
+      "L4.b"
     ]
   ],
   "hints": [
     {
-      "text": "L’interrupteur offre à tout le courant une autoroute qui évite à la fois B et C."
+      "text": "Ce circuit mélange les deux montages : des lampes se partagent un même chemin, d’autres suivent leur propre branche. Compare avec ce que tu observes dans la boîte."
     },
     {
-      "text": "Après A, trois branches parallèles : B, C… et un simple fil commandé par S1. Voici un premier fil.",
+      "text": "Voici un premier fil du câblage caché.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : A en série, puis B ∥ C ∥ S1. Fermé, S1 court-circuite les deux lampes à la fois.",
+      "text": "Câblage révélé : une seule boucle : la lampe C puis la lampe D puis (la lampe A et la lampe B en dérivation) en série.",
       "reveal": "all"
     }
-  ],
-  "wireTarget": 6
+  ]
 }

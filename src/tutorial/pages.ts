@@ -563,7 +563,7 @@ export const TUTORIAL_PAGES: readonly TutorialPage[] = [
   {
     id: 'court-circuit',
     notion: 'Le court-circuit',
-    levelId: 'l23',
+    levelId: 'l45',
     paragraphs: [
       'Attention : si un simple fil — ou un interrupteur fermé — relie directement les deux bornes de la pile sans traverser de récepteur, tout le courant passe par ce chemin très facile. C’est un court-circuit de pile.',
       'Le courant y devient énorme, bien plus que la normale : le fil chauffe, la pile s’abîme, et les lampes court-circuitées s’éteignent faute de tension. Dans le jeu, un avertissement rouge t’alerte quand la pile débite trop : repère où part le courant de travers et corrige ton schéma !',

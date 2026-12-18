@@ -1,0 +1,108 @@
+{
+  "id": "l288",
+  "title": "La double ruse",
+  "prompt": "S1 éteint seulement C. S2, lui, éteint B et C en même temps, laissant A toute brillante. Trace le schéma.",
+  "components": [
+    {
+      "id": "B1",
+      "kind": "battery",
+      "terms": [
+        "pos",
+        "neg"
+      ]
+    },
+    {
+      "id": "S1",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
+      "id": "S2",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
+      "id": "LA",
+      "kind": "lamp",
+      "label": "A",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LB",
+      "kind": "lamp",
+      "label": "B",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LC",
+      "kind": "lamp",
+      "label": "C",
+      "terms": [
+        "a",
+        "b"
+      ]
+    }
+  ],
+  "links": [
+    [
+      "B1.pos",
+      "LA.a"
+    ],
+    [
+      "LA.b",
+      "LB.a"
+    ],
+    [
+      "LB.b",
+      "B1.neg"
+    ],
+    [
+      "LA.b",
+      "LC.a"
+    ],
+    [
+      "LC.b",
+      "S1.b"
+    ],
+    [
+      "S1.a",
+      "B1.neg"
+    ],
+    [
+      "LA.b",
+      "S2.a"
+    ],
+    [
+      "S2.b",
+      "B1.neg"
+    ]
+  ],
+  "wireTarget": 8,
+  "hints": [
+    {
+      "text": "S1 est le compagnon de C dans sa branche. S2, lui, enjambe TOUT le bloc des branches : fermé, il récupère tout le courant."
+    },
+    {
+      "text": "Après A : trois branches parallèles — B, (C + S1), et un simple fil avec S2. Voici un premier fil.",
+      "reveal": "wire"
+    },
+    {
+      "text": "Câblage révélé : A — [ B ∥ (C + S1) ∥ S2 ]. S2 fermé, plus aucun courant ne traverse B ni C.",
+      "reveal": "all"
+    }
+  ]
+}

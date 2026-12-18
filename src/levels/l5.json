@@ -57,6 +57,7 @@
       "B1.neg"
     ]
   ],
+  "wireTarget": 0,
   "hints": [
     {
       "text": "Dévisse la lampe A : que devient la lampe B ? Puis remonte-la, et fais le même essai avec B."
@@ -69,6 +70,5 @@
       "text": "Câblage révélé : les deux lampes sont en série sur la même boucle. Le courant traverse la première pour atteindre la seconde — chacune est moins éclairée.",
       "reveal": "all"
     }
-  ],
-  "wireTarget": 0
+  ]
 }

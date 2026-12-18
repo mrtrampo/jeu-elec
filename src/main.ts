@@ -1,5 +1,6 @@
 import './style.css';
 import { LEVELS } from './levels';
+import { migrateLevelId } from './levels/migration';
 import { Board } from './game/board';
 import { createScene3D } from './game/scene3d';
 import type { Scene3D } from './game/scene3d';
@@ -28,6 +29,8 @@ interface Progress {
   level: number;
   solved: string[];
   schemas: Record<string, Schematic>;
+  /** Progression déjà renumérotée (campagne « exhaustive ») : ne pas migrer deux fois. */
+  migratedIds?: true;
   backdrop?: BackdropName;
   /** Récompenses acquises par niveau (définitives, même après « Recommencer »). */
   rewards: Record<string, StoredRewards>;
@@ -75,12 +78,23 @@ function loadProgress(): Progress {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const p = JSON.parse(raw) as Partial<Progress>;
+      // Sauvegarde antérieure au renumérotage de la campagne (46 niveaux) :
+      // faire suivre les ids enregistrés par la table de migration, une seule fois
+      // (la table n'est pas idempotente — domaines ancien et nouveau se chevauchent).
+      const migrated = p.migratedIds === true;
+      const fix = (ids: string[]): string[] => (migrated ? ids : ids.map(migrateLevelId));
+      const fixMap = <T>(obj: Record<string, T> | undefined): Record<string, T> => {
+        const out: Record<string, T> = {};
+        for (const [k, v] of Object.entries(obj ?? {})) out[migrated ? k : migrateLevelId(k)] = v;
+        return out;
+      };
       return {
         level: typeof p.level === 'number' ? p.level : 0,
-        solved: Array.isArray(p.solved) ? p.solved : [],
-        schemas: p.schemas && typeof p.schemas === 'object' ? p.schemas : {},
+        solved: fix(Array.isArray(p.solved) ? p.solved : []),
+        schemas: fixMap(p.schemas && typeof p.schemas === 'object' ? p.schemas : {}) as Record<string, Schematic>,
+        migratedIds: true,
         backdrop: BACKDROPS.includes(p.backdrop as BackdropName) ? (p.backdrop as BackdropName) : 'atelier',
-        rewards: sanitizeRewards(p.rewards),
+        rewards: fixMap(sanitizeRewards(p.rewards)),
         tutorial: Array.isArray(p.tutorial) ? p.tutorial.filter((id): id is string => typeof id === 'string') : [],
         coach: p.coach === true,
         ui: sanitizeUi(p.ui),
@@ -89,7 +103,7 @@ function loadProgress(): Progress {
   } catch {
     // Progression corrompue : on repart de zéro.
   }
-  return { level: 0, solved: [], schemas: {}, backdrop: 'atelier', rewards: {}, tutorial: [], coach: false, ui: sanitizeUi(null) };
+  return { level: 0, solved: [], schemas: {}, migratedIds: true, backdrop: 'atelier', rewards: {}, tutorial: [], coach: false, ui: sanitizeUi(null) };
 }
 
 function saveProgress(): void {

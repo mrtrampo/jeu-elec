@@ -1,7 +1,8 @@
 {
   "id": "l45",
-  "title": "Le grand tableau",
-  "prompt": "Quatre lampes, trois interrupteurs : trois sont commandées séparément, une est libre comme l’air. Trace le schéma.",
+  "title": "Le premier danger",
+  "prompt": "Attention : dans cette boîte, un interrupteur est branché directement entre les deux bornes de la pile. Ouvre-le et la lampe brille ; ferme-le… et observe ce qui se passe. Trace le schéma du circuit caché.",
+  "mayShortCircuit": true,
   "components": [
     {
       "id": "B1",
@@ -10,33 +11,6 @@
         "pos",
         "neg"
       ]
-    },
-    {
-      "id": "S1",
-      "kind": "switch",
-      "terms": [
-        "a",
-        "b"
-      ],
-      "initialClosed": false
-    },
-    {
-      "id": "S2",
-      "kind": "switch",
-      "terms": [
-        "a",
-        "b"
-      ],
-      "initialClosed": false
-    },
-    {
-      "id": "S3",
-      "kind": "switch",
-      "terms": [
-        "a",
-        "b"
-      ],
-      "initialClosed": false
     },
     {
       "id": "LA",
@@ -48,27 +22,8 @@
       ]
     },
     {
-      "id": "LB",
-      "kind": "lamp",
-      "label": "B",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
-      "id": "LC",
-      "kind": "lamp",
-      "label": "C",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
-      "id": "LD",
-      "kind": "lamp",
-      "label": "D",
+      "id": "S1",
+      "kind": "switch",
       "terms": [
         "a",
         "b"
@@ -82,57 +37,29 @@
     ],
     [
       "LA.a",
+      "B1.neg"
+    ],
+    [
+      "B1.pos",
       "S1.a"
     ],
     [
       "S1.b",
       "B1.neg"
-    ],
-    [
-      "B1.pos",
-      "LB.b"
-    ],
-    [
-      "LB.a",
-      "S2.b"
-    ],
-    [
-      "S2.a",
-      "B1.neg"
-    ],
-    [
-      "B1.pos",
-      "LC.a"
-    ],
-    [
-      "LC.b",
-      "S3.b"
-    ],
-    [
-      "S3.a",
-      "B1.neg"
-    ],
-    [
-      "B1.pos",
-      "LD.a"
-    ],
-    [
-      "LD.b",
-      "B1.neg"
     ]
   ],
+  "wireTarget": 4,
   "hints": [
     {
-      "text": "Quatre branches en parallèle ; l’une d’elles n’a pas d’interrupteur : c’est la lampe toujours allumée."
+      "text": "Ouvre l'interrupteur : la lampe brille normalement. Ferme-le : la lampe s'éteint d'un coup et la pile chauffe. Le courant choisit le chemin le plus facile."
     },
     {
-      "text": "Quatre branches dérivées : (A + S1), (B + S2), (C + S3) et D toute seule. Voici un premier fil.",
+      "text": "L'interrupteur est en dérivation directe sur la pile : quand il est fermé, il offre un chemin sans lampe, beaucoup plus facile. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : quatre branches parallèles, dont trois commandées par leur propre interrupteur.",
+      "text": "Câblage révélé : la lampe et l'interrupteur sont deux branches parallèles entre les bornes de la pile. Fermé, l'interrupteur court-circuite la pile — tout le courant le traverse et la lampe s'éteint.",
       "reveal": "all"
     }
-  ],
-  "wireTarget": 13
+  ]
 }
