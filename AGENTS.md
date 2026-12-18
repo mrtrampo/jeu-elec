@@ -19,13 +19,6 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   « Économie de fils » (`wireTarget`) de tous les niveaux par le solveur de
   placement déterministe (`scripts/wire-solver.ts`, ~18 min au total, puis
   `scripts/apply-wire-targets.ts` pour les injecter dans les JSON)
-- `npx vite-node scripts/wire-crossings.ts [--apply]` — compte les croisements
-  (vue de dessus) des fils révélés de la 3D et cherche le minimum par
-  inversion des bornes des composants symétriques. Inverser `a`↔`b` d'une
-  lampe ou d'un interrupteur dans `links` est un **swap de données sans
-  effet** sur l'électricité ni la validation (symétrie) ; la pile ne se
-  touche jamais (polarité). Relancer après tout changement de câblage ou de
-  positions sur le plateau
 - `node scripts/e2e-smoke.mjs` — test fumée navigateur headless (histogramme,
   badges, bascule de la modale) ; présuppose `npx vite --port 5199` et un
   chromium Playwright hors dépôt — en-tête du script pour la configuration
@@ -65,6 +58,21 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   interactions uniquement ; l'état du jeu vit dans `src/main.ts`. `Board.load()`
   (appelé à chaque début de niveau) remet la sélection par défaut : outil Pile
   pris dans la réserve, rotation de pose à 0°.
+- **Révélation 3D à plat** : le câblage révélé est **posé sur le plateau**
+  (plus de fils sous le plateau ni d'arcs). Le routeur planaire
+  `src/game/wireplan.ts` (partagé avec les maquettes du tutoriel, logique pure
+  testée) trouve pour chaque fil un chemin entre les empreintes des pièces
+  (AABB XZ par mesh) et les fils déjà posés ; le blocage des cellules s'évalue
+  **au carré de cellule** (garde 0,012 > rayon du câble 0,01) dans **le même
+  référentiel** que la franchise des couloirs de sortie (`stub`) — les deux
+  référentiels doivent rester assortis, sinon des poches de broche se
+  condamnent et le routage s'effondre. Le câble 3D suit ce chemin en traits
+  droits aux coins rayonnés (`WirePath`) ; un fil que le routeur ne peut poser
+  qu'en enjambant d'autres fils (`relaxCrossing`) est posé sur un plan
+  **surélevé** (`CROSS_LIFT`), le croisement devient physique. Un contrôle par
+  campagne (0 arc aérien, 0 hors-plateau, 0 recouvrement sur les 47 niveaux)
+  se fait avec des scripts hors dépôt et les hooks dev
+  `__reveal`/`__lastReveal`.
 - `src/levels/*.json` : niveaux déclaratifs (composants + câblage + consigne + indices) ;
   le câblage est aussi la solution. Les importer dans `src/levels/index.ts`.
 - `src/tutorial/pages.ts` : le tutoriel (une page par notion, figure SVG

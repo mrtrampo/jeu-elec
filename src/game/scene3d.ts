@@ -3,6 +3,8 @@ import type { ComponentDef } from './types';
 import { applyBackdrop, FLOOR_Y, type Backdrop, type BackdropName, type LightRig } from './backdrops';
 import { COLORS, BULB_Y_OUT, BULB_Y_REST, makeBattery, makeLamp, makeSwitch } from './models';
 import type { ComponentParts } from './models';
+import { planWires } from './wireplan';
+import type { PlanPin, PlanPoint, PlanRect } from './wireplan';
 
 /** Interface d'affichage 3D : la scène Three.js est pilotée depuis main.ts. */
 export interface Scene3D {
@@ -18,9 +20,10 @@ export interface Scene3D {
   /** Fait clignoter les fils de la liaison révélée, puis met à jour l'état. */
   flashWire(a: string, b: string): void;
   /**
-   * Ouvre la boîte : les fils cachés sont posés SUR le plateau.
-   * `onDone` est appelé une fois, quand le couvercle est totalement levé
-   * (utile pour photographier l'état révélé).
+   * Ouvre la boîte : les fils cachés sont posés SUR le plateau (routage
+   * planaire contournant les pièces) et se tracent un à un à sa surface.
+   * `onDone` est appelé une fois, quand le dernier fil est posé (utile pour
+   * photographier l'état révélé).
    */
   revealWires(links: [string, string][], durationMs?: number, onDone?: () => void): void;
   /**
@@ -54,6 +57,18 @@ export interface Scene3D {
   };
   /** Composant interactif sous le curseur (pile comprise), ou null (diagnostic/test). */
   pickInfo(clientX: number, clientY: number): { kind: string; id: string } | null;
+  /**
+   * Diagnostic (tests) : le dernier routage révélé — axes des câbles échantillonnés
+   * en coordonnées monde, empreintes-obstacles et nombre de retombées en arcade.
+   */
+  lastReveal(): {
+    cables: Array<Array<{ x: number; y: number; z: number }>>;
+    obstacles: PlanRect[];
+    arcs: number;
+    pins: Array<{ x: number; z: number; dx: number; dz: number }>;
+    routeOk: boolean[];
+    relaxed: boolean[];
+  };
   dispose(): void;
 }
 
@@ -62,6 +77,52 @@ const NOMINAL_CURRENT = 0.1;
 function brightness(current: number): number {
   const r = Math.abs(current) / NOMINAL_CURRENT;
   return Math.min(1, r * r);
+}
+
+/**
+ * Courbe « fils câblés » : polyligne à angles arrondis, qui passe par toutes
+ * les cellules de la route et ne sort jamais du triangle d'un virage. Une
+ * splines interpolante (CatmullRom) « flaire » entre ses points et peut
+ * mordre hors du couloir de routage — jusqu'à mordre l'empreinte d'une pièce
+ * voisine ou dépasser du plateau ; ici les traits sont droits et les coins rayonnés
+ * comme une vraie gaine. Le plan d'altitude est respecté par construction
+ * (segments et arcs de raccord sont coplanaires à leurs points).
+ */
+class WirePath extends THREE.Curve<THREE.Vector3> {
+  private path: THREE.CurvePath<THREE.Vector3>;
+
+  constructor(raw: THREE.Vector3[], radius: number) {
+    super();
+    const v = raw.filter((q, i) => i === 0 || q.distanceToSquared(raw[i - 1]!) > 1e-12);
+    const path = new THREE.CurvePath<THREE.Vector3>();
+    let prev = v[0]!;
+    for (let i = 1; i < v.length - 1; i++) {
+      const a = v[i - 1]!;
+      const b = v[i]!;
+      const c = v[i + 1]!;
+      const dIn = b.clone().sub(a);
+      const lIn = dIn.length();
+      dIn.divideScalar(lIn);
+      const dOut = c.clone().sub(b);
+      const lOut = dOut.length();
+      dOut.divideScalar(lOut);
+      if (dIn.dot(dOut) > 0.999) continue; // alignés : pas de coin à rayer
+      const r = Math.min(radius, lIn / 2, lOut / 2);
+      const entry = b.clone().addScaledVector(dIn, -r);
+      const exit = b.clone().addScaledVector(dOut, r);
+      if (prev.distanceToSquared(entry) > 1e-12) path.add(new THREE.LineCurve3(prev, entry));
+      path.add(new THREE.QuadraticBezierCurve3(entry, b, exit));
+      prev = exit;
+    }
+    const last = v[v.length - 1]!;
+    if (path.curves.length === 0 || prev.distanceToSquared(last) > 1e-12)
+      path.add(new THREE.LineCurve3(prev, last));
+    this.path = path;
+  }
+
+  getPoint(t: number, target = new THREE.Vector3()): THREE.Vector3 {
+    return this.path.getPoint(t, target);
+  }
 }
 
 /**
@@ -182,9 +243,8 @@ export function createScene3D(
    * zone du circuit ; le plateau peut donc déborder de l'image, c'est voulu.
    * Avec `includeTray` (photo « souvenir ») : le plateau entier, lui, compte.
    *
-   * Dans les deux cas, les objets invisibles ou « fantôme » (le plateau qui
-   * s'envole à la révélation, entièrement transparent) ne comptent pas, et les
-   * pièces animées sont englobées à leurs deux positions extrêmes (ampoule
+   * Dans les deux cas, les objets invisibles ne comptent pas, et les pièces
+   * animées sont englobées à leurs deux positions extrêmes (ampoule
    * vissée ↔ dévissée, lame fermée ↔ ouverte, plus une lame à mi-course que
    * les deux poses seules ne couvriraient pas), et JAMAIS à leur pose courante
    * seule : sans cette enveloppe d'animation, actionner un interrupteur ou
@@ -212,10 +272,7 @@ export function createScene3D(
         // Les halos lumineux (blend additif) sont des effets optiques, pas de
         // la géométrie physique : ils ne comptent pas dans le cadrage.
         const halo = mats.every((m) => m.blending === THREE.AdditiveBlending);
-        // Les objets « fantôme » (le plateau qui s'envole à la révélation) non
-        // plus, une fois entièrement transparents.
-        const ghosted = mats.every((m) => m.transparent && m.opacity < 0.05);
-        if (!halo && !ghosted) {
+        if (!halo) {
           // On compte la géométrie PROPRE du mesh (matrice monde appliquée) :
           // les enfants décoratifs (arêtes du plateau) ni ne l'élargissent, ni
           // ne le font disparaître.
@@ -427,7 +484,7 @@ export function createScene3D(
   trayGroup.add(tray);
   const edgeMat = new THREE.LineBasicMaterial({ color: COLORS.trayEdge });
   const edge = new THREE.LineSegments(new THREE.EdgesGeometry(tray.geometry), edgeMat);
-  // Enfant du plateau : le liseré suit le plateau quand il s'envole à la révélation.
+  // Enfant du plateau : le liseré suit le plateau (et reste dans sa boîte).
   tray.add(edge);
 
   // --- table en bois sur laquelle repose la boîte noire -----------------------
@@ -668,15 +725,37 @@ export function createScene3D(
   const revealWireMats = new Map<string, THREE.MeshStandardMaterial>();
   const wireKey = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`);
 
-  // Les fils révélés coulent SOUS le plateau : piqués droit depuis chaque
-  // borne, ils longent le dessous de la base, à peine au-dessus du support,
-  // puis remontent à l'autre borne. Le plateau s'envole pendant l'animation
-  // d'ouverture et les dévoile. Pour limiter les croisements et éviter
-  // qu'ils se traversent, chaque fil a sa « couche » (léger décalage en Y),
-  // ses descentes restent près de ses propres bornes et ses ondulations
-  // s'écartent alternativement d'un côté et de l'autre.
-  const WIRE_UNDER_Y = -0.0025; // axe de la couche du haut
+  // Les fils révélés sont posés À PLAT SUR le plateau : un schéma sans
+  // croisement se câble à plat, et `planWires` (src/game/wireplan) trouve pour
+  // chaque fil un chemin dans le plan du plateau qui passe entre les pièces
+  // sans jamais les survoler. Chaque fil posé devient obstacle pour les
+  // suivants : les câbles ne se croisent pas non plus. Le câble 3D suit ce
+  // chemin à altitude unique, posé sur le plateau ; seules les dernières
+  // dizaines de centimètres remontent en pente douce vers les capots de
+  // broche. Si le routage échouait (configuration théoriquement impossible,
+  // testée sur toute la campagne), on retombe sur une arcade aérienne
+  // par-dessus tout — visible et nette plutôt qu'un câble traversant les
+  // pièces.
   const WIRE_R = 0.01; // rayon des tubes
+  const TRAY_TOP = tray.position.y + 0.045; // dessus du plateau (box de 0,09)
+  const WIRE_Y = TRAY_TOP + WIRE_R + 0.001; // altitude de l'axe des câbles
+  // Câbles que le routeur n'a pas pu poser sans chevaucher un fil déjà tracé
+  // (repli `relaxCrossing`) : on les pose sur un plan surélevé — garde
+  // strictement supérieure au diamètre d'un câble, le croisement rendu est
+  // physique (un fil passe au-dessus de l'autre).
+  const CROSS_LIFT = 0.024;
+  const ROUTE_CELL = 0.022; // pas de la grille de routage
+  // Marge de sécurité à peine supérieure au rayon du fil : les couloirs entre
+  // pièces serrées (lampes espacées de 0,42) doivent rester franchissables.
+  const ROUTE_CLEAR = 0.012;
+  // Le câblage reste sur le bois : le rectangle de routage est le plateau
+  // rentré du rayon d'un câble (0,01) — l'axe d'un câble posé contre un bord
+  // tangent exactement la planche. Rentrer davantage (0,02 à une époque)
+  // supprimait le seul couloir entre la base d'une pile collée au bord et la
+  // rive : le blocage « au carré de cellule » (garde 0,012) ne laissait
+  // aucune cellule libre le long de la pile.
+  const ROUTE_X = 0.94;
+  const ROUTE_Z = 0.565;
 
   /**
    * Point de l'espace local d'une borne (défaut : l'ancre d'attache du fil)
@@ -727,62 +806,249 @@ export function createScene3D(
 
   const CAP_TOP = 0.082; // hauteur du capot d'une borne, dans son repère local
 
-  function buildRevealWires(links: [string, string][]): void {
+  /**
+   * Empreintes XZ de chaque SOLIDE des composants montés : les obstacles du
+   * routage. On prend chaque mesh séparément — l'englobante du groupe entier
+   * fusionnerait broches et corps, et boucherait les couloirs entre pièces
+   * voisines. Les matériaux transparents (verre, halos) ne sont pas des
+   * solides.
+   */
+  function partFootprints(): PlanRect[] {
+    const rects: PlanRect[] = [];
+    const b = new THREE.Box3();
+    const m = 0.004;
+    for (const g of componentGroups) {
+      g.traverse((o) => {
+        const mesh = o as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        if (mats.some((mm) => mm.transparent)) return;
+        b.setFromObject(mesh);
+        if (b.isEmpty()) return;
+        rects.push({ x0: b.min.x - m, z0: b.min.z - m, x1: b.max.x + m, z1: b.max.z + m });
+      });
+    }
+    return rects;
+  }
+
+  /**
+   * Couloir de sortie percé le long de la broche : l'ancre d'attache d'un fil
+   * est à l'intérieur de l'empreinte de sa propre borne ; sans couloir, le
+   * routeur ne trouverait aucun départ libre sur l'axe de sortie. Court pour
+   * ne jamais percer l'empreinte d'une pièce voisine.
+   */
+  function stubRect(x: number, z: number, dx: number, dz: number): PlanRect {
+    const len = 0.12;
+    const w = 0.03;
+    const ax = x - dx * 0.03;
+    const az = z - dz * 0.03;
+    const bx = x + dx * len;
+    const bz = z + dz * len;
+    return {
+      x0: Math.min(ax, bx) - w,
+      z0: Math.min(az, bz) - w,
+      x1: Math.max(ax, bx) + w,
+      z1: Math.max(az, bz) + w,
+    };
+  }
+
+  /** Câble à plat : extrémités aux pinces (altitude des capots), reste du
+   *  chemin posé sur le plateau à `y`, en traits droits aux coins rayonnés
+   *  (`WirePath`) : la gaine suit exactement le couloir tracé par
+   *  `planWires`, sans jamais mordre sur une pièce ou sortir du plateau. Un
+   *  câble qui enjambe d'autres fils (`y` = plan surélevé) garde ses
+   *  extrémités aux pinces : la remontée se fait sur les premières cellules. */
+  function flatCurve(pa: THREE.Vector3, pb: THREE.Vector3, route: PlanPoint[], y: number): THREE.Curve<THREE.Vector3> {
+    const pts: THREE.Vector3[] = [pa.clone()];
+    for (let k = 1; k < route.length - 1; k++) pts.push(new THREE.Vector3(route[k]!.x, y, route[k]!.z));
+    pts.push(pb.clone());
+    // Rayon des coins : l'arrondi creuse au plus r(1−cos45°) ≈ 0,29r vers le
+    // sommet du coin ; à 0,025 cela reste très inférieur à la garde de
+    // routage (0,012 autour des empreintes), donc la gaine ne touche jamais
+    // une pièce voisine du coude.
+    return new WirePath(pts, 0.025);
+  }
+
+  /** Retombée si le routage à plat échoue : arcade par-dessus toutes les pièces. */
+  function arcCurve(pa: THREE.Vector3, pb: THREE.Vector3, lift: number): THREE.Curve<THREE.Vector3> {
+    return new THREE.CatmullRomCurve3(
+      [
+        pa.clone(),
+        new THREE.Vector3(pa.x, lift, pa.z),
+        new THREE.Vector3(pb.x, lift, pb.z),
+        pb.clone(),
+      ],
+      false,
+      'catmullrom',
+      0.4,
+    );
+  }
+
+  /** Un fil révélé : son tube (à dessiner progressivement) et son material. */
+  interface RevealWire {
+    tube: THREE.Mesh<THREE.TubeGeometry, THREE.MeshStandardMaterial>;
+    indices: number;
+    curve: THREE.Curve<THREE.Vector3>;
+  }
+
+  /** Dernier routage posé, échantillonné pour les tests (voir lastReveal()). */
+  let lastRevealDbg: {
+    cables: Array<Array<{ x: number; y: number; z: number }>>;
+    obstacles: PlanRect[];
+    arcs: number;
+    pins: Array<{ x: number; z: number; dx: number; dz: number }>;
+    routeOk: boolean[];
+    relaxed: boolean[];
+  } = { cables: [], obstacles: [], arcs: 0, pins: [], routeOk: [], relaxed: [] };
+  let lastRevealOk = true;
+  let lastRevealNulls = 0;
+
+  /**
+   * Construit tous les fils révélés d'un coup : routage planaire de l'ensemble
+   * (chaque fil posé bloque la grille pour les suivants), puis tubes. Le
+   * plateau ne bouge pas : les câbles naissent posés dessus.
+   */
+  function buildRevealWires(links: [string, string][]): RevealWire[] {
+    // Reconstruction (indice « tout révéler » après une révélation) : on
+    // repart de zéro pour ne pas doubner les tubes ni les pinces.
+    for (const child of [...revealGroup.children]) {
+      const mesh = child as THREE.Mesh;
+      if (mesh.isMesh) mesh.geometry.dispose();
+      revealGroup.remove(child);
+    }
+    revealWireMats.clear();
+
     const WIRE_COLORS = [0x9c2f24, 0x27405e, 0x2c2c30, 0x6b4a1e];
-    links.forEach(([a, b], i) => {
-      // Le fil naît et meurt sur les pinces elles-mêmes : pince accrochée au
-      // capot de chaque borne, tube partant du talon de la pince.
-      const capA = terminalPoint(a, new THREE.Vector3(0, CAP_TOP, 0));
-      const capB = terminalPoint(b, new THREE.Vector3(0, CAP_TOP, 0));
-      const anchorA = terminalPoint(a);
-      const anchorB = terminalPoint(b);
-      if (!capA || !capB || !anchorA || !anchorB) return;
-      const dirA = anchorA.clone().sub(capA).setY(0);
-      if (dirA.lengthSq() < 1e-9) dirA.set(1, 0, 0);
-      dirA.normalize();
-      const dirB = anchorB.clone().sub(capB).setY(0);
-      if (dirB.lengthSq() < 1e-9) dirB.set(1, 0, 0);
-      dirB.normalize();
-      const pa = capA.clone().addScaledVector(dirA, 0.072);
-      const pb = capB.clone().addScaledVector(dirB, 0.072);
-      const dir = pb.clone().sub(pa);
-      const len = Math.hypot(dir.x, dir.z);
-      const layerY = WIRE_UNDER_Y - (i % 3) * 0.0038;
-      // Les points de piqué restent près de leur borne (≈ 6 cm) : les
-      // descentes restent dans le quartier de leurs composants et ne balaient
-      // pas le milieu du plateau où passent les autres fils.
-      const drop = Math.min(0.14, 0.06 / Math.max(len, 0.001));
-      const dropA = pa.clone().lerp(pb, drop).setY(layerY);
-      const dropB = pb.clone().lerp(pa, drop).setY(layerY);
-      // Le fil gonfle vers l'extérieur pour les numéros pairs, vers
-      // l'intérieur pour les impairs : deux fils qui se frôlent passent l'un
-      // à côté de l'autre plutôt l'un sur l'autre.
-      const midFlat = new THREE.Vector3((pa.x + pb.x) / 2, 0, (pa.z + pb.z) / 2);
-      let lateral = new THREE.Vector3(-dir.z, 0, dir.x).normalize();
-      const outward = new THREE.Vector3(midFlat.x, 0, midFlat.z);
-      if (outward.lengthSq() > 1e-6) {
-        outward.normalize();
-        if (outward.dot(lateral) < 0) lateral.multiplyScalar(-1);
-        lateral = outward;
+    // 1) extrémités de chaque fil : pince sur le capot, départ dans l'axe.
+    interface End {
+      cap: THREE.Vector3;
+      dir: THREE.Vector3;
+      term: string;
+      start: THREE.Vector3; // talon de la pince, pointe de départ du tube
+    }
+    interface Pair {
+      a: End;
+      b: End;
+      link: [string, string];
+    }
+    const pairs: Pair[] = [];
+    for (const link of links) {
+      const capA = terminalPoint(link[0], new THREE.Vector3(0, CAP_TOP, 0));
+      const capB = terminalPoint(link[1], new THREE.Vector3(0, CAP_TOP, 0));
+      const anchorA = terminalPoint(link[0]);
+      const anchorB = terminalPoint(link[1]);
+      if (!capA || !capB || !anchorA || !anchorB) continue;
+      const mk = (cap: THREE.Vector3, anchor: THREE.Vector3, term: string): End => {
+        const dir = anchor.clone().sub(cap).setY(0);
+        if (dir.lengthSq() < 1e-9) dir.set(1, 0, 0);
+        dir.normalize();
+        return { cap, dir, term, start: cap.clone().addScaledVector(dir, 0.072) };
+      };
+      pairs.push({ a: mk(capA, anchorA, link[0]), b: mk(capB, anchorB, link[1]), link });
+    }
+    // Plusieurs fils vissés sur la même borne : leurs talons s'écartent de
+    // part et d'autre de l'axe (comme des filous sertis côte à côte sous une
+    // même cosse). Chaque fil obtient ainsi son propre couloir de sortie ;
+    // sinon ils se disputeraient les mêmes cellules et se bloqueraient.
+    const byTerm = new Map<string, End[]>();
+    for (const p of pairs) {
+      for (const e of [p.a, p.b]) {
+        const list = byTerm.get(e.term) ?? [];
+        list.push(e);
+        byTerm.set(e.term, list);
       }
-      const sway = (0.04 + len * 0.11 + (i % 3) * 0.014) * (i % 2 === 0 ? 1 : -1);
-      const mid = pa.clone().lerp(pb, 0.5).add(lateral.multiplyScalar(sway)).setY(layerY);
-      const pts = [pa.clone(), dropA.clone(), mid.clone(), dropB.clone(), pb.clone()];
-      const curve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.5);
+    }
+    for (const list of byTerm.values()) {
+      if (list.length < 2) continue;
+      const d0 = list[0]!.dir; // même borne ⇒ même axe de sortie
+      for (let i = 0; i < list.length; i++) {
+        const off = (i - (list.length - 1) / 2) * 0.026;
+        list[i]!.start.x += -d0.z * off;
+        list[i]!.start.z += d0.x * off;
+      }
+    }
+    // Broche collée au bord (borne extérieure de la pile) : le talon de la
+    // pince, calculé plein axe, dépasserait du bois. On le rentre à
+    // l'intérieur du plateau — le câble démarre alors un peu plus près du
+    // capot, la pince reste dessus.
+    for (const p of pairs) {
+      for (const e of [p.a, p.b]) {
+        e.start.x = Math.min(0.945, Math.max(-0.945, e.start.x));
+        e.start.z = Math.min(0.565, Math.max(-0.565, e.start.z));
+      }
+    }
+    // 2) routage planaire de l'ensemble, dans le rectangle du plateau : les
+    // câbles restent posés SUR le bois, même le long des bords.
+    const pins: PlanPin[] = [];
+    for (const p of pairs) {
+      for (const e of [p.a, p.b]) {
+        pins.push({
+          x: e.start.x,
+          z: e.start.z,
+          dir: [e.dir.x, e.dir.z],
+          stub: stubRect(e.start.x, e.start.z, e.dir.x, e.dir.z),
+        });
+      }
+    }
+    const connections = pairs.map((_, i) => [2 * i, 2 * i + 1] as [number, number]);
+    let routes: Array<PlanPoint[] | null> = connections.map(() => null);
+    let crossed: boolean[] = connections.map(() => false);
+    const obstacles = partFootprints();
+    if (connections.length > 0) {
+      const res = planWires({
+        rect: { x0: -ROUTE_X, z0: -ROUTE_Z, x1: ROUTE_X, z1: ROUTE_Z },
+        pins,
+        obstacles,
+        connections,
+        cell: ROUTE_CELL,
+        clearance: ROUTE_CLEAR,
+        relaxCrossing: true,
+      });
+      routes = res.routes;
+      crossed = res.relaxed;
+      lastRevealOk = res.ok;
+      lastRevealNulls = routes.filter((r) => r === null).length;
+      if (!res.ok) console.warn('révélation 3D : câblage à plat incomplet, un fil passera en arcade');
+    }
+    // 3) tubes + pinces.
+    const built: RevealWire[] = [];
+    let arcs = 0;
+    pairs.forEach(({ a, b, link }, ci) => {
+      const route = routes[ci];
+      // Câble « relaxed » : il chevauche des fils déjà posés (repli du
+      // routeur), on le pose sur un plan surélevé pour que le croisement se
+      // lise comme un fil passant au-dessus (garde > diamètre du câble).
+      const y = crossed[ci] ? WIRE_Y + CROSS_LIFT : WIRE_Y;
+      const curve = route
+        ? flatCurve(a.start, b.start, route, y)
+        : (arcs++, arcCurve(a.start, b.start, TRAY_TOP + 0.34 + ci * 0.02));
       const mat = new THREE.MeshStandardMaterial({
-        color: WIRE_COLORS[i % WIRE_COLORS.length],
+        color: WIRE_COLORS[ci % WIRE_COLORS.length],
         roughness: 0.75,
         metalness: 0.1,
         emissive: 0xffffff,
         emissiveIntensity: 0,
       });
-      const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 56, WIRE_R, 10, false), mat);
+      // Segments du tube : assez fins pour que chaque coin rayonné soit rond
+      // (les tubes révélés font au plus une vingtaine de points de route).
+      const segs = Math.min(360, Math.max(96, (route?.length ?? 4) * 12));
+      const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, segs, WIRE_R, 10, false), mat);
       tube.renderOrder = 5;
       revealGroup.add(tube);
-      addClip(mat, capA, dirA);
-      addClip(mat, capB, dirB);
-      revealWireMats.set(wireKey(a, b), mat);
+      addClip(mat, a.cap, a.dir);
+      addClip(mat, b.cap, b.dir);
+      revealWireMats.set(wireKey(link[0], link[1]), mat);
+      built.push({ tube, indices: tube.geometry.index?.count ?? 0, curve });
     });
+    lastRevealDbg = {
+      cables: built.map((w) => w.curve.getSpacedPoints(28)),
+      obstacles,
+      arcs,
+      pins: pins.map((p) => ({ x: p.x, z: p.z, dx: p.dir[0], dz: p.dir[1] })),
+      routeOk: routes.map((r) => r !== null),
+      relaxed: crossed,
+    };
+    return built;
   }
 
   function flashWire(a: string, b: string): void {
@@ -800,38 +1066,39 @@ export function createScene3D(
     }
   }
 
-  function revealWires(links: [string, string][], durationMs = 1100, onDone?: () => void): void {
-    buildRevealWires(links);
-    // Le plateau se soulève, bascule, puis devient fantôme : les fils roulés
-    // dessous restent apparents au-dessus de la table.
-    const mat = tray.material as THREE.MeshStandardMaterial;
+  /**
+   * Révélation : le plateau reste posé sur sa table, les câbles se tracent
+   * un à un à sa surface (chaque tube se dessine par l'avant, les fils
+   * récents se chevauchant un peu pour donner l'œil du traçage).
+   */
+  function revealWires(links: [string, string][], durationMs = 1500, onDone?: () => void): void {
+    const built = buildRevealWires(links);
+    if (built.length === 0) {
+      onDone?.();
+      return;
+    }
     const t0 = performance.now();
-    const startY = tray.position.y;
+    // Chaque fil se dessine pendant 60 % de la durée totale ; les départs
+    // s'échelonnent sur les 40 % restants.
+    const draw = durationMs * 0.6;
+    const delay = built.length > 1 ? (durationMs - draw) / (built.length - 1) : 0;
     const open = () => {
-      const k = Math.min(1, (performance.now() - t0) / durationMs);
-      const s = k * k * (3 - 2 * k);
-      // D'abord le plateau quitte les fils, ensuite il s'efface.
-      const lift = Math.min(1, s / 0.8);
-      tray.position.y = startY + lift * (0.5 + 0.3 * s);
-      // Le couvercle glisse vers l'ARRIÈRE (la caméra est côté +z) en se
-      // soulevant : on dirait un clapot qui s'efface au fond du banc.
-      tray.position.z = -lift * 0.28;
-      tray.rotation.x = -lift * 0.75;
-      if (s > 0.4) {
-        // Le plateau finit par disparaître entièrement : il « s'envole ».
-        const o = Math.max(0, 1 - (s - 0.4) * 1.8);
-        mat.transparent = true;
-        mat.opacity = o;
-        edgeMat.transparent = true;
-        edgeMat.opacity = o;
-      }
+      const t = performance.now() - t0;
+      let done = true;
+      built.forEach((w, i) => {
+        const k = Math.min(1, Math.max(0, (t - i * delay) / draw));
+        if (k < 1) done = false;
+        const s = k * k * (3 - 2 * k);
+        w.tube.geometry.setDrawRange(0, Math.round(w.indices * s));
+      });
       // La boucle principale (tick) est peut-être à l'arrêt (scène au repos) :
       // c'est cette animation qui dessine ses propres images — et qui recadre
-      // la caméra à chaque image (le plateau monte, puis devient fantôme).
+      // la caméra à chaque image (les fils qui apparaissent agrandissent la
+      // boîte englobante).
       refreshContentBox();
       updateCamera();
       renderer.render(scene, camera);
-      if (k < 1) requestAnimationFrame(open);
+      if (!done) requestAnimationFrame(open);
       else onDone?.();
     };
     requestAnimationFrame(open);
@@ -1055,13 +1322,6 @@ export function createScene3D(
   dom.addEventListener('pointerup', onPointerUp);
   dom.addEventListener('wheel', onWheel, { passive: false });
 
-  // Cadrage de la photo « boîte fermée » (plateau visible) : la photo
-  // « couvercle levé » le reprend à l'identique — plateau fantôme, on ne
-  // peut plus le mesurer — pour que les deux clichés aient exactement le
-  // même point de vue et que la boîte ne semble pas bouger au clic.
-  let closedPhotoFit: { radius: number; cx: number; cy: number; target: THREE.Vector3 } | null =
-    null;
-
   return {
     registerLamp,
     registerSwitch,
@@ -1075,15 +1335,11 @@ export function createScene3D(
     capturePhoto() {
       // Photo « souvenir » du niveau réussi : le plateau entier est le sujet,
       // sous l'angle de la vue de jeu — même point de vue pour les deux
-      // clichés de la modale (couvercle baissé et câblage révélé).
+      // clichés de la modale (câblage caché et câblage révélé), le plateau
+      // étant resté posé et les fils tenant sous ses bords : la boîte
+      // englobante est identique, le cadrage aussi.
       const box = new THREE.Box3();
-      // Couvercle baissé : le plateau entier est le sujet. Couvercle levé, il
-      // est entièrement fantôme et ne compte plus — on recadre alors sur les
-      // composants et les fils révélés, sauf si la photo fermée a déjà fixé
-      // le cadrage commun des deux clichés.
-      const trayMat = tray.material as THREE.Material;
-      const trayGone = trayMat.transparent && trayMat.opacity < 0.05;
-      collectContentBox(box, !trayGone);
+      collectContentBox(box, true);
       box.expandByScalar(0.06); // un peu d'air autour du plateau
       const PW = 960;
       const PH = 720;
@@ -1094,9 +1350,7 @@ export function createScene3D(
       const savedTheta = orbit.theta;
       const savedPhi = orbit.phi;
       const savedTarget = target.clone();
-      const reused = trayGone && closedPhotoFit !== null;
-      if (reused) target.copy(closedPhotoFit!.target);
-      else box.getCenter(target);
+      box.getCenter(target);
       focus.x = 0;
       focus.y = 0;
       center.x = 0;
@@ -1108,28 +1362,19 @@ export function createScene3D(
       renderer.setSize(PW, PH, false);
       camera.aspect = PW / PH;
       camera.updateProjectionMatrix();
-      if (reused) {
-        orbit.radius = closedPhotoFit!.radius;
-        center.x = closedPhotoFit!.cx;
-        center.y = closedPhotoFit!.cy;
-      } else {
-        orbit.radius = box.isEmpty() ? orbit.radius : solveFit(box, 1.0);
-        if (!box.isEmpty()) {
-          // Même ancrage itéré que dans le jeu : sur l'empreinte écran réelle,
-          // que la perspective décale de la cible (unités monde photo).
-          for (let pass = 0; pass < 3; pass++) {
-            const b = bboxAt(orbit.radius, box);
-            const dx = -(b.x0 + b.x1) / 2;
-            const dy = -(b.y0 + b.y1) / 2;
-            if (Math.abs(dx) < 0.003 && Math.abs(dy) < 0.003) break;
-            const visH = 2 * orbit.radius * Math.tan((camera.fov * Math.PI) / 360);
-            center.x += dx * ((visH * camera.aspect) / 2);
-            center.y += dy * (visH / 2);
-            orbit.radius = solveFit(box, 1.0);
-          }
-        }
-        if (!trayGone && !box.isEmpty()) {
-          closedPhotoFit = { radius: orbit.radius, cx: center.x, cy: center.y, target: target.clone() };
+      orbit.radius = box.isEmpty() ? orbit.radius : solveFit(box, 1.0);
+      if (!box.isEmpty()) {
+        // Même ancrage itéré que dans le jeu : sur l'empreinte écran réelle,
+        // que la perspective décale de la cible (unités monde photo).
+        for (let pass = 0; pass < 3; pass++) {
+          const b = bboxAt(orbit.radius, box);
+          const dx = -(b.x0 + b.x1) / 2;
+          const dy = -(b.y0 + b.y1) / 2;
+          if (Math.abs(dx) < 0.003 && Math.abs(dy) < 0.003) break;
+          const visH = 2 * orbit.radius * Math.tan((camera.fov * Math.PI) / 360);
+          center.x += dx * ((visH * camera.aspect) / 2);
+          center.y += dy * (visH / 2);
+          orbit.radius = solveFit(box, 1.0);
         }
       }
       applyCamera();
@@ -1204,7 +1449,9 @@ export function createScene3D(
       if (!info) return null;
       return { kind: info.kind, id: info.id };
     },
-    dispose() {
+    lastReveal() {
+      return { ...lastRevealDbg, ok: lastRevealOk, nulls: lastRevealNulls };
+    },    dispose() {
       cancelAnimationFrame(raf);
       ro.disconnect();
       dom.removeEventListener('pointerdown', onPointerDown);

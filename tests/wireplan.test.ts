@@ -2,8 +2,8 @@
 // de base + contrôle que le câblage des sept maquettes du tutoriel se pose à
 // plat sans jamais traverser une pièce ni croiser un autre câble.
 import { describe, expect, it } from 'vitest';
-import { planWires } from '../src/tutorial/wireplan';
-import type { PlanPin, PlanPoint, PlanRect } from '../src/tutorial/wireplan';
+import { planWires } from '../src/game/wireplan';
+import type { PlanPin, PlanPoint, PlanRect } from '../src/game/wireplan';
 import { TUTORIAL_PAGES } from '../src/tutorial/pages';
 import type { Tutorial3DPart } from '../src/tutorial/pages';
 
@@ -242,6 +242,7 @@ describe('câblage planaire des maquettes du tutoriel', () => {
         obstacles,
         pins,
         connections: v.links.map((_, i) => [2 * i, 2 * i + 1] as [number, number]),
+        cell: 0.03, // même grille que view3d.ts
       });
       expect(res.ok, `${p.id} : routage incomplet`).toBe(true);
       const routes = res.routes as PlanPoint[][];

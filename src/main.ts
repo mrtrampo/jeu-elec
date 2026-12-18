@@ -255,6 +255,11 @@ if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV) {
   hooks['__sim'] = (): SimState => simState;
   hooks['__check'] = (): void => runCheck(board.exportSchematic());
   hooks['__refresh'] = (): void => refresh();
+  hooks['__reveal'] = (durationMs = 0): void => {
+    const level = currentLevel();
+    scene?.revealWires(level.links.map(([a, b]) => [a, b] as [string, string]), durationMs);
+  };
+  hooks['__lastReveal'] = (): unknown => scene?.lastReveal() ?? null;
   hooks['__unlockAll'] = (): void => {
     progress.solved = [...LEVEL_IDS];
     saveProgress();
@@ -681,7 +686,7 @@ function runCheck(schematic: Schematic, silent = false): void {
     nextBtn.hidden = !isUnlocked(idx + 1);
     restartBtn.hidden = false;
     updateNavButtons(); // le niveau suivant vient de se débloquer
-    setStatus('Bravo, c’est le bon schéma ! La boîte s’ouvre : le câblage apparaît sous le plateau.', 'ok');
+    setStatus('Bravo, c’est le bon schéma ! La boîte s’ouvre : le câblage se pose à la surface du plateau.', 'ok');
     celebrate(); // panneau qui s'efface, caméra recentrée, confettis : 2 s
     // La modale de résultat prend le relais juste après l'animation
     // (presque tout de suite si les animations sont réduites).
@@ -1224,7 +1229,8 @@ function animateViewFocus(to: ViewFocus, ms: number): void {
 /**
  * Le niveau est réussi : le panneau de dessin s'efface (et reste effacé tant
  * que la modale de résultat est ouverte), la caméra se recentre sur l'écran
- * entier pour que le plateau qui s'envole occupe toute la place, et confettis
+ * entier pour que le plateau occupé par le câblage révélé tienne toute la
+ * place, et confettis
  * et serpentins tombent à l'écran.
  */
 function celebrate(): void {

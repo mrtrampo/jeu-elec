@@ -3,8 +3,8 @@ import { BULB_Y_OUT, BULB_Y_REST, COLORS, makeBattery, makeLamp, makeSwitch } fr
 import type { BatteryParts, LampParts, SwitchParts } from '../game/models';
 import type { ComponentDef } from '../game/types';
 import type { Tutorial3DView } from './pages';
-import { planWires } from './wireplan';
-import type { PlanPoint, PlanRect } from './wireplan';
+import { planWires } from '../game/wireplan';
+import type { PlanPoint, PlanRect } from '../game/wireplan';
 
 // ---------------------------------------------------------------------------
 // Visualiseur 3D du tutoriel : mini-scène WebGL « en vrai » montrant la
@@ -355,6 +355,10 @@ export function mountTutorial3D(container: HTMLElement, view: Tutorial3DView): b
       })),
       obstacles,
       connections: view.links.map((_, i) => [2 * i, 2 * i + 1] as [number, number]),
+      // Grille fine : le blocage des cellules se mesure au carré de cellule
+      // (pas au seul centre) — à 0,055 cette marge écrasait les couloirs
+      // serrés des maquettes.
+      cell: 0.03,
     });
     routes = res.routes;
     if (!res.ok) {

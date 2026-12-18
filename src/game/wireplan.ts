@@ -1,7 +1,8 @@
 /**
  * wireplan.ts — routage planaire des fils de maquettes (logique pure, sans Three.js).
  *
- * Les maquettes du tutoriel sont « à plat » : si un schéma de circuit ne
+ * Utilisé par les maquettes du tutoriel (`view3d.ts`) comme par la révélation
+ * du câblage caché en jeu (`scene3d.ts`) : si un schéma de circuit ne
  * comporte aucun croisement, son câblage physique peut aussi être tracé dans
  * un seul plan en contournant les composants. C'est exactement ce que fait ce
  * module : chaque composant est un rectangle (obstacle), chaque borne est un
@@ -52,10 +53,21 @@ export interface PlanRouteOptions {
   connections: Array<[number, number]>;
   /** Taille nominale d'une cellule de grille (défaut 0,055). */
   cell?: number;
-  /** Distance de sécurité aux bords des obstacles (défaut 0,16). */
+  /** Distance de sécurité aux bords des obstacles, mesurée depuis le carré de
+   *  cellule (défaut 0,16). Doit rester supérieure au rayon des câbles : une
+   *  cellule libre est alors sûre pour toute la surface qu'elle recouvre. */
   clearance?: number;
   /** Pénalité d'un virage à 90°, en « longueur de cellule » (défaut 0,6). */
   turnCost?: number;
+  /**
+   * Retombée sur la dernière chance : si un fil ne peut pas être routé sans
+   * croiser un fil déjà tracé, on le laisse enjamber les fils existants (on
+   * l'autorise à passer dans leurs cellules) plutôt que de l'abandonner à une
+   * arcade aérienne. L'appelant doit alors surélever ces câbles pour que le
+   * croisement rende visuellement compte d'un fil passant au-dessus. Défaut
+   * false : les fils ne se croisent jamais (cas du tutoriel à plat).
+   */
+  relaxCrossing?: boolean;
 }
 
 export interface PlanRouteResult {
@@ -63,6 +75,8 @@ export interface PlanRouteResult {
   ok: boolean;
   /** Polyligne par connexion (points exacts, de broche à broche), ou null. */
   routes: Array<PlanPoint[] | null>;
+  /** Connexion posée en enjambant des fils déjà tracés (repli `relaxCrossing`). */
+  relaxed: boolean[];
 }
 
 /** Les 8 voisinages de la grille, avec la longueur du pas correspondant. */
@@ -77,11 +91,6 @@ function clamp(v: number, min: number, max: number): number {
 }
 
 /** Distance d'un point à un rectangle (0 si le point est dedans). */
-function distToRect(x: number, z: number, r: PlanRect): number {
-  const dx = Math.max(r.x0 - x, 0, x - r.x1);
-  const dz = Math.max(r.z0 - z, 0, z - r.z1);
-  return Math.hypot(dx, dz);
-}
 
 /** Index de la direction normale la plus proche (par produit scalaire). */
 function closestDirIndex(dir: readonly [number, number]): number {
@@ -191,12 +200,19 @@ export function planWires(opts: PlanRouteOptions): PlanRouteResult {
   /** Cellules dans la zone de sécurité autour des obstacles (franchissables
    * uniquement par le couloir de sortie de la broche qui les pose). */
   const inClearance = new Uint8Array(nx * nz);
+  // Distance mesurée entre le CARRÉ de la cellule et l'empreinte (et non plus
+  // le seul centre) : les segments entre centres de cellules consécutives
+  // restant dans l'union des carrés, la gaine (rayon 0,01) ne peut plus
+  // mordre une empreinte en passant « entre » deux centres libres. La garde
+  // (0,012) reste strictement supérieure au rayon du câble.
   for (let j = 0; j < nz; j++) {
     for (let i = 0; i < nx; i++) {
       const x = cellX(i);
       const z = cellZ(j);
       for (const o of obstacles) {
-        const d = distToRect(x, z, o);
+        const dx = Math.max(o.x0 - (x + sx / 2), x - sx / 2 - o.x1, 0);
+        const dz = Math.max(o.z0 - (z + sz / 2), z - sz / 2 - o.z1, 0);
+        const d = Math.hypot(dx, dz);
         if (d === 0) {
           inObstacle[idx(i, j)] = 1;
           break;
@@ -208,8 +224,18 @@ export function planWires(opts: PlanRouteOptions): PlanRouteResult {
   /** Cellules occupées par un fil déjà posé (infranchissables). */
   const used = new Uint8Array(nx * nz);
 
+  // Franchissabilité du couloir de sortie testée dans le MÊME référentiel que
+  // le blocage : distance du carré de cellule au couloir < garde. Exiger le
+  // centre dans le couloir condamnait la sortie — le disque d'un capot, un
+  // peu plus large que le stub, étend sa bande de sécurité au-delà du couloir
+  // et scellait la poche de la propre broche du fil (régression du routage
+  // niveau 1).
   const inStub = (s: PlanRect | undefined, x: number, z: number): boolean =>
-    !!s && x > s.x0 && x < s.x1 && z > s.z0 && z < s.z1;
+    !!s &&
+    Math.hypot(
+      Math.max(s.x0 - (x + sx / 2), x - sx / 2 - s.x1, 0),
+      Math.max(s.z0 - (z + sz / 2), z - sz / 2 - s.z1, 0),
+    ) < clearance;
 
   /** Obstacle franchissable pour un fil donné = zone de sécurité hors de ses couloirs. */
   const blockedFor = (stubA?: PlanRect, stubB?: PlanRect) => {
@@ -259,6 +285,7 @@ export function planWires(opts: PlanRouteOptions): PlanRouteResult {
   };
 
   const routes: Array<PlanPoint[] | null> = [];
+  const relaxed: boolean[] = [];
   let ok = true;
 
   for (const [ia, ib] of connections) {
@@ -270,10 +297,20 @@ export function planWires(opts: PlanRouteOptions): PlanRouteResult {
     // couloir de sortie de ses deux broches (l'intérieur des pièces reste
     // toujours infranchissable).
     const blocked = blockedFor(pinA.stub, pinB.stub);
+    // Dans le couloir de sortie de SES propres broches, un fil déjà posé peut
+    // être chevauché : plusieurs fils vissés sur la même borne sortent par le
+    // même couloir (comme sous une vraie cosse) et ne peuvent pas s'en
+    // interdire l'accès. Ailleurs, les fils posés restent infranchissables.
+    const inOwnStubCell = (c: number): boolean => {
+      const x = cellX(cellI(c));
+      const z = cellZ(cellJ(c));
+      return inStub(pinA.stub, x, z) || inStub(pinB.stub, x, z);
+    };
     const seed = freeCellNear(effA.x, effA.z, blocked);
     const goal = freeCellNear(effB.x, effB.z, blocked);
     if (seed < 0 || goal < 0) {
       routes.push(null);
+      relaxed.push(false);
       ok = false;
       continue;
     }
@@ -283,6 +320,7 @@ export function planWires(opts: PlanRouteOptions): PlanRouteResult {
         { x: pinA.x, z: pinA.z },
         { x: pinB.x, z: pinB.z },
       ]);
+      relaxed.push(false);
       continue;
     }
 
@@ -290,54 +328,72 @@ export function planWires(opts: PlanRouteOptions): PlanRouteResult {
     // Un état = (cellule, direction de provenance) ; 8 slots par cellule, un
     // par direction de DIRS (4 suffisaient aux 4 droites mais les diagonales
     // débordaient sur la cellule suivante et corrompaient la reconstruction).
-    const states = nx * nz * 8;
-    const dist = new Float64Array(states).fill(Infinity);
-    const parent = new Int32Array(states).fill(-1);
-    const heap = new MinHeap();
-    const seedDir = closestDirIndex(pinA.dir);
-    const s0 = seed * 8 + seedDir;
-    dist[s0] = 0;
-    heap.push(0, s0);
+    const search = (ignoreUsed: boolean): { goalState: number; parent: Int32Array } => {
+      const states = nx * nz * 8;
+      const dist = new Float64Array(states).fill(Infinity);
+      const parent = new Int32Array(states).fill(-1);
+      const heap = new MinHeap();
+      const seedDir = closestDirIndex(pinA.dir);
+      const s0 = seed * 8 + seedDir;
+      dist[s0] = 0;
+      heap.push(0, s0);
 
-    let goalState = -1;
-    while (heap.size > 0) {
-      const [d, s] = heap.pop()!;
-      if (d > dist[s] + 1e-9) continue;
-      const cell = s >> 3;
-      if (cell === goal) {
-        goalState = s;
-        break;
-      }
-      const dir = s & 7;
-      const ci = cellI(cell);
-      const cj = cellJ(cell);
-      const freeOf = (c: number): boolean => !used[c] || c === seed || c === goal;
-      for (let nd = 0; nd < 8; nd++) {
-        const ni = ci + DIRS[nd][0];
-        const nj = cj + DIRS[nd][1];
-        if (ni < 0 || nj < 0 || ni >= nx || nj >= nz) continue;
-        const nc = idx(ni, nj);
-        if (blocked(nc)) continue;
-        if (used[nc] && nc !== seed && nc !== goal) continue;
-        if (nd >= 4) {
-          // Les diagonales ne coupent pas les coins d'une cellule bloquée ou
-          // occupée : deux câbles ne peuvent ainsi se croiser sur un coin.
-          const o1 = idx(ni, cj);
-          const o2 = idx(ci, nj);
-          if (blocked(o1) || blocked(o2) || !freeOf(o1) || !freeOf(o2)) continue;
+      let goalState = -1;
+      // Cellule franchissable par ce fil : libre, bout de son propre chemin,
+      // dans le couloir de sortie d'une de ses broches (fils empilés sur une
+      // même borne), ou — repli `relaxCrossing` — occupée par un fil posé.
+      const freeOf = (c: number): boolean =>
+        ignoreUsed || !used[c] || c === seed || c === goal || inOwnStubCell(c);
+      while (heap.size > 0) {
+        const [d, s] = heap.pop()!;
+        if (d > dist[s] + 1e-9) continue;
+        const cell = s >> 3;
+        if (cell === goal) {
+          goalState = s;
+          break;
         }
-        const ns = nc * 8 + nd;
-        const ndist = d + DIR_LEN[nd] * sx + turnPenalty(dir, nd, turnCost);
-        if (ndist < dist[ns] - 1e-9) {
-          dist[ns] = ndist;
-          parent[ns] = s;
-          heap.push(ndist, ns);
+        const dir = s & 7;
+        const ci = cellI(cell);
+        const cj = cellJ(cell);
+        for (let nd = 0; nd < 8; nd++) {
+          const ni = ci + DIRS[nd][0];
+          const nj = cj + DIRS[nd][1];
+          if (ni < 0 || nj < 0 || ni >= nx || nj >= nz) continue;
+          const nc = idx(ni, nj);
+          if (blocked(nc)) continue;
+          if (!freeOf(nc)) continue;
+          if (nd >= 4) {
+            // Les diagonales ne coupent pas les coins d'une cellule bloquée ou
+            // occupée : deux câbles ne peuvent ainsi se croiser sur un coin.
+            const o1 = idx(ni, cj);
+            const o2 = idx(ci, nj);
+            if (blocked(o1) || blocked(o2) || !freeOf(o1) || !freeOf(o2)) continue;
+          }
+          const ns = nc * 8 + nd;
+          const ndist = d + DIR_LEN[nd] * sx + turnPenalty(dir, nd, turnCost);
+          if (ndist < dist[ns] - 1e-9) {
+            dist[ns] = ndist;
+            parent[ns] = s;
+            heap.push(ndist, ns);
+          }
         }
       }
+      return { goalState, parent };
+    };
+    let found = search(false);
+    let relaxedWire = false;
+    if (found.goalState < 0 && opts.relaxCrossing) {
+      // Derrière cette porte : le croisement plutôt que l'abandon. Ce fil
+      // enjambrera des fils déjà posés (l'appelant les surélève).
+      found = search(true);
+      relaxedWire = found.goalState >= 0;
     }
+    const goalState = found.goalState;
+    const parent = found.parent;
 
     if (goalState < 0) {
       routes.push(null);
+      relaxed.push(false);
       ok = false;
       continue;
     }
@@ -367,7 +423,8 @@ export function planWires(opts: PlanRouteOptions): PlanRouteResult {
     }
     route.push(pts[pts.length - 1]);
     routes.push(route);
+    relaxed.push(relaxedWire);
   }
 
-  return { ok, routes };
+  return { ok, routes, relaxed };
 }
