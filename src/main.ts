@@ -543,6 +543,7 @@ function setLevel(next: number): void {
   titleEl.textContent = `${idx + 1}/${LEVELS.length} — ${level.title}`;
   promptEl.textContent = level.prompt;
   hintList.replaceChildren();
+  hintList.hidden = true; // les indices ne réapparaîtront qu'au premier clic
   hintCountEl.textContent = String(level.hints.length);
   hintBtn.hidden = false;
   updateNavButtons();
@@ -716,6 +717,7 @@ function showHint(): void {
   const li = document.createElement('li');
   li.textContent = hint.text;
   hintList.appendChild(li);
+  hintList.hidden = false; // la liste ne devient visible qu'au premier indice
   if (hint.reveal === 'wire') {
     const link = level.links[hintsShown - 1] ?? level.links[0];
     if (link) {
