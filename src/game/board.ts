@@ -176,6 +176,12 @@ export class Board {
     this.selWire = null;
     this.hover = null;
     this.wireStart = null;
+    // À chaque début de niveau, la sélection repart des réglages par défaut :
+    // la pile est prise dans la réserve, prête à être posée, symbole non
+    // tourné. (setTool doit rester après la vidange des sélections ci-dessus.)
+    this.rot = 0;
+    this.syncPaletteOrientation();
+    this.setTool('battery');
     for (const c of this.components) {
       this.nextIds[c.kind] = Math.max(this.nextIds[c.kind], this.maxIdOf(c.kind) + 1);
     }

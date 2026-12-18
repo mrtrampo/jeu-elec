@@ -62,7 +62,9 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   ses solutions peuvent donc être marquées `clean: false` (ou être retouchées à la main à
   longueur égale, comme l41/l42/l43/l45).
 - `src/game/scene3d.ts` (Three.js) et `src/game/board.ts` (SVG) : affichage et
-  interactions uniquement ; l'état du jeu vit dans `src/main.ts`.
+  interactions uniquement ; l'état du jeu vit dans `src/main.ts`. `Board.load()`
+  (appelé à chaque début de niveau) remet la sélection par défaut : outil Pile
+  pris dans la réserve, rotation de pose à 0°.
 - `src/levels/*.json` : niveaux déclaratifs (composants + câblage + consigne + indices) ;
   le câblage est aussi la solution. Les importer dans `src/levels/index.ts`.
 - `src/tutorial/pages.ts` : le tutoriel (une page par notion, figure SVG
