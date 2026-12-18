@@ -19,6 +19,18 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   « Économie de fils » (`wireTarget`) de tous les niveaux par le solveur de
   placement déterministe (`scripts/wire-solver.ts`, ~18 min au total, puis
   `scripts/apply-wire-targets.ts` pour les injecter dans les JSON)
+- `npx vite-node scripts/compute-missing-wire-targets.ts [N]` — même solveur
+  mais seulement pour les niveaux **sans** objectif, avec points d'arrêt toutes
+  les N solutions (une exécution de plusieurs heures est reprenable)
+- `npx vite-node scripts/enum-topologies.ts` — bilan d'exhaustivité des
+  topologies (1 pile, 1-4 lampes, 0-2 interrupteurs) : classes énumérées,
+  couvertes, candidates saines restantes (0 = campagne exhaustive) ;
+  `scripts/check-exhaustif.ts` vérifie ce zéro, `scripts/gen-levels.ts
+  --preview 6` montre des candidats, `scripts/integrate-levels.ts` régénère et
+  renumérote toute la campagne (à ne relancer qu'en connaissance de cause :
+  elle redéfinit la table de migration des ids)
+- `npx vite-node scripts/gen-progression-doc.ts > docs/progression.md` —
+  régénère le tableau canonique des niveaux (après un réordonnancement)
 - `node scripts/e2e-smoke.mjs` — test fumée navigateur headless (histogramme,
   badges, bascule de la modale) ; présuppose `npx vite --port 5199` et un
   chromium Playwright hors dépôt — en-tête du script pour la configuration
@@ -70,7 +82,7 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   droits aux coins rayonnés (`WirePath`) ; un fil que le routeur ne peut poser
   qu'en enjambant d'autres fils (`relaxCrossing`) est posé sur un plan
   **surélevé** (`CROSS_LIFT`), le croisement devient physique. Un contrôle par
-  campagne (0 arc aérien, 0 hors-plateau, 0 recouvrement sur les 47 niveaux)
+  campagne (0 arc aérien, 0 hors-plateau, 0 recouvrement sur toute la campagne)
   se fait avec des scripts hors dépôt et les hooks dev
   `__reveal`/`__lastReveal`.
 - `src/levels/*.json` : niveaux déclaratifs (composants + câblage + consigne + indices) ;
@@ -79,7 +91,7 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   « en vrai ↔ CEI ») ; chaque page est liée à un niveau **pourvoyeur** dont la
   réussite débloque la page (`progress.tutorial` persisté). Les niveaux
   pourvoyeurs sont l1 (× 4 pages : interface, circuit, pile, lampe), l2, l3,
-  l4 et l23 — à garder cohérents avec l'ordre canonique si les niveaux bougent.
+  l4 et l45 — à garder cohérents avec l'ordre canonique si les niveaux bougent.
   Deux modes d'ouverture
   (`openTutorial(pageId?, intro)`, `src/main.ts`) : **découverte** (auto-ouverture
   au début d'un niveau pourvoyeur jamais achevé — verrouille toutes les autres
@@ -94,13 +106,22 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   scène 3D, callbacks de clic) et surligne la cible ; la machine, pure, ne fait
   que reconnaître le geste attendu. La page « interface » du tutoriel est le
   mode d'emploi écrit de ce parcours.
-- L'**ordre des niveaux est canonique** (tri **strictement** croissant du score
-  de `complexityBreakdown` — composantes matérielles **et** stratégies
-  pédagogiques détectées par simulation ; plus de courbe « dents de scie », la
-  séquence didactique de tête et le premier court-circuit au milieu sont
-  calibrés dans les poids figés ; voir `docs/progression.md`) :
-  `LEVELS[i].id === l{i+1}`. Déplacer un niveau = le renuméroter partout
-  (fichiers, ids, fixture wire-targets, refs des tests, levelId du tutoriel).
+- L'**ordre des niveaux est canonique** (tri croissant du score de
+  `complexityBreakdown` — composantes matérielles **et** stratégies
+  pédagogiques détectées par simulation, égalités départagées par inventaire,
+  ancienneté puis clé topologique ; plus de courbe « dents de scie », la
+  séquence didactique de tête est calibrée dans les poids figés ; voir
+  `docs/progression.md`) : `LEVELS[i].id === l{i+1}`. Déplacer un niveau = le
+  renuméroter partout (fichiers, ids, fixture wire-targets, refs des tests,
+  levelId du tutoriel) — c'est ce que fait `scripts/integrate-levels.ts`.
+- **Campagne exhaustive** (788 niveaux) : 1 pile, 1-4 lampes, 0-2 interrupteurs,
+  toutes les topologies série/parallèle sans doublon comportemental, y compris
+  les courts-circuits commandés. Le premier niveau « danger » est l45 sur 788 ;
+  un niveau autorise le court-circuit par le drapeau `mayShortCircuit` de son
+  JSON (plus de liste d'ids en dur dans les tests). Renumérotation :
+  `src/levels/migration.ts` (anciens ids → nouveaux), appliquée **une seule
+  fois** à la lecture du localStorage (`progress.migratedIds`, `src/main.ts`) —
+  la table n'est pas idempotente, ne pas l'appliquer deux fois.
 - **Détermination de l'interface** : pas de media queries de disposition.
   `applyUiLayout()` (`src/main.ts`) pose trois attributs sur `<html>` —
   `data-ui` (desktop/phone : petit côté ≤ 520 px), `data-flow` (columns/stack :
