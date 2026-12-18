@@ -161,14 +161,34 @@ export { LEVELS };
 );
 
 // --- 5. migration.ts -----------------------------------------------------------------
+// Si une table de migration existe déjà (campagne déjà renumérotée une fois),
+// il faut la COMPOSER et non la remplacer : la table finale ne doit contenir
+// comme clés que des ids présents dans les sauvegardes localStorage (ceux de la
+// campagne publiée), jamais les ids intermédiaires de la campagne, qui
+// entreraient en collision avec les premiers.
+const prevMigration: Record<string, string> = {};
+for (const m of readFileSync(path('migration.ts'), 'utf8').matchAll(/^\s*"?(l\d+)"?:\s*"(l\d+)",/gm)) {
+  prevMigration[m[1]!] = m[2]!;
+}
+const fromPrev: Record<string, string> = {}; // id courant → id de la sauvegarde
+for (const [oldKey, cur] of Object.entries(prevMigration)) fromPrev[cur] = oldKey;
+const finalMigration: Record<string, string> = {};
+for (const [oldId, newId] of Object.entries(migration)) {
+  const src = Object.keys(prevMigration).length ? fromPrev[oldId] : oldId;
+  if (src) finalMigration[src] = newId;
+}
+if (Object.keys(prevMigration).length) {
+  console.log(`migration : composée avec la table existante (${Object.keys(prevMigration).length} clés)`);
+}
 writeFileSync(
   path('migration.ts'),
   `// Table de renumérotation de la campagne (insertion exhaustive des topologies
 // manquantes, ${entries.length} niveaux au total). La progression enregistrée en
-// localStorage avant cette version stockait les anciens ids : src/main.ts
-// l'applique à la lecture pour ne rien perdre.
+// localStorage avant ces renumérotations stockait d'anciens ids : src/main.ts
+// l'applique à la lecture pour ne rien perdre (table composée à chaque
+// renumérotation, jamais remplacée).
 export const ID_MIGRATION: Record<string, string> = {
-${Object.entries(migration)
+${Object.entries(finalMigration)
   .map(([o, n]) => `  ${JSON.stringify(o)}: ${JSON.stringify(n)},`)
   .join('\n')}
 };
@@ -206,5 +226,5 @@ const before = readFileSync(pagesUrl, 'utf8');
 const after = before.replace(/levelId: '(l\d+)'/g, (_m, id: string) => `levelId: '${migration[id] ?? id}'`);
 if (after !== before) writeFileSync(pagesUrl, after, 'utf8');
 console.log(`tutoriel : ${before.split('levelId').length - 1} références balayées`);
-console.log('références du tutoriel mises à jour ; ids anciens → nouveaux :');
-for (const [o, n] of Object.entries(migration)) if (o !== n) console.log(`  ${o} → ${n}`);
+console.log('références du tutoriel mises à jour ; ids de sauvegarde → ids finaux :');
+for (const [o, n] of Object.entries(finalMigration)) if (o !== n) console.log(`  ${o} → ${n}`);

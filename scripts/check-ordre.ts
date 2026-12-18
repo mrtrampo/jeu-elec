@@ -1,6 +1,6 @@
 // Contrôle post-injection : la campagne reste-t-elle triée par score croissant
 // (composante « Économie de fils » comprise, maintenant que les wireTarget
-// existent) ? Signale chaque invversion id par id.
+// existent) ? Signale chaque inversion id par id.
 import { LEVELS } from '../src/levels';
 import { complexityBreakdown } from '../src/game/progression';
 
