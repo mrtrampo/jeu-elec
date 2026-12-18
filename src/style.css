@@ -2341,6 +2341,32 @@ html[data-mini='pocket'] #tools-palette .tool-icon {
   gap: 4px;
 }
 
+/* Bascule de présentation (pages à deux formes du même circuit) : bouton
+   centré entre le texte et les visuels, aspect « pastille » comme les
+   puces de notion ; l'état pressé (aria-pressed) se voit comme une puce
+   active. */
+.tutorial-altbar {
+  display: flex;
+  justify-content: center;
+  margin: 2px 0;
+}
+
+.tutorial-altbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.tutorial-altbtn[aria-pressed='true'] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+  color: var(--accent);
+}
+
 /* Les deux visuels d'une page (maquette 3D + schéma CEI) : côte à côte quand
    la place manque pas, empilés sinon — flex à wrapping avec une base assez
    large pour que deux figures tiennent seulement sur écran ample. */

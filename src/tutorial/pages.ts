@@ -66,6 +66,17 @@ export interface Tutorial3DView {
   caption: string;
 }
 
+/**
+ * Autre forme du MÊME circuit : un couple (schéma CEI, maquette 3D) qui se
+ * ressemble, présenté par le bouton « Autre représentation ». La bascule
+ * emmène toujours les deux visuels ensemble — c'est précisément la leçon :
+ * deux dessins différents, deux câblages différents, une seule réalité.
+ */
+export interface TutorialVariant {
+  figure: TutorialFigure;
+  view3d: Tutorial3DView;
+}
+
 export interface TutorialPage {
   /** Identifiant stable, persisté dans la progression (ne pas renommer). */
   id: string;
@@ -77,6 +88,8 @@ export interface TutorialPage {
   figure: TutorialFigure;
   /** Scène 3D « en vrai » de la notion (null = pas de vue 3D sur cette page). */
   view3d: Tutorial3DView;
+  /** Seconde présentation (même circuit, autre forme) ; absence = pas de bascule. */
+  alt?: TutorialVariant;
 }
 
 // --- briques de figure -------------------------------------------------------
@@ -201,14 +214,14 @@ const FIG_SERIE: TutorialFigure = figCEI(
 );
 
 const FIG_DERIVATION: TutorialFigure = figCEI(
-  // schéma CEI : pile sur le rail du haut, deux lampes en travers entre les rails
+  // schéma CEI « en échelle » : pile sur le rail du haut, deux lampes en travers entre les rails
   ceiBattery(288) +
     wire(250, 55, 288, 55) + wire(297, 55, 430, 55) +
     wire(250, 55, 250, 132) + wire(250, 132, 430, 132) +
     ceiLamp2(352, 95) + wire(352, 55, 352, 82) + wire(352, 108, 352, 132) +
     ceiLamp2(430, 95) + wire(430, 55, 430, 82) + wire(430, 108, 430, 132) +
     dot(352, 55) + dot(430, 55) + dot(352, 132) + dot(430, 132),
-  'Chaque lampe de la dérivation possède sa propre boucle entre les bornes de la pile.',
+  'Deux lampes posées en travers des deux rails qui partent de la pile : la forme classique de la dérivation.',
 );
 
 /** Lampe CEI centrée sur un fil vertical en (cx), entre (cy−13) et (cy+13). */
@@ -219,6 +232,19 @@ function ceiLamp2(cx: number, cy: number): string {
     `<line x1="${cx - 9}" y1="${cy + 9}" x2="${cx + 9}" y2="${cy - 9}" stroke="currentColor" stroke-width="1.6"/>`
   );
 }
+
+const FIG_DERIVATION_BOUCLES: TutorialFigure = figCEI(
+  // même circuit, vu en deux boucles : pile au centre du rail du haut, une
+  // lampe de chaque côté — le miroir exact de la maquette 3D. La boucle de
+  // gauche (lampe A + pile) et celle de droite (lampe B + pile) se raccordent
+  // chacune directement aux bornes de la pile.
+  ceiBattery(330) +
+    wire(252, 55, 330, 55) + wire(339, 55, 428, 55) +
+    wire(252, 55, 252, 82) + ceiLamp2(252, 95) + wire(252, 108, 252, 132) +
+    wire(428, 55, 428, 82) + ceiLamp2(428, 95) + wire(428, 108, 428, 132) +
+    wire(252, 132, 428, 132),
+  'La même dérivation, vue en deux boucles : chaque lampe possède la sienne, de part et d’autre de la pile.',
+);
 
 const FIG_INTERRUPTEUR: TutorialFigure = figCEI(
   // schéma CEI : interrupteur ouvert, lampe éteinte
@@ -420,8 +446,10 @@ export const TUTORIAL_PAGES: readonly TutorialPage[] = [
     paragraphs: [
       'En dérivation, le courant se sépare en plusieurs branches et chaque branche relie directement les deux bornes de la pile. Chaque lampe reçoit donc l’énergie de la pile comme si elle était seule : elles brillent toutes normalement.',
       'Les branches sont indépendantes : une lampe dévissée dans une branche laisse les autres allumées. En contrepartie, la pile doit débiter le courant de toutes les branches additionné — elle se vide plus vite.',
+      'La dérivation peut prendre plusieurs formes. Ici, deux boucles séparées : chaque lampe revient à la pile par son propre chemin. Avec le bouton « Autre représentation », tout se range en échelle : deux fils sortent de la pile et les lampes s’accrochent en travers dessus, comme les marches d’une échelle.',
+      'Bascule entre les deux : la scène 3D et le schéma changent ensemble pour se ressembler. Ce sont les mêmes pièces reliées entre les mêmes bornes — les deux versions décrivent la même réalité ! Les deux schémas sont donc valables pour les deux présentations : seule la forme change, le circuit ne change pas.',
     ],
-    figure: FIG_DERIVATION,
+    figure: FIG_DERIVATION_BOUCLES,
     view3d: {
       parts: [
         // La pile est au centre, une branche de chaque côté (est et ouest),
@@ -435,13 +463,14 @@ export const TUTORIAL_PAGES: readonly TutorialPage[] = [
         { kind: 'lamp', x: 0.95, z: 0, rotY: Math.PI / 2, lit: 1 },
         { kind: 'lamp', x: -0.95, z: 0, rotY: Math.PI / 2, lit: 1 },
       ],
-      // Dérivation classique : la borne « + » de la pile reçoit la face
-      // nord des deux lampes (couloir du haut), la borne « − » leur face
-      // sud (couloir du bas). Le brin du lampadaire proche est court, celui
-      // du lointain longe la pile, et leurs descentes vers la borne sont
-      // décalées d'une voie — comme deux cosses côte à côte sous le même
-      // capot. L'ordre compte ( chaque fil posé devient obstacle ) : le
-      // brin court d'une borne se pose avant son brin long.
+      // Dérivation en boucles (comme le câblage révélé du niveau 3) : la
+      // borne « + » de la pile reçoit la face nord des deux lampes (couloir
+      // du haut), la borne « − » leur face sud (couloir du bas). Le brin du
+      // lampadaire proche est court, celui du lointain longe la pile, et
+      // leurs descentes vers la borne sont décalées d'une voie — comme deux
+      // cosses côte à côte sous le même capot. L'ordre compte ( chaque fil
+      // posé devient obstacle ) : le brin court d'une borne se pose avant
+      // son brin long.
       links: [
         { a: [0, 1], b: [1, 0] },
         { a: [0, 1], b: [2, 0] },
@@ -450,7 +479,37 @@ export const TUTORIAL_PAGES: readonly TutorialPage[] = [
       ],
       screwCycle: true,
       caption:
-        'En dérivation : chaque lampe possède sa propre paire de fils, branchée directement sur les bornes de la pile. Regarde : une ampoule dévissée, l’autre branche reste allumée.',
+        'En dérivation, forme « boucles » : chaque lampe possède sa propre paire de fils, branchée directement sur les bornes de la pile — exactement le câblage révélé du niveau 3. Regarde : une ampoule dévissée, l’autre branche reste allumée.',
+    },
+    alt: {
+      // Autre forme du MÊME circuit (schéma « en échelle ») : la pile dresse
+      // un montant à l'ouest (rotY π/2 : borne « −» au nord, « + » au sud),
+      // et deux rails courent vers l'est le long desquels les lampes posent
+      // leurs douilles comme des marches. Le fil de chaque borne pique d'abord
+      // sur la lampe proche puis repart vers la lointaine : les deux lampes
+      // se retrouvent raccordées aux mêmes bornes que dans la forme
+      // « boucles » — topologiquement identique.
+      figure: FIG_DERIVATION,
+      view3d: {
+        parts: [
+          { kind: 'battery', x: -0.8, z: 0, rotY: Math.PI / 2 },
+          { kind: 'lamp', x: 0, z: 0, rotY: Math.PI / 2, lit: 1 },
+          { kind: 'lamp', x: 0.8, z: 0, rotY: Math.PI / 2, lit: 1 },
+        ],
+        links: [
+          // Rail du nord : la borne « −» traverse la douille de la lampe
+          // proche puis court jusqu'à la lointaine ; le fil qui repart vers
+          // la seconde lampe se pose après le premier arrivé sur la borne.
+          { a: [0, 0], b: [1, 0] },
+          { a: [1, 0], b: [2, 0] },
+          // Rail du sud, pareil depuis la borne « + ».
+          { a: [0, 1], b: [1, 1] },
+          { a: [1, 1], b: [2, 1] },
+        ],
+        screwCycle: true,
+        caption:
+          'La même boîte rangée en échelle : les deux fils qui sortent de la pile longent les lampes et piquent sur leurs douilles, comme les rails du schéma. Dévisse une ampoule : l’autre marche reste allumée.',
+      },
     },
   },
   {

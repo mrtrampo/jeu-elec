@@ -898,6 +898,12 @@ const tutorialPrevBtn = $('tutorial-prev') as HTMLButtonElement;
 const tutorialNextBtn = $('tutorial-next') as HTMLButtonElement;
 let tutorialIdx = 0;
 /**
+ * Bascule de présentation sur les pages qui proposent deux formes du même
+ * circuit (dérivation) : false = forme principale, true = variante « alt ».
+ * La scène 3D et la figure basculent toujours ensemble — c'est la leçon.
+ */
+let tutorialAlt = false;
+/**
  * Mode « découverte » : la fenêtre s'est ouverte toute seule au début d'un
  * niveau pourvoyeur jamais achevé. On ne présente alors QUE les pages de ce
  * niveau — un niveau peut pourvoir plusieurs notions d'affilée (l1 en porte
@@ -954,12 +960,16 @@ function renderTutorial(): void {
         : `Termine le niveau ${levelNumber(p.levelId)} pour débloquer cette page.`;
     chip.addEventListener('click', () => {
       tutorialIdx = i;
+      tutorialAlt = false;
       renderTutorial();
     });
     tutorialChips.appendChild(chip);
   });
-  // Contenu de la page courante.
+  // Contenu de la page courante. Sur les pages qui connaissent deux formes
+  // du même circuit, `showing` est le couple (schéma, maquette 3D) de la
+  // présentation affichée ; la bascule les emmène toujours ensemble.
   const page = TUTORIAL_PAGES[tutorialIdx]!;
+  const showing = tutorialAlt && page.alt ? page.alt : page;
   tutorialPageEl.replaceChildren();
   const h3 = document.createElement('h3');
   h3.textContent = page.notion;
@@ -969,6 +979,25 @@ function renderTutorial(): void {
     el.textContent = text;
     tutorialPageEl.appendChild(el);
   }
+  if (page.alt) {
+    const bar = document.createElement('div');
+    bar.className = 'tutorial-altbar';
+    const altBtn = document.createElement('button');
+    altBtn.type = 'button';
+    altBtn.className = 'tutorial-altbtn';
+    altBtn.textContent = '⇄ Autre représentation';
+    altBtn.setAttribute('aria-pressed', String(tutorialAlt));
+    altBtn.title =
+      'Le même circuit dans une autre forme : la scène 3D et le schéma changent ensemble. Les deux présentations sont valables.';
+    altBtn.addEventListener('click', () => {
+      tutorialAlt = !tutorialAlt;
+      renderTutorial();
+      // Le rendu a recréé le bouton : le clavier garde la main dessus.
+      (tutorialPageEl.querySelector('.tutorial-altbtn') as HTMLButtonElement | null)?.focus();
+    });
+    bar.appendChild(altBtn);
+    tutorialPageEl.appendChild(bar);
+  }
   // Les deux visuels de la page (maquette 3D + figure) sont posés dans une
   // rangée flex à wrapping : côte à côte sur écran ample (assez de place pour
   // deux bases de 300 px), l'un sous l'autre sur écran étroit. Le concret
@@ -977,27 +1006,27 @@ function renderTutorial(): void {
   visuals.className = 'tutorial-visuals';
   tutorialPageEl.appendChild(visuals);
   let fig3d: HTMLElement | null = null;
-  if (page.view3d) {
+  if (showing.view3d) {
     fig3d = document.createElement('figure');
     fig3d.className = 'tutorial-fig3d';
     const holder = document.createElement('div');
     holder.className = 'tutorial-fig3d-holder';
     const cap3d = document.createElement('figcaption');
-    cap3d.textContent = page.view3d.caption;
+    cap3d.textContent = showing.view3d.caption;
     fig3d.append(holder, cap3d);
     visuals.appendChild(fig3d);
   }
   const figure = document.createElement('figure');
   const box = document.createElement('div');
   box.className = 'tutorial-fig';
-  box.innerHTML = page.figure.svg;
+  box.innerHTML = showing.figure.svg;
   const cap = document.createElement('figcaption');
-  cap.textContent = page.figure.caption;
+  cap.textContent = showing.figure.caption;
   figure.append(box, cap);
   visuals.appendChild(figure);
-  if (fig3d && page.view3d) {
+  if (fig3d && showing.view3d) {
     const holder = fig3d.querySelector('.tutorial-fig3d-holder') as HTMLElement;
-    if (!mountTutorial3D(holder, page.view3d)) fig3d.remove(); // pas de WebGL : le SVG suffit
+    if (!mountTutorial3D(holder, showing.view3d)) fig3d.remove(); // pas de WebGL : le SVG suffit
   }
   // Pied : pagination entre pages lisibles, rappel de la dérogation verrouillée.
   const prev = tutorialNeighbor(tutorialIdx, -1);
@@ -1007,10 +1036,12 @@ function renderTutorial(): void {
   // onclick (et non addEventListener) : renderTutorial relance sans accumulation.
   tutorialPrevBtn.onclick = () => {
     tutorialIdx = prev;
+    tutorialAlt = false;
     renderTutorial();
   };
   tutorialNextBtn.onclick = () => {
     tutorialIdx = next;
+    tutorialAlt = false;
     renderTutorial();
   };
   const lockedAhead = next < 0 && tutorialIdx < TUTORIAL_PAGES.length - 1;
@@ -1030,6 +1061,7 @@ function renderTutorial(): void {
  */
 function openTutorial(pageId?: string, intro = false): void {
   tutorialIntro = intro;
+  tutorialAlt = false;
   const wanted = pageId ? TUTORIAL_PAGES.findIndex((p) => p.id === pageId) : -1;
   if (wanted >= 0) {
     tutorialIdx = wanted;

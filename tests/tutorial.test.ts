@@ -19,6 +19,11 @@ describe('données du tutoriel', () => {
       expect(p.paragraphs.every((t) => t.length > 20), p.id).toBe(true);
       expect(p.figure.svg.startsWith('<svg'), p.id).toBe(true);
       expect(p.figure.caption.length, p.id).toBeGreaterThan(10);
+      if (p.alt) {
+        expect(p.alt.figure.svg.startsWith('<svg'), p.id).toBe(true);
+        expect(p.alt.figure.caption.length, p.id).toBeGreaterThan(10);
+        expect(p.alt.view3d.caption.length, p.id).toBeGreaterThan(10);
+      }
     }
   });
 
@@ -58,40 +63,58 @@ describe('données du tutoriel', () => {
   it('les vues 3D sont déclarées avec des références valides', () => {
     // La spec est consommée par tutorial/view3d.ts : un indice de pièce ou de
     // borne hors plage exploserait à l'ouverture de la page, sans test utile.
+    // Les variantes « autre représentation » sont déclarées pareillement.
     for (const p of TUTORIAL_PAGES) {
-      const v = p.view3d;
-      expect(v.parts.length, p.id).toBeGreaterThanOrEqual(1);
-      expect(v.caption.length, p.id).toBeGreaterThan(10);
-      const kinds = v.parts.map((x) => x.kind);
-      expect(kinds, p.id).toContain(p.id === 'lampe' ? 'lamp' : p.id === 'pile' ? 'battery' : 'battery');
-      for (const link of v.links) {
-        for (const end of [link.a, link.b]) {
-          expect(end[0], `${p.id} lien → pièce ${end[0]}`).toBeGreaterThanOrEqual(0);
-          expect(end[0], `${p.id} lien → pièce ${end[0]}`).toBeLessThan(v.parts.length);
-          expect([0, 1], p.id).toContain(end[1]); // deux bornes par pièce
+      for (const v of [p.view3d, ...(p.alt ? [p.alt.view3d] : [])]) {
+        expect(v.parts.length, p.id).toBeGreaterThanOrEqual(1);
+        expect(v.caption.length, p.id).toBeGreaterThan(10);
+        const kinds = v.parts.map((x) => x.kind);
+        expect(kinds, p.id).toContain(p.id === 'lampe' ? 'lamp' : p.id === 'pile' ? 'battery' : 'battery');
+        for (const link of v.links) {
+          for (const end of [link.a, link.b]) {
+            expect(end[0], `${p.id} lien → pièce ${end[0]}`).toBeGreaterThanOrEqual(0);
+            expect(end[0], `${p.id} lien → pièce ${end[0]}`).toBeLessThan(v.parts.length);
+            expect([0, 1], p.id).toContain(end[1]); // deux bornes par pièce
+          }
         }
+        if (v.toggle !== undefined) {
+          expect(v.parts[v.toggle]!.kind, p.id).toBe('switch');
+          expect(kinds, p.id).toContain('lamp'); // l'animation n'a de sens qu'avec une lampe à éteindre
+        }
+        if (v.heat) expect(kinds, p.id).toContain('battery');
+        if (v.links.some((l) => l.danger)) expect(v.heat, p.id).toBe(true);
       }
-      if (v.toggle !== undefined) {
-        expect(v.parts[v.toggle]!.kind, p.id).toBe('switch');
-        expect(kinds, p.id).toContain('lamp'); // l'animation n'a de sens qu'avec une lampe à éteindre
-      }
-      if (v.heat) expect(kinds, p.id).toContain('battery');
-      if (v.links.some((l) => l.danger)) expect(v.heat, p.id).toBe(true);
     }
   });
 
   it('les pièces des vues 3D sont assez espacées pour le câblage à plat', () => {
-    // Le routeur planaire (tutorial/wireplan.ts) fait passer les câbles entre
+    // Le routeur planaire (game/wireplan.ts) fait passer les câbles entre
     // les pièces : si deux pièces étaient trop proches, leurs zones de
     // sécurité fusionneraient et plus aucun chemin ne serait trouvable.
     for (const p of TUTORIAL_PAGES) {
-      const v = p.view3d;
-      for (let i = 0; i < v.parts.length; i++) {
-        for (let j = i + 1; j < v.parts.length; j++) {
-          const d = Math.hypot(v.parts[i]!.x - v.parts[j]!.x, v.parts[i]!.z - v.parts[j]!.z);
-          expect(d, `${p.id} pièces ${i}/${j} trop proches`).toBeGreaterThanOrEqual(0.6);
+      for (const v of [p.view3d, ...(p.alt ? [p.alt.view3d] : [])]) {
+        for (let i = 0; i < v.parts.length; i++) {
+          for (let j = i + 1; j < v.parts.length; j++) {
+            const d = Math.hypot(v.parts[i]!.x - v.parts[j]!.x, v.parts[i]!.z - v.parts[j]!.z);
+            expect(d, `${p.id} pièces ${i}/${j} trop proches`).toBeGreaterThanOrEqual(0.6);
+          }
         }
       }
+    }
+  });
+
+  it('la dérivation propose les deux formes du même circuit', () => {
+    // Leçon demandée : une dérivation peut se câbler en deux boucles
+    // séparées comme en échelle ; la page doit porter les deux présentations
+    // (schéma + maquette 3D de chaque), prêtes à basculer ensemble.
+    const d = TUTORIAL_PAGES.find((p) => p.id === 'derivation')!;
+    expect(d.alt, 'page dérivation sans variante').toBeDefined();
+    expect(d.alt!.figure.svg, 'schéma de la variante').toContain('<svg');
+    expect(d.alt!.view3d.parts.length).toBe(3); // pile + 2 lampes, comme la forme principale
+    // Même multigraphe sous les deux formes : chaque lampe raccordée aux deux
+    // bornes de la pile (4 fils), quelle que soit la présentation.
+    for (const v of [d.view3d, d.alt!.view3d]) {
+      expect(v.links.length).toBe(4);
     }
   });
 });

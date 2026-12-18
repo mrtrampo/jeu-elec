@@ -1,11 +1,12 @@
-// Tests du routeur planaire (tutorial/wireplan.ts) : scénarios synthétiques
-// de base + contrôle que le câblage des sept maquettes du tutoriel se pose à
-// plat sans jamais traverser une pièce ni croiser un autre câble.
+// Tests du routeur planaire (game/wireplan.ts) : scénarios synthétiques
+// de base + contrôle que le câblage des maquettes du tutoriel — y compris les
+// variantes « autre représentation » — se pose à plat sans jamais traverser
+// une pièce ni croiser un autre câble.
 import { describe, expect, it } from 'vitest';
 import { planWires } from '../src/game/wireplan';
 import type { PlanPin, PlanPoint, PlanRect } from '../src/game/wireplan';
 import { TUTORIAL_PAGES } from '../src/tutorial/pages';
-import type { Tutorial3DPart } from '../src/tutorial/pages';
+import type { Tutorial3DPart, Tutorial3DView } from '../src/tutorial/pages';
 
 // --- géométrie de base -------------------------------------------------------
 
@@ -225,42 +226,46 @@ describe('câblage planaire des maquettes du tutoriel', () => {
     expect(pages.length).toBe(6); // circuit, série, dérivation, interrupteur, court-circuit, interface
   });
   for (const p of pages) {
-    it(`${p.id} : routage possible, sans traversée ni croisement`, () => {
-      const v = p.view3d;
-      const obstacles = v.parts.map(partRect);
-      const pins: PlanPin[] = [];
-      for (const link of v.links) {
-        pins.push(pinFor(v.parts, link.a[0], link.a[1]), pinFor(v.parts, link.b[0], link.b[1]));
-      }
-      const x0 = Math.min(...obstacles.map((o) => o.x0));
-      const z0 = Math.min(...obstacles.map((o) => o.z0));
-      const x1 = Math.max(...obstacles.map((o) => o.x1));
-      const z1 = Math.max(...obstacles.map((o) => o.z1));
-      const m = 0.42;
-      const res = planWires({
-        rect: { x0: x0 - m, z0: z0 - m, x1: x1 + m, z1: z1 + m },
-        obstacles,
-        pins,
-        connections: v.links.map((_, i) => [2 * i, 2 * i + 1] as [number, number]),
-        cell: 0.03, // même grille que view3d.ts
-      });
-      expect(res.ok, `${p.id} : routage incomplet`).toBe(true);
-      const routes = res.routes as PlanPoint[][];
-      // Aucun câble ne traverse une pièce (forme réelle orientée, pas boîte
-      // alignée : frôler la boîte vide d'une pièce pivotée est permis).
-      routes.forEach((route, ri) => {
-        for (const pt of sample(route)) {
-          for (const part of v.parts) {
-            expect(obbDist(pt.x, pt.z, part), `${p.id} fil ${ri}`).toBeGreaterThanOrEqual(0);
+    const views: Array<{ label: string; v: Tutorial3DView }> = [{ label: p.id, v: p.view3d }];
+    if (p.alt) views.push({ label: `${p.id} (autre représentation)`, v: p.alt.view3d });
+    for (const { label, v: view } of views) {
+      it(`${label} : routage possible, sans traversée ni croisement`, () => {
+        const v = view;
+        const obstacles = v.parts.map(partRect);
+        const pins: PlanPin[] = [];
+        for (const link of v.links) {
+          pins.push(pinFor(v.parts, link.a[0], link.a[1]), pinFor(v.parts, link.b[0], link.b[1]));
+        }
+        const x0 = Math.min(...obstacles.map((o) => o.x0));
+        const z0 = Math.min(...obstacles.map((o) => o.z0));
+        const x1 = Math.max(...obstacles.map((o) => o.x1));
+        const z1 = Math.max(...obstacles.map((o) => o.z1));
+        const m = 0.42;
+        const res = planWires({
+          rect: { x0: x0 - m, z0: z0 - m, x1: x1 + m, z1: z1 + m },
+          obstacles,
+          pins,
+          connections: v.links.map((_, i) => [2 * i, 2 * i + 1] as [number, number]),
+          cell: 0.03, // même grille que view3d.ts
+        });
+        expect(res.ok, `${label} : routage incomplet`).toBe(true);
+        const routes = res.routes as PlanPoint[][];
+        // Aucun câble ne traverse une pièce (forme réelle orientée, pas boîte
+        // alignée : frôler la boîte vide d'une pièce pivotée est permis).
+        routes.forEach((route, ri) => {
+          for (const pt of sample(route)) {
+            for (const part of v.parts) {
+              expect(obbDist(pt.x, pt.z, part), `${label} fil ${ri}`).toBeGreaterThanOrEqual(0);
+            }
+          }
+        });
+        // Les câbles ne se croisent pas entre eux.
+        for (let i = 0; i < routes.length; i++) {
+          for (let j = i + 1; j < routes.length; j++) {
+            expect(routesCross(routes[i]!, routes[j]!), `${label} fils ${i}/${j} croisés`).toBe(false);
           }
         }
       });
-      // Les câbles ne se croisent pas entre eux.
-      for (let i = 0; i < routes.length; i++) {
-        for (let j = i + 1; j < routes.length; j++) {
-          expect(routesCross(routes[i]!, routes[j]!), `${p.id} fils ${i}/${j} croisés`).toBe(false);
-        }
-      }
-    });
+    }
   }
 });
