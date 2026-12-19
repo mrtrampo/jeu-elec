@@ -87,6 +87,7 @@
       "L4.b"
     ]
   ],
+  "wireTarget": 2,
   "hints": [
     {
       "text": "Chaque interrupteur commande sa propre branche : les lampes s’allument et s’éteignent indépendamment. Compare avec ce que tu observes dans la boîte."

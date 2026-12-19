@@ -1,7 +1,7 @@
 {
   "id": "l12",
-  "title": "Étages et Dérivation — 3 lampes, 1 interrupteur",
-  "prompt": "Dans cette boîte se cachent 3 lampes et 1 interrupteur. Interrupteur ouvert, A brille normalement, B reste éteinte et C reste éteinte. Fermez S1 : A brille normalement, B brille faiblement et C brille faiblement. Trace le schéma du circuit caché.",
+  "title": "Les deux interrupteurs",
+  "prompt": "La lampe ne s'allume que si les DEUX interrupteurs sont appuyés. Avec un seul interrupteur fermé, elle reste éteinte. Trace le schéma du circuit caché.",
   "components": [
     {
       "id": "B1",
@@ -12,33 +12,6 @@
       ]
     },
     {
-      "id": "L1",
-      "kind": "lamp",
-      "label": "A",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
-      "id": "L2",
-      "kind": "lamp",
-      "label": "B",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
-      "id": "L3",
-      "kind": "lamp",
-      "label": "C",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
       "id": "S1",
       "kind": "switch",
       "terms": [
@@ -46,44 +19,55 @@
         "b"
       ],
       "initialClosed": false
+    },
+    {
+      "id": "S2",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
+      "id": "L1",
+      "kind": "lamp",
+      "label": "A",
+      "terms": [
+        "a",
+        "b"
+      ]
     }
   ],
   "links": [
     [
       "B1.pos",
-      "L1.a"
-    ],
-    [
-      "B1.pos",
-      "L2.a"
-    ],
-    [
-      "B1.neg",
-      "L1.b"
-    ],
-    [
-      "B1.neg",
-      "L3.a"
-    ],
-    [
-      "L2.b",
       "S1.a"
     ],
     [
-      "L3.b",
-      "S1.b"
+      "S1.b",
+      "S2.a"
+    ],
+    [
+      "S2.b",
+      "L1.a"
+    ],
+    [
+      "L1.b",
+      "B1.neg"
     ]
   ],
+  "wireTarget": 0,
   "hints": [
     {
-      "text": "Ce circuit mélange les deux montages : des lampes se partagent un même chemin, d’autres suivent leur propre branche. Compare avec ce que tu observes dans la boîte."
+      "text": "Essaie les quatre combinaisons : aucun interrupteur, seulement celui de gauche, seulement celui de droite, puis les deux."
     },
     {
-      "text": "Voici un premier fil du câblage caché.",
+      "text": "Si un seul des deux suffit à couper le courant, c'est qu'ils sont l'un à la suite de l'autre sur la même boucle. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : 2 branches entre les bornes de la pile : 1) la lampe A ; 2) la lampe C puis la lampe B puis l’interrupteur S1 en série.",
+      "text": "Câblage révélé : les deux interrupteurs sont en série sur la même boucle que la lampe. En série, l'ordre des éléments n'a pas d'importance.",
       "reveal": "all"
     }
   ]

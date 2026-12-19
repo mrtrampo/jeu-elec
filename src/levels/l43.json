@@ -1,7 +1,7 @@
 {
   "id": "l43",
-  "title": "Général et spécialiste",
-  "prompt": "S1 commande tout le monde. S2 ne commande que A. B, elle, brille dès que S1 est fermé, sans bouton à elle. Trace le schéma.",
+  "title": "Étages et Dérivation — 4 lampes, 1 interrupteur (bis)",
+  "prompt": "Dans cette boîte se cachent 4 lampes et 1 interrupteur. Interrupteur ouvert, A brille faiblement, B reste éteinte, C brille faiblement et D reste éteinte. Fermez S1 : A brille faiblement, B brille faiblement, C brille faiblement et D brille faiblement. Dévissez A : C s’éteint ou faiblit. Trace le schéma du circuit caché.",
   "components": [
     {
       "id": "B1",
@@ -12,25 +12,7 @@
       ]
     },
     {
-      "id": "S1",
-      "kind": "switch",
-      "terms": [
-        "a",
-        "b"
-      ],
-      "initialClosed": false
-    },
-    {
-      "id": "S2",
-      "kind": "switch",
-      "terms": [
-        "a",
-        "b"
-      ],
-      "initialClosed": false
-    },
-    {
-      "id": "LA",
+      "id": "L1",
       "kind": "lamp",
       "label": "A",
       "terms": [
@@ -39,52 +21,83 @@
       ]
     },
     {
-      "id": "LB",
+      "id": "L2",
       "kind": "lamp",
       "label": "B",
       "terms": [
         "a",
         "b"
       ]
+    },
+    {
+      "id": "L3",
+      "kind": "lamp",
+      "label": "C",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "L4",
+      "kind": "lamp",
+      "label": "D",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "S1",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
     }
   ],
   "links": [
     [
       "B1.pos",
+      "L1.a"
+    ],
+    [
+      "B1.pos",
+      "L2.a"
+    ],
+    [
+      "B1.neg",
+      "L3.a"
+    ],
+    [
+      "B1.neg",
+      "L4.a"
+    ],
+    [
+      "L1.b",
+      "L3.b"
+    ],
+    [
+      "L2.b",
       "S1.a"
     ],
     [
-      "S1.b",
-      "LA.a"
-    ],
-    [
-      "LA.b",
-      "S2.b"
-    ],
-    [
-      "S2.a",
-      "B1.neg"
-    ],
-    [
-      "S1.b",
-      "LB.a"
-    ],
-    [
-      "LB.b",
-      "B1.neg"
+      "L4.b",
+      "S1.b"
     ]
   ],
-  "wireTarget": 4,
+  "wireTarget": 2,
   "hints": [
     {
-      "text": "S1 fermé seul : B allumée, A éteinte. S2 ajoute alors A. S2 seul, sans S1 : rien du tout."
+      "text": "Ce circuit mélange les deux montages : des lampes se partagent un même chemin, d’autres suivent leur propre branche. Compare avec ce que tu observes dans la boîte."
     },
     {
-      "text": "S1 est général ; après lui deux branches : A avec son interrupteur S2, et B sans interrupteur. Voici un premier fil.",
+      "text": "Voici un premier fil du câblage caché.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : S1 sur le chemin principal, puis dérivation (A + S2) ∥ (B seule).",
+      "text": "Câblage révélé : 2 branches entre les bornes de la pile : 1) la lampe A puis la lampe C en série ; 2) la lampe D puis la lampe B puis l’interrupteur S1 en série.",
       "reveal": "all"
     }
   ]

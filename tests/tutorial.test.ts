@@ -57,10 +57,12 @@ describe('données du tutoriel', () => {
     const firstCc = LEVELS.find((l) => detectStrategies(l).shortCircuit)!;
     const cc = TUTORIAL_PAGES.find((p) => p.id === 'court-circuit')!;
     expect(cc.levelId).toBe(firstCc.id);
-    // L'ancien « Le premier danger » (l23 sur 46 niveaux) est resté le premier
-    // niveau à court-circuit après le renumérotage exhaustif (rang 45 sur 788).
+    // L'ancien « Le premier danger » (l23 sur 46 niveaux) reste le premier
+    // niveau à court-circuit après le renumérotage exhaustif et le
+    // réordonnancement par score complet : rang 41 sur 788 (l'injection des
+    // objectifs de fils a resserré la tête de campagne).
     expect(firstCc.id).toBe(ID_MIGRATION['l23']);
-    expect(levelIndex(firstCc.id)).toBeGreaterThanOrEqual(44);
+    expect(levelIndex(firstCc.id)).toBeGreaterThanOrEqual(40);
   });
 
   it('les vues 3D sont déclarées avec des références valides', () => {

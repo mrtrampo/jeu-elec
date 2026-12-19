@@ -1,7 +1,7 @@
 {
   "id": "l230",
-  "title": "Quatuor commandé",
-  "prompt": "Un interrupteur général et quatre lampes qui brillent à pleine lumière quand il est fermé. Trace le schéma.",
+  "title": "Commandes séparées et Étages — 4 lampes, 2 interrupteurs (variante 4)",
+  "prompt": "Dans cette boîte se cachent 4 lampes et 2 interrupteurs. Interrupteurs ouverts, A reste éteinte, B reste éteinte, C reste éteinte et D reste éteinte. Fermez S1 : A brille faiblement, B brille faiblement, C brille faiblement et D reste éteinte. Fermez S2 : A brille faiblement, B brille faiblement, C reste éteinte et D brille faiblement. Fermez-les tous les deux : A brille faiblement, B brille faiblement, C luit à peine et D luit à peine. Trace le schéma du circuit caché.",
   "components": [
     {
       "id": "B1",
@@ -9,6 +9,42 @@
       "terms": [
         "pos",
         "neg"
+      ]
+    },
+    {
+      "id": "L1",
+      "kind": "lamp",
+      "label": "A",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "L2",
+      "kind": "lamp",
+      "label": "B",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "L3",
+      "kind": "lamp",
+      "label": "C",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "L4",
+      "kind": "lamp",
+      "label": "D",
+      "terms": [
+        "a",
+        "b"
       ]
     },
     {
@@ -21,91 +57,60 @@
       "initialClosed": false
     },
     {
-      "id": "LA",
-      "kind": "lamp",
-      "label": "A",
+      "id": "S2",
+      "kind": "switch",
       "terms": [
         "a",
         "b"
-      ]
-    },
-    {
-      "id": "LB",
-      "kind": "lamp",
-      "label": "B",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
-      "id": "LC",
-      "kind": "lamp",
-      "label": "C",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
-      "id": "LD",
-      "kind": "lamp",
-      "label": "D",
-      "terms": [
-        "a",
-        "b"
-      ]
+      ],
+      "initialClosed": false
     }
   ],
   "links": [
     [
       "B1.pos",
+      "L1.a"
+    ],
+    [
+      "B1.neg",
+      "L2.a"
+    ],
+    [
+      "L1.b",
+      "L3.a"
+    ],
+    [
+      "L1.b",
+      "L4.a"
+    ],
+    [
+      "L2.b",
       "S1.a"
     ],
     [
-      "S1.b",
-      "LA.a"
+      "L2.b",
+      "S2.a"
     ],
     [
-      "LA.b",
-      "B1.neg"
+      "L3.b",
+      "S1.b"
     ],
     [
-      "S1.b",
-      "LB.b"
-    ],
-    [
-      "LB.a",
-      "B1.neg"
-    ],
-    [
-      "S1.b",
-      "LC.b"
-    ],
-    [
-      "LC.a",
-      "B1.neg"
-    ],
-    [
-      "S1.b",
-      "LD.a"
-    ],
-    [
-      "LD.b",
-      "B1.neg"
+      "L4.b",
+      "S2.b"
     ]
   ],
-  "wireTarget": 8,
+  "wireTarget": 10,
   "hints": [
     {
-      "text": "Le même quatuor que le niveau précédent, mais avec un chef : l’interrupteur est avant la séparation des branches."
+      "text": "Chaque interrupteur commande sa propre branche : les lampes s’allument et s’éteignent indépendamment. Compare avec ce que tu observes dans la boîte."
     },
     {
-      "text": "S1 sur le chemin principal, puis quatre branches parallèles. Voici un premier fil.",
+      "text": "Voici un premier fil du câblage caché.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : S1 en série sur la boucle principale, quatre lampes en dérivation.",
+      "text": "Câblage révélé : une seule boucle : la lampe B puis la lampe A puis ((la lampe C puis l’interrupteur S1) et (la lampe D puis l’interrupteur S2) en dérivation) en série.",
       "reveal": "all"
     }
   ]

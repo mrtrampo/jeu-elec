@@ -1,7 +1,7 @@
 {
   "id": "l34",
-  "title": "Le détour",
-  "prompt": "Fermer l’interrupteur éteint B, tandis que A et C brillent davantage. Trace le schéma.",
+  "title": "Deux duos",
+  "prompt": "Deux tandems de lampes. Dévisse une ampoule : sa partenaire s’éteint avec elle, mais l’autre tandem continue. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -10,15 +10,6 @@
         "pos",
         "neg"
       ]
-    },
-    {
-      "id": "S1",
-      "kind": "switch",
-      "terms": [
-        "a",
-        "b"
-      ],
-      "initialClosed": false
     },
     {
       "id": "LA",
@@ -46,6 +37,15 @@
         "a",
         "b"
       ]
+    },
+    {
+      "id": "LD",
+      "kind": "lamp",
+      "label": "D",
+      "terms": [
+        "a",
+        "b"
+      ]
     }
   ],
   "links": [
@@ -59,32 +59,32 @@
     ],
     [
       "LB.b",
-      "LC.b"
-    ],
-    [
-      "LC.a",
       "B1.neg"
     ],
     [
-      "S1.a",
-      "LB.a"
+      "B1.pos",
+      "LC.a"
     ],
     [
-      "S1.b",
-      "LB.b"
+      "LC.b",
+      "LD.a"
+    ],
+    [
+      "LD.b",
+      "B1.neg"
     ]
   ],
-  "wireTarget": 2,
+  "wireTarget": 4,
   "hints": [
     {
-      "text": "Les trois lampes sont sur le même chemin — mais l’interrupteur forme un pont au-dessus de B : fermé, le courant l’emprunte et évite B."
+      "text": "Dévisse A : B s’éteint (même branche), mais C et D restent allumées. Deux groupes série, les groupes en parallèle."
     },
     {
-      "text": "A, B, C en série sur la boucle ; et S1 monté en parallèle SUR B uniquement, comme un pont qui l’enjambe. Voici un premier fil.",
+      "text": "Chaque branche contient deux lampes en série ; les deux branches sont en dérivation. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : A — B — C en série, avec S1 en parallèle sur B. Fermé, il court-circuite B : elle s’éteint, et A et C reçoivent un courant plus fort.",
+      "text": "Câblage révélé : (A en série B) en dérivation avec (C en série D). Chaque tandem se partage la tension : il est faible.",
       "reveal": "all"
     }
   ]

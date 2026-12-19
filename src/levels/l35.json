@@ -1,7 +1,7 @@
 {
   "id": "l35",
-  "title": "Deux duos",
-  "prompt": "Deux tandems de lampes. Dévisse une ampoule : sa partenaire s’éteint avec elle, mais l’autre tandem continue. Trace le schéma.",
+  "title": "La branche dans la branche",
+  "prompt": "Dévisse A : tout le monde s’éteint. Dévisse C : D s’éteint, mais B continue. Dévisse B : C et D restent allumées, plus faibles. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -55,14 +55,14 @@
     ],
     [
       "LA.b",
-      "LB.a"
+      "LB.b"
     ],
     [
-      "LB.b",
+      "LB.a",
       "B1.neg"
     ],
     [
-      "B1.pos",
+      "LA.b",
       "LC.a"
     ],
     [
@@ -77,14 +77,14 @@
   "wireTarget": 4,
   "hints": [
     {
-      "text": "Dévisse A : B s’éteint (même branche), mais C et D restent allumées. Deux groupes série, les groupes en parallèle."
+      "text": "A est la patronne : tout le courant passe par elle. Puis le courant choisit entre B toute seule et le tandem C-D."
     },
     {
-      "text": "Chaque branche contient deux lampes en série ; les deux branches sont en dérivation. Voici un premier fil.",
+      "text": "Après A, une dérivation : une branche pour B, une branche pour le tandem C en série D. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : (A en série B) en dérivation avec (C en série D). Chaque tandem se partage la tension : il est faible.",
+      "text": "Câblage révélé : A en série, puis B en parallèle avec (C en série D). Un montage en poupées russes.",
       "reveal": "all"
     }
   ]

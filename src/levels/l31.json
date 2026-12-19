@@ -74,6 +74,7 @@
       "L3.b"
     ]
   ],
+  "wireTarget": 2,
   "hints": [
     {
       "text": "Fermer un interrupteur peut détourner le courant d’une lampe : éteinte alors même que le courant passe, mais par un autre chemin. Compare avec ce que tu observes dans la boîte."

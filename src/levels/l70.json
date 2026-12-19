@@ -1,7 +1,7 @@
 {
   "id": "l70",
-  "title": "Étages et Dérivation — 3 lampes, 2 interrupteurs (variante 3)",
-  "prompt": "Dans cette boîte se cachent 3 lampes et 2 interrupteurs. Interrupteurs ouverts, A reste éteinte, B reste éteinte et C reste éteinte. Fermez S1 : A brille faiblement, B brille faiblement et C brille faiblement. Fermez S2 : A brille faiblement, B brille faiblement et C brille faiblement. Trace le schéma du circuit caché.",
+  "title": "Le tandem à deux clés",
+  "prompt": "La lampe C brille en permanence. Pour allumer le tandem A-B, il faut fermer les DEUX interrupteurs — un seul ne suffit pas. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -9,33 +9,6 @@
       "terms": [
         "pos",
         "neg"
-      ]
-    },
-    {
-      "id": "L1",
-      "kind": "lamp",
-      "label": "A",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
-      "id": "L2",
-      "kind": "lamp",
-      "label": "B",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
-      "id": "L3",
-      "kind": "lamp",
-      "label": "C",
-      "terms": [
-        "a",
-        "b"
       ]
     },
     {
@@ -55,48 +28,76 @@
         "b"
       ],
       "initialClosed": false
+    },
+    {
+      "id": "LA",
+      "kind": "lamp",
+      "label": "A",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LB",
+      "kind": "lamp",
+      "label": "B",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LC",
+      "kind": "lamp",
+      "label": "C",
+      "terms": [
+        "a",
+        "b"
+      ]
     }
   ],
   "links": [
     [
       "B1.pos",
-      "L1.a"
+      "LA.a"
     ],
     [
-      "B1.neg",
+      "LA.b",
+      "LB.a"
+    ],
+    [
+      "LB.b",
       "S1.a"
     ],
     [
-      "B1.neg",
+      "S1.b",
       "S2.a"
     ],
     [
-      "L1.b",
-      "L2.a"
+      "S2.b",
+      "B1.neg"
     ],
     [
-      "L2.b",
-      "L3.a"
+      "B1.pos",
+      "LC.b"
     ],
     [
-      "L3.b",
-      "S1.b"
-    ],
-    [
-      "L3.b",
-      "S2.b"
+      "LC.a",
+      "B1.neg"
     ]
   ],
+  "wireTarget": 3,
   "hints": [
     {
-      "text": "Ce circuit mélange les deux montages : des lampes se partagent un même chemin, d’autres suivent leur propre branche. Compare avec ce que tu observes dans la boîte."
+      "text": "Deux groupes séparés : C, libre, toujours allumée ; et un tandem A-B dont les deux interrupteurs sont sur le même chemin — les deux clés verrouillent la même porte."
     },
     {
-      "text": "Voici un premier fil du câblage caché.",
+      "text": "Deux branches en dérivation : dans la première, A, B, S1 et S2 tous en série ; dans la seconde, C toute seule. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : une seule boucle : (l’interrupteur S1 et l’interrupteur S2 en dérivation) puis la lampe C puis la lampe A puis la lampe B en série.",
+      "text": "Câblage révélé : (A + B + S1 + S2 en série) en dérivation avec C. En série, l’ordre n’a pas d’importance : les deux boutons commandent le tandem.",
       "reveal": "all"
     }
   ]

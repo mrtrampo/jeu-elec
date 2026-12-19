@@ -1,7 +1,7 @@
 {
   "id": "l25",
-  "title": "Détournement et Étages — 3 lampes, 1 interrupteur",
-  "prompt": "Dans cette boîte se cachent 3 lampes et 1 interrupteur. Interrupteur ouvert, A brille faiblement, B brille faiblement et C brille faiblement. Fermez S1 : A reste éteinte, B brille normalement et C reste éteinte. Dévissez A : B s’éteint ou faiblit et C s’éteint ou faiblit. Trace le schéma du circuit caché.",
+  "title": "Étages et Dérivation — 4 lampes",
+  "prompt": "Dans cette boîte se cachent 4 lampes. A brille normalement, B brille faiblement, C brille faiblement et D brille faiblement. Dévissez B : C s’éteint ou faiblit et D s’éteint ou faiblit. Trace le schéma du circuit caché.",
   "components": [
     {
       "id": "B1",
@@ -39,13 +39,13 @@
       ]
     },
     {
-      "id": "S1",
-      "kind": "switch",
+      "id": "L4",
+      "kind": "lamp",
+      "label": "D",
       "terms": [
         "a",
         "b"
-      ],
-      "initialClosed": false
+      ]
     }
   ],
   "links": [
@@ -55,35 +55,36 @@
     ],
     [
       "B1.pos",
-      "S1.a"
-    ],
-    [
-      "B1.neg",
       "L2.a"
     ],
     [
-      "L1.b",
+      "B1.neg",
+      "L1.b"
+    ],
+    [
+      "B1.neg",
       "L3.a"
     ],
     [
       "L2.b",
-      "L3.b"
+      "L4.a"
     ],
     [
-      "L2.b",
-      "S1.b"
+      "L3.b",
+      "L4.b"
     ]
   ],
+  "wireTarget": 2,
   "hints": [
     {
-      "text": "Fermer un interrupteur peut détourner le courant d’une lampe : éteinte alors même que le courant passe, mais par un autre chemin. Compare avec ce que tu observes dans la boîte."
+      "text": "Ce circuit mélange les deux montages : des lampes se partagent un même chemin, d’autres suivent leur propre branche. Compare avec ce que tu observes dans la boîte."
     },
     {
       "text": "Voici un premier fil du câblage caché.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : une seule boucle : la lampe B puis (l’interrupteur S1 et (la lampe A puis la lampe C) en dérivation) en série.",
+      "text": "Câblage révélé : 2 branches entre les bornes de la pile : 1) la lampe A ; 2) la lampe C puis la lampe B puis la lampe D en série.",
       "reveal": "all"
     }
   ]

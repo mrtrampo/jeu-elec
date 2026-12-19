@@ -1,7 +1,7 @@
 {
   "id": "l63",
-  "title": "Détournement et Commandes séparées — 2 lampes, 2 interrupteurs (bis)",
-  "prompt": "Dans cette boîte se cachent 2 lampes et 2 interrupteurs. Interrupteurs ouverts, A reste éteinte et B reste éteinte. Fermez S1 : A brille faiblement et B brille faiblement. Fermez S2 : A reste éteinte et B reste éteinte. Fermez-les tous les deux : A brille normalement et B reste éteinte. Trace le schéma du circuit caché.",
+  "title": "Le labyrinthe",
+  "prompt": "A brille en permanence, comme le tandem C-D. B, elle, attend son interrupteur. Dévisse A : plus rien ne brille. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -9,24 +9,6 @@
       "terms": [
         "pos",
         "neg"
-      ]
-    },
-    {
-      "id": "L1",
-      "kind": "lamp",
-      "label": "A",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
-      "id": "L2",
-      "kind": "lamp",
-      "label": "B",
-      "terms": [
-        "a",
-        "b"
       ]
     },
     {
@@ -39,51 +21,83 @@
       "initialClosed": false
     },
     {
-      "id": "S2",
-      "kind": "switch",
+      "id": "LA",
+      "kind": "lamp",
+      "label": "A",
       "terms": [
         "a",
         "b"
-      ],
-      "initialClosed": false
+      ]
+    },
+    {
+      "id": "LB",
+      "kind": "lamp",
+      "label": "B",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LC",
+      "kind": "lamp",
+      "label": "C",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LD",
+      "kind": "lamp",
+      "label": "D",
+      "terms": [
+        "a",
+        "b"
+      ]
     }
   ],
   "links": [
     [
       "B1.pos",
-      "L1.a"
+      "LA.a"
     ],
     [
-      "B1.neg",
-      "S1.a"
+      "LA.b",
+      "LB.a"
     ],
     [
-      "L1.b",
-      "L2.a"
-    ],
-    [
-      "L1.b",
-      "S2.a"
-    ],
-    [
-      "L2.b",
+      "LB.b",
       "S1.b"
     ],
     [
-      "L2.b",
-      "S2.b"
+      "S1.a",
+      "B1.neg"
+    ],
+    [
+      "LA.b",
+      "LC.a"
+    ],
+    [
+      "LC.b",
+      "LD.a"
+    ],
+    [
+      "LD.b",
+      "B1.neg"
     ]
   ],
+  "wireTarget": 4,
   "hints": [
     {
-      "text": "Fermer un interrupteur peut détourner le courant d’une lampe : éteinte alors même que le courant passe, mais par un autre chemin. Compare avec ce que tu observes dans la boîte."
+      "text": "Deux branches après A : le tandem C-D, et B avec son interrupteur S1. A domine : tout le courant passe par elle."
     },
     {
-      "text": "Voici un premier fil du câblage caché.",
+      "text": "A en série, puis dérivation : (B + S1) d’un côté, (C en série D) de l’autre. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : une seule boucle : l’interrupteur S1 puis la lampe A puis (la lampe B et l’interrupteur S2 en dérivation) en série.",
+      "text": "Câblage révélé : A — [ (B + S1) ∥ (C + D) ]. La poupée russe, avec un interrupteur dans une branche.",
       "reveal": "all"
     }
   ]

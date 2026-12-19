@@ -1,7 +1,7 @@
 {
   "id": "l203",
-  "title": "Détournement et Commandes séparées — 3 lampes, 2 interrupteurs (variante 13)",
-  "prompt": "Dans cette boîte se cachent 3 lampes et 2 interrupteurs. Interrupteurs ouverts, A brille normalement, B reste éteinte et C reste éteinte. Fermez S1 : A brille normalement, B reste éteinte et C reste éteinte. Fermez S2 : A brille normalement, B brille faiblement et C brille faiblement. Fermez-les tous les deux : A brille normalement, B reste éteinte et C brille normalement. Trace le schéma du circuit caché.",
+  "title": "Quatuor commandé",
+  "prompt": "Un interrupteur général et quatre lampes qui brillent à pleine lumière quand il est fermé. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -9,33 +9,6 @@
       "terms": [
         "pos",
         "neg"
-      ]
-    },
-    {
-      "id": "L1",
-      "kind": "lamp",
-      "label": "A",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
-      "id": "L2",
-      "kind": "lamp",
-      "label": "B",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
-      "id": "L3",
-      "kind": "lamp",
-      "label": "C",
-      "terms": [
-        "a",
-        "b"
       ]
     },
     {
@@ -48,59 +21,91 @@
       "initialClosed": false
     },
     {
-      "id": "S2",
-      "kind": "switch",
+      "id": "LA",
+      "kind": "lamp",
+      "label": "A",
       "terms": [
         "a",
         "b"
-      ],
-      "initialClosed": false
+      ]
+    },
+    {
+      "id": "LB",
+      "kind": "lamp",
+      "label": "B",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LC",
+      "kind": "lamp",
+      "label": "C",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LD",
+      "kind": "lamp",
+      "label": "D",
+      "terms": [
+        "a",
+        "b"
+      ]
     }
   ],
   "links": [
     [
       "B1.pos",
-      "L1.a"
-    ],
-    [
-      "B1.pos",
-      "L2.a"
-    ],
-    [
-      "B1.pos",
       "S1.a"
     ],
     [
-      "B1.neg",
-      "L1.b"
+      "S1.b",
+      "LA.a"
     ],
     [
-      "B1.neg",
-      "L3.a"
+      "LA.b",
+      "B1.neg"
     ],
     [
-      "L2.b",
-      "S1.b"
+      "S1.b",
+      "LB.b"
     ],
     [
-      "L2.b",
-      "S2.a"
+      "LB.a",
+      "B1.neg"
     ],
     [
-      "L3.b",
-      "S2.b"
+      "S1.b",
+      "LC.b"
+    ],
+    [
+      "LC.a",
+      "B1.neg"
+    ],
+    [
+      "S1.b",
+      "LD.a"
+    ],
+    [
+      "LD.b",
+      "B1.neg"
     ]
   ],
+  "wireTarget": 8,
   "hints": [
     {
-      "text": "Fermer un interrupteur peut détourner le courant d’une lampe : éteinte alors même que le courant passe, mais par un autre chemin. Compare avec ce que tu observes dans la boîte."
+      "text": "Le même quatuor que le niveau précédent, mais avec un chef : l’interrupteur est avant la séparation des branches."
     },
     {
-      "text": "Voici un premier fil du câblage caché.",
+      "text": "S1 sur le chemin principal, puis quatre branches parallèles. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : 2 branches entre les bornes de la pile : 1) la lampe A ; 2) la lampe C puis l’interrupteur S2 puis (la lampe B et l’interrupteur S1 en dérivation) en série.",
+      "text": "Câblage révélé : S1 en série sur la boucle principale, quatre lampes en dérivation.",
       "reveal": "all"
     }
   ]

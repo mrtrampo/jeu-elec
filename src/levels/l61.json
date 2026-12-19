@@ -1,7 +1,7 @@
 {
   "id": "l61",
-  "title": "Deux paires",
-  "prompt": "Quatre lampes, deux groupes de deux. Elles brillent toutes d’une même luminosité moyenne — ni pleine, ni très faible. Dévisse A : les autres restent allumées mais changent d’intensité. Trace le schéma.",
+  "title": "Détournement et Commandes séparées — 2 lampes, 2 interrupteurs (variante 4)",
+  "prompt": "Dans cette boîte se cachent 2 lampes et 2 interrupteurs. Interrupteurs ouverts, A reste éteinte et B reste éteinte. Fermez S1 : A reste éteinte et B reste éteinte. Fermez S2 : A brille faiblement et B brille faiblement. Fermez-les tous les deux : A reste éteinte et B brille normalement. Trace le schéma du circuit caché.",
   "components": [
     {
       "id": "B1",
@@ -12,7 +12,7 @@
       ]
     },
     {
-      "id": "LA",
+      "id": "L1",
       "kind": "lamp",
       "label": "A",
       "terms": [
@@ -21,7 +21,7 @@
       ]
     },
     {
-      "id": "LB",
+      "id": "L2",
       "kind": "lamp",
       "label": "B",
       "terms": [
@@ -30,65 +30,61 @@
       ]
     },
     {
-      "id": "LC",
-      "kind": "lamp",
-      "label": "C",
+      "id": "S1",
+      "kind": "switch",
       "terms": [
         "a",
         "b"
-      ]
+      ],
+      "initialClosed": false
     },
     {
-      "id": "LD",
-      "kind": "lamp",
-      "label": "D",
+      "id": "S2",
+      "kind": "switch",
       "terms": [
         "a",
         "b"
-      ]
+      ],
+      "initialClosed": false
     }
   ],
   "links": [
     [
       "B1.pos",
-      "LA.b"
+      "L1.a"
     ],
     [
       "B1.pos",
-      "LB.b"
+      "S1.a"
     ],
     [
-      "LB.a",
-      "LA.a"
+      "B1.neg",
+      "L2.a"
     ],
     [
-      "LA.a",
-      "LC.a"
+      "L1.b",
+      "S1.b"
     ],
     [
-      "LA.a",
-      "LD.b"
+      "L1.b",
+      "S2.a"
     ],
     [
-      "LD.a",
-      "LC.b"
-    ],
-    [
-      "LC.b",
-      "B1.neg"
+      "L2.b",
+      "S2.b"
     ]
   ],
-  "wireTarget": 6,
+  "wireTarget": 2,
   "hints": [
     {
-      "text": "Tout le courant traverse le groupe 1 PUIS le groupe 2 ; dans chaque groupe il se partage entre deux lampes. Résultat : du moyen partout."
+      "text": "Fermer un interrupteur peut détourner le courant d’une lampe : éteinte alors même que le courant passe, mais par un autre chemin. Compare avec ce que tu observes dans la boîte."
     },
     {
-      "text": "Deux paires en dérivation, reliées en série l’une à l’autre. Voici un premier fil.",
+      "text": "Voici un premier fil du câblage caché.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : (A ∥ B) en série avec (C ∥ D). Chaque lampe reçoit la moitié du courant principal : luminosité moyenne.",
+      "text": "Câblage révélé : une seule boucle : la lampe B puis l’interrupteur S2 puis (la lampe A et l’interrupteur S1 en dérivation) en série.",
       "reveal": "all"
     }
   ]

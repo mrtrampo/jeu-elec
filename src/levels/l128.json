@@ -1,7 +1,7 @@
 {
   "id": "l128",
-  "title": "Détournement et Commandes séparées — 4 lampes, 1 interrupteur (variante 3)",
-  "prompt": "Dans cette boîte se cachent 4 lampes et 1 interrupteur. Interrupteur ouvert, A brille normalement, B brille faiblement, C brille faiblement et D brille faiblement. Fermez S1 : A brille normalement, B brille faiblement, C brille faiblement et D reste éteinte. Dévissez B : C s’éteint ou faiblit et D s’éteint ou faiblit. Trace le schéma du circuit caché.",
+  "title": "Détournement et Commandes séparées — 4 lampes, 1 interrupteur (variante 4)",
+  "prompt": "Dans cette boîte se cachent 4 lampes et 1 interrupteur. Interrupteur ouvert, A luit à peine, B luit à peine, C brille faiblement et D brille faiblement. Fermez S1 : A brille faiblement, B brille faiblement, C reste éteinte et D brille faiblement. Dévissez A : B brille davantage. Trace le schéma du circuit caché.",
   "components": [
     {
       "id": "B1",
@@ -68,19 +68,19 @@
     ],
     [
       "B1.neg",
-      "L1.b"
-    ],
-    [
-      "B1.neg",
       "L3.a"
     ],
     [
-      "L2.b",
-      "L4.a"
+      "B1.neg",
+      "S1.a"
     ],
     [
-      "L2.b",
-      "S1.a"
+      "L1.b",
+      "L2.b"
+    ],
+    [
+      "L1.b",
+      "L4.a"
     ],
     [
       "L3.b",
@@ -91,6 +91,7 @@
       "S1.b"
     ]
   ],
+  "wireTarget": 4,
   "hints": [
     {
       "text": "Fermer un interrupteur peut détourner le courant d’une lampe : éteinte alors même que le courant passe, mais par un autre chemin. Compare avec ce que tu observes dans la boîte."
@@ -100,7 +101,7 @@
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : 2 branches entre les bornes de la pile : 1) la lampe A ; 2) la lampe C puis la lampe B puis (la lampe D et l’interrupteur S1 en dérivation) en série.",
+      "text": "Câblage révélé : une seule boucle : (la lampe C et l’interrupteur S1 en dérivation) puis la lampe D puis (la lampe A et la lampe B en dérivation) en série.",
       "reveal": "all"
     }
   ]

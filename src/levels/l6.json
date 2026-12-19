@@ -57,6 +57,7 @@
       "L3.b"
     ]
   ],
+  "wireTarget": 0,
   "hints": [
     {
       "text": "Le courant n’a qu’un seul chemin : toutes les lampes sont en série sur la même boucle. Compare avec ce que tu observes dans la boîte."

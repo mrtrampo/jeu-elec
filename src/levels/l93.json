@@ -91,6 +91,7 @@
       "S1.b"
     ]
   ],
+  "wireTarget": 4,
   "hints": [
     {
       "text": "Ce circuit mélange les deux montages : des lampes se partagent un même chemin, d’autres suivent leur propre branche. Compare avec ce que tu observes dans la boîte."

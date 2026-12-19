@@ -109,6 +109,7 @@
       "S2.b"
     ]
   ],
+  "wireTarget": 11,
   "hints": [
     {
       "text": "Attention : fermé, l’un des interrupteurs offre un chemin sans aucune lampe — la pile est court-circuitée et les lampes s’éteignent. Compare avec ce que tu observes dans la boîte."

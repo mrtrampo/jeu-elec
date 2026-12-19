@@ -1,7 +1,7 @@
 {
   "id": "l66",
-  "title": "Le chef d’orchestre",
-  "prompt": "Un interrupteur général commande deux tandems de lampes. Trace le schéma.",
+  "title": "L’autoroute",
+  "prompt": "Ferme l’interrupteur : B et C s’éteignent d’un coup, et A devient très brillante. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -46,24 +46,11 @@
         "a",
         "b"
       ]
-    },
-    {
-      "id": "LD",
-      "kind": "lamp",
-      "label": "D",
-      "terms": [
-        "a",
-        "b"
-      ]
     }
   ],
   "links": [
     [
       "B1.pos",
-      "S1.b"
-    ],
-    [
-      "S1.a",
       "LA.a"
     ],
     [
@@ -75,29 +62,33 @@
       "B1.neg"
     ],
     [
-      "S1.a",
+      "LA.b",
       "LC.a"
     ],
     [
       "LC.b",
-      "LD.a"
+      "B1.neg"
     ],
     [
-      "LD.b",
+      "LA.b",
+      "S1.b"
+    ],
+    [
+      "S1.a",
       "B1.neg"
     ]
   ],
-  "wireTarget": 4,
+  "wireTarget": 6,
   "hints": [
     {
-      "text": "S1 fermé : deux tandems faibles s’allument. Un tandem démonté (ampoule dévissée), l’autre continue de briller."
+      "text": "L’interrupteur offre à tout le courant une autoroute qui évite à la fois B et C."
     },
     {
-      "text": "S1 d’abord sur le chemin principal, puis la séparation en deux branches-série. Voici un premier fil.",
+      "text": "Après A, trois branches parallèles : B, C… et un simple fil commandé par S1. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : S1 général, puis (A en série B) ∥ (C en série D).",
+      "text": "Câblage révélé : A en série, puis B ∥ C ∥ S1. Fermé, S1 court-circuite les deux lampes à la fois.",
       "reveal": "all"
     }
   ]

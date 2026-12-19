@@ -167,7 +167,10 @@ describe('solveur MNA', () => {
         closed: Object.fromEntries(l.components.filter((c) => c.kind === 'switch').map((c) => [c.id, true])),
       });
       const lamps = l.components.filter((c) => c.kind === 'lamp');
-      if (['l4', 'l5', 'l7', 'l14'].includes(l.id)) {
+      // trio pédagogique (ids de la campagne courante) :
+      // fermé = tout allumé, ouvert = rien ne passe.
+      const trio = new Set(['l4', 'l5', 'l7', 'l12']);
+      if (trio.has(l.id)) {
         // trio pédagogique : fermé = tout allumé, ouvert = rien ne passe
         expect(etatInitial.batteryCurrent ?? 0, l.id).toBeLessThan(0.001);
         for (const lamp of lamps) {

@@ -1,8 +1,7 @@
 {
   "id": "l717",
-  "title": "Court-circuit et Étages — 4 lampes, 2 interrupteurs (variante 33)",
-  "prompt": "Dans cette boîte se cachent 4 lampes et 2 interrupteurs. Interrupteurs ouverts, A luit à peine, B luit à peine, C luit à peine et D brille normalement. Fermez S1 : A luit à peine, B luit à peine, C luit à peine et D brille normalement. Fermez S2 : A luit à peine, B luit à peine, C luit à peine et D brille normalement. Fermez-les tous les deux : court-circuit, la pile chauffe et tout s’éteint. Dévissez A : D s’éteint ou faiblit. Trace le schéma du circuit caché.",
-  "mayShortCircuit": true,
+  "title": "Le grand tableau",
+  "prompt": "Quatre lampes, trois interrupteurs : trois sont commandées séparément, une est libre comme l’air. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -10,42 +9,6 @@
       "terms": [
         "pos",
         "neg"
-      ]
-    },
-    {
-      "id": "L1",
-      "kind": "lamp",
-      "label": "A",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
-      "id": "L2",
-      "kind": "lamp",
-      "label": "B",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
-      "id": "L3",
-      "kind": "lamp",
-      "label": "C",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
-      "id": "L4",
-      "kind": "lamp",
-      "label": "D",
-      "terms": [
-        "a",
-        "b"
       ]
     },
     {
@@ -65,60 +28,110 @@
         "b"
       ],
       "initialClosed": false
+    },
+    {
+      "id": "S3",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
+      "id": "LA",
+      "kind": "lamp",
+      "label": "A",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LB",
+      "kind": "lamp",
+      "label": "B",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LC",
+      "kind": "lamp",
+      "label": "C",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LD",
+      "kind": "lamp",
+      "label": "D",
+      "terms": [
+        "a",
+        "b"
+      ]
     }
   ],
   "links": [
     [
       "B1.pos",
-      "L1.a"
+      "LA.b"
     ],
     [
-      "B1.pos",
-      "L2.a"
-    ],
-    [
-      "B1.pos",
-      "L3.a"
-    ],
-    [
-      "B1.pos",
+      "LA.a",
       "S1.a"
     ],
     [
-      "B1.neg",
-      "L4.a"
-    ],
-    [
-      "B1.neg",
-      "S2.a"
-    ],
-    [
-      "L1.b",
-      "L2.b"
-    ],
-    [
-      "L1.b",
-      "L3.b"
-    ],
-    [
-      "L1.b",
-      "L4.b"
-    ],
-    [
       "S1.b",
+      "B1.neg"
+    ],
+    [
+      "B1.pos",
+      "LB.b"
+    ],
+    [
+      "LB.a",
       "S2.b"
+    ],
+    [
+      "S2.a",
+      "B1.neg"
+    ],
+    [
+      "B1.pos",
+      "LC.a"
+    ],
+    [
+      "LC.b",
+      "S3.b"
+    ],
+    [
+      "S3.a",
+      "B1.neg"
+    ],
+    [
+      "B1.pos",
+      "LD.a"
+    ],
+    [
+      "LD.b",
+      "B1.neg"
     ]
   ],
+  "wireTarget": 13,
   "hints": [
     {
-      "text": "Attention : fermé, l’un des interrupteurs offre un chemin sans aucune lampe — la pile est court-circuitée et les lampes s’éteignent. Compare avec ce que tu observes dans la boîte."
+      "text": "Quatre branches en parallèle ; l’une d’elles n’a pas d’interrupteur : c’est la lampe toujours allumée."
     },
     {
-      "text": "Voici un premier fil du câblage caché.",
+      "text": "Quatre branches dérivées : (A + S1), (B + S2), (C + S3) et D toute seule. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : 2 branches entre les bornes de la pile : 1) la lampe D puis (la lampe A, la lampe B et la lampe C en dérivation) en série ; 2) l’interrupteur S1 puis l’interrupteur S2 en série. Fermé en travers de la pile, l’interrupteur court-circuite tout le montage.",
+      "text": "Câblage révélé : quatre branches parallèles, dont trois commandées par leur propre interrupteur.",
       "reveal": "all"
     }
   ]

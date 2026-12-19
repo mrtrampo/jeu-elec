@@ -1,7 +1,7 @@
 {
   "id": "l81",
-  "title": "Le tandem à deux clés",
-  "prompt": "La lampe C brille en permanence. Pour allumer le tandem A-B, il faut fermer les DEUX interrupteurs — un seul ne suffit pas. Trace le schéma.",
+  "title": "Étage et bureau",
+  "prompt": "S1 commande tout. Le tandem A-B s’allume toujours ensemble, faiblement ; C, toute seule, s’allume fortement mais seulement avec S2. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -60,6 +60,10 @@
   "links": [
     [
       "B1.pos",
+      "S1.b"
+    ],
+    [
+      "S1.a",
       "LA.a"
     ],
     [
@@ -68,36 +72,32 @@
     ],
     [
       "LB.b",
-      "S1.a"
-    ],
-    [
-      "S1.b",
-      "S2.a"
-    ],
-    [
-      "S2.b",
       "B1.neg"
     ],
     [
-      "B1.pos",
-      "LC.b"
+      "S1.a",
+      "LC.a"
     ],
     [
-      "LC.a",
+      "LC.b",
+      "S2.b"
+    ],
+    [
+      "S2.a",
       "B1.neg"
     ]
   ],
-  "wireTarget": 3,
+  "wireTarget": 4,
   "hints": [
     {
-      "text": "Deux groupes séparés : C, libre, toujours allumée ; et un tandem A-B dont les deux interrupteurs sont sur le même chemin — les deux clés verrouillent la même porte."
+      "text": "S1 fermé seul : le tandem A-B, faible. S2 ajoute C à pleine lumière. S2 ne peut rien sans S1."
     },
     {
-      "text": "Deux branches en dérivation : dans la première, A, B, S1 et S2 tous en série ; dans la seconde, C toute seule. Voici un premier fil.",
+      "text": "S1 sur le chemin principal, puis deux branches : A en série avec B, et C en série avec S2. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : (A + B + S1 + S2 en série) en dérivation avec C. En série, l’ordre n’a pas d’importance : les deux boutons commandent le tandem.",
+      "text": "Câblage révélé : S1 général, puis dérivation (A + B) ∥ (C + S2). Le tandem se partage la tension : plus faible que C seule.",
       "reveal": "all"
     }
   ]

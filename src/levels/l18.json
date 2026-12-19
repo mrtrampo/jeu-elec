@@ -1,7 +1,7 @@
 {
   "id": "l18",
-  "title": "Le triplett",
-  "prompt": "Trois lampes brillent à pleine lumière. Dévisse-en une : les deux autres continuent. Trace le schéma.",
+  "title": "Chef et adjointe",
+  "prompt": "S1 commande tout le monde. En se fermant, il révèle deux mondes : le tandem A-B, faible, et C toute seule, brillante. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -10,6 +10,15 @@
         "pos",
         "neg"
       ]
+    },
+    {
+      "id": "S1",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
     },
     {
       "id": "LA",
@@ -42,14 +51,14 @@
   "links": [
     [
       "B1.pos",
-      "LA.b"
+      "S1.b"
     ],
     [
-      "LA.a",
-      "B1.neg"
+      "S1.a",
+      "LA.a"
     ],
     [
-      "B1.pos",
+      "LA.b",
       "LB.b"
     ],
     [
@@ -57,7 +66,7 @@
       "B1.neg"
     ],
     [
-      "B1.pos",
+      "S1.a",
       "LC.b"
     ],
     [
@@ -65,17 +74,17 @@
       "B1.neg"
     ]
   ],
-  "wireTarget": 6,
+  "wireTarget": 4,
   "hints": [
     {
-      "text": "Encore plus d’indépendance : dévisse une à une les trois ampoules, les autres ne bronchent pas."
+      "text": "S1 fermé : les trois lampes s’allument, mais pas pareil ! Le tandem A-B est nettement plus faible que C, qui se partage la tension avec personne."
     },
     {
-      "text": "Trois routes séparées entre les deux bornes de la pile : trois branches en dérivation. Voici un premier fil.",
+      "text": "S1 est sur le chemin principal ; après lui, deux branches : A en série avec B, et C toute seule. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : trois branches parallèles. C’est le montage des lampes de la maison : indépendantes et à pleine tension.",
+      "text": "Câblage révélé : S1 général, puis dérivation (A en série B) ∥ C. Le tandem se partage la tension, C l’a pour elle seule.",
       "reveal": "all"
     }
   ]

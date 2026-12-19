@@ -1,7 +1,7 @@
 {
   "id": "l36",
-  "title": "La branche dans la branche",
-  "prompt": "Dévisse A : tout le monde s’éteint. Dévisse C : D s’éteint, mais B continue. Dévisse B : C et D restent allumées, plus faibles. Trace le schéma.",
+  "title": "Commandes séparées et Étages — 2 lampes, 2 interrupteurs",
+  "prompt": "Dans cette boîte se cachent 2 lampes et 2 interrupteurs. Interrupteurs ouverts, A brille normalement et B reste éteinte. Fermez S1 : A brille normalement et B reste éteinte. Fermez S2 : A brille normalement et B reste éteinte. Fermez-les tous les deux : A brille normalement et B brille normalement. Trace le schéma du circuit caché.",
   "components": [
     {
       "id": "B1",
@@ -12,7 +12,7 @@
       ]
     },
     {
-      "id": "LA",
+      "id": "L1",
       "kind": "lamp",
       "label": "A",
       "terms": [
@@ -21,7 +21,7 @@
       ]
     },
     {
-      "id": "LB",
+      "id": "L2",
       "kind": "lamp",
       "label": "B",
       "terms": [
@@ -30,61 +30,61 @@
       ]
     },
     {
-      "id": "LC",
-      "kind": "lamp",
-      "label": "C",
+      "id": "S1",
+      "kind": "switch",
       "terms": [
         "a",
         "b"
-      ]
+      ],
+      "initialClosed": false
     },
     {
-      "id": "LD",
-      "kind": "lamp",
-      "label": "D",
+      "id": "S2",
+      "kind": "switch",
       "terms": [
         "a",
         "b"
-      ]
+      ],
+      "initialClosed": false
     }
   ],
   "links": [
     [
       "B1.pos",
-      "LA.a"
+      "L1.a"
     ],
     [
-      "LA.b",
-      "LB.b"
+      "B1.pos",
+      "L2.a"
     ],
     [
-      "LB.a",
-      "B1.neg"
+      "B1.neg",
+      "L1.b"
     ],
     [
-      "LA.b",
-      "LC.a"
+      "B1.neg",
+      "S1.a"
     ],
     [
-      "LC.b",
-      "LD.a"
+      "L2.b",
+      "S2.a"
     ],
     [
-      "LD.b",
-      "B1.neg"
+      "S1.b",
+      "S2.b"
     ]
   ],
-  "wireTarget": 4,
+  "wireTarget": 2,
   "hints": [
     {
-      "text": "A est la patronne : tout le courant passe par elle. Puis le courant choisit entre B toute seule et le tandem C-D."
+      "text": "Chaque interrupteur commande sa propre branche : les lampes s’allument et s’éteignent indépendamment. Compare avec ce que tu observes dans la boîte."
     },
     {
-      "text": "Après A, une dérivation : une branche pour B, une branche pour le tandem C en série D. Voici un premier fil.",
+      "text": "Voici un premier fil du câblage caché.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : A en série, puis B en parallèle avec (C en série D). Un montage en poupées russes.",
+      "text": "Câblage révélé : 2 branches entre les bornes de la pile : 1) la lampe A ; 2) l’interrupteur S1 puis la lampe B puis l’interrupteur S2 en série.",
       "reveal": "all"
     }
   ]

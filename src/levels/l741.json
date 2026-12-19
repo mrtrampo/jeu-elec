@@ -1,8 +1,7 @@
 {
   "id": "l741",
-  "title": "Court-circuit et Détournement — 4 lampes, 2 interrupteurs (variante 8)",
-  "prompt": "Dans cette boîte se cachent 4 lampes et 2 interrupteurs. Interrupteurs ouverts, A luit à peine, B luit à peine, C brille faiblement et D brille faiblement. Fermez S1 : court-circuit, la pile chauffe et tout s’éteint. Fermez S2 : A reste éteinte, B reste éteinte, C brille normalement et D reste éteinte. Fermez-les tous les deux : court-circuit, la pile chauffe et tout s’éteint. Dévissez A : B brille davantage. Trace le schéma du circuit caché.",
-  "mayShortCircuit": true,
+  "title": "Le défi final",
+  "prompt": "Le boss ! S3 éteint A seulement — et les autres brillent alors encore plus. S1 commande C, S2 commande D, et B reste allumée en permanence. Trace le schéma complet.",
   "components": [
     {
       "id": "B1",
@@ -10,42 +9,6 @@
       "terms": [
         "pos",
         "neg"
-      ]
-    },
-    {
-      "id": "L1",
-      "kind": "lamp",
-      "label": "A",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
-      "id": "L2",
-      "kind": "lamp",
-      "label": "B",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
-      "id": "L3",
-      "kind": "lamp",
-      "label": "C",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
-      "id": "L4",
-      "kind": "lamp",
-      "label": "D",
-      "terms": [
-        "a",
-        "b"
       ]
     },
     {
@@ -65,60 +28,110 @@
         "b"
       ],
       "initialClosed": false
+    },
+    {
+      "id": "S3",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
+      "id": "LA",
+      "kind": "lamp",
+      "label": "A",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LB",
+      "kind": "lamp",
+      "label": "B",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LC",
+      "kind": "lamp",
+      "label": "C",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LD",
+      "kind": "lamp",
+      "label": "D",
+      "terms": [
+        "a",
+        "b"
+      ]
     }
   ],
   "links": [
     [
       "B1.pos",
-      "L1.a"
+      "LA.a"
     ],
     [
-      "B1.pos",
-      "L2.a"
+      "LA.b",
+      "LB.b"
     ],
     [
-      "B1.pos",
-      "S1.a"
+      "LB.a",
+      "B1.neg"
     ],
     [
-      "B1.pos",
-      "S2.a"
+      "LA.b",
+      "LC.a"
     ],
     [
-      "B1.neg",
-      "L3.a"
-    ],
-    [
-      "B1.neg",
+      "LC.b",
       "S1.b"
     ],
     [
-      "L1.b",
-      "L2.b"
+      "S1.a",
+      "B1.neg"
     ],
     [
-      "L1.b",
-      "L4.a"
+      "LA.b",
+      "LD.a"
     ],
     [
-      "L3.b",
-      "L4.b"
-    ],
-    [
-      "L3.b",
+      "LD.b",
       "S2.b"
+    ],
+    [
+      "S2.a",
+      "B1.neg"
+    ],
+    [
+      "S3.b",
+      "B1.pos"
+    ],
+    [
+      "S3.a",
+      "LA.b"
     ]
   ],
+  "wireTarget": 10,
   "hints": [
     {
-      "text": "Attention : fermé, l’un des interrupteurs offre un chemin sans aucune lampe — la pile est court-circuitée et les lampes s’éteignent. Compare avec ce que tu observes dans la boîte."
+      "text": "S3 est en parallèle SUR A : fermé, il prend tout le courant et vide A, qui s’éteint. Derrière, trois branches indépendantes : B, (C + S1) et (D + S2)."
     },
     {
-      "text": "Voici un premier fil du câblage caché.",
+      "text": "Chemin principal : A, enjambée par S3. Puis la grande dérivation : B, C + S1, D + S2. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : 2 branches entre les bornes de la pile : 1) l’interrupteur S1 ; 2) la lampe C puis (l’interrupteur S2 et (la lampe D puis (la lampe A et la lampe B en dérivation)) en dérivation) en série. Fermé en travers de la pile, l’interrupteur court-circuite tout le montage.",
+      "text": "Câblage révélé : [A ∥ S3] — puis [ B ∥ (C + S1) ∥ (D + S2) ]. Bravo : série, dérivation et court-circuit n’ont plus de secret pour toi !",
       "reveal": "all"
     }
   ]

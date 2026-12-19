@@ -16,6 +16,8 @@ const wire = (ax: number, ay: number, bx: number, by: number): Wire => ({
   b: { x: bx, y: by },
 });
 
+// Les ids sont ceux de la campagne courante : après tout renumérotage
+// (integrate-levels), vérifier que chaque id correspond bien au titre cité.
 const levelOf = (id: string): LevelDef => {
   const found = LEVELS.find((l) => l.id === id);
   if (!found) throw new Error(`niveau « ${id} » absent`);
@@ -146,8 +148,8 @@ describe('validation topologique par niveau', () => {
     expect(validateSchematic(loopSchematic(['lamp', 'battery', 'switch']), l)).toBe('ok');
   });
 
-  it('L14 : deux interrupteurs en série, joints ou séparés par la lampe', () => {
-    const l = levelOf('l14'); // « Les deux interrupteurs »
+  it('L12 : deux interrupteurs en série, joints ou séparés par la lampe', () => {
+    const l = levelOf('l12'); // « Les deux interrupteurs »
     expect(validateSchematic(loopSchematic(['battery', 'switch', 'switch', 'lamp']), l)).toBe('ok');
     expect(validateSchematic(loopSchematic(['battery', 'switch', 'lamp', 'switch']), l)).toBe('ok');
     expect(validateSchematic(loopSchematic(['battery', 'lamp', 'switch', 'switch']), l)).toBe('ok');

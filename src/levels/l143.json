@@ -1,7 +1,7 @@
 {
   "id": "l143",
-  "title": "Détournement et Étages — 4 lampes, 1 interrupteur (variante 5)",
-  "prompt": "Dans cette boîte se cachent 4 lampes et 1 interrupteur. Interrupteur ouvert, A luit à peine, B luit à peine, C brille faiblement et D brille faiblement. Fermez S1 : A reste éteinte, B reste éteinte, C brille normalement et D reste éteinte. Dévissez A : B brille davantage. Trace le schéma du circuit caché.",
+  "title": "Détournement et Étages — 4 lampes, 1 interrupteur (variante 10)",
+  "prompt": "Dans cette boîte se cachent 4 lampes et 1 interrupteur. Interrupteur ouvert, A luit à peine, B luit à peine, C brille faiblement et D brille faiblement. Fermez S1 : A reste éteinte, B reste éteinte, C brille faiblement et D brille faiblement. Dévissez A : B brille davantage. Trace le schéma du circuit caché.",
   "components": [
     {
       "id": "B1",
@@ -83,14 +83,15 @@
       "L4.a"
     ],
     [
-      "L3.b",
-      "L4.b"
+      "L1.b",
+      "S1.b"
     ],
     [
       "L3.b",
-      "S1.b"
+      "L4.b"
     ]
   ],
+  "wireTarget": 4,
   "hints": [
     {
       "text": "Fermer un interrupteur peut détourner le courant d’une lampe : éteinte alors même que le courant passe, mais par un autre chemin. Compare avec ce que tu observes dans la boîte."
@@ -100,7 +101,7 @@
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : une seule boucle : la lampe C puis (l’interrupteur S1 et (la lampe D puis (la lampe A et la lampe B en dérivation)) en dérivation) en série.",
+      "text": "Câblage révélé : une seule boucle : la lampe C puis la lampe D puis (la lampe A, la lampe B et l’interrupteur S1 en dérivation) en série.",
       "reveal": "all"
     }
   ]

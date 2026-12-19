@@ -1,7 +1,7 @@
 {
   "id": "l477",
-  "title": "Détournement et Commandes séparées — 4 lampes, 2 interrupteurs (variante 88)",
-  "prompt": "Dans cette boîte se cachent 4 lampes et 2 interrupteurs. Interrupteurs ouverts, A brille faiblement, B reste éteinte, C brille faiblement et D reste éteinte. Fermez S1 : A brille faiblement, B reste éteinte, C brille faiblement et D brille faiblement. Fermez S2 : A brille faiblement, B luit à peine, C brille faiblement et D luit à peine. Fermez-les tous les deux : A brille faiblement, B reste éteinte, C brille faiblement et D brille faiblement. Dévissez A : C s’éteint ou faiblit. Trace le schéma du circuit caché.",
+  "title": "Détournement et Commandes séparées — 4 lampes, 2 interrupteurs (variante 127)",
+  "prompt": "Dans cette boîte se cachent 4 lampes et 2 interrupteurs. Interrupteurs ouverts, A brille faiblement, B brille faiblement, C brille faiblement et D brille faiblement. Fermez S1 : A reste éteinte, B brille faiblement, C brille normalement et D brille faiblement. Fermez S2 : A brille faiblement, B brille normalement, C brille faiblement et D reste éteinte. Fermez-les tous les deux : A reste éteinte, B brille normalement, C brille normalement et D reste éteinte. Dévissez A : C s’éteint ou faiblit. Trace le schéma du circuit caché.",
   "components": [
     {
       "id": "B1",
@@ -84,23 +84,27 @@
       "L3.a"
     ],
     [
+      "B1.neg",
+      "L4.a"
+    ],
+    [
+      "B1.neg",
+      "S2.a"
+    ],
+    [
       "L1.b",
       "L3.b"
     ],
     [
       "L1.b",
-      "L4.a"
-    ],
-    [
-      "L2.b",
-      "S2.a"
-    ],
-    [
-      "L4.b",
       "S1.b"
     ],
     [
-      "L4.b",
+      "L2.b",
+      "L4.b"
+    ],
+    [
+      "L2.b",
       "S2.b"
     ]
   ],
@@ -113,7 +117,7 @@
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : une seule boucle : la lampe C puis (la lampe A et (la lampe D puis (l’interrupteur S1 et (la lampe B puis l’interrupteur S2) en dérivation)) en dérivation) en série.",
+      "text": "Câblage révélé : 2 branches entre les bornes de la pile : 1) la lampe C puis (la lampe A et l’interrupteur S1 en dérivation) en série ; 2) la lampe B puis (la lampe D et l’interrupteur S2 en dérivation) en série.",
       "reveal": "all"
     }
   ]

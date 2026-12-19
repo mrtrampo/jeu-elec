@@ -1,7 +1,7 @@
 {
   "id": "l16",
-  "title": "Commandes séparées et Étages — 3 lampes, 1 interrupteur",
-  "prompt": "Dans cette boîte se cachent 3 lampes et 1 interrupteur. Interrupteur ouvert, A brille faiblement, B reste éteinte et C brille faiblement. Fermez S1 : A brille faiblement, B brille normalement et C brille faiblement. Dévissez A : C s’éteint ou faiblit. Trace le schéma du circuit caché.",
+  "title": "Le triplett",
+  "prompt": "Trois lampes brillent à pleine lumière. Dévisse-en une : les deux autres continuent. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -12,7 +12,7 @@
       ]
     },
     {
-      "id": "L1",
+      "id": "LA",
       "kind": "lamp",
       "label": "A",
       "terms": [
@@ -21,7 +21,7 @@
       ]
     },
     {
-      "id": "L2",
+      "id": "LB",
       "kind": "lamp",
       "label": "B",
       "terms": [
@@ -30,60 +30,52 @@
       ]
     },
     {
-      "id": "L3",
+      "id": "LC",
       "kind": "lamp",
       "label": "C",
       "terms": [
         "a",
         "b"
       ]
-    },
-    {
-      "id": "S1",
-      "kind": "switch",
-      "terms": [
-        "a",
-        "b"
-      ],
-      "initialClosed": false
     }
   ],
   "links": [
     [
       "B1.pos",
-      "L1.a"
+      "LA.b"
+    ],
+    [
+      "LA.a",
+      "B1.neg"
     ],
     [
       "B1.pos",
-      "L2.a"
+      "LB.b"
     ],
     [
-      "B1.neg",
-      "L3.a"
+      "LB.a",
+      "B1.neg"
     ],
     [
-      "B1.neg",
-      "S1.a"
+      "B1.pos",
+      "LC.b"
     ],
     [
-      "L1.b",
-      "L3.b"
-    ],
-    [
-      "L2.b",
-      "S1.b"
+      "LC.a",
+      "B1.neg"
     ]
   ],
+  "wireTarget": 6,
   "hints": [
     {
-      "text": "Chaque interrupteur commande sa propre branche : les lampes s’allument et s’éteignent indépendamment. Compare avec ce que tu observes dans la boîte."
+      "text": "Encore plus d’indépendance : dévisse une à une les trois ampoules, les autres ne bronchent pas."
     },
     {
-      "text": "Voici un premier fil du câblage caché.",
+      "text": "Trois routes séparées entre les deux bornes de la pile : trois branches en dérivation. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : 2 branches entre les bornes de la pile : 1) la lampe A puis la lampe C en série ; 2) la lampe B puis l’interrupteur S1 en série.",
+      "text": "Câblage révélé : trois branches parallèles. C’est le montage des lampes de la maison : indépendantes et à pleine tension.",
       "reveal": "all"
     }
   ]

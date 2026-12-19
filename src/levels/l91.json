@@ -1,7 +1,7 @@
 {
   "id": "l91",
-  "title": "Étages et Dérivation — 4 lampes, 1 interrupteur (variante 9)",
-  "prompt": "Dans cette boîte se cachent 4 lampes et 1 interrupteur. Interrupteur ouvert, A brille normalement, B brille normalement, C reste éteinte et D reste éteinte. Fermez S1 : A brille normalement, B brille normalement, C brille faiblement et D brille faiblement. Trace le schéma du circuit caché.",
+  "title": "La pyramide",
+  "prompt": "S1 commande tout. Quand il est fermé, A est nettement plus brillante, pendant que B, C et D restent faibles. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -12,7 +12,16 @@
       ]
     },
     {
-      "id": "L1",
+      "id": "S1",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
+      "id": "LA",
       "kind": "lamp",
       "label": "A",
       "terms": [
@@ -21,7 +30,7 @@
       ]
     },
     {
-      "id": "L2",
+      "id": "LB",
       "kind": "lamp",
       "label": "B",
       "terms": [
@@ -30,7 +39,7 @@
       ]
     },
     {
-      "id": "L3",
+      "id": "LC",
       "kind": "lamp",
       "label": "C",
       "terms": [
@@ -39,68 +48,60 @@
       ]
     },
     {
-      "id": "L4",
+      "id": "LD",
       "kind": "lamp",
       "label": "D",
       "terms": [
         "a",
         "b"
       ]
-    },
-    {
-      "id": "S1",
-      "kind": "switch",
-      "terms": [
-        "a",
-        "b"
-      ],
-      "initialClosed": false
     }
   ],
   "links": [
     [
       "B1.pos",
-      "L1.a"
-    ],
-    [
-      "B1.pos",
-      "L2.a"
-    ],
-    [
-      "B1.pos",
-      "L3.a"
-    ],
-    [
-      "B1.neg",
-      "L1.b"
-    ],
-    [
-      "B1.neg",
-      "L2.b"
-    ],
-    [
-      "B1.neg",
-      "L4.a"
-    ],
-    [
-      "L3.b",
-      "S1.a"
-    ],
-    [
-      "L4.b",
       "S1.b"
+    ],
+    [
+      "S1.a",
+      "LA.a"
+    ],
+    [
+      "LA.b",
+      "LB.b"
+    ],
+    [
+      "LB.a",
+      "B1.neg"
+    ],
+    [
+      "LA.b",
+      "LC.a"
+    ],
+    [
+      "LC.b",
+      "B1.neg"
+    ],
+    [
+      "LA.b",
+      "LD.a"
+    ],
+    [
+      "LD.b",
+      "B1.neg"
     ]
   ],
+  "wireTarget": 4,
   "hints": [
     {
-      "text": "Ce circuit mélange les deux montages : des lampes se partagent un même chemin, d’autres suivent leur propre branche. Compare avec ce que tu observes dans la boîte."
+      "text": "Tout le courant traverse S1 puis A avant de se séparer en trois branches faibles."
     },
     {
-      "text": "Voici un premier fil du câblage caché.",
+      "text": "S1 et A sur le chemin principal, puis trois branches : B, C et D en parallèle. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : 3 branches entre les bornes de la pile : 1) la lampe A ; 2) la lampe B ; 3) la lampe D puis la lampe C puis l’interrupteur S1 en série.",
+      "text": "Câblage révélé : pile → S1 → A, puis dérivation triple B ∥ C ∥ D. A reçoit tout le courant : elle brille plus fort.",
       "reveal": "all"
     }
   ]

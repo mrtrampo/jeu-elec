@@ -91,6 +91,7 @@
       "S2.b"
     ]
   ],
+  "wireTarget": 4,
   "hints": [
     {
       "text": "Chaque lampe possède son propre chemin direct entre les bornes de la pile : ce sont des branches en dérivation. Compare avec ce que tu observes dans la boîte."

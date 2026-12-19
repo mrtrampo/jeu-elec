@@ -1,7 +1,7 @@
 {
   "id": "l664",
-  "title": "Court-circuit et Étages — 4 lampes, 2 interrupteurs (variante 11)",
-  "prompt": "Dans cette boîte se cachent 4 lampes et 2 interrupteurs. Interrupteurs ouverts, A reste éteinte, B reste éteinte, C reste éteinte et D reste éteinte. Fermez S1 : A reste éteinte, B reste éteinte, C reste éteinte et D reste éteinte. Fermez S2 : A luit à peine, B luit à peine, C brille faiblement et D brille faiblement. Fermez-les tous les deux : court-circuit, la pile chauffe et tout s’éteint. Trace le schéma du circuit caché.",
+  "title": "Court-circuit et Étages — 4 lampes, 2 interrupteurs (variante 12)",
+  "prompt": "Dans cette boîte se cachent 4 lampes et 2 interrupteurs. Interrupteurs ouverts, A reste éteinte, B reste éteinte, C reste éteinte et D reste éteinte. Fermez S1 : A reste éteinte, B reste éteinte, C reste éteinte et D reste éteinte. Fermez S2 : A brille faiblement, B luit à peine, C luit à peine et D brille faiblement. Fermez-les tous les deux : court-circuit, la pile chauffe et tout s’éteint. Trace le schéma du circuit caché.",
   "mayShortCircuit": true,
   "components": [
     {
@@ -86,15 +86,15 @@
     ],
     [
       "L1.b",
-      "L2.b"
-    ],
-    [
-      "L1.b",
       "L3.a"
     ],
     [
-      "L3.b",
+      "L1.b",
       "L4.a"
+    ],
+    [
+      "L2.b",
+      "L3.b"
     ],
     [
       "L4.b",
@@ -105,6 +105,7 @@
       "S2.b"
     ]
   ],
+  "wireTarget": 8,
   "hints": [
     {
       "text": "Attention : fermé, l’un des interrupteurs offre un chemin sans aucune lampe — la pile est court-circuitée et les lampes s’éteignent. Compare avec ce que tu observes dans la boîte."
@@ -114,7 +115,7 @@
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : une seule boucle : l’interrupteur S2 puis (l’interrupteur S1 et (la lampe D puis la lampe C puis (la lampe A et la lampe B en dérivation)) en dérivation) en série. Fermé en travers de la pile, l’interrupteur court-circuite tout le montage.",
+      "text": "Câblage révélé : une seule boucle : l’interrupteur S2 puis (l’interrupteur S1 et (la lampe D puis (la lampe A et (la lampe B puis la lampe C) en dérivation)) en dérivation) en série. Fermé en travers de la pile, l’interrupteur court-circuite tout le montage.",
       "reveal": "all"
     }
   ]

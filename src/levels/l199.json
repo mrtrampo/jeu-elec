@@ -1,7 +1,7 @@
 {
   "id": "l199",
-  "title": "Commandes séparées et Étages — 4 lampes, 2 interrupteurs (variante 13)",
-  "prompt": "Dans cette boîte se cachent 4 lampes et 2 interrupteurs. Interrupteurs ouverts, A reste éteinte, B reste éteinte, C reste éteinte et D reste éteinte. Fermez S1 : A reste éteinte, B reste éteinte, C reste éteinte et D reste éteinte. Fermez S2 : A brille faiblement, B reste éteinte, C brille faiblement et D brille faiblement. Fermez-les tous les deux : A luit à peine, B luit à peine, C brille faiblement et D brille faiblement. Trace le schéma du circuit caché.",
+  "title": "Commandes séparées et Étages — 4 lampes, 2 interrupteurs (variante 6)",
+  "prompt": "Dans cette boîte se cachent 4 lampes et 2 interrupteurs. Interrupteurs ouverts, A reste éteinte, B reste éteinte, C reste éteinte et D reste éteinte. Fermez S1 : A reste éteinte, B reste éteinte, C reste éteinte et D reste éteinte. Fermez S2 : A brille faiblement, B reste éteinte, C brille faiblement et D brille faiblement. Fermez-les tous les deux : A luit à peine, B brille faiblement, C brille faiblement et D luit à peine. Trace le schéma du circuit caché.",
   "components": [
     {
       "id": "B1",
@@ -84,12 +84,8 @@
       "L4.a"
     ],
     [
-      "L1.b",
-      "S1.a"
-    ],
-    [
       "L2.b",
-      "S1.b"
+      "S1.a"
     ],
     [
       "L3.b",
@@ -97,9 +93,14 @@
     ],
     [
       "L4.b",
+      "S1.b"
+    ],
+    [
+      "L4.b",
       "S2.b"
     ]
   ],
+  "wireTarget": 6,
   "hints": [
     {
       "text": "Chaque interrupteur commande sa propre branche : les lampes s’allument et s’éteignent indépendamment. Compare avec ce que tu observes dans la boîte."
@@ -109,7 +110,7 @@
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : une seule boucle : la lampe D puis (la lampe A et (la lampe B puis l’interrupteur S1) en dérivation) puis la lampe C puis l’interrupteur S2 en série.",
+      "text": "Câblage révélé : une seule boucle : ((la lampe A puis la lampe D) et (la lampe B puis l’interrupteur S1) en dérivation) puis la lampe C puis l’interrupteur S2 en série.",
       "reveal": "all"
     }
   ]

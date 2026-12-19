@@ -1,7 +1,7 @@
 {
   "id": "l194",
-  "title": "Commandes séparées et Étages — 4 lampes, 2 interrupteurs (variante 8)",
-  "prompt": "Dans cette boîte se cachent 4 lampes et 2 interrupteurs. Interrupteurs ouverts, A brille faiblement, B reste éteinte, C brille faiblement et D brille faiblement. Fermez S1 : A brille faiblement, B reste éteinte, C brille faiblement et D brille faiblement. Fermez S2 : A brille faiblement, B reste éteinte, C brille faiblement et D brille faiblement. Fermez-les tous les deux : A luit à peine, B luit à peine, C brille faiblement et D brille faiblement. Dévissez A : C s’éteint ou faiblit et D s’éteint ou faiblit. Trace le schéma du circuit caché.",
+  "title": "Deux ponts",
+  "prompt": "Deux interrupteurs indépendants : l’un éteint B, l’autre éteint C — chacun rend les autres plus fortes. Fermés ensemble, il ne reste que A, à pleine puissance. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -9,42 +9,6 @@
       "terms": [
         "pos",
         "neg"
-      ]
-    },
-    {
-      "id": "L1",
-      "kind": "lamp",
-      "label": "A",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
-      "id": "L2",
-      "kind": "lamp",
-      "label": "B",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
-      "id": "L3",
-      "kind": "lamp",
-      "label": "C",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
-      "id": "L4",
-      "kind": "lamp",
-      "label": "D",
-      "terms": [
-        "a",
-        "b"
       ]
     },
     {
@@ -64,52 +28,80 @@
         "b"
       ],
       "initialClosed": false
+    },
+    {
+      "id": "LA",
+      "kind": "lamp",
+      "label": "A",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LB",
+      "kind": "lamp",
+      "label": "B",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LC",
+      "kind": "lamp",
+      "label": "C",
+      "terms": [
+        "a",
+        "b"
+      ]
     }
   ],
   "links": [
     [
       "B1.pos",
-      "L1.a"
+      "LA.a"
     ],
     [
-      "B1.pos",
-      "L2.a"
+      "LA.b",
+      "LB.a"
     ],
     [
-      "B1.neg",
-      "L3.a"
+      "LB.b",
+      "LC.b"
     ],
     [
-      "L1.b",
-      "L4.a"
+      "LC.a",
+      "B1.neg"
     ],
     [
-      "L1.b",
-      "S1.a"
-    ],
-    [
-      "L2.b",
-      "S2.a"
-    ],
-    [
-      "L3.b",
-      "L4.b"
+      "S1.a",
+      "LB.a"
     ],
     [
       "S1.b",
-      "S2.b"
+      "LB.b"
+    ],
+    [
+      "S2.b",
+      "LC.b"
+    ],
+    [
+      "S2.a",
+      "LC.a"
     ]
   ],
+  "wireTarget": 4,
   "hints": [
     {
-      "text": "Chaque interrupteur commande sa propre branche : les lampes s’allument et s’éteignent indépendamment. Compare avec ce que tu observes dans la boîte."
+      "text": "Deux ponts séparés sur la même chaîne de lampes : S1 enjambe B, S2 enjambe C. Fermés tous les deux, plus aucune lampe sur le chemin… sauf A."
     },
     {
-      "text": "Voici un premier fil du câblage caché.",
+      "text": "A, B, C en série ; S1 en parallèle sur B, S2 en parallèle sur C. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : une seule boucle : la lampe C puis la lampe D puis (la lampe A et (l’interrupteur S1 puis la lampe B puis l’interrupteur S2) en dérivation) en série.",
+      "text": "Câblage révélé : A — B — C en série, un pont S1 sur B et un pont S2 sur C. Chaque pont fermé retire SA lampe du chemin et muscle les autres.",
       "reveal": "all"
     }
   ]

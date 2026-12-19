@@ -1,7 +1,7 @@
 {
   "id": "l139",
-  "title": "Dérivation et Multi-branches — 4 lampes, 1 interrupteur (bis)",
-  "prompt": "Dans cette boîte se cachent 4 lampes et 1 interrupteur. Interrupteur ouvert, A brille normalement, B brille normalement, C reste éteinte et D reste éteinte. Fermez S1 : A brille normalement, B brille normalement, C brille normalement et D brille normalement. Trace le schéma du circuit caché.",
+  "title": "Une libre, deux commandées",
+  "prompt": "Trois lampes : C est toujours allumée ; A et B s’allument séparément, chacune avec son interrupteur. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -12,7 +12,25 @@
       ]
     },
     {
-      "id": "L1",
+      "id": "S1",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
+      "id": "S2",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
+      "id": "LA",
       "kind": "lamp",
       "label": "A",
       "terms": [
@@ -21,7 +39,7 @@
       ]
     },
     {
-      "id": "L2",
+      "id": "LB",
       "kind": "lamp",
       "label": "B",
       "terms": [
@@ -30,81 +48,60 @@
       ]
     },
     {
-      "id": "L3",
+      "id": "LC",
       "kind": "lamp",
       "label": "C",
       "terms": [
         "a",
         "b"
       ]
-    },
-    {
-      "id": "L4",
-      "kind": "lamp",
-      "label": "D",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
-      "id": "S1",
-      "kind": "switch",
-      "terms": [
-        "a",
-        "b"
-      ],
-      "initialClosed": false
     }
   ],
   "links": [
     [
       "B1.pos",
-      "L1.a"
+      "LA.b"
     ],
     [
-      "B1.pos",
-      "L2.a"
-    ],
-    [
-      "B1.pos",
-      "L3.a"
-    ],
-    [
-      "B1.pos",
-      "L4.a"
-    ],
-    [
-      "B1.neg",
-      "L1.b"
-    ],
-    [
-      "B1.neg",
-      "L2.b"
-    ],
-    [
-      "B1.neg",
+      "LA.a",
       "S1.a"
     ],
     [
-      "L3.b",
-      "L4.b"
+      "S1.b",
+      "B1.neg"
     ],
     [
-      "L3.b",
-      "S1.b"
+      "B1.pos",
+      "LB.a"
+    ],
+    [
+      "LB.b",
+      "S2.b"
+    ],
+    [
+      "S2.a",
+      "B1.neg"
+    ],
+    [
+      "B1.pos",
+      "LC.a"
+    ],
+    [
+      "LC.b",
+      "B1.neg"
     ]
   ],
+  "wireTarget": 6,
   "hints": [
     {
-      "text": "Chaque lampe possède son propre chemin direct entre les bornes de la pile : ce sont des branches en dérivation. Compare avec ce que tu observes dans la boîte."
+      "text": "Repère la lampe sauvage : C ne s’éteint jamais. A et B ont chacune leur bouton, sans se gêner."
     },
     {
-      "text": "Voici un premier fil du câblage caché.",
+      "text": "Trois branches en dérivation : (A + S1), (B + S2) et C toute seule. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : 3 branches entre les bornes de la pile : 1) la lampe A ; 2) la lampe B ; 3) l’interrupteur S1 puis (la lampe C et la lampe D en dérivation) en série.",
+      "text": "Câblage révélé : dérivation triple — deux branches commandées par leur interrupteur, une branche libre.",
       "reveal": "all"
     }
   ]

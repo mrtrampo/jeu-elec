@@ -40,12 +40,9 @@ const entries: Entry[] = [
   ...LEVELS.map((l) => ({ def: l, oldId: l.id, isNew: false }) as Entry),
   ...newLevels.map((n) => ({ def: n.def, candidate: n.candidate, isNew: true }) as Entry),
 ];
-// Les deux niveaux « danger » existants reçoivent le drapeau (il vivait dans le
-// code des tests avant d'entrer dans les données) : le tri et les statistiques
-// ci-dessous doivent le voir.
-for (const e of entries) {
-  if (e.oldId === 'l23' || e.oldId === 'l37') e.def = { ...e.def, mayShortCircuit: true };
-}
+// NB : le drapeau mayShortCircuit vit désormais dans les données JSON des
+// niveaux (posé à la première intégration) — ne pas le re-ajouter par id, au
+// risque de le coller sur de nouveaux niveaux portant ces numéros.
 const scoreOf = (e: Entry): number => complexityBreakdown(e.def).total;
 entries.sort((a, b) => {
   const d = scoreOf(a) - scoreOf(b);

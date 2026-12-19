@@ -1,7 +1,7 @@
 {
   "id": "l28",
-  "title": "Étages et Dérivation — 4 lampes (variante 3)",
-  "prompt": "Dans cette boîte se cachent 4 lampes. A luit à peine, B luit à peine, C brille faiblement et D brille faiblement. Dévissez A : B brille davantage. Trace le schéma du circuit caché.",
+  "title": "Étages et Dérivation — 2 lampes, 2 interrupteurs (bis)",
+  "prompt": "Dans cette boîte se cachent 2 lampes et 2 interrupteurs. Interrupteurs ouverts, A reste éteinte et B reste éteinte. Fermez S1 : A brille faiblement et B brille faiblement. Fermez S2 : A brille faiblement et B brille faiblement. Trace le schéma du circuit caché.",
   "components": [
     {
       "id": "B1",
@@ -30,22 +30,22 @@
       ]
     },
     {
-      "id": "L3",
-      "kind": "lamp",
-      "label": "C",
+      "id": "S1",
+      "kind": "switch",
       "terms": [
         "a",
         "b"
-      ]
+      ],
+      "initialClosed": false
     },
     {
-      "id": "L4",
-      "kind": "lamp",
-      "label": "D",
+      "id": "S2",
+      "kind": "switch",
       "terms": [
         "a",
         "b"
-      ]
+      ],
+      "initialClosed": false
     }
   ],
   "links": [
@@ -54,26 +54,27 @@
       "L1.a"
     ],
     [
-      "B1.pos",
-      "L2.a"
+      "B1.neg",
+      "S1.a"
     ],
     [
       "B1.neg",
-      "L3.a"
+      "S2.a"
     ],
     [
       "L1.b",
-      "L2.b"
+      "L2.a"
     ],
     [
-      "L1.b",
-      "L4.a"
+      "L2.b",
+      "S1.b"
     ],
     [
-      "L3.b",
-      "L4.b"
+      "L2.b",
+      "S2.b"
     ]
   ],
+  "wireTarget": 2,
   "hints": [
     {
       "text": "Ce circuit mélange les deux montages : des lampes se partagent un même chemin, d’autres suivent leur propre branche. Compare avec ce que tu observes dans la boîte."
@@ -83,7 +84,7 @@
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : une seule boucle : la lampe C puis la lampe D puis (la lampe A et la lampe B en dérivation) en série.",
+      "text": "Câblage révélé : une seule boucle : (l’interrupteur S1 et l’interrupteur S2 en dérivation) puis la lampe A puis la lampe B en série.",
       "reveal": "all"
     }
   ]

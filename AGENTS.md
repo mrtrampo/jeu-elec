@@ -65,7 +65,7 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   construction — ne pas le dégrader, sinon le jeu punirait ses propres tracés. Le badge
   n'évalue que des schémas validés : `wire-solver.ts` offline n'optimise que la longueur,
   ses solutions peuvent donc être marquées `clean: false` (ou être retouchées à la main à
-  longueur égale, comme l41/l42/l43/l45).
+  longueur égale, comme ce fut fait pour quelques niveaux historiques).
 - `src/game/scene3d.ts` (Three.js) et `src/game/board.ts` (SVG) : affichage et
   interactions uniquement ; l'état du jeu vit dans `src/main.ts`. `Board.load()`
   (appelé à chaque début de niveau) remet la sélection par défaut : outil Pile
@@ -91,7 +91,8 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   « en vrai ↔ CEI ») ; chaque page est liée à un niveau **pourvoyeur** dont la
   réussite débloque la page (`progress.tutorial` persisté). Les niveaux
   pourvoyeurs sont l1 (× 4 pages : interface, circuit, pile, lampe), l2, l3,
-  l4 et l45 — à garder cohérents avec l'ordre canonique si les niveaux bougent.
+  l4 et l41 (le premier niveau « danger ») — à garder cohérents avec l'ordre
+  canonique si les niveaux bougent.
   Deux modes d'ouverture
   (`openTutorial(pageId?, intro)`, `src/main.ts`) : **découverte** (auto-ouverture
   au début d'un niveau pourvoyeur jamais achevé — verrouille toutes les autres
@@ -116,7 +117,7 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   levelId du tutoriel) — c'est ce que fait `scripts/integrate-levels.ts`.
 - **Campagne exhaustive** (788 niveaux) : 1 pile, 1-4 lampes, 0-2 interrupteurs,
   toutes les topologies série/parallèle sans doublon comportemental, y compris
-  les courts-circuits commandés. Le premier niveau « danger » est l45 sur 788 ;
+  les courts-circuits commandés. Le premier niveau « danger » est l41 sur 788 ;
   un niveau autorise le court-circuit par le drapeau `mayShortCircuit` de son
   JSON (plus de liste d'ids en dur dans les tests). Renumérotation :
   `src/levels/migration.ts` (anciens ids → nouveaux), appliquée **une seule
