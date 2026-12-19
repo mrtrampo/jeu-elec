@@ -115,13 +115,36 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   l'ordre canonique (`milestonesByLevel`, testée ; jamais de liste d'ids en dur,
   compatible renumérotation), la 1ʳᵉ douille étant l'équipement de départ. Les
   clés persistées sont stables et indépendantes des ids (`ampoule-3`,
-  `interrupteur-1`, `derivation-2`) dans `progress.collection`. La récolte a lieu
-  **à l'entrée** du niveau-jalon (fanfare `setStatus` + pastille neuve sur
-  `#album-btn`) et est **rétroactive silencieuse** pour les jalons déjà derrière
-  soi (sauvegarde antérieure à l'album, saut par la grille). Les cartes notions
+  `interrupteur-1`, `derivation-2`) dans `progress.collection`. La présentation a
+  normalement lieu **à la validation du niveau précédent** (`presentNextMilestones`
+  + note « tu t'en serviras dès le niveau suivant ») ; `harvestCollectibles()` à
+  l'entrée du niveau-jalon est l'assurance tous chemins (accès direct → écran ;
+  jalons déjà derrière soi → **rétroactif silencieux**). Pastille neuve sur
+  `#album-btn` pilotée par `progress.collectionSeen` (marquée « vues » à la
+  fermeture de l'écran des primes). Les cartes notions
   sont les pages du tutoriel déjà débloquées (`progress.tutorial`, aucune logique
   nouvelle) ; le compteur global est matériel + notions + accomplissements.
   `branchCount` est exposée par `progression.ts` (le graphe réduit reste privé).
+- **Variantes visuelles des pièces** (`models.ts`) : l'ordinal du composant **dans
+  le niveau** (1ʳᵉ ampoule = variante 1…) choisit la géométrie 3D (`makeLamp`
+  1-4 : classique, allongée, grosse torsade, boule ; `makeSwitch` 1-3 : levier
+  bois, sectionneur à bague, rotatif bakélite ; cyclique au-delà) — `buildScene`
+  passe l'ordinal, `registerLamp/registerSwitch` le transmettent. `collectibleMeta`
+  expose le même index (`variant`) et l'icône SVG indexée (`bulb1..4`, `switch1..3`)
+  : **la carte de l'album et la pièce vissée dans la boîte sont les mêmes** (lien
+  objet acquis ↔ pièce utilisée). Ne pas faire diverger les deux énumérations.
+- **Écran plein écran des récompenses** (`#prize-overlay`, z-index 60 — au-dessus
+  des modales 30/45 et du feu 40, moteur dans `main.ts`) : les accomplissements
+  débloqués et les pièces d'album s'affichent en cartes uniques, une à la fois,
+  tournant au clic/Échap/Entrée/→ ou automatiquement (`PRIZE_PAGE_MS`). File
+  d'attente alimentée par `checkAchievements(extra, when)` (`when='now'` : flush
+  à 400 ms ; `'hold'` : l'appelant cadence — modale de résultat
+  `schedulePrizeFlush(800)` dans `showResultModal`, fin de chargement
+  `schedulePrizeFlush(1100)` en fin de `setLevel`) et par la moisson de
+  collection. `resetPrizes()` en début de `setLevel` purge la file (la 1ʳᵉ carte
+  d'un niveau quitté ne suit pas ; `stopCelebration` ne touche pas à la file).
+  Le toast Bravo ne fusionne plus les noms d'accomplissements (`andList` reste
+  utilisé par l'avertisseur d'incendie). Hooks dev E2E : `__prize`, `__prizes`.
 - Les **accomplissements** (`src/game/achievements.ts`, logique pure) sont un
   catalogue figé de défis (paliers de rang, complétudes d'album/tutoriel,
   nids de fils, « 666 », **défis d'usure** cumulés) ; clés stables persistées
@@ -192,6 +215,15 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   la réserve se compacte (vignette 42 px, carte ≥ 64 px) et bandeau de
   récompenses + titre « Mon schéma » s'effacent — le plan est dimensionné
   d'abord, les outils se répartissent autour.
+- **Panneau de dessin ajustable** (`#panel-grip` dans `index.html`, logique dans
+  `main.ts`) : le bord libre du panneau (bord du haut en empilé, bord gauche en
+  colonnes) se saisit à la souris, au doigt ou au clavier (flèches) ; double-clic
+  = taille par défaut. La taille réglée est bornée (h ∈ [170, vh−80],
+  w ∈ [240, vw−120]), posée en style interne sur `<html>` (`--panel-h`/`--panel-w`)
+  et persistée dans `progress.ui.panelH/panelW` (`sanitizeUi` filtre les valeurs
+  farfelues ; `applyPanelSize` les rejoue avant le premier rendu). Saisir la
+  poignée déplie le panneau s'il était replié (`wireCollapse` renvoie un
+  contrôleur `setCollapsed`).
 - Conventions physiques : pile 6 V **réelle** (résistance interne 0,5 Ω ; en court-circuit la
   tension aux bornes s'effondre et les lampes s'éteignent), lampe 60 Ω (0,1 A nominal),
   luminosité ∝ (I/I_nom)², interrupteur fermé 0,01 Ω, court-circuit si I(pile) > 1 A.

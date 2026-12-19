@@ -8,8 +8,8 @@ import type { PlanPin, PlanPoint, PlanRect } from './wireplan';
 
 /** Interface d'affichage 3D : la scène Three.js est pilotée depuis main.ts. */
 export interface Scene3D {
-  registerLamp(def: ComponentDef, pos: [number, number, number], onAction: () => void): void;
-  registerSwitch(def: ComponentDef, pos: [number, number, number], onAction: () => void): void;
+  registerLamp(def: ComponentDef, pos: [number, number, number], onAction: () => void, variant?: number): void;
+  registerSwitch(def: ComponentDef, pos: [number, number, number], onAction: () => void, variant?: number): void;
   registerBattery(
     def: ComponentDef,
     pos: [number, number, number],
@@ -677,8 +677,10 @@ export function createScene3D(
     });
   }
 
-  function registerLamp(def: ComponentDef, pos: [number, number, number], onAction: () => void): void {
-    const { group, parts } = makeLamp(def);
+  // Le rang du composant dans le niveau décide de sa variante visuelle (les
+  // pièces 1-4 sont distinctes de la boîte à l'album — voir models.ts).
+  function registerLamp(def: ComponentDef, pos: [number, number, number], onAction: () => void, variant = 1): void {
+    const { group, parts } = makeLamp(def, variant);
     group.position.set(...pos);
     parts.onAction = onAction;
     castShadows(group);
@@ -690,8 +692,8 @@ export function createScene3D(
     refreshContentBox(); // le cadrage doit compter ce nouveau composant
   }
 
-  function registerSwitch(def: ComponentDef, pos: [number, number, number], onAction: () => void): void {
-    const { group, parts } = makeSwitch(def);
+  function registerSwitch(def: ComponentDef, pos: [number, number, number], onAction: () => void, variant = 1): void {
+    const { group, parts } = makeSwitch(def, variant);
     group.position.set(...pos);
     parts.onAction = onAction;
     castShadows(group);

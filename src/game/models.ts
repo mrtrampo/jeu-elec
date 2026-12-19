@@ -138,8 +138,16 @@ function makeLabel(text: string): THREE.Sprite {
   return sprite;
 }
 
-/** Ampoule à filament : douelle porcelaine, capot, bulbe en verre, stem, filament. */
-export function makeLamp(def: ComponentDef): { group: THREE.Group; parts: LampParts } {
+/**
+ * Ampoule à filament : douelle porcelaine, capot, bulbe en verre, stem, filament.
+ * `variant` (1-4, cyclique) change la silhouette du bulbe et l'intérieur —
+ * chaque douille de collection a son look, le même dans la boîte et l'album :
+ * 1 = bulbe classique, 2 = ampoule allongée, 3 = grosse torsade, 4 = ampoule boule.
+ * Le capon, les bornes et le groupe animé restent communs (filetage, visser,
+ * révélation : rien côté interactions ne change).
+ */
+export function makeLamp(def: ComponentDef, variant = 1): { group: THREE.Group; parts: LampParts } {
+  const v = ((variant - 1) % 4) + 1;
   const group = new THREE.Group();
   const socket = new THREE.Group();
   const porcelain = new THREE.MeshStandardMaterial({ color: COLORS.socket, roughness: 0.45 });
@@ -184,25 +192,30 @@ export function makeLamp(def: ComponentDef): { group: THREE.Group; parts: LampPa
   const tip = makeCyl(0.016, 0.02, 0.014, brass, 0, 0.062, 0);
   bulb.add(tip);
 
-  // Bulbe en verre (profil tourné) : col court, épaules, puis globe sphérique
-  // au sommet arrondi — la silhouette des ampoules de lampe de poche.
-  const profile = [
-    new THREE.Vector2(0.03, 0.052),
-    new THREE.Vector2(0.031, 0.066),
-    new THREE.Vector2(0.037, 0.078),
-    new THREE.Vector2(0.048, 0.09),
-    new THREE.Vector2(0.058, 0.104),
-    new THREE.Vector2(0.066, 0.12),
-    new THREE.Vector2(0.071, 0.138),
-    new THREE.Vector2(0.073, 0.155),
-    new THREE.Vector2(0.0715, 0.172),
-    new THREE.Vector2(0.0665, 0.188),
-    new THREE.Vector2(0.0575, 0.202),
-    new THREE.Vector2(0.045, 0.214),
-    new THREE.Vector2(0.029, 0.223),
-    new THREE.Vector2(0.013, 0.2285),
-    new THREE.Vector2(0, 0.23),
-  ];
+  // Bulbe en verre (profil tourné) : un galbe par variante — col court,
+  // épaules, puis globe (1 : lampe de poche, 2 : tube allongé,
+  // 3 : gros globe, 4 : boule large).
+  const P = (pts: [number, number][]): THREE.Vector2[] => pts.map(([x, y]) => new THREE.Vector2(x, y));
+  const globe = P([
+    [0.03, 0.052], [0.031, 0.066], [0.037, 0.078], [0.048, 0.09], [0.058, 0.104],
+    [0.066, 0.12], [0.071, 0.138], [0.073, 0.155], [0.0715, 0.172], [0.0665, 0.188],
+    [0.0575, 0.202], [0.045, 0.214], [0.029, 0.223], [0.013, 0.2285], [0, 0.23],
+  ]);
+  const profile =
+    v === 2
+      ? P([
+          [0.03, 0.052], [0.0305, 0.07], [0.032, 0.092], [0.033, 0.12], [0.0325, 0.155],
+          [0.03, 0.19], [0.025, 0.218], [0.016, 0.24], [0.008, 0.25], [0, 0.253],
+        ])
+      : v === 3
+        ? globe.map((p) => new THREE.Vector2(p.x * 1.07, p.y * 1.02))
+        : v === 4
+          ? P([
+              [0.03, 0.05], [0.033, 0.062], [0.042, 0.074], [0.056, 0.09], [0.068, 0.108],
+              [0.076, 0.13], [0.078, 0.152], [0.073, 0.176], [0.061, 0.197], [0.043, 0.213],
+              [0.024, 0.223], [0, 0.227],
+            ])
+          : globe;
   const glassMat = new THREE.MeshStandardMaterial({
     color: COLORS.glass,
     transparent: true,
@@ -215,24 +228,14 @@ export function makeLamp(def: ComponentDef): { group: THREE.Group; parts: LampPa
   const glass = new THREE.Mesh(new THREE.LatheGeometry(profile, 40), glassMat);
   bulb.add(glass);
 
-  // tige de verre + plateaux, centrés dans le globe
+  // tige de verre + plateaux, centrés dans le globe (la 3ᵉ douille a une
+  // grosse torsade : plateau plus large, fil plus épais)
   const stemMat = new THREE.MeshStandardMaterial({ color: 0xe8f2ef, roughness: 0.2, transparent: true, opacity: 0.7 });
   bulb.add(makeCyl(0.008, 0.011, 0.08, stemMat, 0, 0.09, 0));
-  bulb.add(makeCyl(0.026, 0.026, 0.006, stemMat, 0, 0.133, 0));
+  bulb.add(makeCyl(v === 3 ? 0.032 : 0.026, v === 3 ? 0.032 : 0.026, 0.006, stemMat, 0, 0.133, 0));
 
-  // fils de support + filament en zigzag (source de lumière)
+  // fils de support + filament (source de lumière) — une signature par variante
   const wireMat = new THREE.MeshStandardMaterial({ color: 0x5a5a5a, metalness: 0.7, roughness: 0.4 });
-  bulb.add(makeCyl(0.0025, 0.0025, 0.05, wireMat, -0.017, 0.158, 0));
-  bulb.add(makeCyl(0.0025, 0.0025, 0.05, wireMat, 0.017, 0.158, 0));
-  const filamentPts: THREE.Vector3[] = [];
-  const nZig = 9;
-  for (let i = 0; i <= nZig; i++) {
-    const t = i / nZig;
-    filamentPts.push(
-      new THREE.Vector3(-0.017 + t * 0.034, 0.166 + (i % 2 === 0 ? 0.007 : 0.018), 0),
-    );
-  }
-  const filamentCurve = new THREE.CatmullRomCurve3(filamentPts);
   // Filament éteint = simple fil sombre. S'il émettait un peu de lumière
   // (même 0,05), le joueur verrait une « pastille orange » dans une ampoule
   // hors circuit et croirait à un signal — quand une autre lampe, allumée
@@ -243,8 +246,51 @@ export function makeLamp(def: ComponentDef): { group: THREE.Group; parts: LampPa
     emissiveIntensity: 0,
     roughness: 0.6,
   });
-  const filament = new THREE.Mesh(new THREE.TubeGeometry(filamentCurve, 40, 0.0032, 6, false), filamentMat);
-  bulb.add(filament);
+  let filY = 0.166;
+  if (v === 3) {
+    // Grosse torsade : spire épaisse enroulée sur la tige.
+    bulb.add(makeCyl(0.004, 0.004, 0.055, wireMat, 0, 0.16, 0));
+    const coilPts: THREE.Vector3[] = [];
+    for (let i = 0; i <= 96; i++) {
+      const t = i / 96;
+      const a = t * 5 * Math.PI * 2;
+      coilPts.push(new THREE.Vector3(Math.cos(a) * 0.024, 0.152 + t * 0.052, Math.sin(a) * 0.024));
+    }
+    bulb.add(
+      new THREE.Mesh(
+        new THREE.TubeGeometry(new THREE.CatmullRomCurve3(coilPts), 96, 0.0075, 8, false),
+        filamentMat,
+      ),
+    );
+    filY = 0.178;
+  } else {
+    const half = v === 2 ? 0.012 : 0.017;
+    const nZig = v === 2 ? 11 : 9;
+    const zigzag = (z: number): THREE.Mesh => {
+      const pts: THREE.Vector3[] = [];
+      for (let i = 0; i <= nZig; i++) {
+        const t = i / nZig;
+        pts.push(
+          new THREE.Vector3(-half + t * half * 2, 0.166 + (i % 2 === 0 ? 0.007 : 0.018), z),
+        );
+      }
+      return new THREE.Mesh(
+        new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, v === 2 ? 0.0026 : 0.0032, 6, false),
+        filamentMat,
+      );
+    };
+    bulb.add(makeCyl(0.0025, 0.0025, 0.05, wireMat, -half, 0.158, 0));
+    bulb.add(makeCyl(0.0025, 0.0025, 0.05, wireMat, half, 0.158, 0));
+    if (v === 4) {
+      // Ampoule boule : double filament, un plan de chaque côté du stem.
+      bulb.add(zigzag(-0.012), zigzag(0.012));
+      bulb.add(makeCyl(0.0025, 0.0025, 0.05, wireMat, 0, 0.158, -0.012));
+      bulb.add(makeCyl(0.0025, 0.0025, 0.05, wireMat, 0, 0.158, 0.012));
+    } else {
+      bulb.add(zigzag(0));
+    }
+    if (v === 2) filY = 0.172;
+  }
 
   // halo additif (légèrement au-dessus du filament)
   const glowMat = new THREE.MeshBasicMaterial({
@@ -254,12 +300,12 @@ export function makeLamp(def: ComponentDef): { group: THREE.Group; parts: LampPa
     blending: THREE.AdditiveBlending,
     depthWrite: false,
   });
-  const glow = new THREE.Mesh(new THREE.SphereGeometry(0.05, 14, 10), glowMat);
-  glow.position.y = 0.17;
+  const glow = new THREE.Mesh(new THREE.SphereGeometry(v === 4 ? 0.056 : 0.05, 14, 10), glowMat);
+  glow.position.y = filY;
   bulb.add(glow);
 
   const light = new THREE.PointLight(0xffc978, 0, 2.6, 1.6);
-  light.position.y = 0.17;
+  light.position.y = filY;
   bulb.add(light);
 
   // étiquette L1 / L2, hors groupe animé, bien lisible au-dessus
@@ -282,22 +328,37 @@ export function makeLamp(def: ComponentDef): { group: THREE.Group; parts: LampPa
   };
 }
 
-/** Gros interrupteur à levier « à l'ancienne » sur socle céramique. */
-export function makeSwitch(def: ComponentDef): { group: THREE.Group; parts: SwitchParts } {
+/**
+ * Interrupteur sur socle — trois familles selon `variant` (1-3, cyclique),
+ * chacune reconnaissable d'un coup d'œil et fidèle à l'icône de l'album :
+ * 1 = vieux levier en bois sur pots céramique, 2 = sectionneur à lame et
+ * bague, 3 = commutateur rotatif bakélite. Le pivot (rotation Z, 0 fermé) et
+ * l'empreinte au sol restent communs — interactions et routage inchangés.
+ */
+export function makeSwitch(def: ComponentDef, variant = 1): { group: THREE.Group; parts: SwitchParts } {
+  const v = ((variant - 1) % 3) + 1;
   const group = new THREE.Group();
   const porcelain = new THREE.MeshStandardMaterial({ color: COLORS.porcelain, roughness: 0.5 });
   const brass = new THREE.MeshStandardMaterial({ color: COLORS.brass, metalness: 0.9, roughness: 0.22 });
   const woodHandle = new THREE.MeshStandardMaterial({ color: COLORS.wood, roughness: 0.65 });
+  const steel = new THREE.MeshStandardMaterial({ color: 0x9aa4ac, metalness: 0.85, roughness: 0.35 });
+  const bakelite = new THREE.MeshStandardMaterial({ color: 0x2e1c16, roughness: 0.4 });
   // Le courant de court-circuit traverse toute la partie métallique : elle
   // porte l'émission thermique (intensité pilotée par l'état de jeu).
   brass.emissive.setHex(HEAT_EMISSIVE);
   brass.emissiveIntensity = 0;
 
-  // deux socles céramique
-  group.add(makeCyl(0.07, 0.08, 0.07, porcelain, -0.15, 0.035, 0));
-  group.add(makeCyl(0.07, 0.08, 0.07, porcelain, 0.15, 0.035, 0));
-  // plaque de montage entre les socles
-  group.add(makeBox(0.42, 0.025, 0.14, woodHandle, 0, 0.013, 0));
+  // socle commun : deux pots céramique + plaque de montage (l'3 a un bâti
+  // bakélite, même empreinte au sol)
+  if (v === 3) {
+    group.add(makeBox(0.34, 0.055, 0.16, bakelite, 0, 0.028, 0));
+    group.add(makeBox(0.42, 0.014, 0.14, steel, 0, 0.062, 0));
+  } else {
+    group.add(makeCyl(0.07, 0.08, 0.07, porcelain, -0.15, 0.035, 0));
+    group.add(makeCyl(0.07, 0.08, 0.07, v === 2 ? woodHandle : porcelain, 0.15, 0.035, 0));
+    // plaque de montage entre les socles
+    group.add(makeBox(0.42, 0.025, 0.14, woodHandle, 0, 0.013, 0));
+  }
 
   // plots de raccordement extérieurs
   const t0 = makeTerminal(terminalRef(def.id, def.terms[0]!), [-1, 0, 0], null);
@@ -311,25 +372,55 @@ export function makeSwitch(def: ComponentDef): { group: THREE.Group; parts: Swit
 
   // charnière (lame pivotant autour de l'axe Z au-dessus du plot gauche)
   const pivot = new THREE.Group();
-  pivot.position.set(-0.15, 0.108, 0);
-  const jaws = new THREE.Group();
-  for (const s of [-1, 1]) {
-    jaws.add(makeBox(0.035, 0.07, 0.012, brass, -0.004, 0.035, s * 0.022));
+  pivot.position.set(-0.15, v === 3 ? 0.115 : 0.108, 0);
+  if (v === 3) {
+    // Commutateur rotatif : tambour bakélite ailé, le doigt montre l'état.
+    const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.05, 18), bakelite);
+    drum.rotation.x = Math.PI / 2;
+    drum.position.x = 0.012;
+    pivot.add(drum);
+    pivot.add(makeBox(0.09, 0.014, 0.018, brass, 0.055, 0, 0));
+    const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.02, 0.055, 14), bakelite);
+    knob.rotation.z = -Math.PI / 5;
+    knob.position.set(0.105, 0.018, 0);
+    pivot.add(knob);
+    pivot.add(makeCyl(0.013, 0.013, 0.016, brass, 0, 0, 0));
+  } else {
+    const jaws = new THREE.Group();
+    for (const s of [-1, 1]) {
+      jaws.add(makeBox(0.035, 0.07, 0.012, brass, -0.004, 0.035, s * 0.022));
+    }
+    pivot.add(jaws);
+    if (v === 2) {
+      // Sectionneur : lame d'acier longue et plate, poignée en anneau.
+      pivot.add(makeBox(0.32, 0.016, 0.026, steel, 0.16, 0, 0));
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.008, 10, 20), bakelite);
+      ring.rotation.y = Math.PI / 2;
+      ring.position.x = 0.35;
+      pivot.add(ring);
+    } else {
+      // laison
+      const lever = new THREE.Group();
+      lever.add(makeBox(0.3, 0.024, 0.03, brass, 0.15, 0, 0));
+      const handle = makeBox(0.085, 0.036, 0.044, woodHandle, 0.33, 0, 0);
+      lever.add(handle);
+      pivot.add(lever);
+    }
   }
-  pivot.add(jaws);
-  // laison
-  const lever = new THREE.Group();
-  lever.add(makeBox(0.3, 0.024, 0.03, brass, 0.15, 0, 0));
-  const handle = makeBox(0.085, 0.036, 0.044, woodHandle, 0.33, 0, 0);
-  lever.add(handle);
-  pivot.add(lever);
   group.add(pivot);
 
-  // contact fixe (lame en cuivre à encoche) côté droit
-  group.add(makeBox(0.03, 0.085, 0.05, brass, 0.15, 0.12, 0));
-  const clipL = makeBox(0.03, 0.03, 0.012, brass, 0.15, 0.155, -0.028);
-  const clipR = makeBox(0.03, 0.03, 0.012, brass, 0.15, 0.155, 0.028);
-  group.add(clipL, clipR);
+  // contact fixe côté droit (à encoche pour la lame, en griffe pour le rotor)
+  if (v === 3) {
+    const claw = makeBox(0.026, 0.06, 0.05, steel, 0.15, 0.115, 0);
+    group.add(claw);
+    group.add(makeBox(0.026, 0.02, 0.014, steel, 0.15, 0.15, -0.024));
+    group.add(makeBox(0.026, 0.02, 0.014, steel, 0.15, 0.15, 0.024));
+  } else {
+    group.add(makeBox(0.03, 0.085, 0.05, brass, 0.15, 0.12, 0));
+    const clipL = makeBox(0.03, 0.03, 0.012, brass, 0.15, 0.155, -0.028);
+    const clipR = makeBox(0.03, 0.03, 0.012, brass, 0.15, 0.155, 0.028);
+    group.add(clipL, clipR);
+  }
 
   group.userData['interactive'] = { kind: 'switch', id: def.id, action: 'toggle' };
   const parts: SwitchParts = {

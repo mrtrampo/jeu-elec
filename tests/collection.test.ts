@@ -116,9 +116,14 @@ describe('collectibleMeta', () => {
     expect(collectibleMeta('interrupteur-1').name).toBe('1ᵉʳ interrupteur');
     expect(collectibleMeta('derivation-2').name).toBe('2ᵉ bifurcation');
   });
-  it('donne à chaque famille son icône', () => {
-    expect(collectibleMeta('ampoule-2').icon).toBe('bulb');
-    expect(collectibleMeta('interrupteur-2').icon).toBe('switch');
+  it('donne à chaque carte son icône variante (ampoules 1-4, interrupteurs 1-3, cyclique)', () => {
+    expect(collectibleMeta('ampoule-1').icon).toBe('bulb1');
+    expect(collectibleMeta('ampoule-2').icon).toBe('bulb2');
+    expect(collectibleMeta('ampoule-4').icon).toBe('bulb4');
+    expect(collectibleMeta('ampoule-5').icon).toBe('bulb1');
+    expect(collectibleMeta('interrupteur-1').icon).toBe('switch1');
+    expect(collectibleMeta('interrupteur-3').icon).toBe('switch3');
+    expect(collectibleMeta('interrupteur-4').icon).toBe('switch1');
     expect(collectibleMeta('derivation-1').icon).toBe('branch');
   });
   it('accorde les descriptions au singulier (1 interrupteur, 1 route)', () => {

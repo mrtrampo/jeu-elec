@@ -2760,7 +2760,212 @@ html[data-fire] #board {
 @media (prefers-reduced-motion: reduce) {
   .fire-overlay,
   .fire-overlay::after,
+  .prize-rays,
+  .prize-card,
   html[data-fire] body::after {
     animation: none;
   }
+}
+
+/* --- Écran plein écran des récompenses -------------------------------------
+   Accomplissements et pièces d'album méritent leur moment : une carte unique
+   qui occupe tout l'écran, AU-DESSUS de tout le reste (modales à 30/45,
+   confettis et feu à 40). Le contexte appelle déjà l'écran au bon moment
+   (après la modale de résultat, après la stabilisation d'un chargement). */
+#prize-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background:
+    radial-gradient(120% 90% at 50% 30%, rgba(64, 44, 12, 0.55), transparent 60%),
+    rgba(4, 8, 12, 0.82);
+  backdrop-filter: blur(7px) saturate(1.2);
+  -webkit-backdrop-filter: blur(7px) saturate(1.2);
+  animation: prize-fade 0.25s ease-out;
+}
+
+#prize-overlay[hidden] {
+  display: none;
+}
+
+@keyframes prize-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.prize-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  max-width: min(92vw, 540px);
+  padding: 30px 34px 26px;
+  text-align: center;
+  border: 1px solid rgba(255, 196, 92, 0.4);
+  border-radius: 20px;
+  background:
+    radial-gradient(130% 90% at 50% 0%, rgba(255, 196, 92, 0.12), transparent 55%),
+    var(--panel);
+  box-shadow:
+    0 24px 80px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  animation: prize-pop 0.45s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+@keyframes prize-pop {
+  0% {
+    transform: scale(0.7);
+    opacity: 0;
+  }
+}
+
+.prize-kind {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--gold, #ffc45c);
+}
+
+.prize-medal {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 128px;
+  height: 128px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #5b4827, #2c2114 70%);
+  border: 2px solid rgba(255, 196, 92, 0.55);
+  box-shadow:
+    0 0 34px rgba(255, 196, 92, 0.35),
+    inset 0 2px 10px rgba(0, 0, 0, 0.5);
+}
+
+.prize-rays {
+  position: absolute;
+  inset: -16px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, rgba(255, 196, 92, 0.5) 0deg 6deg, transparent 6deg 16deg);
+  -webkit-mask: radial-gradient(circle, #000 44%, transparent 72%);
+  mask: radial-gradient(circle, #000 44%, transparent 72%);
+  animation:
+    rr-rays-spin 16s linear infinite,
+    rr-rays-pulse 1.6s ease-in-out infinite;
+}
+
+.prize-ic {
+  width: 72px;
+  height: 72px;
+  color: var(--gold, #ffc45c);
+}
+
+.prize-name {
+  margin: 4px 0 0;
+  font-size: clamp(24px, 6vw, 36px);
+  line-height: 1.1;
+}
+
+.prize-desc {
+  margin: 0;
+  font-size: 15.5px;
+  color: var(--ink-dim);
+}
+
+.prize-note {
+  margin: 0;
+  padding: 7px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  border: 1px dashed rgba(126, 224, 138, 0.55);
+  border-radius: 999px;
+  background: rgba(126, 224, 138, 0.1);
+}
+
+.prize-dots {
+  display: flex;
+  gap: 7px;
+}
+
+.prize-dots i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.prize-dots i.now {
+  background: var(--gold, #ffc45c);
+}
+
+#prize-next {
+  margin-top: 8px;
+  min-width: 150px;
+}
+
+/* --- Poignée d'ajustement du panneau de dessin ------------------------------
+   Le bord libre du panneau (bord du haut en empilé, bord gauche en colonnes)
+   se saisit à la souris, au doigt ou au clavier. La taille est bornée et
+   persistée ; le double-clic la remet à la valeur par défaut. */
+#panel-grip {
+  position: absolute;
+  z-index: 3;
+  border-radius: 999px;
+  touch-action: none;
+}
+
+#panel-grip::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 46px;
+  height: 6px;
+  transform: translate(-50%, -50%);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.35);
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.hud-schema:hover #panel-grip::after,
+#panel-grip:focus-visible::after,
+#panel-grip.dragging::after {
+  opacity: 1;
+}
+
+html[data-flow='stack'] #panel-grip {
+  left: 50%;
+  top: -7px;
+  width: 96px;
+  height: 16px;
+  transform: translateX(-50%);
+  cursor: ns-resize;
+}
+
+html[data-flow='columns'] #panel-grip {
+  top: 50%;
+  left: -7px;
+  width: 16px;
+  height: 96px;
+  transform: translateY(-50%);
+  cursor: ew-resize;
+}
+
+html[data-flow='columns'] #panel-grip::after {
+  width: 6px;
+  height: 46px;
+}
+
+/* Le panneau en colonnes prend la largeur réglée (sinon la moitié exacte de
+   l'écran, comme avant) ; en empilé, --panel-h vient déjà de la règle
+   html[data-flow='stack'] — la valeur posée en style interne la surcharge. */
+.hud-schema {
+  width: var(--panel-w, calc((100vw - 12px) / 2));
 }

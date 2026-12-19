@@ -24,7 +24,7 @@ import {
   type RewardKey,
   type StoredRewards,
 } from './game/rewards';
-import { collectibleCatalog, collectibleLabel, collectibleMeta, milestonesByLevel } from './game/collection';
+import { collectibleCatalog, collectibleMeta, milestonesByLevel } from './game/collection';
 import { initialBurn, isHeating, stepBurn, burnRatio } from './game/fire';
 import type { BurnState } from './game/fire';
 import { ACHIEVEMENTS, evaluateAchievements, normalizeEarned } from './game/achievements';
@@ -65,6 +65,12 @@ interface Progress {
 interface UiState {
   topCollapsed: boolean;
   schemaCollapsed: boolean;
+  /**
+   * Taille réglée à la poignée sur le bord libre du panneau de dessin :
+   * hauteur (empilé) ou largeur (colonnes) en px ; undefined = par défaut.
+   */
+  panelH?: number;
+  panelW?: number;
 }
 
 /**
@@ -128,9 +134,13 @@ function sanitizeRewards(raw: unknown): Record<string, StoredRewards> {
 /** État de repli venant de localStorage : booléens connus, sinon déplié. */
 function sanitizeUi(raw: unknown): UiState {
   const v = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+  const px = (x: unknown): number | undefined =>
+    typeof x === 'number' && Number.isFinite(x) && x >= 160 && x <= 6000 ? Math.round(x) : undefined;
   return {
     topCollapsed: v['topCollapsed'] === true,
     schemaCollapsed: v['schemaCollapsed'] === true,
+    panelH: px(v['panelH']),
+    panelW: px(v['panelW']),
   };
 }
 
@@ -356,6 +366,10 @@ if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV) {
     scene?.pickInfo(x, y) ?? null;
   hooks['__sim'] = (): SimState => simState;
   hooks['__check'] = (): void => runCheck(board.exportSchematic());
+  // Écran des récompenses : fabriquer une carte de test, compter ce qui reste.
+  hooks['__prize'] = (): void =>
+    queuePrizes([{ kind: 'accomplissement', icon: 'medal', title: 'Carte de test', desc: 'Écran plein écran.' }], 0);
+  hooks['__prizes'] = (): number => prizeQueue.length + (prizeOverlay.hidden ? 0 : 1);
   hooks['__refresh'] = (): void => refresh();
   hooks['__reveal'] = (durationMs = 0): void => {
     const level = currentLevel();
@@ -615,7 +629,7 @@ function onFireTaken(): void {
     'Ça prend feu ! À force de laisser le court-circuit débiter la pile sans lampe pour freiner le courant, fils et isolant ont pris feu : plus rien n’est récupérable.';
   hintBtn.disabled = true;
   restartBtn.hidden = false;
-  const gained = checkAchievements({ fireCurrent: true }, true);
+  const gained = checkAchievements({ fireCurrent: true }, 'now');
   if (gained.length) warningText.textContent += ` Accomplissement : ${andList(gained)} !`;
   setStatus('Incendie ! Seule issue : recommencer le niveau, ou en changer.', 'warn');
 }
@@ -716,8 +730,8 @@ function buildScene(): void {
     const i = seen[c.kind] ?? 0;
     seen[c.kind] = i + 1;
     const pos = componentPos(i, counts[c.kind] ?? 1, c.kind);
-    if (c.kind === 'lamp') scene.registerLamp(c, pos, () => {});
-    else if (c.kind === 'switch') scene.registerSwitch(c, pos, () => {});
+    if (c.kind === 'lamp') scene.registerLamp(c, pos, () => {}, i + 1);
+    else if (c.kind === 'switch') scene.registerSwitch(c, pos, () => {}, i + 1);
     else scene.registerBattery(c, pos, [1, 0, 0]);
   }
   if (solved) scene.revealWires(level.links.map(([a, b]) => [a, b] as [string, string]));
@@ -841,19 +855,25 @@ function setLevel(next: number): void {
     checkState = 'count';
     runCheck(board.exportSchematic(), true);
   }
+  resetPrizes(); // les file et carte d'un niveau quitté ne suivent pas
   harvestCollectibles();
-  checkAchievements({}); // paliers d'étapes : le simple fait d'atteindre le niveau compte
+  checkAchievements({}, 'hold'); // paliers d'étapes : le simple fait d'atteindre le niveau compte
   renderCoach();
   maybeAutoOpenTutorial();
+  // Écran des récompenses « à l'accès » : seulement une fois le chargement
+  // stabilisé (scène posée, animation d'entrée du panneau terminée).
+  schedulePrizeFlush(1100);
 }
 
 /**
- * Récolte de l'album : un niveau-jalon donne ses pièces neuves **à l'entrée**
- * du niveau (la vue de la boîte précède la fanfare : « regarde, il y a trois
- * ampoules ici — tiens, ta 3ᵉ douille ! »). La collecte est rétroactive et
- * silencieuse pour les jalons déjà derrière nous — sauvegarde antérieure à
- * l'album, saut de niveau par la grille : seule la « première fois » du
- * niveau courant mérite la fanfare.
+ * Récolte de l'album : en temps normal les pièces du niveau N sont présentées
+ * **à la fin du niveau N-1** (voir `presentNextMilestones`) ; celle-ci est la
+ * assurance tous chemins. Elle ajoute rétroactivement et **silencieusement**
+ * les jalons déjà derrière nous (sauvegarde ancienne, saut par la grille) ;
+ * seules les « premières fois » du niveau courant — qu'on ne découvre donc
+ * qu'en y entrant directement — méritent l'écran plein écran. L'affichage
+ * est cadencé par `setLevel` (file en attente, flush après stabilisation du
+ * chargement).
  */
 function harvestCollectibles(): void {
   const owned = new Set(progress.collection);
@@ -873,9 +893,37 @@ function harvestCollectibles(): void {
   }
   if (fresh.length === 0) return;
   updateAlbumBadge();
-  const names = fresh.map((k) => collectibleLabel(k));
-  const enumere = andList(names);
-  setStatus(`Nouvelle pièce dans ton album : ${enumere}. Retrouve-la dans « Mon album ».`, 'ok');
+  queuePrizes(fresh.map((k) => collectiblePrize(k, undefined)), -1);
+}
+
+/** Carte de collection pour l'écran des récompenses (`nextTitle` : le niveau
+ *  d'emploi, quand on présente la pièce avant d'y entrer). */
+function collectiblePrize(key: string, nextTitle: string | undefined): Prize {
+  const meta = collectibleMeta(key);
+  return {
+    kind: 'pièce',
+    icon: meta.icon,
+    title: meta.name,
+    desc: meta.desc,
+    collectible: true,
+    note: nextTitle ? `Tu t'en serviras dès le niveau suivant : « ${nextTitle} ».` : undefined,
+  };
+}
+
+/**
+ * Récompenses d'après-niveau : les jalons du niveau **suivant** sont récoltés
+ * et présentés à la validation du niveau courant — la pièce est montrée
+ * juste avant le niveau qui l'utilise, le lien se fait de lui-même.
+ */
+function presentNextMilestones(): void {
+  const nextLevel = LEVELS[idx + 1];
+  if (!nextLevel) return;
+  const keys = (MILESTONES.get(nextLevel.id) ?? []).filter((k) => !progress.collection.includes(k));
+  if (!keys.length) return;
+  progress.collection = COLLECTIBLE_KEYS.filter((k) => progress.collection.includes(k) || keys.includes(k));
+  saveProgress();
+  updateAlbumBadge();
+  queuePrizes(keys.map((k) => collectiblePrize(k, nextLevel.title)), -1);
 }
 
 /** « A, B et C » pour les fanfares. */
@@ -887,10 +935,13 @@ function andList(names: string[]): string {
  * Accomplissements : évalue le catalogue (src/game/achievements.ts) sur
  * l'état persisté + l'instantané `extra` de ce qui vient de se passer
  * (validation, court-circuit, feu…). Les nouveautés sont persistées
- * immédiatement. Renvoie les noms débloqués ; `quiet` évite la fanfare
- * (l'appelant la fond dans son propre message : Bravo, incendie…).
+ * immédiatement et présentées sur l'écran plein écran des récompenses :
+ * `when = 'now'` les fait défiler après un court délai (l'activité en cours
+ * se termine), `when = 'hold'` les met en file sans déclencher l'affichage
+ * (l'appelant cadence : après la modale de résultat, après stabilisation du
+ * chargement d'un niveau). Renvoie les noms débloqués.
  */
-function checkAchievements(extra: Partial<AchievementContext> = {}, quiet = false): string[] {
+function checkAchievements(extra: Partial<AchievementContext> = {}, when: 'now' | 'hold' = 'now'): string[] {
   const fresh = evaluateAchievements(
     {
       rank: idx + 1,
@@ -913,7 +964,13 @@ function checkAchievements(extra: Partial<AchievementContext> = {}, quiet = fals
   progress.achievements = normalizeEarned([...progress.achievements, ...fresh]);
   saveProgress();
   const names = fresh.map((id) => ACHIEVEMENTS.find((a) => a.id === id)!.name);
-  if (!quiet) setStatus(`Accomplissement débloqué : ${andList(names)} ! À voir dans « Mon album ».`, 'ok');
+  queuePrizes(
+    fresh.map((id) => {
+      const a = ACHIEVEMENTS.find((x) => x.id === id)!;
+      return { kind: 'accomplissement', icon: a.icon, title: a.name, desc: a.desc };
+    }),
+    when === 'now' ? 400 : -1,
+  );
   return names;
 }
 
@@ -1039,12 +1096,13 @@ function runCheck(schematic: Schematic, silent = false): void {
     nextBtn.hidden = !isUnlocked(idx + 1);
     restartBtn.hidden = false;
     updateNavButtons(); // le niveau suivant vient de se débloquer
-    // Accomplissements de la copie (Économe, Spaghetti, Major…) : fondus dans
-    // le message Bravo pour ne pas écraser la célébration.
-    const gainedAch = checkAchievements({ solvedCurrent: true, wireLength: wireScore }, true);
+    // Accomplissements de la copie (Économe, Spaghetti, Major…) et pièces du
+    // niveau suivant : mis en file, l'écran plein écran passera à l'ouverture
+    // de la modale de résultat (voir showResultModal), après la célébration.
+    checkAchievements({ solvedCurrent: true, wireLength: wireScore }, 'hold');
+    presentNextMilestones();
     setStatus(
-      'Bravo, c’est le bon schéma ! La boîte s’ouvre : le câblage se pose à la surface du plateau.' +
-        (gainedAch.length ? ` Accomplissement : ${andList(gainedAch)} !` : ''),
+      'Bravo, c’est le bon schéma ! La boîte s’ouvre : le câblage se pose à la surface du plateau.',
       'ok',
     );
     celebrate(); // panneau qui s'efface, caméra recentrée, confettis : 2 s
@@ -2043,6 +2101,9 @@ function showResultModal(levelIdx: number, photo: string, gained: RewardKey[], w
   ($('result-next') as HTMLButtonElement).hidden = !isUnlocked(levelIdx + 1);
   resultModal.classList.add('open');
   resultModal.setAttribute('aria-hidden', 'false');
+  // La modale est posée : l'écran plein écran des récompenses peut prendre le
+  // relais (accomplissements de la copie, pièces du niveau qui arrive).
+  schedulePrizeFlush(800);
 }
 
 function closeResultModal(): void {
@@ -2067,6 +2128,135 @@ resultModal.addEventListener('click', (e) => {
   if (e.target === resultModal) closeResultModal();
 });
 
+// --- écran plein écran des récompenses ---------------------------------------
+
+/**
+ * Carte présentée par l'écran de récompenses : un accomplissement ou une
+ * pièce d'album. L'écran est unique et plein format — aucune fanfare ne doit
+ * passer inaperçue —, les cartes défilent une par une dans l'ordre d'achat.
+ */
+interface Prize {
+  /** Bandeau au-dessus du médaillon : 'accomplissement' | 'pièce'. */
+  kind: string;
+  /** Sprite SVG (#ic-…), variante de collection incluse (bulb2, switch3…). */
+  icon: string;
+  title: string;
+  desc: string;
+  /** Gagnée « pour le niveau d'après » : marque la moisson comme vue. */
+  collectible?: boolean;
+  /** Ligne verte : à quoi sert la pièce, ou mode d'emploi de la carte. */
+  note?: string;
+}
+
+const KIND_LABEL: Record<string, string> = {
+  accomplissement: 'Accomplissement débloqué',
+  pièce: 'Nouvelle pièce pour l’album',
+};
+
+const prizeOverlay = $('prize-overlay');
+const prizeKindEl = $('prize-kind');
+const prizeUse = $('prize-use') as unknown as SVGUseElement;
+const prizeNameEl = $('prize-name');
+const prizeDescEl = $('prize-desc');
+const prizeNoteEl = $('prize-note');
+const prizeDots = $('prize-dots');
+const prizeNext = $('prize-next') as HTMLButtonElement;
+
+/** File des cartes en attente ; `prizeTimer` cadence l'ouverture et la page. */
+const prizeQueue: Prize[] = [];
+let prizeTimer = 0;
+let prizeCollectibleShown = false;
+
+/** Durée de confort d'une carte avant de tourner toute seule. */
+const PRIZE_PAGE_MS = 5200;
+
+/**
+ * Met des cartes en file. `delayMs` : l'écran s'ouvre après ce délai ;
+ * -1 = « en file simple » : c'est l'appelant qui déclenchera le moment venu
+ * (`schedulePrizeFlush`), par exemple à l'ouverture de la modale de résultat.
+ */
+function queuePrizes(prizes: Prize[], delayMs: number): void {
+  if (!prizes.length) return;
+  prizeQueue.push(...prizes);
+  if (delayMs >= 0) schedulePrizeFlush(delayMs);
+}
+
+/** Programme l'ouverture (ou la poursuite) de l'écran ; la pile à gauche suit. */
+function schedulePrizeFlush(delayMs: number): void {
+  window.clearTimeout(prizeTimer);
+  prizeTimer = window.setTimeout(() => {
+    if (!prizeOverlay.hidden || prizeQueue.length) nextPrizePage();
+  }, Math.max(delayMs, 0));
+}
+
+function nextPrizePage(): void {
+  window.clearTimeout(prizeTimer);
+  const p = prizeQueue.shift();
+  if (!p) {
+    hidePrizes();
+    return;
+  }
+  showPrize(p);
+  prizeTimer = window.setTimeout(nextPrizePage, PRIZE_PAGE_MS);
+}
+
+function showPrize(p: Prize): void {
+  prizeKindEl.textContent = KIND_LABEL[p.kind] ?? 'Récompense';
+  prizeUse.setAttribute('href', `#ic-${p.icon}`);
+  prizeNameEl.textContent = p.title;
+  prizeDescEl.textContent = p.desc;
+  prizeNoteEl.textContent = p.note ?? '';
+  prizeNoteEl.hidden = !p.note;
+  // Pastilles de pagination : la carte courante + ce qui reste derrière.
+  const total = prizeQueue.length + 1;
+  prizeDots.hidden = total <= 1;
+  prizeDots.replaceChildren(
+    ...Array.from({ length: total }, (_, i) => {
+      const dot = document.createElement('i');
+      if (i === 0) dot.className = 'now';
+      return dot;
+    }),
+  );
+  if (p.collectible) prizeCollectibleShown = true;
+  prizeOverlay.hidden = false;
+  prizeNext.focus({ preventScroll: true });
+}
+
+/** Ferme l'écran : les pièces présentées sont considérées « vues » (pastille). */
+function hidePrizes(): void {
+  window.clearTimeout(prizeTimer);
+  prizeTimer = 0;
+  if (!prizeOverlay.hidden) {
+    prizeOverlay.hidden = true;
+    if (prizeCollectibleShown && progress.collection.length > progress.collectionSeen) {
+      progress.collectionSeen = progress.collection.length;
+      saveProgress();
+      updateAlbumBadge();
+    }
+    prizeCollectibleShown = false;
+  }
+}
+
+/** Changement de niveau : on repart d'une page nette (les file non jouées meurent). */
+function resetPrizes(): void {
+  window.clearTimeout(prizeTimer);
+  prizeTimer = 0;
+  prizeQueue.length = 0;
+  hidePrizes();
+}
+
+prizeNext.addEventListener('click', nextPrizePage);
+prizeOverlay.addEventListener('click', (e) => {
+  if (e.target === prizeOverlay) nextPrizePage();
+});
+window.addEventListener('keydown', (e) => {
+  if (prizeOverlay.hidden) return;
+  if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') {
+    e.preventDefault();
+    nextPrizePage();
+  }
+});
+
 // --- fils des boutons ---------------------------------------------------------
 
 $('level-prev').addEventListener('click', () => setLevel(idx - 1));
@@ -2083,7 +2273,12 @@ $('reset-view-btn').addEventListener('click', () => scene?.resetView());
  * Bouton qui replie/déplie un panneau (bandeau ou schéma). L'état est persisté
  * comme le reste de la progression, et la 3D se recentre dans la zone libérée.
  */
-function wireCollapse(opts: { toggleId: string; panel: HTMLElement; key: keyof UiState; label: string }): void {
+/** Panneaux repliables (les tailles réglées, panelH/panelW, ne le sont pas). */
+type CollapsibleKey = 'topCollapsed' | 'schemaCollapsed';
+
+function wireCollapse(opts: { toggleId: string; panel: HTMLElement; key: CollapsibleKey; label: string }): {
+  setCollapsed: (v: boolean) => void;
+} {
   const btn = $(opts.toggleId) as HTMLButtonElement;
   const apply = (): void => {
     const collapsed = progress.ui[opts.key];
@@ -2094,25 +2289,124 @@ function wireCollapse(opts: { toggleId: string; panel: HTMLElement; key: keyof U
     btn.title = hint;
   };
   apply();
-  btn.addEventListener('click', () => {
-    progress.ui[opts.key] = !progress.ui[opts.key];
+  const setCollapsed = (v: boolean): void => {
+    if (progress.ui[opts.key] === v) return;
+    progress.ui[opts.key] = v;
     saveProgress();
     apply();
     updateViewFocus();
-  });
+  };
+  btn.addEventListener('click', () => setCollapsed(!progress.ui[opts.key]));
+  return { setCollapsed };
 }
 
 wireCollapse({ toggleId: 'hud-top-toggle', panel: $('hud-top'), key: 'topCollapsed', label: 'le bandeau du haut' });
-wireCollapse({
+const schemaCollapse = wireCollapse({
   toggleId: 'schema-toggle',
   panel: schemaPanel,
   key: 'schemaCollapsed',
   label: 'le panneau de dessin',
 });
 
+// --- ajustement du panneau de dessin (poignée sur le bord libre) --------------
+
+/**
+ * Le bord libre du panneau se saisit (souris, doigt, clavier) pour régler sa
+ * taille : hauteur quand le panneau est empilé sous la scène, largeur quand
+ * il occupe la colonne de droite. La valeur réglée s'écrite en style interne
+ * sur &lt;html&gt; (--panel-h / --panel-w) et survit à la session ; le
+ * double-clic remet la valeur par défaut.
+ */
+const panelGrip = $('panel-grip');
+
+function setPanelSize(mode: 'h' | 'w', px: number): void {
+  const root = document.documentElement;
+  if (mode === 'h') {
+    const v = Math.round(Math.min(Math.max(px, 170), window.innerHeight - 80));
+    root.style.setProperty('--panel-h', `${v}px`);
+  } else {
+    const v = Math.round(Math.min(Math.max(px, 240), window.innerWidth - 120));
+    root.style.setProperty('--panel-w', `${v}px`);
+  }
+  updateViewFocus(); // la 3D recadre la zone libre en suivant la poignée
+}
+
+function panelMode(): 'h' | 'w' {
+  return document.documentElement.dataset['flow'] === 'stack' ? 'h' : 'w';
+}
+
+function persistPanelSize(): void {
+  const root = document.documentElement;
+  const h = root.style.getPropertyValue('--panel-h');
+  const w = root.style.getPropertyValue('--panel-w');
+  if (h) progress.ui.panelH = parseInt(h, 10);
+  if (w) progress.ui.panelW = parseInt(w, 10);
+  saveProgress();
+}
+
+let gripDrag: { mode: 'h' | 'w'; start: number; base: number } | null = null;
+panelGrip.addEventListener('pointerdown', (e) => {
+  if (progress.ui.schemaCollapsed) schemaCollapse.setCollapsed(false); // bord introuvable replié : on déplie d'abord
+  const mode = panelMode();
+  const rect = schemaPanel.getBoundingClientRect();
+  gripDrag = {
+    mode,
+    start: mode === 'h' ? e.clientY : e.clientX,
+    base: mode === 'h' ? rect.height : rect.width,
+  };
+  panelGrip.setPointerCapture(e.pointerId);
+  panelGrip.classList.add('dragging');
+  e.preventDefault();
+});
+panelGrip.addEventListener('pointermove', (e) => {
+  if (!gripDrag) return;
+  const delta = gripDrag.mode === 'h' ? gripDrag.start - e.clientY : gripDrag.start - e.clientX;
+  setPanelSize(gripDrag.mode, gripDrag.base + delta);
+});
+const endGripDrag = (): void => {
+  if (!gripDrag) return;
+  gripDrag = null;
+  panelGrip.classList.remove('dragging');
+  persistPanelSize();
+};
+panelGrip.addEventListener('pointerup', endGripDrag);
+panelGrip.addEventListener('pointercancel', endGripDrag);
+panelGrip.addEventListener('dblclick', () => {
+  const root = document.documentElement;
+  root.style.removeProperty('--panel-h');
+  root.style.removeProperty('--panel-w');
+  progress.ui.panelH = undefined;
+  progress.ui.panelW = undefined;
+  saveProgress();
+  updateViewFocus();
+});
+panelGrip.addEventListener('keydown', (e) => {
+  const mode = panelMode();
+  const back = mode === 'h' ? e.key === 'ArrowUp' : e.key === 'ArrowLeft';
+  const forth = mode === 'h' ? e.key === 'ArrowDown' : e.key === 'ArrowRight';
+  if (!back && !forth) return;
+  e.preventDefault();
+  const rect = schemaPanel.getBoundingClientRect();
+  setPanelSize(mode, (mode === 'h' ? rect.height : rect.width) + (back ? 24 : -24));
+  persistPanelSize();
+});
+
+/** Tailles réglées aux sessions précédentes : à poser avant le premier rendu. */
+function applyPanelSize(): void {
+  if (progress.ui.panelH !== undefined) setPanelSizeSilent('h', progress.ui.panelH);
+  if (progress.ui.panelW !== undefined) setPanelSizeSilent('w', progress.ui.panelW);
+}
+
+function setPanelSizeSilent(mode: 'h' | 'w', px: number): void {
+  const root = document.documentElement;
+  if (mode === 'h') root.style.setProperty('--panel-h', `${Math.round(px)}px`);
+  else root.style.setProperty('--panel-w', `${Math.round(px)}px`);
+}
+
 // La disposition dépend de la fenêtre courante : à poser avant le premier
 // rendu pour que le panneau et la 3D naissent dans le bon ordre.
 applyUiLayout();
+applyPanelSize(); // tailles réglées à la poignée lors des sessions précédentes
 setLevel(idx);
 // Pastille « nouveauté » de l'album : héritée de la sauvegarde (pièces vues ou non).
 updateAlbumBadge();

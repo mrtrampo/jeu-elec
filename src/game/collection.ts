@@ -23,11 +23,21 @@ export type CollectibleFamily = 'ampoule' | 'interrupteur' | 'derivation';
 export interface CollectibleMeta {
   /** Nom de la carte, par ex. « 3ᵉ douille ». */
   name: string;
-  /** Identifiant du sprite SVG sans préfixe : 'bulb' | 'switch' | 'branch'. */
+  /** Identifiant du sprite SVG sans préfixe : 'bulb2' | 'switch1' | 'branch'. */
   icon: string;
+  /**
+   * Index de variante visuelle (ampoules 1-4, interrupteurs 1-3, cyclique
+   * au-delà) : la même géométrie 3D dans la boîte que l'icône de la carte —
+   * le lien objet acquis ↔ pièce utilisée est immédiat.
+   */
+  variant: number;
   /** Mot d'accompagnement affiché sous le nom (carte retournée). */
   desc: string;
 }
+
+/** Le catalogue visuel connaît quatre bulbes et trois actionneurs. */
+const LAMP_VARIANTS = 4;
+const SWITCH_VARIANTS = 3;
 
 /** Ordinaux français du catalogue (au-delà : forme « Nᵉ » générique). */
 const ORDINAUX = ['', '1ʳᵉ', '2ᵉ', '3ᵉ', '4ᵉ', '5ᵉ', '6ᵉ', '7ᵉ', '8ᵉ', '9ᵉ'];
@@ -46,22 +56,30 @@ export function collectibleMeta(key: string): CollectibleMeta {
   const family = key.slice(0, dash) as CollectibleFamily;
   const n = Number(key.slice(dash + 1));
   switch (family) {
-    case 'ampoule':
+    case 'ampoule': {
+      // Le catalogue dessine quatre bulbes distincts ; au-delà on recycle.
+      const variant = ((n - 1) % LAMP_VARIANTS) + 1;
       return {
         name: `${ordinal(n)} douille`,
-        icon: 'bulb',
+        icon: `bulb${variant}`,
+        variant,
         desc: `Un circuit a réclamé ${n} ampoules à la fois : la ${ordinal(n)} est à toi.`,
       };
-    case 'interrupteur':
+    }
+    case 'interrupteur': {
+      const variant = ((n - 1) % SWITCH_VARIANTS) + 1;
       return {
         name: `${ordinal(n, true)} interrupteur`,
-        icon: 'switch',
+        icon: `switch${variant}`,
+        variant,
         desc: `Un circuit a posé ${n} interrupteur${n > 1 ? 's' : ''} d'affilée : la ${ordinal(n)} commande est à toi.`,
       };
+    }
     case 'derivation':
       return {
         name: `${ordinal(n)} bifurcation`,
         icon: 'branch',
+        variant: 1,
         desc: `Le courant a trouvé ${n} route${n > 1 ? 's' : ''} de dérivation : le circuit se sépare.`,
       };
   }
