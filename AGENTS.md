@@ -186,7 +186,12 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   côté ≤ 340 px) — et le CSS réagit par sélecteurs `html[data-*]`. Le plan a
   des proportions fixes (456×324) : la requête de conteneur `boardzone`
   (rapport ≥ 1,4074) décide si outils et réserve occupent les marges
-  gauche/droite (colonnes) ou haut/bas (rangées).
+  gauche/droite (colonnes) ou haut/bas (rangées). **Priorité à la zone à
+  dessiner** : en empilé téléphone (`phone` + `stack`), le panneau vaut 60 %
+  de la hauteur sous le bandeau (`--panel-h` surchargé, la 3D rend sa part),
+  la réserve se compacte (vignette 42 px, carte ≥ 64 px) et bandeau de
+  récompenses + titre « Mon schéma » s'effacent — le plan est dimensionné
+  d'abord, les outils se répartissent autour.
 - Conventions physiques : pile 6 V **réelle** (résistance interne 0,5 Ω ; en court-circuit la
   tension aux bornes s'effondre et les lampes s'éteignent), lampe 60 Ω (0,1 A nominal),
   luminosité ∝ (I/I_nom)², interrupteur fermé 0,01 Ω, court-circuit si I(pile) > 1 A.

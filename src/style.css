@@ -514,6 +514,43 @@ html[data-ui='phone'] #tools-edit .tool-btn {
 html[data-ui='phone'] #tools-edit {
   flex-wrap: nowrap;
 }
+/* Réserve compacte sur téléphone : vignette et carte réduites, la hauteur
+   rendue profite d'abord au plan (priorité à la zone de dessin). Les formats
+   « poche » et paysage compacts continuent de resserrer encore en aval. */
+html[data-ui='phone'] #tools-palette {
+  gap: 6px;
+}
+html[data-ui='phone'] #tools-palette .tool-btn {
+  min-height: 64px;
+  padding: 6px;
+  gap: 4px;
+}
+html[data-ui='phone'] #tools-palette .tool-icon {
+  width: 42px;
+  height: 42px;
+}
+html[data-ui='phone'] #tools-palette .tool-label {
+  font-size: 11px;
+}
+/* Et moins de gras partout autour du plan : chaque pixel libre va au tracé. */
+html[data-ui='phone'] #board-wrap {
+  gap: 6px;
+}
+html[data-ui='phone'][data-flow='stack'] .hud-schema {
+  padding: 8px 10px;
+  gap: 6px;
+}
+/* Le titre « Mon schéma » est décoratif en empilé : la barre du panneau tient
+   sur une ligne et rend la hauteur au plan (le chevron de repli suffit). */
+html[data-ui='phone'][data-flow='stack'] .schema-head h2 {
+  display: none;
+}
+/* Bandeau de récompenses : déjà sacrifié en paysage compact et en « poche » ;
+   l'empilé fait de même, ces pastilles ne doivent pas manger deux lignes de
+   zone de tracé (les récompenses restent visibles à la fin du niveau). */
+html[data-ui='phone'][data-flow='stack'] .reward-slots {
+  display: none;
+}
 /* La navigation occupe la ligne, le titre s'élide plutôt que de déborder
    sur la colonne du chevron de repli. */
 html[data-ui='phone'] .level-nav {
@@ -593,6 +630,14 @@ html[data-flow='stack'] .hud-schema {
   bottom: 12px;
   height: var(--panel-h);
   width: auto;
+}
+/* Téléphone empilé : la priorité est la zone à dessiner — le plan est
+   dimensionné d'abord, outils et réserve se répartissent ensuite autour de
+   lui. La bande 3D rend donc sa part : 60 % de la hauteur restante sous le
+   bandeau au panneau de schéma (au lieu du partage strict 50/50), ce qui
+   rend le plan nettement plus haut. */
+html[data-ui='phone'][data-flow='stack'] {
+  --panel-h: calc((100vh - var(--panel-top, 132px)) * 0.6);
 }
 /* Empilé : le bloc « Ambiance » se pose au-dessus du panneau, pas dedans. */
 html[data-flow='stack'] .hud-scene-tools {
@@ -2246,7 +2291,7 @@ html[data-mini='pocket'] #hint-btn > span:not(#hint-count) {
 html[data-mini='pocket'] .reward-slots {
   display: none;
 }
-html[data-mini='pocket'] .hud-schema {
+html[data-ui='phone'][data-mini='pocket'] .hud-schema {
   padding: 6px 8px;
   gap: 4px;
 }
