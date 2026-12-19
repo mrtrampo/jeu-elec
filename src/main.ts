@@ -2162,13 +2162,10 @@ const prizeNoteEl = $('prize-note');
 const prizeDots = $('prize-dots');
 const prizeNext = $('prize-next') as HTMLButtonElement;
 
-/** File des cartes en attente ; `prizeTimer` cadence l'ouverture et la page. */
+/** File des cartes en attente ; `prizeTimer` ne cadence que l'ouverture. */
 const prizeQueue: Prize[] = [];
 let prizeTimer = 0;
 let prizeCollectibleShown = false;
-
-/** Durée de confort d'une carte avant de tourner toute seule. */
-const PRIZE_PAGE_MS = 5200;
 
 /**
  * Met des cartes en file. `delayMs` : l'écran s'ouvre après ce délai ;
@@ -2189,6 +2186,11 @@ function schedulePrizeFlush(delayMs: number): void {
   }, Math.max(delayMs, 0));
 }
 
+/**
+ * Carte suivante — uniquement sur demande du joueur (clic, Échap, Entrée, →) :
+ * une prime se mérite des yeux, aucune carte ne tourne ni ne se ferme toute
+ * seule. File épuisée, l'écran se referme.
+ */
 function nextPrizePage(): void {
   window.clearTimeout(prizeTimer);
   const p = prizeQueue.shift();
@@ -2197,7 +2199,6 @@ function nextPrizePage(): void {
     return;
   }
   showPrize(p);
-  prizeTimer = window.setTimeout(nextPrizePage, PRIZE_PAGE_MS);
 }
 
 function showPrize(p: Prize): void {
@@ -2245,10 +2246,11 @@ function resetPrizes(): void {
   hidePrizes();
 }
 
-prizeNext.addEventListener('click', nextPrizePage);
-prizeOverlay.addEventListener('click', (e) => {
-  if (e.target === prizeOverlay) nextPrizePage();
-});
+// Un clic N'IMPORTE OÙ sur l'écran tourne la page (et referme la dernière
+// carte) : l'écran se ferme « par un clic », sans temporisation. Le bouton
+// « Continuer » n'est qu'un appui visuel — son clic remonte jusqu'à l'overlay,
+// d'où un seul gestionnaire pour ne pas avancer deux fois.
+prizeOverlay.addEventListener('click', nextPrizePage);
 window.addEventListener('keydown', (e) => {
   if (prizeOverlay.hidden) return;
   if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') {

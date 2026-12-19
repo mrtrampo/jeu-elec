@@ -135,8 +135,9 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   objet acquis ↔ pièce utilisée). Ne pas faire diverger les deux énumérations.
 - **Écran plein écran des récompenses** (`#prize-overlay`, z-index 60 — au-dessus
   des modales 30/45 et du feu 40, moteur dans `main.ts`) : les accomplissements
-  débloqués et les pièces d'album s'affichent en cartes uniques, une à la fois,
-  tournant au clic/Échap/Entrée/→ ou automatiquement (`PRIZE_PAGE_MS`). File
+  débloqués et les pièces d'album s'affichent en cartes uniques, une à la fois ;
+  **aucune temporisation de page** — la carte tourne ou se ferme uniquement à la
+  demande du joueur (clic sur la carte/« Continuer », Échap, Entrée, →). File
   d'attente alimentée par `checkAchievements(extra, when)` (`when='now'` : flush
   à 400 ms ; `'hold'` : l'appelant cadence — modale de résultat
   `schedulePrizeFlush(800)` dans `showResultModal`, fin de chargement
