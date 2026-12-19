@@ -124,13 +124,26 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   `branchCount` est exposée par `progression.ts` (le graphe réduit reste privé).
 - Les **accomplissements** (`src/game/achievements.ts`, logique pure) sont un
   catalogue figé de défis (paliers de rang, complétudes d'album/tutoriel,
-  nids de fils, « 666 ») ; clés stables persistées dans `progress.achievements`
-  (jamais d'ids de niveaux en dur, `normalizeEarned` écarte l'inconnu). Seuls
+  nids de fils, « 666 », **défis d'usure** cumulés) ; clés stables persistées
+  dans `progress.achievements` (jamais d'ids de niveaux en dur, `normalizeEarned`
+  écarte l'inconnu). Seuls
   « Diabolique » et « Infernal » regardent un rang — `DIABLE_RANK = 666`,
   garanti par le calibrage du drapeau `diable` (voir Campagne exhaustive). L'état du
   monde (`rank`, `solvedCurrent`, `wireLength`, `shortCurrent`, `fireCurrent`…)
   est rassemblé par `main.ts` (`checkAchievements`) : le module ne fait que
-  décider. L'incendie de la pile (`src/game/fire.ts`) : pendant un court-circuit
+  décider.
+- Les **défis d'usure** (Jour/nuit 1000 ampoules, Twister 1000 rotations,
+  Va-et-vient 500 interrupteurs) s'appuient sur `progress.tally` (`{ lampFlips,
+  rotations, switchFlips }`, entiers ≥ 0, remis à zéro avec le reste) : trois
+  compteurs **cumulés hors niveau**, alimentés par `main.ts` (`addTally`) — les
+  ampoules sont comptées par **diff d'état lumineux** à chaque geste de la boîte
+  (`tallyLampFlips`, fenêtre ouverte par `openLampWindow` : une cascade en série
+  compte donc ampoule par ampoule), les rotations par le callback `onRotate` du
+  `Board`, les interrupteurs par le geste `flipSwitch`. Les paliers
+  (`LAMP_FLIPS_GOAL`/`ROTATIONS_GOAL`/`SWITCH_FLIPS_GOAL`) vivent dans
+  `achievements.ts`. Hooks dev E2E dédiés : `__tally`, `__flipSwitch`,
+  `__flipLamp`.
+- L'incendie de la pile (`src/game/fire.ts`) : pendant un court-circuit
   la jauge descend, coupe = refroidissement symétrique, jauge vide = **feu
   absorbant** — plan verrouillé (`Board.setLocked`), calque `#fire-overlay`,
   seule issue recommencer/changer de niveau (`clearFire()` à chaque

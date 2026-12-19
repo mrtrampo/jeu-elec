@@ -43,6 +43,8 @@ interface Options {
   onToolChange?(tool: string): void;
   /** Geste de dessin (didacticiel guidé) : une pose ou une gomme réussie. */
   onAction?(action: 'place' | 'erase'): void;
+  /** Rotation effectuée (bouton « Tourner », flèches ou r) : compteur Twister. */
+  onRotate?(): void;
 }
 
 interface Hover {
@@ -466,6 +468,10 @@ export class Board {
   }
 
   private rotate(step: 1 | -1 = 1): void {
+    // Garde d'incendie centralisée : le bouton de la barre d'outils arrive ici
+    // sans passer par rotateCurrent() ni par le keydown (tous deux gardés).
+    if (this.locked) return;
+    this.opts.onRotate?.();
     if (this.selId) {
       this.rotateComponent(this.selId, step);
       return;

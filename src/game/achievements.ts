@@ -16,6 +16,14 @@
 /** Rang du niveau « clin d'œil du diable » (court-circuitable, voir types.ts). */
 export const DIABLE_RANK = 666;
 
+/** Rang porte-bonheur de l'accomplissement « Lucky ». */
+export const LUCKY_RANK = 13;
+
+/** Compteurs cumulés (persistés dans progress.tally) déclenchant les défis d'usure. */
+export const LAMP_FLIPS_GOAL = 1000;
+export const ROTATIONS_GOAL = 1000;
+export const SWITCH_FLIPS_GOAL = 500;
+
 /** Seuil « nid de fils » : surface de la grille saturée (70 points, pile + 1
  *  composant occupés) — les badges Économe inverse et Spaghetti/Radiateur. */
 export const SPAGHETTI_WIRES = 66;
@@ -40,6 +48,14 @@ export interface AchievementContext {
   tutorialAll: boolean;
   /** Toutes les pièces matérielles de l'album sont récoltées. */
   collectionAll: boolean;
+  /** Ampoules allumées ou éteintes au total, depuis toujours (cumul persisté) :
+   *  chaque geste est compté ampoule par ampoule — dévisser en série éteint
+   *  toutes les lampes de la série, ça compte autant d'extinctions. */
+  lampFlips: number;
+  /** Rotations d'outil ou de symbole effectuées depuis toujours. */
+  rotations: number;
+  /** Activations d'interrupteurs effectuées depuis toujours. */
+  switchFlips: number;
 }
 
 export interface AchievementDef {
@@ -61,6 +77,13 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
     desc: 'Réussis ton tout premier niveau.',
     icon: 'bolt',
     test: (c) => c.solvedCount >= 1,
+  },
+  {
+    id: 'lucky',
+    name: 'Lucky',
+    desc: `Atteins le niveau ${LUCKY_RANK}. Ça, c’est un numéro qui porte chance.`,
+    icon: 'clover',
+    test: (c) => c.rank >= LUCKY_RANK,
   },
   {
     id: 'range-50',
@@ -131,6 +154,27 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
     desc: `Réussis un niveau avec ${SPAGHETTI_WIRES} carreaux de fil ou plus : un vrai nid !`,
     icon: 'branch',
     test: (c) => c.solvedCurrent && c.wireLength >= SPAGHETTI_WIRES,
+  },
+  {
+    id: 'daynight',
+    name: 'Jour/nuit',
+    desc: `Allume ou éteins ${LAMP_FLIPS_GOAL} ampoules. Les cascades comptent : dévisser en série, c’est toute la série qui bascule.`,
+    icon: 'sun-moon',
+    test: (c) => c.lampFlips >= LAMP_FLIPS_GOAL,
+  },
+  {
+    id: 'twister',
+    name: 'Twister',
+    desc: `Effectue ${ROTATIONS_GOAL} rotations d’outil ou de symbole. Tourne, tourne, tourne…`,
+    icon: 'spiral',
+    test: (c) => c.rotations >= ROTATIONS_GOAL,
+  },
+  {
+    id: 'actionneur',
+    name: 'Va-et-vient',
+    desc: `Actionne ${SWITCH_FLIPS_GOAL} interrupteurs. Ouvrir, fermer, ouvrir, fermer…`,
+    icon: 'switch',
+    test: (c) => c.switchFlips >= SWITCH_FLIPS_GOAL,
   },
   {
     id: 'diabolique',

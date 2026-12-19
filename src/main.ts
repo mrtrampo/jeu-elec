@@ -6,6 +6,7 @@ import { createScene3D } from './game/scene3d';
 import type { Scene3D } from './game/scene3d';
 import { BACKDROPS, BACKDROP_LABELS, type BackdropName } from './game/backdrops';
 import { simulate } from './game/solver';
+import type { SimResult } from './game/solver';
 import { initialSimState, parseTerminal } from './game/types';
 import type { ComponentKind, SimState } from './game/types';
 import { componentCounts, type Schematic } from './game/graph';
@@ -55,6 +56,8 @@ interface Progress {
   collectionSeen: number;
   /** Accomplissements débloqués (clés stables du catalogue, voir src/game/achievements.ts). */
   achievements: string[];
+  /** Compteurs cumulés des défis d'usure (Jour/nuit, Twister, Va-et-vient). */
+  tally: Tally;
   /** Panneaux repliés (utile sur téléphone, où l'espace est compté). */
   ui: UiState;
 }
@@ -62,6 +65,32 @@ interface Progress {
 interface UiState {
   topCollapsed: boolean;
   schemaCollapsed: boolean;
+}
+
+/**
+ * Compteurs cumulés (défis d'usure) : persistés, ils ne dépendent d'aucun
+ * niveau. `lampFlips` compte chaque ampoule qui s'allume ou s'éteint (une
+ * série éteinte d'un geste = autant d'extinctions), `rotations` chaque rotation
+ * d'outil ou de symbole, `switchFlips` chaque activation d'interrupteur.
+ */
+interface Tally {
+  lampFlips: number;
+  rotations: number;
+  switchFlips: number;
+}
+
+const EMPTY_TALLY: Tally = { lampFlips: 0, rotations: 0, switchFlips: 0 };
+
+/** Nettoie des compteurs cumulés : entiers ≥ 0 seulement (le reste → 0). */
+function sanitizeTally(raw: unknown): Tally {
+  const v = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+  const int = (x: unknown): number =>
+    typeof x === 'number' && Number.isFinite(x) && x > 0 ? Math.floor(x) : 0;
+  return {
+    lampFlips: int(v['lampFlips']),
+    rotations: int(v['rotations']),
+    switchFlips: int(v['switchFlips']),
+  };
 }
 
 const STORAGE_KEY = 'jeu-elec.v1';
@@ -138,13 +167,14 @@ function loadProgress(): Progress {
         collection: sanitizeCollection(p.collection),
         collectionSeen: typeof p.collectionSeen === 'number' && p.collectionSeen > 0 ? Math.floor(p.collectionSeen) : 0,
         achievements: normalizeEarned(Array.isArray(p.achievements) ? p.achievements : []),
+        tally: sanitizeTally(p.tally),
         ui: sanitizeUi(p.ui),
       };
     }
   } catch {
     // Progression corrompue : on repart de zéro.
   }
-  return { level: 0, solved: [], schemas: {}, migratedIds: true, migrationStamp: MIGRATION_STAMP, backdrop: 'atelier', rewards: {}, tutorial: [], coach: false, collection: [], collectionSeen: 0, achievements: [], ui: sanitizeUi(null) };
+  return { level: 0, solved: [], schemas: {}, migratedIds: true, migrationStamp: MIGRATION_STAMP, backdrop: 'atelier', rewards: {}, tutorial: [], coach: false, collection: [], collectionSeen: 0, achievements: [], tally: { ...EMPTY_TALLY }, ui: sanitizeUi(null) };
 }
 
 function saveProgress(): void {
@@ -311,6 +341,8 @@ const board = new Board(
       if (names[tool]) setStatus(names[tool]!, '');
     },
     onAction: (action) => coachFeed({ kind: action }),
+    // Bouton « Tourner », flèches ← → et r : un tour = un pas du défi Twister.
+    onRotate: () => addTally('rotations', 1),
   },
 );
 if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV) {
@@ -349,6 +381,11 @@ if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV) {
     onFireTaken();
   };
   hooks['__achievements'] = (): string[] => [...progress.achievements];
+  // Compteurs d'usure et gestes de la boîte (tests E2E des défis Jour/nuit,
+  // Twister, Va-et-vient) : le chemin réel des handlers, sans clics souris.
+  hooks['__tally'] = (): Tally => ({ ...progress.tally });
+  hooks['__flipSwitch'] = (id: string): void => flipSwitch(id);
+  hooks['__flipLamp'] = (id: string): void => flipLamp(id);
 }
 
 function currentLevel() {
@@ -497,6 +534,7 @@ function refresh(): void {
     if (c.kind === 'lamp') states[c.id] = { screwed: simState.present[c.id] ?? true };
   }
   scene?.updateState(states, result.currents);
+  tallyLampFlips(level, result);
   // Seul un vrai court-circuit (I(pile) > 1 A) déclenche cet avertisseur —
   // textuel, pour ne pas prêter à confusion avec un composant de la boîte.
   const shortWas = shortNow;
@@ -598,22 +636,73 @@ function clearFire(): void {
   renderBurnUi();
 }
 
+// --- gestes de la boîte et compteurs d'usure ----------------------------------
+
+/**
+ * État allumé/éteint de chaque ampoule à la dernière simulation, pour compter
+ * les bascules (défi Jour/nuit). À chaque geste sur la boîte, `refresh()`
+ * compare l'état lumineux avant/après : une cascade (dévisser en série,
+ * interrupteur qui coupe une branche) compte ampoule par ampoule. Les autres
+ * rafraîchissements (entrée de niveau, recommencer…) ne font que reposer la
+ * référence, sans rien compter.
+ */
+let lampOnState: Record<string, boolean> = {};
+let lampTallyWindow = false;
+
+/** Un geste vient d'avoir lieu dans la boîte : la prochaine diff est comptée. */
+function openLampWindow(): void {
+  lampTallyWindow = true;
+}
+
+function tallyLampFlips(level: LevelDef, result: SimResult): void {
+  const next: Record<string, boolean> = {};
+  let flips = 0;
+  for (const c of level.components) {
+    if (c.kind !== 'lamp') continue;
+    const on = (result.brightness[c.id] ?? 0) > 1e-4;
+    if (lampTallyWindow && (lampOnState[c.id] ?? false) !== on) flips++;
+    next[c.id] = on;
+  }
+  lampOnState = next;
+  lampTallyWindow = false;
+  if (flips) addTally('lampFlips', flips);
+}
+
+/** Tourner un interrupteur de la boîte (ou le faire tomber en fire-test). */
+function flipSwitch(id: string): void {
+  if (burn.burning) return; // l'incendie est bloquant : plus de geste utile
+  simState.closed[id] = !simState.closed[id];
+  addTally('switchFlips', 1);
+  openLampWindow();
+  refresh();
+}
+
+/** Visser / dévisser une ampoule de la boîte. */
+function flipLamp(id: string): void {
+  if (burn.burning) return;
+  coachFeed({ kind: 'toggle-lamp' });
+  simState.present[id] = !simState.present[id];
+  openLampWindow();
+  refresh();
+}
+
+/**
+ * Incrémenter un compteur cumulé, le persister et tendre le catalogue
+ * d'accomplissements à la nouvelle valeur (fanfare seulement au franchissement).
+ */
+function addTally(kind: keyof Tally, n: number): void {
+  progress.tally[kind] += n;
+  saveProgress();
+  checkAchievements({});
+}
+
 function buildScene(): void {
   const level = currentLevel();
   scene?.dispose();
   scene = createScene3D(scenePane as HTMLElement, {
     backdrop: progress.backdrop ?? 'atelier',
-    onToggleSwitch: (id) => {
-      if (burn.burning) return; // l'incendie est bloquant : plus de geste utile
-      simState.closed[id] = !simState.closed[id];
-      refresh();
-    },
-    onToggleLamp: (id) => {
-      if (burn.burning) return;
-      coachFeed({ kind: 'toggle-lamp' });
-      simState.present[id] = !simState.present[id];
-      refresh();
-    },
+    onToggleSwitch: (id) => flipSwitch(id),
+    onToggleLamp: (id) => flipLamp(id),
     onOrbit: () => coachFeed({ kind: 'orbit' }),
     onComponentClick: () => {
       coachFeed({ kind: 'click-part' });
@@ -813,6 +902,9 @@ function checkAchievements(extra: Partial<AchievementContext> = {}, quiet = fals
       fireCurrent: false,
       tutorialAll: progress.tutorial.length >= TUTORIAL_PAGES.length,
       collectionAll: progress.collection.length >= COLLECTIBLE_KEYS.length,
+      lampFlips: progress.tally.lampFlips,
+      rotations: progress.tally.rotations,
+      switchFlips: progress.tally.switchFlips,
       ...extra,
     },
     progress.achievements,
@@ -1646,6 +1738,8 @@ $('reset-progress-btn').addEventListener('click', () => {
   progress.collectionSeen = 0;
   // Les accomplissements aussi : ils racontent une campagne, pas une sauvegarde.
   progress.achievements = [];
+  // Idem des compteurs d'usure qui les nourrissent (Jour/nuit, Twister…).
+  progress.tally = { ...EMPTY_TALLY };
   // Le didacticiel guidé reprend lui aussi dès le premier niveau.
   progress.coach = false;
   coach.reset();

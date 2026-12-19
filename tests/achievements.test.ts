@@ -3,7 +3,11 @@ import {
   ACHIEVEMENTS,
   ACHIEVEMENT_IDS,
   DIABLE_RANK,
+  LAMP_FLIPS_GOAL,
+  LUCKY_RANK,
+  ROTATIONS_GOAL,
   SPAGHETTI_WIRES,
+  SWITCH_FLIPS_GOAL,
   evaluateAchievements,
   normalizeEarned,
   type AchievementContext,
@@ -20,6 +24,9 @@ const base = (over: Partial<AchievementContext> = {}): AchievementContext => ({
   fireCurrent: false,
   tutorialAll: false,
   collectionAll: false,
+  lampFlips: 0,
+  rotations: 0,
+  switchFlips: 0,
   ...over,
 });
 
@@ -28,6 +35,7 @@ describe('accomplissements : catalogue', () => {
     expect(new Set(ACHIEVEMENT_IDS).size).toBe(ACHIEVEMENT_IDS.length);
     expect(ACHIEVEMENT_IDS).toEqual([
       'rookie',
+      'lucky',
       'range-50',
       'range-100',
       'range-250',
@@ -38,6 +46,9 @@ describe('accomplissements : catalogue', () => {
       'magasinier',
       'econome',
       'spaghetti',
+      'daynight',
+      'twister',
+      'actionneur',
       'diabolique',
       'infernal',
       'radiateur',
@@ -122,6 +133,22 @@ describe('accomplissements : déblocage', () => {
     expect(evaluateAchievements(base({ shortCurrent: false, wireLength: SPAGHETTI_WIRES }), [])).not.toContain(
       'radiateur',
     );
+  });
+
+  it('Lucky : atteindre le niveau 13 (rang, pas réussite)', () => {
+    expect(evaluateAchievements(base({ rank: LUCKY_RANK - 1 }), [])).not.toContain('lucky');
+    expect(evaluateAchievements(base({ rank: LUCKY_RANK }), [])).toContain('lucky');
+    expect(LUCKY_RANK).toBe(13);
+  });
+
+  it('Jour/nuit, Twister, Va-et-vient : compteurs cumulés, franchis au seuil', () => {
+    expect(evaluateAchievements(base({ lampFlips: LAMP_FLIPS_GOAL - 1 }), [])).not.toContain('daynight');
+    expect(evaluateAchievements(base({ lampFlips: LAMP_FLIPS_GOAL }), [])).toContain('daynight');
+    expect(evaluateAchievements(base({ rotations: ROTATIONS_GOAL - 1 }), [])).not.toContain('twister');
+    expect(evaluateAchievements(base({ rotations: ROTATIONS_GOAL }), [])).toContain('twister');
+    expect(evaluateAchievements(base({ switchFlips: SWITCH_FLIPS_GOAL - 1 }), [])).not.toContain('actionneur');
+    expect(evaluateAchievements(base({ switchFlips: SWITCH_FLIPS_GOAL }), [])).toContain('actionneur');
+    expect([LAMP_FLIPS_GOAL, ROTATIONS_GOAL, SWITCH_FLIPS_GOAL]).toEqual([1000, 1000, 500]);
   });
 
   it('rien ne se déclenche deux fois, et l’ordre suit le catalogue', () => {
