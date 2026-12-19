@@ -100,6 +100,15 @@
           stroke-width="2" />
         <path d="M3.8 12h16.4" fill="none" stroke="currentColor" stroke-width="2" />
       </symbol>
+      <symbol id="ic-fire" viewBox="0 0 24 24">
+        <path d="M12 2.4c1.2 3.2-1.4 4.4-2.5 6.3-1 1.8-.4 3.4.7 4.2-1.7-.2-2.5-1.4-2.7-2.7-1.5 1.6-2.4 3.4-2.4 5.2
+          0 3.6 3.2 6.2 7 6.2s6.9-2.7 6.9-6.3c0-4.7-3.9-6.6-7-12.9Z" fill="currentColor" />
+      </symbol>
+      <symbol id="ic-temp" viewBox="0 0 24 24">
+        <path d="M10 13.6V5a2 2 0 1 1 4 0v8.6a4 4 0 1 1-4 0Z" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linejoin="round" />
+        <circle cx="12" cy="17.4" r="1.7" fill="currentColor" />
+      </symbol>
     </svg>
 
     <!-- La scène 3D occupe tout l'écran ; l'interface est posée par-dessus. -->
@@ -140,7 +149,15 @@
 
     <div id="status" role="status" class="hud-toast"></div>
     <div id="coach" class="coach" role="status" hidden></div>
-    <p id="warning" class="hud-warning" role="alert"></p>
+    <div id="warning" class="hud-warning" role="alert" hidden>
+      <p id="warning-text"></p>
+      <!-- Jauge d'incendie : descend pendant le court-circuit, remonte quand
+           on le coupe ; vide = le circuit entier prend feu. -->
+      <div id="burn-gauge" class="burn-gauge" hidden aria-hidden="true">
+        <div class="burn-gauge-track"><div id="burn-gauge-fill" class="burn-gauge-fill"></div></div>
+        <span id="burn-gauge-label" class="burn-gauge-label"></span>
+      </div>
+    </div>
 
     <aside id="scene-tools" class="hud-scene-tools" aria-label="Ambiance et caméra">
       <label class="backdrop-picker">
@@ -187,6 +204,10 @@
           <span>Niveau suivant</span><svg class="ic" aria-hidden="true"><use href="#ic-right" /></svg>
         </button>
       </div>
+      <!-- Incendie : quand la jauge est vide, les flammes envahissent la zone
+           de schéma ; seule issue, recommencer ou changer de niveau. L'aspect
+           est purement visuel, mais le calque bloque bel et bien les gestes. -->
+      <div id="fire-overlay" class="fire-overlay" hidden aria-hidden="true"></div>
     </section>
 
     <!-- Fenêtre de choix des niveaux (dialogue modal). -->
@@ -300,6 +321,8 @@
           <div id="album-hardware" class="album-grid"></div>
           <h3 class="album-section">Les notions <span class="album-section-hint">débloquées par le tutoriel</span></h3>
           <div id="album-notions" class="album-grid"></div>
+          <h3 class="album-section">Les accomplissements <span class="album-section-hint">défis secrets de la campagne</span></h3>
+          <div id="album-achievements" class="album-grid"></div>
         </div>
       </div>
     </div>

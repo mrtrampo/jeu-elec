@@ -74,6 +74,9 @@ export class Board {
   /** Nombre autorisé de chaque sorte de composant (niveau courant). */
   private budget: Partial<Record<ComponentKind, number>> = {};
   private budgetSet = false;
+  /** Verrou d'incendie : plus aucun geste n'est accepté sur le plan (l'état
+   *  bloquant du jeu n'offre que « Recommencer » ou changer de niveau). */
+  private locked = false;
   private paletteBtns = new Map<
     ComponentKind,
     { btn: HTMLButtonElement; badge: HTMLSpanElement; sym: HTMLElement }
@@ -120,6 +123,16 @@ export class Board {
   }
 
   // --- API publique ---------------------------------------------------------
+
+  /**
+   * Verrouille (ou déverrouille) toute interaction sur le plan : les gestes,
+   * les outils et le clavier sont ignorés tant que le verrou est posé.
+   */
+  setLocked(locked: boolean): void {
+    this.locked = locked;
+    if (locked) this.svg.dataset['locked'] = 'true';
+    else delete this.svg.dataset['locked'];
+  }
 
   exportSchematic(): Schematic {
     return {
@@ -178,10 +191,12 @@ export class Board {
     this.wireStart = null;
     // À chaque début de niveau, la sélection repart des réglages par défaut :
     // la pile est prise dans la réserve, prête à être posée, symbole non
-    // tourné. (setTool doit rester après la vidange des sélections ci-dessus.)
+    // tourné. (setTool doit rester après la vidange des sélections ci-dessus ;
+    // applyTool : le rechargement d'un niveau déverrouillé doit fonctionner
+    // même si le plan est encore verrouillé, l'appelant déverrouille autour.)
     this.rot = 0;
     this.syncPaletteOrientation();
-    this.setTool('battery');
+    this.applyTool('battery');
     for (const c of this.components) {
       this.nextIds[c.kind] = Math.max(this.nextIds[c.kind], this.maxIdOf(c.kind) + 1);
     }
@@ -400,6 +415,12 @@ export class Board {
   }
 
   setTool(tool: Tool): void {
+    if (this.locked) return;
+    this.applyTool(tool);
+  }
+
+  /** Application de l'outil sans égard au verrou (utilisé par `load`). */
+  private applyTool(tool: Tool): void {
     this.tool = tool;
     this.wireStart = null;
     this.dragId = null;
@@ -426,6 +447,7 @@ export class Board {
 
   /** Tourne l'élément en cours (bouton du panneau) : sélection ou prévisualisation. */
   rotateCurrent(): void {
+    if (this.locked) return;
     this.rotate(1);
   }
 
@@ -1033,6 +1055,7 @@ export class Board {
     el.setAttribute('draggable', 'false');
     el.addEventListener('dragstart', (e) => e.preventDefault());
     el.addEventListener('pointerdown', (e) => {
+      if (this.locked) return;
       el.setPointerCapture(e.pointerId);
       const p = this.cellOf(e);
       if (this.tool === 'erase') {
@@ -1102,6 +1125,7 @@ export class Board {
       this.flushMsgs();
     });
     el.addEventListener('pointermove', (e) => {
+      if (this.locked) return;
       const p = this.cellOf(e);
       this.cursor = p;
       if (this.tool === 'erase') {
@@ -1118,6 +1142,7 @@ export class Board {
       this.render();
     });
     el.addEventListener('pointerup', (e) => {
+      if (this.locked) return;
       const p = this.cellOf(e);
       // Fin d'un glisser (outil Sélection) : on relâche sur la destination.
       if (this.dragId !== null || this.dragWire) {
@@ -1167,6 +1192,7 @@ export class Board {
       if (this.tool !== 'wire') this.render();
     });
     window.addEventListener('keydown', (e) => {
+      if (this.locked) return;
       if ((e.target as HTMLElement | null)?.closest('input, textarea, select')) return;
       if (e.key === 'r' || e.key === 'R') {
         this.rotate();

@@ -2584,3 +2584,138 @@ html[data-ui='phone'] .tutorial-page p {
   line-height: 1.35;
   color: var(--ink-dim);
 }
+
+/* ----------------------------------------------------------------------------
+   Incendie de la pile (court-circuit persistant) : jauge sous l'avertisseur,
+   puis feu bloquant qui envahit la zone de schéma.
+---------------------------------------------------------------------------- */
+
+/* L'avertisseur est maintenant un conteneur : texte + jauge. */
+.hud-warning p {
+  margin: 0;
+}
+
+.burn-gauge {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.burn-gauge-track {
+  flex: 1;
+  height: 9px;
+  border-radius: 99px;
+  background: rgba(32, 18, 10, 0.28);
+  overflow: hidden;
+}
+
+/* La jauge se vide de la droite vers la gauche : plein = jauge entière,
+   vide = le feu prend. Le dégradé froid→chaud est fixe, c'est sa largeur
+   qui brûle. */
+.burn-gauge-fill {
+  height: 100%;
+  width: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #e01c00 0%, #ff7b00 55%, #ffd23f 100%);
+  transform-origin: left;
+}
+
+.burn-gauge-label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Le feu : calque animé sur la zone de schéma (le plan lui-même est verrouillé
+   par le jeu — ici le calque rend l'interdiction tangible, y compris au clic). */
+.fire-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: auto;
+  background:
+    radial-gradient(120% 85% at 50% 118%, rgba(255, 240, 180, 0.95) 0%, rgba(255, 150, 20, 0.9) 34%, transparent 62%),
+    radial-gradient(70% 60% at 22% 112%, rgba(255, 210, 60, 0.9) 0%, transparent 55%),
+    radial-gradient(80% 70% at 82% 116%, rgba(255, 90, 0, 0.9) 0%, transparent 60%),
+    linear-gradient(180deg, rgba(20, 6, 0, 0.62) 0%, rgba(120, 30, 0, 0.25) 45%, rgba(255, 120, 10, 0.28) 100%);
+  animation: fire-flicker 0.62s ease-in-out infinite alternate;
+}
+
+/* Fumée + brûlure aux bords, sous les flammes. */
+.fire-overlay::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(140% 90% at 50% -12%, rgba(10, 8, 8, 0.72) 0%, transparent 46%),
+    radial-gradient(100% 70% at 12% 8%, rgba(40, 30, 26, 0.5) 0%, transparent 42%);
+}
+
+/* Langues de feu qui montent du bord bas. */
+.fire-overlay::after {
+  content: '';
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  bottom: -14%;
+  height: 55%;
+  background:
+    radial-gradient(34% 80% at 18% 100%, rgba(255, 220, 120, 0.95) 0%, transparent 70%),
+    radial-gradient(30% 95% at 46% 100%, rgba(255, 160, 30, 0.95) 0%, transparent 70%),
+    radial-gradient(36% 85% at 78% 100%, rgba(255, 90, 0, 0.95) 0%, transparent 70%);
+  filter: blur(2px);
+  animation: fire-sway 0.9s ease-in-out infinite alternate-reverse;
+}
+
+@keyframes fire-flicker {
+  from {
+    filter: brightness(0.86) saturate(1.1);
+  }
+  to {
+    filter: brightness(1.18) saturate(1.35);
+  }
+}
+
+@keyframes fire-sway {
+  from {
+    transform: translateX(-2.5%) scaleY(0.92);
+  }
+  to {
+    transform: translateX(2.5%) scaleY(1.06);
+  }
+}
+
+/* Incendie en cours : le monde entier prend une teinte de brasier (vignette
+   sur toute la fenêtre), le plan est rendu inerte, les indices sont morts. */
+html[data-fire] #scene {
+  filter: sepia(0.35) saturate(1.6) brightness(0.82) hue-rotate(-18deg);
+}
+
+html[data-fire] body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  background:
+    radial-gradient(130% 75% at 50% 118%, rgba(255, 130, 10, 0.4) 0%, transparent 55%),
+    radial-gradient(120% 120% at 50% 50%, transparent 52%, rgba(80, 10, 0, 0.5) 100%);
+  animation: fire-flicker 0.8s ease-in-out infinite alternate;
+}
+
+html[data-fire] #board {
+  pointer-events: none;
+  filter: saturate(0.5) brightness(0.8);
+}
+
+/* En animations réduites : le feu reste (il est informatif) mais ne danse pas. */
+@media (prefers-reduced-motion: reduce) {
+  .fire-overlay,
+  .fire-overlay::after,
+  html[data-fire] body::after {
+    animation: none;
+  }
+}

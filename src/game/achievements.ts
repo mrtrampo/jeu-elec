@@ -1,0 +1,180 @@
+// ---------------------------------------------------------------------------
+// Accomplissements — logique pure, testée sans DOM.
+//
+// L'échelle de progression « bisous » du jeu : une poignée de défis au-delà
+// des niveaux, du premier succès au circuit qui part en flammes. Comme les
+// pièces de l'album, les clés sont **stables et indépendantes des ids de
+// niveaux** (elles survivent aux renumérotations de la campagne) ; seuls les
+// clin d'œil « 666 » regardent un rang — garanti par le calibrage du tri
+// canonique (drapeau `diable`, voir scripts/integrate-levels.ts).
+//
+// Le module ne fait que décider, selon un instantané du monde, ce qui vient
+// d'être débloqué ; c'est main.ts qui déclenche l'évaluation aux moments
+// utiles (niveau atteint, validation, court-circuit, incendie, récoltes).
+// ---------------------------------------------------------------------------
+
+/** Rang du niveau « clin d'œil du diable » (court-circuitable, voir types.ts). */
+export const DIABLE_RANK = 666;
+
+/** Seuil « nid de fils » : surface de la grille saturée (70 points, pile + 1
+ *  composant occupés) — les badges Économe inverse et Spaghetti/Radiateur. */
+export const SPAGHETTI_WIRES = 66;
+
+/** Instantané du monde au moment d'une évaluation (frais ou persisté). */
+export interface AchievementContext {
+  /** Rang (1-based) du niveau courant : « atteint », pas forcément réussi. */
+  rank: number;
+  /** Niveaux réussis au total. */
+  solvedCount: number;
+  /** Taille de la campagne. */
+  solvedTotal: number;
+  /** Le niveau courant vient juste d'être validé (clic de vérification). */
+  solvedCurrent: boolean;
+  /** Longueur des fils de la copie (segments-unités de la grille). */
+  wireLength: number;
+  /** Un court-circuit dangereux court en ce moment dans la boîte 3D. */
+  shortCurrent: boolean;
+  /** Le feu vient de prendre dans le niveau courant. */
+  fireCurrent: boolean;
+  /** Toutes les pages du tutoriel sont débloquées. */
+  tutorialAll: boolean;
+  /** Toutes les pièces matérielles de l'album sont récoltées. */
+  collectionAll: boolean;
+}
+
+export interface AchievementDef {
+  /** Clé stable, persistée dans progress.achievements. */
+  id: string;
+  name: string;
+  /** Critère, tel qu'affiché dans l'album (déjà gagnée ou cadenas). */
+  desc: string;
+  /** Identifiant de l'icône SVG (#ic-…). */
+  icon: string;
+  test: (c: AchievementContext) => boolean;
+}
+
+/** Le catalogue, dans l'ordre d'affichage de l'album. */
+export const ACHIEVEMENTS: readonly AchievementDef[] = [
+  {
+    id: 'rookie',
+    name: 'Rookie',
+    desc: 'Réussis ton tout premier niveau.',
+    icon: 'bolt',
+    test: (c) => c.solvedCount >= 1,
+  },
+  {
+    id: 'range-50',
+    name: 'Montée en tension',
+    desc: 'Atteins le niveau 50.',
+    icon: 'bulb',
+    test: (c) => c.rank >= 50,
+  },
+  {
+    id: 'range-100',
+    name: 'Cent allumées',
+    desc: 'Atteins le niveau 100.',
+    icon: 'bulb',
+    test: (c) => c.rank >= 100,
+  },
+  {
+    id: 'range-250',
+    name: 'Haute tension',
+    desc: 'Atteins le niveau 250.',
+    icon: 'bolt',
+    test: (c) => c.rank >= 250,
+  },
+  {
+    id: 'range-500',
+    name: 'Très haute tension',
+    desc: 'Atteins le niveau 500.',
+    icon: 'bolt',
+    test: (c) => c.rank >= 500,
+  },
+  {
+    id: 'range-750',
+    name: 'Tension extrême',
+    desc: 'Atteins le niveau 750.',
+    icon: 'bolt',
+    test: (c) => c.rank >= 750,
+  },
+  {
+    id: 'major',
+    name: 'Major de promo',
+    desc: 'Termine le tout dernier niveau de la campagne.',
+    icon: 'medal',
+    test: (c) => c.solvedTotal >= 1 && c.solvedCount >= c.solvedTotal,
+  },
+  {
+    id: 'archiviste',
+    name: 'Archiviste',
+    desc: 'Débloque toutes les pages du tutoriel.',
+    icon: 'book',
+    test: (c) => c.tutorialAll,
+  },
+  {
+    id: 'magasinier',
+    name: 'Magasinier',
+    desc: 'Récolte toutes les pièces de matériel de l’album.',
+    icon: 'medal',
+    test: (c) => c.collectionAll,
+  },
+  {
+    id: 'econome',
+    name: 'Économe',
+    desc: 'Réussis un niveau sans poser le moindre carreau de fil.',
+    icon: 'target',
+    test: (c) => c.solvedCurrent && c.wireLength === 0,
+  },
+  {
+    id: 'spaghetti',
+    name: 'Spaghetti',
+    desc: `Réussis un niveau avec ${SPAGHETTI_WIRES} carreaux de fil ou plus : un vrai nid !`,
+    icon: 'branch',
+    test: (c) => c.solvedCurrent && c.wireLength >= SPAGHETTI_WIRES,
+  },
+  {
+    id: 'diabolique',
+    name: 'Diabolique',
+    desc: `Déclenche un court-circuit au niveau ${DIABLE_RANK}… le nombre du diable t’attend.`,
+    icon: 'fire',
+    test: (c) => c.shortCurrent && c.rank === DIABLE_RANK,
+  },
+  {
+    id: 'infernal',
+    name: 'Infernal',
+    desc: `Laisse le feu prendre au niveau ${DIABLE_RANK}. Tu l’as voulu.`,
+    icon: 'fire',
+    test: (c) => c.fireCurrent && c.rank === DIABLE_RANK,
+  },
+  {
+    id: 'radiateur',
+    name: 'Radiateur',
+    desc: `Maintiens un court-circuit avec un schéma de ${SPAGHETTI_WIRES} carreaux de fil ou plus : ça chauffe partout.`,
+    icon: 'temp',
+    test: (c) => c.shortCurrent && c.wireLength >= SPAGHETTI_WIRES,
+  },
+  {
+    id: 'pyromane',
+    name: 'Pyromane',
+    desc: 'Laisse un de tes circuits partir en feu. Il ne sera pas récupérable.',
+    icon: 'fire',
+    test: (c) => c.fireCurrent,
+  },
+];
+
+export const ACHIEVEMENT_IDS: readonly string[] = ACHIEVEMENTS.map((a) => a.id);
+
+/** Accomplissements du catalogue présents dans `earned` (ordre du catalogue). */
+export function normalizeEarned(earned: Iterable<string>): string[] {
+  const set = new Set(earned);
+  return ACHIEVEMENT_IDS.filter((id) => set.has(id));
+}
+
+/**
+ * Ce qui vient d'être débloqué à l'instant décrit par `ctx` : les définitions
+ * dont le test passe, hors celles déjà gagnées — dans l'ordre du catalogue.
+ */
+export function evaluateAchievements(ctx: AchievementContext, earned: Iterable<string>): string[] {
+  const have = new Set(earned);
+  return ACHIEVEMENTS.filter((a) => !have.has(a.id) && a.test(ctx)).map((a) => a.id);
+}

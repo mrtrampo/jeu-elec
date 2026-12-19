@@ -56,7 +56,8 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
 
 - `src/game/` : logique **pure et testée sans DOM** — `solver.ts` (MNA, source de vérité),
   `graph.ts` (schéma ↔ graphe + isomorphisme), `validate.ts`, `unionfind.ts`, `types.ts`,
-  `coach.ts` (machine à étapes du didacticiel guidé, alimentée par les gestes réels).
+  `coach.ts` (machine à étapes du didacticiel guidé, alimentée par les gestes réels),
+  `fire.ts` (jauge d'incendie), `achievements.ts` (catalogue des accomplissements).
   Ne pas y importer Three.js ni toucher `document`.
 - Badge « Aux normes » (`rewards.ts`) : superposition, segment superflu, **bout de fil
   qui pend** (extrémité de fil qui n'est aucune borne) et **coude inutile** (chaînon plus
@@ -119,8 +120,22 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   `#album-btn`) et est **rétroactive silencieuse** pour les jalons déjà derrière
   soi (sauvegarde antérieure à l'album, saut par la grille). Les cartes notions
   sont les pages du tutoriel déjà débloquées (`progress.tutorial`, aucune logique
-  nouvelle) ; le compteur global est matériel + notions. `branchCount` est
-  exposée par `progression.ts` (le graphe réduit reste privé).
+  nouvelle) ; le compteur global est matériel + notions + accomplissements.
+  `branchCount` est exposée par `progression.ts` (le graphe réduit reste privé).
+- Les **accomplissements** (`src/game/achievements.ts`, logique pure) sont un
+  catalogue figé de défis (paliers de rang, complétudes d'album/tutoriel,
+  nids de fils, « 666 ») ; clés stables persistées dans `progress.achievements`
+  (jamais d'ids de niveaux en dur, `normalizeEarned` écarte l'inconnu). Seuls
+  « Diabolique » et « Infernal » regardent un rang — `DIABLE_RANK = 666`,
+  garanti par le calibrage du drapeau `diable` (voir Campagne exhaustive). L'état du
+  monde (`rank`, `solvedCurrent`, `wireLength`, `shortCurrent`, `fireCurrent`…)
+  est rassemblé par `main.ts` (`checkAchievements`) : le module ne fait que
+  décider. L'incendie de la pile (`src/game/fire.ts`) : pendant un court-circuit
+  la jauge descend, coupe = refroidissement symétrique, jauge vide = **feu
+  absorbant** — plan verrouillé (`Board.setLocked`), calque `#fire-overlay`,
+  seule issue recommencer/changer de niveau (`clearFire()` à chaque
+  `setLevel`). La jauge ne regarde que `result.shortCircuit` de la boîte 3D.
+  Hooks dev E2E dédiés : `__burn`, `__forceFire`, `__achievements`.
 - L'**ordre des niveaux est canonique** (tri croissant du score de
   `complexityBreakdown` — composantes matérielles **et** stratégies
   pédagogiques détectées par simulation, égalités départagées par inventaire,
@@ -146,6 +161,11 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   `src/levels/migration.ts` (anciens ids → nouveaux), appliquée **une seule
   fois** à la lecture du localStorage (`progress.migratedIds`, `src/main.ts`) —
   la table n'est pas idempotente, ne pas l'appliquer deux fois.
+  **Clin d'œil du diable** : le drapeau `diable` + son poids de tri +
+  `DIABLE_TIE_KEY` placent un niveau court-circuitable **exactement au rang
+  666** (migration versionnée `MIGRATION_STAMP = 2`, `LATEST_SHIFT` ; ne pas
+  réordonner la campagne sans recalibrer ce rang, sinon `DIABLE_RANK` de
+  `achievements.ts` ment).
 - **Détermination de l'interface** : pas de media queries de disposition.
   `applyUiLayout()` (`src/main.ts`) pose trois attributs sur `<html>` —
   `data-ui` (desktop/phone : petit côté ≤ 520 px), `data-flow` (columns/stack :
