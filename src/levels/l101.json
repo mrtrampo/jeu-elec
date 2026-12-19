@@ -1,7 +1,7 @@
 {
   "id": "l101",
-  "title": "Commandes séparées et Étages — 4 lampes, 1 interrupteur (variante 7)",
-  "prompt": "Dans cette boîte se cachent 4 lampes et 1 interrupteur. Interrupteur ouvert, A brille faiblement, B brille faiblement, C reste éteinte et D brille faiblement. Fermez S1 : A luit à peine, B luit à peine, C luit à peine et D brille normalement. Dévissez A : B brille davantage et D s’éteint ou faiblit. Trace le schéma du circuit caché.",
+  "title": "Commandes séparées et Étages — 4 lampes, 1 interrupteur (variante 4)",
+  "prompt": "Dans cette boîte se cachent 4 lampes et 1 interrupteur. Interrupteur ouvert, A brille normalement, B brille faiblement, C reste éteinte et D brille faiblement. Fermez S1 : A brille normalement, B brille faiblement, C brille normalement et D brille faiblement. Dévissez B : D s’éteint ou faiblit. Trace le schéma du circuit caché.",
   "components": [
     {
       "id": "B1",
@@ -72,19 +72,19 @@
     ],
     [
       "B1.neg",
+      "L1.b"
+    ],
+    [
+      "B1.neg",
       "L4.a"
     ],
     [
-      "L1.b",
-      "L2.b"
-    ],
-    [
-      "L1.b",
-      "L4.b"
-    ],
-    [
-      "L1.b",
+      "B1.neg",
       "S1.a"
+    ],
+    [
+      "L2.b",
+      "L4.b"
     ],
     [
       "L3.b",
@@ -101,7 +101,7 @@
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : une seule boucle : la lampe D puis (la lampe A, la lampe B et (la lampe C puis l’interrupteur S1) en dérivation) en série.",
+      "text": "Câblage révélé : 3 branches entre les bornes de la pile : 1) la lampe A ; 2) la lampe B puis la lampe D en série ; 3) la lampe C puis l’interrupteur S1 en série.",
       "reveal": "all"
     }
   ]

@@ -122,3 +122,40 @@ describe('collection de niveaux', () => {
     }
   });
 });
+
+/**
+ * Clin d'œil du diable : le rang 666 de la campagne est calibré (drapeau
+ * `diable` + poids de score + clé de départage du tri canonique) pour être un
+ * niveau court-circuitable — l'accomplissement « Diabolique » (déclencher un
+ * court-circuit au niveau 666) et son jumeau « Infernal » en dépendent.
+ */
+describe('clin d’œil du diable (rang 666)', () => {
+  const diable = LEVELS[665]!;
+
+  it('le niveau 666 est exactement celui marqué « diable »', () => {
+    expect(diable.id).toBe('l666');
+    expect(diable.diable).toBe(true);
+    expect(LEVELS.filter((l) => l.diable).length).toBe(1);
+  });
+
+  it('le niveau 666 peut court-circuiter la pile (certains interrupteurs fermés)', () => {
+    const switches = diable.components.filter((c) => c.kind === 'switch').map((c) => c.id);
+    const lamps = diable.components.filter((c) => c.kind === 'lamp').map((c) => c.id);
+    let shortable = false;
+    for (let m = 0; m < (1 << (switches.length + lamps.length)); m++) {
+      const closed: Record<string, boolean> = {};
+      const present: Record<string, boolean> = {};
+      switches.forEach((id, i) => {
+        closed[id] = ((m >> i) & 1) === 1;
+      });
+      lamps.forEach((id, i) => {
+        present[id] = ((m >> (switches.length + i)) & 1) === 1;
+      });
+      if (simulate(diable, { closed, present }).shortCircuit) {
+        shortable = true;
+        break;
+      }
+    }
+    expect(shortable, 'aucun état ne court-circuite la pile du niveau 666').toBe(true);
+  });
+});

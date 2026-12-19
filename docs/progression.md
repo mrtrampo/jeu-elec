@@ -89,8 +89,8 @@ D détournement · B multi-branches (≥ 2 branches parallèles).
 | 6 | l6 Série — 3 lampes | 35 | S····· |
 | 7 | l7 En dérivation | 43 | SPM··· |
 | 8 | l8 Un interrupteur, une lampe | 46 | SPM··· |
-| 9 | l9 La lampe de tête | 49 | SPM··· |
-| 10 | l10 Deux fois une | 49 | SPM··· |
+| 9 | l9 Deux fois une | 49 | SPM··· |
+| 10 | l10 La lampe de tête | 49 | SPM··· |
 | 11 | l11 Trois en chaîne | 49,5 | S····· |
 | 12 | l12 Les deux interrupteurs | 57 | S····· |
 | 13 | l13 Étages et Dérivation — 3 lampes, 1 interrupteur | 57,5 | SPM··· |
@@ -177,12 +177,12 @@ D détournement · B multi-branches (≥ 2 branches parallèles).
 | 94 | l94 Court-circuit et Étages — 3 lampes, 1 interrupteur | 108,5 | SPMC·· |
 | 95 | l95 Détournement et Commandes séparées — 3 lampes, 1 interrupteur (bis) | 108,5 | ·P··DB |
 | 96 | l96 Détournement et Commandes séparées — 3 lampes, 1 interrupteur (variante 3) | 108,5 | ·P··DB |
-| 97 | l97 Étages et Dérivation — 4 lampes, 1 interrupteur (variante 18) | 108,5 | SPM··B |
-| 98 | l98 Commandes séparées et Étages — 4 lampes, 1 interrupteur (variante 4) | 108,5 | SPM··B |
-| 99 | l99 Commandes séparées et Étages — 4 lampes, 1 interrupteur (variante 5) | 108,5 | SPM··B |
-| 100 | l100 Commandes séparées et Étages — 4 lampes, 1 interrupteur (variante 6) | 108,5 | SPM··B |
-| 101 | l101 Commandes séparées et Étages — 4 lampes, 1 interrupteur (variante 7) | 108,5 | SPM··B |
-| 102 | l102 Commandes séparées et Étages — 4 lampes, 1 interrupteur (variante 8) | 108,5 | SPM··B |
+| 97 | l97 Commandes séparées et Étages — 4 lampes, 1 interrupteur (variante 6) | 108,5 | SPM··B |
+| 98 | l98 Commandes séparées et Étages — 4 lampes, 1 interrupteur (variante 7) | 108,5 | SPM··B |
+| 99 | l99 Commandes séparées et Étages — 4 lampes, 1 interrupteur (variante 8) | 108,5 | SPM··B |
+| 100 | l100 Étages et Dérivation — 4 lampes, 1 interrupteur (variante 18) | 108,5 | SPM··B |
+| 101 | l101 Commandes séparées et Étages — 4 lampes, 1 interrupteur (variante 4) | 108,5 | SPM··B |
+| 102 | l102 Commandes séparées et Étages — 4 lampes, 1 interrupteur (variante 5) | 108,5 | SPM··B |
 | 103 | l103 Étages et Dérivation — 3 lampes, 2 interrupteurs (variante 6) | 109 | SPM··B |
 | 104 | l104 Série — 4 lampes, 2 interrupteurs | 110 | S····· |
 | 105 | l105 Étages et Dérivation — 3 lampes, 2 interrupteurs (variante 10) | 110,5 | SPM··B |
@@ -743,10 +743,10 @@ D détournement · B multi-branches (≥ 2 branches parallèles).
 | 660 | l660 Détournement et Commandes séparées — 4 lampes, 2 interrupteurs (variante 168) | 200,5 | SPM·DB |
 | 661 | l661 Cascade | 200,5 | SPM·DB |
 | 662 | l662 Court-circuit et Détournement — 4 lampes, 2 interrupteurs (variante 3) | 201 | SPMCDB |
-| 663 | l663 Court-circuit et Détournement — 4 lampes, 2 interrupteurs (variante 4) | 201 | SPMCDB |
-| 664 | l664 Détournement et Étages — 4 lampes, 2 interrupteurs (variante 52) | 202 | SPM·DB |
-| 665 | l665 Détournement et Étages — 4 lampes, 2 interrupteurs (variante 56) | 202 | SPM·DB |
-| 666 | l666 Détournement et Commandes séparées — 4 lampes, 2 interrupteurs (variante 149) | 202 | SPM·DB |
+| 663 | l663 Détournement et Étages — 4 lampes, 2 interrupteurs (variante 52) | 202 | SPM·DB |
+| 664 | l664 Détournement et Étages — 4 lampes, 2 interrupteurs (variante 56) | 202 | SPM·DB |
+| 665 | l665 Détournement et Commandes séparées — 4 lampes, 2 interrupteurs (variante 149) | 202 | SPM·DB |
+| 666 | l666 Court-circuit et Détournement — 4 lampes, 2 interrupteurs (variante 4) | 202 | SPMCDB |
 | 667 | l667 Détournement et Commandes séparées — 4 lampes, 2 interrupteurs (variante 150) | 202 | SPM·DB |
 | 668 | l668 Détournement et Commandes séparées — 4 lampes, 2 interrupteurs (variante 159) | 202 | SPM·DB |
 | 669 | l669 Détournement et Commandes séparées — 4 lampes, 2 interrupteurs (variante 170) | 202 | SPM·DB |

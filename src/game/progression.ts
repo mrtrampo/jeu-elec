@@ -249,6 +249,13 @@ export interface ScoreParams {
   wire: number;
   /** Coût par indice (longueur de l'accompagnement prévu). */
   hint: number;
+  /**
+   * Bonus « clin d'œil du diable » (valeur à la main, pas une mesure de
+   * complexité) : posé sur le niveau marqué `diable`, il le remonte pile dans
+   * la grappe de score du rang 666, où sa clé de départage le fait atterrir
+   * exactement en 666ᵉ position (voir `scripts/integrate-levels.ts`).
+   */
+  diable: number;
 }
 
 /**
@@ -278,6 +285,7 @@ export const DEFAULT_SCORE_PARAMS: ScoreParams = {
   ccPerState: 0.5,
   wire: 1.5,
   hint: 1,
+  diable: 1,
 };
 
 /** Somme des `count` premiers coûts marginaux (extrapolation raide au-delà). */
@@ -370,6 +378,9 @@ export function complexityBreakdown(
     branchPts,
   );
   push('strategies', 'Stratégies', strategyBits.join(', ') || 'aucune', strategyPoints);
+  if (level.diable) {
+    push('diable', 'Clin d’œil du diable', `calibrage du rang 666 +${params.diable}`, params.diable);
+  }
   push(
     'fil',
     'Économie de fils',

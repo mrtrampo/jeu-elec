@@ -1,6 +1,6 @@
 import './style.css';
 import { LEVELS } from './levels';
-import { migrateLevelId } from './levels/migration';
+import { applyLatestShift, migrateLevelId, MIGRATION_STAMP } from './levels/migration';
 import { Board } from './game/board';
 import { createScene3D } from './game/scene3d';
 import type { Scene3D } from './game/scene3d';
@@ -30,8 +30,14 @@ interface Progress {
   level: number;
   solved: string[];
   schemas: Record<string, Schematic>;
-  /** Progression déjà renumérotée (campagne « exhaustive ») : ne pas migrer deux fois. */
+  /** Progression déjà renumérotée une 1ʳᵉ fois (campagne « exhaustive ») : ne pas rejouer la table composée. */
   migratedIds?: true;
+  /**
+   * Génération de renumérotation suivie par cette sauvegarde (voir
+   * src/levels/migration.ts) : si elle est plus vieille que la campagne,
+   * le décalage récent (LATEST_SHIFT) est appliqué une seule fois.
+   */
+  migrationStamp?: number;
   backdrop?: BackdropName;
   /** Récompenses acquises par niveau (définitives, même après « Recommencer »). */
   rewards: Record<string, StoredRewards>;
@@ -98,14 +104,19 @@ function loadProgress(): Progress {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const p = JSON.parse(raw) as Partial<Progress>;
-      // Sauvegarde antérieure au renumérotage de la campagne (46 niveaux) :
-      // faire suivre les ids enregistrés par la table de migration, une seule fois
-      // (la table n'est pas idempotente — domaines ancien et nouveau se chevauchent).
-      const migrated = p.migratedIds === true;
-      const fix = (ids: string[]): string[] => (migrated ? ids : ids.map(migrateLevelId));
+      // Renumérotations de la campagne (voir src/levels/migration.ts), deux
+      // tables et deux publics, chacun appliqué une seule fois :
+      //  - sauvegarde d'avant la 1ʳᵉ renumérotation (sans migratedIds) :
+      //    table composée ID_MIGRATION (elle mène déjà aux ids courants) ;
+      //  - sauvegarde de la génération précédente (stamp < MIGRATION_STAMP) :
+      //    uniquement le décalage récent LATEST_SHIFT.
+      const legacy = p.migratedIds !== true;
+      const stamp = typeof p.migrationStamp === 'number' ? p.migrationStamp : legacy ? 0 : 1;
+      const remap = legacy ? migrateLevelId : stamp < MIGRATION_STAMP ? applyLatestShift : (id: string): string => id;
+      const fix = (ids: string[]): string[] => ids.map(remap);
       const fixMap = <T>(obj: Record<string, T> | undefined): Record<string, T> => {
         const out: Record<string, T> = {};
-        for (const [k, v] of Object.entries(obj ?? {})) out[migrated ? k : migrateLevelId(k)] = v;
+        for (const [k, v] of Object.entries(obj ?? {})) out[remap(k)] = v;
         return out;
       };
       return {
@@ -113,6 +124,7 @@ function loadProgress(): Progress {
         solved: fix(Array.isArray(p.solved) ? p.solved : []),
         schemas: fixMap(p.schemas && typeof p.schemas === 'object' ? p.schemas : {}) as Record<string, Schematic>,
         migratedIds: true,
+        migrationStamp: MIGRATION_STAMP,
         backdrop: BACKDROPS.includes(p.backdrop as BackdropName) ? (p.backdrop as BackdropName) : 'atelier',
         rewards: fixMap(sanitizeRewards(p.rewards)),
         tutorial: Array.isArray(p.tutorial) ? p.tutorial.filter((id): id is string => typeof id === 'string') : [],
@@ -125,7 +137,7 @@ function loadProgress(): Progress {
   } catch {
     // Progression corrompue : on repart de zéro.
   }
-  return { level: 0, solved: [], schemas: {}, migratedIds: true, backdrop: 'atelier', rewards: {}, tutorial: [], coach: false, collection: [], collectionSeen: 0, ui: sanitizeUi(null) };
+  return { level: 0, solved: [], schemas: {}, migratedIds: true, migrationStamp: MIGRATION_STAMP, backdrop: 'atelier', rewards: {}, tutorial: [], coach: false, collection: [], collectionSeen: 0, ui: sanitizeUi(null) };
 }
 
 function saveProgress(): void {

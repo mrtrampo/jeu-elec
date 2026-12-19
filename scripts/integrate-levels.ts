@@ -45,6 +45,17 @@ let entries: Entry[] = [
 // NB : le drapeau mayShortCircuit vit désormais dans les données JSON des
 // niveaux (posé à la première intégration) — ne pas le re-ajouter par id, au
 // risque de le coller sur de nouveaux niveaux portant ces numéros.
+//
+// Clin d'œil du diable : le niveau marqué `diable` (court-circuitable) porte
+// un bonus de score (poids `diable` de progression.ts) qui le fait atterrir
+// dans la grappe de score du rang 666, et sa clé de départage « l6665 » le
+// range lexicographiquement après « l666 » et avant « l667 ». La grappe
+// commençant un rang plus bas (le niveau diable vide son propre rang en
+// montant), il se retrouve exactement en 666ᵉ position. Vérifié après le tri :
+// si le calibrage casse, le script échoue au lieu de produire une campagne
+// muette pour l'accomplissement « Diabolique ».
+const DIABLE_TIE_KEY = 'l6665';
+const DIABLE_RANK = 666;
 const scoreOf = (e: Entry): number => complexityBreakdown(e.def).total;
 entries.sort((a, b) => {
   const d = scoreOf(a) - scoreOf(b);
@@ -53,10 +64,22 @@ entries.sort((a, b) => {
   const nB = b.def.components.length;
   if (nA !== nB) return nA - nB;
   if (a.isNew !== b.isNew) return a.isNew ? 1 : -1;
-  const kA = a.candidate?.key ?? a.oldId ?? '';
-  const kB = b.candidate?.key ?? b.oldId ?? '';
+  const kA = a.def.diable ? DIABLE_TIE_KEY : a.candidate?.key ?? a.oldId ?? '';
+  const kB = b.def.diable ? DIABLE_TIE_KEY : b.candidate?.key ?? b.oldId ?? '';
   return kA.localeCompare(kB);
 });
+{
+  const diableIdx = entries.findIndex((e) => e.def.diable);
+  if (diableIdx !== DIABLE_RANK - 1) {
+    throw new Error(
+      diableIdx < 0
+        ? `aucun niveau marqué « diable » — le clin d'œil du rang ${DIABLE_RANK} est perdu`
+        : `le niveau « diable » tombe au rang ${diableIdx + 1}, pas ${DIABLE_RANK} — ` +
+          "recalibrer le poids `diable` (progression.ts) et la clé de départage (ce script)",
+    );
+  }
+  console.log(`clin d'œil du diable : rang ${DIABLE_RANK} = un niveau court-circuitable ✓`);
+}
 
 // Règle didactique « danger avant détournement » : calibrée dans les POIDS
 // (surbonus « détournement subtil » de src/game/progression.ts), plus aucune
@@ -87,7 +110,7 @@ console.log(
 );
 
 // --- 3. JSON de niveaux ------------------------------------------------------------
-const KEEP_ORDER = ['id', 'title', 'prompt', 'goal', 'mayShortCircuit', 'components', 'links', 'wireTarget', 'hints'];
+const KEEP_ORDER = ['id', 'title', 'prompt', 'goal', 'mayShortCircuit', 'diable', 'components', 'links', 'wireTarget', 'hints'];
 const written = new Set<string>();
 for (const e of entries) {
   const id = e.def.id;
@@ -178,7 +201,10 @@ export { LEVELS };
 // campagne publiée), jamais les ids intermédiaires de la campagne, qui
 // entreraient en collision avec les premiers.
 const prevMigration: Record<string, string> = {};
-for (const m of readFileSync(path('migration.ts'), 'utf8').matchAll(/^\s*"?(l\d+)"?:\s*"(l\d+)",/gm)) {
+// Lire UNIQUEMENT le bloc ID_MIGRATION : LATEST_SHIFT et ID_MIGRATION partagent
+// la même forme, tout capturer composerait deux fois la même génération.
+const migBlock = /export const ID_MIGRATION[^{]*\{([\s\S]*?)\n\};/.exec(readFileSync(path('migration.ts'), 'utf8'))?.[1] ?? '';
+for (const m of migBlock.matchAll(/^\s*"?(l\d+)"?:\s*"(l\d+)",/gm)) {
   prevMigration[m[1]!] = m[2]!;
 }
 const fromPrev: Record<string, string> = {}; // id courant → id de la sauvegarde
@@ -191,15 +217,36 @@ for (const [oldId, newId] of Object.entries(migration)) {
 if (Object.keys(prevMigration).length) {
   console.log(`migration : composée avec la table existante (${Object.keys(prevMigration).length} clés)`);
 }
+// Version de la table : les sauvegardes publiées sous une génération donnée
+// portent la leur (progress.migrationStamp) et ne reçoivent QUE le décalage
+// de la génération suivante (LATEST_SHIFT), appliqué une seule fois — la
+// table composée, elle, ne s'applique qu'aux sauvegardes d'avant la première
+// renumérotation (les clés se chevauchent, deux applications corrompraient).
+const prevStamp = /MIGRATION_STAMP = (\d+)/.exec(readFileSync(path('migration.ts'), 'utf8'))?.[1];
+const stamp = prevStamp ? Number(prevStamp) + 1 : 2;
 writeFileSync(
   path('migration.ts'),
-  `// Table de renumérotation de la campagne (insertion exhaustive des topologies
-// manquantes, ${entries.length} niveaux au total). La progression enregistrée en
-// localStorage avant ces renumérotations stockait d'anciens ids : src/main.ts
-// l'applique à la lecture pour ne rien perdre (table composée à chaque
-// renumérotation, jamais remplacée).
+  `// Table de renumérotation de la campagne (génération ${stamp}, ${entries.length} niveaux
+// au total). La progression enregistrée en localStorage avant ces
+// renumérotations stockait d'anciens ids : src/main.ts la suit à la lecture
+// pour ne rien perdre. Deux tables, deux publics :
+//  - ID_MIGRATION   : composée de TOUTES les renumérotations (ids des
+//    sauvegardes d'avant la première renumérotation → ids actuels) ;
+//  - LATEST_SHIFT   : uniquement la dernière renumérotation (ids de la
+//    génération précédente → ids actuels), appliquée une seule fois aux
+//    sauvegardes marquées de la génération précédente (progress.migrationStamp).
+export const MIGRATION_STAMP = ${stamp};
+
 export const ID_MIGRATION: Record<string, string> = {
 ${Object.entries(finalMigration)
+  .map(([o, n]) => `  ${JSON.stringify(o)}: ${JSON.stringify(n)},`)
+  .join('\n')}
+};
+
+/** Décalage de la dernière renumérotation (génération précédente → actuelle). */
+export const LATEST_SHIFT: Record<string, string> = {
+${Object.entries(migration)
+  .filter(([o, n]) => o !== n)
   .map(([o, n]) => `  ${JSON.stringify(o)}: ${JSON.stringify(n)},`)
   .join('\n')}
 };
@@ -207,6 +254,11 @@ ${Object.entries(finalMigration)
 /** Ancien id → nouveau id (identité si inconnu ou déjà post-migration). */
 export function migrateLevelId(id: string): string {
   return ID_MIGRATION[id] ?? id;
+}
+
+/** Id de la génération précédente → id actuel (identité hors décalage récent). */
+export function applyLatestShift(id: string): string {
+  return LATEST_SHIFT[id] ?? id;
 }
 `,
   'utf8',

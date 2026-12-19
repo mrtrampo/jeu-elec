@@ -397,65 +397,6 @@
         {
           "id": "LB",
           "kind": "lamp",
-          "x": 5,
-          "y": 2,
-          "rot": 1
-        },
-        {
-          "id": "LC",
-          "kind": "lamp",
-          "x": 6,
-          "y": 2,
-          "rot": 1
-        }
-      ],
-      "wires": [
-        {
-          "a": {
-            "x": 3,
-            "y": 1
-          },
-          "b": {
-            "x": 6,
-            "y": 1
-          }
-        },
-        {
-          "a": {
-            "x": 5,
-            "y": 3
-          },
-          "b": {
-            "x": 6,
-            "y": 3
-          }
-        }
-      ]
-    }
-  },
-  "l10": {
-    "wireTarget": 4,
-    "clean": true,
-    "exhaustive": true,
-    "solution": {
-      "components": [
-        {
-          "id": "B1",
-          "kind": "battery",
-          "x": 4,
-          "y": 3,
-          "rot": 0
-        },
-        {
-          "id": "LA",
-          "kind": "lamp",
-          "x": 3,
-          "y": 2,
-          "rot": 1
-        },
-        {
-          "id": "LB",
-          "kind": "lamp",
           "x": 4,
           "y": 1,
           "rot": 0
@@ -487,6 +428,65 @@
           "b": {
             "x": 5,
             "y": 4
+          }
+        }
+      ]
+    }
+  },
+  "l10": {
+    "wireTarget": 4,
+    "clean": true,
+    "exhaustive": true,
+    "solution": {
+      "components": [
+        {
+          "id": "B1",
+          "kind": "battery",
+          "x": 4,
+          "y": 3,
+          "rot": 0
+        },
+        {
+          "id": "LA",
+          "kind": "lamp",
+          "x": 3,
+          "y": 2,
+          "rot": 1
+        },
+        {
+          "id": "LB",
+          "kind": "lamp",
+          "x": 5,
+          "y": 2,
+          "rot": 1
+        },
+        {
+          "id": "LC",
+          "kind": "lamp",
+          "x": 6,
+          "y": 2,
+          "rot": 1
+        }
+      ],
+      "wires": [
+        {
+          "a": {
+            "x": 3,
+            "y": 1
+          },
+          "b": {
+            "x": 6,
+            "y": 1
+          }
+        },
+        {
+          "a": {
+            "x": 5,
+            "y": 3
+          },
+          "b": {
+            "x": 6,
+            "y": 3
           }
         }
       ]
@@ -6681,6 +6681,275 @@
     }
   },
   "l97": {
+    "wireTarget": 6,
+    "clean": true,
+    "exhaustive": false,
+    "solution": {
+      "components": [
+        {
+          "id": "B1",
+          "kind": "battery",
+          "x": 4,
+          "y": 3,
+          "rot": 0
+        },
+        {
+          "id": "L1",
+          "kind": "lamp",
+          "x": 3,
+          "y": 2,
+          "rot": 1
+        },
+        {
+          "id": "L2",
+          "kind": "lamp",
+          "x": 2,
+          "y": 2,
+          "rot": 1
+        },
+        {
+          "id": "L3",
+          "kind": "lamp",
+          "x": 3,
+          "y": 4,
+          "rot": 1
+        },
+        {
+          "id": "L4",
+          "kind": "lamp",
+          "x": 4,
+          "y": 1,
+          "rot": 0
+        },
+        {
+          "id": "S1",
+          "kind": "switch",
+          "x": 5,
+          "y": 4,
+          "rot": 1
+        }
+      ],
+      "wires": [
+        {
+          "a": {
+            "x": 2,
+            "y": 1
+          },
+          "b": {
+            "x": 3,
+            "y": 1
+          }
+        },
+        {
+          "a": {
+            "x": 2,
+            "y": 3
+          },
+          "b": {
+            "x": 3,
+            "y": 3
+          }
+        },
+        {
+          "a": {
+            "x": 3,
+            "y": 5
+          },
+          "b": {
+            "x": 5,
+            "y": 5
+          }
+        },
+        {
+          "a": {
+            "x": 5,
+            "y": 1
+          },
+          "b": {
+            "x": 5,
+            "y": 3
+          }
+        }
+      ]
+    }
+  },
+  "l98": {
+    "wireTarget": 6,
+    "clean": true,
+    "exhaustive": false,
+    "solution": {
+      "components": [
+        {
+          "id": "B1",
+          "kind": "battery",
+          "x": 4,
+          "y": 3,
+          "rot": 0
+        },
+        {
+          "id": "L1",
+          "kind": "lamp",
+          "x": 3,
+          "y": 2,
+          "rot": 1
+        },
+        {
+          "id": "L2",
+          "kind": "lamp",
+          "x": 2,
+          "y": 2,
+          "rot": 1
+        },
+        {
+          "id": "L3",
+          "kind": "lamp",
+          "x": 1,
+          "y": 3,
+          "rot": 0
+        },
+        {
+          "id": "L4",
+          "kind": "lamp",
+          "x": 4,
+          "y": 1,
+          "rot": 0
+        },
+        {
+          "id": "S1",
+          "kind": "switch",
+          "x": 1,
+          "y": 1,
+          "rot": 0
+        }
+      ],
+      "wires": [
+        {
+          "a": {
+            "x": 0,
+            "y": 1
+          },
+          "b": {
+            "x": 0,
+            "y": 3
+          }
+        },
+        {
+          "a": {
+            "x": 2,
+            "y": 1
+          },
+          "b": {
+            "x": 3,
+            "y": 1
+          }
+        },
+        {
+          "a": {
+            "x": 2,
+            "y": 3
+          },
+          "b": {
+            "x": 3,
+            "y": 3
+          }
+        },
+        {
+          "a": {
+            "x": 5,
+            "y": 1
+          },
+          "b": {
+            "x": 5,
+            "y": 3
+          }
+        }
+      ]
+    }
+  },
+  "l99": {
+    "wireTarget": 6,
+    "clean": true,
+    "exhaustive": false,
+    "solution": {
+      "components": [
+        {
+          "id": "B1",
+          "kind": "battery",
+          "x": 4,
+          "y": 3,
+          "rot": 0
+        },
+        {
+          "id": "L1",
+          "kind": "lamp",
+          "x": 3,
+          "y": 2,
+          "rot": 1
+        },
+        {
+          "id": "L2",
+          "kind": "lamp",
+          "x": 2,
+          "y": 2,
+          "rot": 1
+        },
+        {
+          "id": "L3",
+          "kind": "lamp",
+          "x": 5,
+          "y": 2,
+          "rot": 1
+        },
+        {
+          "id": "S1",
+          "kind": "switch",
+          "x": 6,
+          "y": 1,
+          "rot": 0
+        },
+        {
+          "id": "L4",
+          "kind": "lamp",
+          "x": 7,
+          "y": 2,
+          "rot": 1
+        }
+      ],
+      "wires": [
+        {
+          "a": {
+            "x": 2,
+            "y": 1
+          },
+          "b": {
+            "x": 5,
+            "y": 1
+          }
+        },
+        {
+          "a": {
+            "x": 2,
+            "y": 3
+          },
+          "b": {
+            "x": 3,
+            "y": 3
+          }
+        },
+        {
+          "a": {
+            "x": 5,
+            "y": 3
+          },
+          "b": {
+            "x": 7,
+            "y": 3
+          }
+        }
+      ]
+    }
+  },
+  "l100": {
     "wireTarget": 8,
     "clean": true,
     "exhaustive": false,
@@ -6773,7 +7042,7 @@
       ]
     }
   },
-  "l98": {
+  "l101": {
     "wireTarget": 6,
     "clean": true,
     "exhaustive": false,
@@ -6866,7 +7135,7 @@
       ]
     }
   },
-  "l99": {
+  "l102": {
     "wireTarget": 6,
     "clean": true,
     "exhaustive": false,
@@ -6943,275 +7212,6 @@
           },
           "b": {
             "x": 5,
-            "y": 3
-          }
-        }
-      ]
-    }
-  },
-  "l100": {
-    "wireTarget": 6,
-    "clean": true,
-    "exhaustive": false,
-    "solution": {
-      "components": [
-        {
-          "id": "B1",
-          "kind": "battery",
-          "x": 4,
-          "y": 3,
-          "rot": 0
-        },
-        {
-          "id": "L1",
-          "kind": "lamp",
-          "x": 3,
-          "y": 2,
-          "rot": 1
-        },
-        {
-          "id": "L2",
-          "kind": "lamp",
-          "x": 2,
-          "y": 2,
-          "rot": 1
-        },
-        {
-          "id": "L3",
-          "kind": "lamp",
-          "x": 3,
-          "y": 4,
-          "rot": 1
-        },
-        {
-          "id": "L4",
-          "kind": "lamp",
-          "x": 4,
-          "y": 1,
-          "rot": 0
-        },
-        {
-          "id": "S1",
-          "kind": "switch",
-          "x": 5,
-          "y": 4,
-          "rot": 1
-        }
-      ],
-      "wires": [
-        {
-          "a": {
-            "x": 2,
-            "y": 1
-          },
-          "b": {
-            "x": 3,
-            "y": 1
-          }
-        },
-        {
-          "a": {
-            "x": 2,
-            "y": 3
-          },
-          "b": {
-            "x": 3,
-            "y": 3
-          }
-        },
-        {
-          "a": {
-            "x": 3,
-            "y": 5
-          },
-          "b": {
-            "x": 5,
-            "y": 5
-          }
-        },
-        {
-          "a": {
-            "x": 5,
-            "y": 1
-          },
-          "b": {
-            "x": 5,
-            "y": 3
-          }
-        }
-      ]
-    }
-  },
-  "l101": {
-    "wireTarget": 6,
-    "clean": true,
-    "exhaustive": false,
-    "solution": {
-      "components": [
-        {
-          "id": "B1",
-          "kind": "battery",
-          "x": 4,
-          "y": 3,
-          "rot": 0
-        },
-        {
-          "id": "L1",
-          "kind": "lamp",
-          "x": 3,
-          "y": 2,
-          "rot": 1
-        },
-        {
-          "id": "L2",
-          "kind": "lamp",
-          "x": 2,
-          "y": 2,
-          "rot": 1
-        },
-        {
-          "id": "L3",
-          "kind": "lamp",
-          "x": 1,
-          "y": 3,
-          "rot": 0
-        },
-        {
-          "id": "L4",
-          "kind": "lamp",
-          "x": 4,
-          "y": 1,
-          "rot": 0
-        },
-        {
-          "id": "S1",
-          "kind": "switch",
-          "x": 1,
-          "y": 1,
-          "rot": 0
-        }
-      ],
-      "wires": [
-        {
-          "a": {
-            "x": 0,
-            "y": 1
-          },
-          "b": {
-            "x": 0,
-            "y": 3
-          }
-        },
-        {
-          "a": {
-            "x": 2,
-            "y": 1
-          },
-          "b": {
-            "x": 3,
-            "y": 1
-          }
-        },
-        {
-          "a": {
-            "x": 2,
-            "y": 3
-          },
-          "b": {
-            "x": 3,
-            "y": 3
-          }
-        },
-        {
-          "a": {
-            "x": 5,
-            "y": 1
-          },
-          "b": {
-            "x": 5,
-            "y": 3
-          }
-        }
-      ]
-    }
-  },
-  "l102": {
-    "wireTarget": 6,
-    "clean": true,
-    "exhaustive": false,
-    "solution": {
-      "components": [
-        {
-          "id": "B1",
-          "kind": "battery",
-          "x": 4,
-          "y": 3,
-          "rot": 0
-        },
-        {
-          "id": "L1",
-          "kind": "lamp",
-          "x": 3,
-          "y": 2,
-          "rot": 1
-        },
-        {
-          "id": "L2",
-          "kind": "lamp",
-          "x": 2,
-          "y": 2,
-          "rot": 1
-        },
-        {
-          "id": "L3",
-          "kind": "lamp",
-          "x": 5,
-          "y": 2,
-          "rot": 1
-        },
-        {
-          "id": "S1",
-          "kind": "switch",
-          "x": 6,
-          "y": 1,
-          "rot": 0
-        },
-        {
-          "id": "L4",
-          "kind": "lamp",
-          "x": 7,
-          "y": 2,
-          "rot": 1
-        }
-      ],
-      "wires": [
-        {
-          "a": {
-            "x": 2,
-            "y": 1
-          },
-          "b": {
-            "x": 5,
-            "y": 1
-          }
-        },
-        {
-          "a": {
-            "x": 2,
-            "y": 3
-          },
-          "b": {
-            "x": 3,
-            "y": 3
-          }
-        },
-        {
-          "a": {
-            "x": 5,
-            "y": 3
-          },
-          "b": {
-            "x": 7,
             "y": 3
           }
         }
@@ -58319,96 +58319,6 @@
     }
   },
   "l663": {
-    "wireTarget": 4,
-    "clean": true,
-    "exhaustive": true,
-    "solution": {
-      "components": [
-        {
-          "id": "B1",
-          "kind": "battery",
-          "x": 4,
-          "y": 3,
-          "rot": 0
-        },
-        {
-          "id": "L1",
-          "kind": "lamp",
-          "x": 2,
-          "y": 3,
-          "rot": 0
-        },
-        {
-          "id": "S1",
-          "kind": "switch",
-          "x": 4,
-          "y": 2,
-          "rot": 0
-        },
-        {
-          "id": "S2",
-          "kind": "switch",
-          "x": 3,
-          "y": 4,
-          "rot": 1
-        },
-        {
-          "id": "L2",
-          "kind": "lamp",
-          "x": 5,
-          "y": 4,
-          "rot": 1
-        },
-        {
-          "id": "L4",
-          "kind": "lamp",
-          "x": 2,
-          "y": 5,
-          "rot": 0
-        },
-        {
-          "id": "L3",
-          "kind": "lamp",
-          "x": 1,
-          "y": 4,
-          "rot": 1
-        }
-      ],
-      "wires": [
-        {
-          "a": {
-            "x": 3,
-            "y": 2
-          },
-          "b": {
-            "x": 3,
-            "y": 3
-          }
-        },
-        {
-          "a": {
-            "x": 3,
-            "y": 5
-          },
-          "b": {
-            "x": 5,
-            "y": 5
-          }
-        },
-        {
-          "a": {
-            "x": 5,
-            "y": 2
-          },
-          "b": {
-            "x": 5,
-            "y": 3
-          }
-        }
-      ]
-    }
-  },
-  "l664": {
     "wireTarget": 12,
     "clean": true,
     "exhaustive": false,
@@ -58528,7 +58438,7 @@
       ]
     }
   },
-  "l665": {
+  "l664": {
     "wireTarget": 12,
     "clean": true,
     "exhaustive": false,
@@ -58638,7 +58548,7 @@
       ]
     }
   },
-  "l666": {
+  "l665": {
     "wireTarget": 10,
     "clean": true,
     "exhaustive": false,
@@ -58753,6 +58663,96 @@
           "b": {
             "x": 6,
             "y": 4
+          }
+        }
+      ]
+    }
+  },
+  "l666": {
+    "wireTarget": 4,
+    "clean": true,
+    "exhaustive": true,
+    "solution": {
+      "components": [
+        {
+          "id": "B1",
+          "kind": "battery",
+          "x": 4,
+          "y": 3,
+          "rot": 0
+        },
+        {
+          "id": "L1",
+          "kind": "lamp",
+          "x": 2,
+          "y": 3,
+          "rot": 0
+        },
+        {
+          "id": "S1",
+          "kind": "switch",
+          "x": 4,
+          "y": 2,
+          "rot": 0
+        },
+        {
+          "id": "S2",
+          "kind": "switch",
+          "x": 3,
+          "y": 4,
+          "rot": 1
+        },
+        {
+          "id": "L2",
+          "kind": "lamp",
+          "x": 5,
+          "y": 4,
+          "rot": 1
+        },
+        {
+          "id": "L4",
+          "kind": "lamp",
+          "x": 2,
+          "y": 5,
+          "rot": 0
+        },
+        {
+          "id": "L3",
+          "kind": "lamp",
+          "x": 1,
+          "y": 4,
+          "rot": 1
+        }
+      ],
+      "wires": [
+        {
+          "a": {
+            "x": 3,
+            "y": 2
+          },
+          "b": {
+            "x": 3,
+            "y": 3
+          }
+        },
+        {
+          "a": {
+            "x": 3,
+            "y": 5
+          },
+          "b": {
+            "x": 5,
+            "y": 5
+          }
+        },
+        {
+          "a": {
+            "x": 5,
+            "y": 2
+          },
+          "b": {
+            "x": 5,
+            "y": 3
           }
         }
       ]

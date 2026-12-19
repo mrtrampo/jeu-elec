@@ -58,6 +58,13 @@ export interface LevelDef {
    * les tests tolèrent alors un court-circuit dans les états à interrupteurs fermés.
    */
   mayShortCircuit?: boolean;
+  /**
+   * Clin d'œil du diable : ce niveau (court-circuitable, voisin de 666) est
+   * calibré dans les poids de complexité + la clé de départage du tri canonique
+   * pour se ranger exactement au **rang 666** de la campagne. L'accomplissement
+   * « Diabolique » (court-circuit au niveau 666) dépend de ce positionnement.
+   */
+  diable?: boolean;
   components: ComponentDef[];
   /** Câblage caché : paires de bornes « composant.terminal ». */
   links: string[][];

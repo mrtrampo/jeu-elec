@@ -1,8 +1,14 @@
-// Table de renumérotation de la campagne (insertion exhaustive des topologies
-// manquantes, 788 niveaux au total). La progression enregistrée en
-// localStorage avant ces renumérotations stockait d'anciens ids : src/main.ts
-// l'applique à la lecture pour ne rien perdre (table composée à chaque
-// renumérotation, jamais remplacée).
+// Table de renumérotation de la campagne (génération 2, 788 niveaux
+// au total). La progression enregistrée en localStorage avant ces
+// renumérotations stockait d'anciens ids : src/main.ts la suit à la lecture
+// pour ne rien perdre. Deux tables, deux publics :
+//  - ID_MIGRATION   : composée de TOUTES les renumérotations (ids des
+//    sauvegardes d'avant la première renumérotation → ids actuels) ;
+//  - LATEST_SHIFT   : uniquement la dernière renumérotation (ids de la
+//    génération précédente → ids actuels), appliquée une seule fois aux
+//    sauvegardes marquées de la génération précédente (progress.migrationStamp).
+export const MIGRATION_STAMP = 2;
+
 export const ID_MIGRATION: Record<string, string> = {
   "l1": "l1",
   "l2": "l2",
@@ -11,8 +17,8 @@ export const ID_MIGRATION: Record<string, string> = {
   "l5": "l5",
   "l6": "l7",
   "l7": "l8",
-  "l9": "l9",
-  "l8": "l10",
+  "l8": "l9",
+  "l9": "l10",
   "l10": "l11",
   "l11": "l12",
   "l12": "l15",
@@ -52,7 +58,28 @@ export const ID_MIGRATION: Record<string, string> = {
   "l46": "l759",
 };
 
+/** Décalage de la dernière renumérotation (génération précédente → actuelle). */
+export const LATEST_SHIFT: Record<string, string> = {
+  "l10": "l9",
+  "l9": "l10",
+  "l100": "l97",
+  "l101": "l98",
+  "l102": "l99",
+  "l97": "l100",
+  "l98": "l101",
+  "l99": "l102",
+  "l664": "l663",
+  "l665": "l664",
+  "l666": "l665",
+  "l663": "l666",
+};
+
 /** Ancien id → nouveau id (identité si inconnu ou déjà post-migration). */
 export function migrateLevelId(id: string): string {
   return ID_MIGRATION[id] ?? id;
+}
+
+/** Id de la génération précédente → id actuel (identité hors décalage récent). */
+export function applyLatestShift(id: string): string {
+  return LATEST_SHIFT[id] ?? id;
 }

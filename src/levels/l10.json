@@ -1,7 +1,7 @@
 {
   "id": "l10",
-  "title": "Deux fois une",
-  "prompt": "Trois lampes : A et B forment un tandem qui brille faiblement, C brille fortement toute seule. Dévisse A : B s’éteint, mais C continue à pleine lumière. Trace le schéma.",
+  "title": "La lampe de tête",
+  "prompt": "Les trois lampes n’ont pas la même force : A est la plus brillante, B et C sont faibles mais indépendantes. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -53,7 +53,7 @@
       "B1.neg"
     ],
     [
-      "B1.pos",
+      "LA.b",
       "LC.a"
     ],
     [
@@ -64,14 +64,14 @@
   "wireTarget": 4,
   "hints": [
     {
-      "text": "Deux groupes indépendants : le tandem A-B (faible, car il se partage la tension) et C toute seule (forte)."
+      "text": "Dévisse B : C reste allumée mais leur intensité à toutes change. Tout le courant de la pile passe par A avant de se séparer entre B et C."
     },
     {
-      "text": "Une branche contient deux lampes en série, l’autre branche une seule lampe ; les deux branches sont en dérivation. Voici un premier fil.",
+      "text": "A est sur le chemin principal, en série ; ensuite le courant se sépare entre B et C en dérivation. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : (A en série B) en dérivation avec C. Le tandem se partage la tension : chacun est plus faible que C toute seule.",
+      "text": "Câblage révélé : A en série avant la dérivation de B et C. A reçoit tout le courant du circuit : elle brille plus que ses deux sœurs.",
       "reveal": "all"
     }
   ]
