@@ -1,8 +1,7 @@
 {
   "id": "l759",
-  "title": "Court-circuit et Commandes séparées — 4 lampes, 2 interrupteurs (variante 14)",
-  "prompt": "Dans cette boîte se cachent 4 lampes et 2 interrupteurs. Interrupteurs ouverts, A brille normalement, B brille normalement, C brille normalement et D reste éteinte. Fermez S1 : A brille normalement, B brille normalement, C brille normalement et D reste éteinte. Fermez S2 : A brille normalement, B brille normalement, C brille normalement et D brille normalement. Fermez-les tous les deux : court-circuit, la pile chauffe et tout s’éteint. Trace le schéma du circuit caché.",
-  "mayShortCircuit": true,
+  "title": "Le défi final",
+  "prompt": "Le boss ! S3 éteint A seulement — et les autres brillent alors encore plus. S1 commande C, S2 commande D, et B reste allumée en permanence. Trace le schéma complet.",
   "components": [
     {
       "id": "B1",
@@ -10,42 +9,6 @@
       "terms": [
         "pos",
         "neg"
-      ]
-    },
-    {
-      "id": "L1",
-      "kind": "lamp",
-      "label": "A",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
-      "id": "L2",
-      "kind": "lamp",
-      "label": "B",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
-      "id": "L3",
-      "kind": "lamp",
-      "label": "C",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
-      "id": "L4",
-      "kind": "lamp",
-      "label": "D",
-      "terms": [
-        "a",
-        "b"
       ]
     },
     {
@@ -65,65 +28,110 @@
         "b"
       ],
       "initialClosed": false
+    },
+    {
+      "id": "S3",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
+      "id": "LA",
+      "kind": "lamp",
+      "label": "A",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LB",
+      "kind": "lamp",
+      "label": "B",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LC",
+      "kind": "lamp",
+      "label": "C",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LD",
+      "kind": "lamp",
+      "label": "D",
+      "terms": [
+        "a",
+        "b"
+      ]
     }
   ],
   "links": [
     [
       "B1.pos",
-      "L1.a"
+      "LA.a"
     ],
     [
-      "B1.pos",
-      "L2.a"
+      "LA.b",
+      "LB.b"
     ],
     [
-      "B1.pos",
-      "L3.a"
+      "LB.a",
+      "B1.neg"
     ],
     [
-      "B1.pos",
-      "L4.a"
+      "LA.b",
+      "LC.a"
     ],
     [
-      "B1.pos",
-      "S1.a"
-    ],
-    [
-      "B1.neg",
-      "L1.b"
-    ],
-    [
-      "B1.neg",
-      "L2.b"
-    ],
-    [
-      "B1.neg",
-      "L3.b"
-    ],
-    [
-      "B1.neg",
-      "S2.a"
-    ],
-    [
-      "L4.b",
+      "LC.b",
       "S1.b"
     ],
     [
-      "L4.b",
+      "S1.a",
+      "B1.neg"
+    ],
+    [
+      "LA.b",
+      "LD.a"
+    ],
+    [
+      "LD.b",
       "S2.b"
+    ],
+    [
+      "S2.a",
+      "B1.neg"
+    ],
+    [
+      "S3.b",
+      "B1.pos"
+    ],
+    [
+      "S3.a",
+      "LA.b"
     ]
   ],
   "wireTarget": 10,
   "hints": [
     {
-      "text": "Attention : fermé, l’un des interrupteurs offre un chemin sans aucune lampe — la pile est court-circuitée et les lampes s’éteignent. Compare avec ce que tu observes dans la boîte."
+      "text": "S3 est en parallèle SUR A : fermé, il prend tout le courant et vide A, qui s’éteint. Derrière, trois branches indépendantes : B, (C + S1) et (D + S2)."
     },
     {
-      "text": "Voici un premier fil du câblage caché.",
+      "text": "Chemin principal : A, enjambée par S3. Puis la grande dérivation : B, C + S1, D + S2. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : 4 branches entre les bornes de la pile : 1) la lampe A ; 2) la lampe B ; 3) la lampe C ; 4) l’interrupteur S2 puis (la lampe D et l’interrupteur S1 en dérivation) en série. Fermé en travers de la pile, l’interrupteur court-circuite tout le montage.",
+      "text": "Câblage révélé : [A ∥ S3] — puis [ B ∥ (C + S1) ∥ (D + S2) ]. Bravo : série, dérivation et court-circuit n’ont plus de secret pour toi !",
       "reveal": "all"
     }
   ]

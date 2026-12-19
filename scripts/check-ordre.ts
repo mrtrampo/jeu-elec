@@ -2,11 +2,10 @@
 // (composante « Économie de fils » comprise) et la règle didactique « danger
 // avant détournement » est-elle respectée ? Signale chaque inversion id par id.
 //
-// Règle (scripts/campaign-order.ts) : les niveaux « lampe court-circuitée »
-// (shunt) ne peuvent pas être joués avant le premier vrai court-circuit de
-// pile. integrate-levels les redescend en bloc juste derrière ce premier
-// danger : c'est la seule entorse au score croissant, une inversion boundary
-// (le niveau danger dépasse en score les niveaux détournement qu'il précède).
+// Règle « danger avant détournement » : calibrée dans les POIDS (surbonus
+// « détournement subtil » de src/game/progression.ts), elle est produite par
+// le tri canonique lui-même — le score est donc strictement croissant PARTOUT,
+// sans dérogation ni réparation après tri.
 import { LEVELS } from '../src/levels';
 import { complexityBreakdown, detectStrategies } from '../src/game/progression';
 
@@ -17,12 +16,11 @@ const firstShunt = LEVELS.findIndex((l) => detectStrategies(l).shunt);
 let bad = 0;
 for (let i = 1; i < LEVELS.length; i++) {
   if (scores[i]! >= scores[i - 1]! - 1e-9) continue;
-  if (i === firstCc + 1 && detectStrategies(LEVELS[i]!).shunt) continue; // frontière du bloc réparé
   bad++;
   if (bad <= 30)
     console.log(`inversion : ${LEVELS[i - 1]!.id} (${scores[i - 1]!.toFixed(1)}) > ${LEVELS[i]!.id} (${scores[i]!.toFixed(1)})`);
 }
-console.log(bad === 0 ? 'ordre canonique : score croissant partout (réparation comprise)' : `${bad} inversion(s) — réordonner (integrate-levels) ou assumer`);
+console.log(bad === 0 ? 'ordre canonique : score croissant partout, sans dérogation' : `${bad} inversion(s) — réordonner (integrate-levels) ou assumer`);
 
 const shuntsAvantCc = firstShunt >= 0 && firstShunt < firstCc;
 console.log(

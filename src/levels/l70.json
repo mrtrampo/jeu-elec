@@ -1,7 +1,7 @@
 {
   "id": "l70",
-  "title": "Le tandem à deux clés",
-  "prompt": "La lampe C brille en permanence. Pour allumer le tandem A-B, il faut fermer les DEUX interrupteurs — un seul ne suffit pas. Trace le schéma.",
+  "title": "Poste de contrôle",
+  "prompt": "S1 commande les QUATRE lampes… mais il ne touche à aucune pile ni à aucune lampe : il se trouve ENTRE les deux groupes de lampes. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -13,15 +13,6 @@
     },
     {
       "id": "S1",
-      "kind": "switch",
-      "terms": [
-        "a",
-        "b"
-      ],
-      "initialClosed": false
-    },
-    {
-      "id": "S2",
       "kind": "switch",
       "terms": [
         "a",
@@ -55,49 +46,62 @@
         "a",
         "b"
       ]
+    },
+    {
+      "id": "LD",
+      "kind": "lamp",
+      "label": "D",
+      "terms": [
+        "a",
+        "b"
+      ]
     }
   ],
   "links": [
     [
       "B1.pos",
+      "LA.b"
+    ],
+    [
+      "B1.pos",
+      "LB.b"
+    ],
+    [
+      "LB.a",
       "LA.a"
     ],
     [
-      "LA.b",
-      "LB.a"
-    ],
-    [
-      "LB.b",
+      "LA.a",
       "S1.a"
     ],
     [
       "S1.b",
-      "S2.a"
+      "LC.a"
     ],
     [
-      "S2.b",
-      "B1.neg"
+      "S1.b",
+      "LD.b"
     ],
     [
-      "B1.pos",
+      "LD.a",
       "LC.b"
     ],
     [
-      "LC.a",
+      "LC.b",
       "B1.neg"
     ]
   ],
-  "wireTarget": 3,
+  "wireTarget": 4,
   "hints": [
     {
-      "text": "Deux groupes séparés : C, libre, toujours allumée ; et un tandem A-B dont les deux interrupteurs sont sur le même chemin — les deux clés verrouillent la même porte."
+      "text": "S1 ouvert : rien ne brille. Il est donc sur le chemin UNIQUE que tout le courant parcourt entre le groupe 1 et le groupe 2."
     },
     {
-      "text": "Deux branches en dérivation : dans la première, A, B, S1 et S2 tous en série ; dans la seconde, C toute seule. Voici un premier fil.",
+      "text": "Groupe 1 : A ∥ B. Groupe 2 : C ∥ D. S1 relie les deux groupes, en série au milieu du couloir. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : (A + B + S1 + S2 en série) en dérivation avec C. En série, l’ordre n’a pas d’importance : les deux boutons commandent le tandem.",
+      "text": "Câblage révélé : (A ∥ B) — S1 — (C ∥ D). Un interrupteur en série peut se placer n’importe où sur le chemin principal : ici, au centre.",
       "reveal": "all"
     }
   ]

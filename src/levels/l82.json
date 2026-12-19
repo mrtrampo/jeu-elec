@@ -1,7 +1,7 @@
 {
   "id": "l82",
-  "title": "Commandes séparées et Étages — 3 lampes, 2 interrupteurs (variante 3)",
-  "prompt": "Dans cette boîte se cachent 3 lampes et 2 interrupteurs. Interrupteurs ouverts, A reste éteinte, B reste éteinte et C reste éteinte. Fermez S1 : A brille faiblement, B brille faiblement et C reste éteinte. Fermez S2 : A reste éteinte, B reste éteinte et C reste éteinte. Fermez-les tous les deux : A brille faiblement, B brille faiblement et C brille faiblement. Trace le schéma du circuit caché.",
+  "title": "Triple verrou",
+  "prompt": "Cette lampe rechigne à s’allumer : il faut fermer les TROIS interrupteurs pour la faire briller. Ouvre-en un seul : elle s’éteint. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -9,33 +9,6 @@
       "terms": [
         "pos",
         "neg"
-      ]
-    },
-    {
-      "id": "L1",
-      "kind": "lamp",
-      "label": "A",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
-      "id": "L2",
-      "kind": "lamp",
-      "label": "B",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
-      "id": "L3",
-      "kind": "lamp",
-      "label": "C",
-      "terms": [
-        "a",
-        "b"
       ]
     },
     {
@@ -55,49 +28,59 @@
         "b"
       ],
       "initialClosed": false
+    },
+    {
+      "id": "S3",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
+      "id": "LA",
+      "kind": "lamp",
+      "label": "A",
+      "terms": [
+        "a",
+        "b"
+      ]
     }
   ],
   "links": [
     [
       "B1.pos",
-      "L1.a"
-    ],
-    [
-      "B1.neg",
       "S1.a"
     ],
     [
-      "L1.b",
-      "L2.a"
-    ],
-    [
-      "L1.b",
-      "L3.a"
-    ],
-    [
-      "L2.b",
-      "S1.b"
-    ],
-    [
-      "L2.b",
+      "S1.b",
       "S2.a"
     ],
     [
-      "L3.b",
-      "S2.b"
+      "S2.b",
+      "S3.a"
+    ],
+    [
+      "S3.b",
+      "LA.a"
+    ],
+    [
+      "LA.b",
+      "B1.neg"
     ]
   ],
-  "wireTarget": 4,
+  "wireTarget": 2,
   "hints": [
     {
-      "text": "Chaque interrupteur commande sa propre branche : les lampes s’allument et s’éteignent indépendamment. Compare avec ce que tu observes dans la boîte."
+      "text": "Teste les combinaisons : la lampe brille seulement quand les trois verrous sont fermés. Un chemin unique, trois portes."
     },
     {
-      "text": "Voici un premier fil du câblage caché.",
+      "text": "Les trois interrupteurs sont en série avec la lampe : chacun est un verrou sur le même chemin. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : une seule boucle : l’interrupteur S1 puis la lampe A puis (la lampe B et (la lampe C puis l’interrupteur S2) en dérivation) en série.",
+      "text": "Câblage révélé : pile → trois interrupteurs en série → lampe → pile. En série, l’ordre des interrupteurs ne change rien au fonctionnement.",
       "reveal": "all"
     }
   ]

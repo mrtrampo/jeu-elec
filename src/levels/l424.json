@@ -1,7 +1,7 @@
 {
   "id": "l424",
-  "title": "Détournement et Étages — 4 lampes, 2 interrupteurs (variante 16)",
-  "prompt": "Dans cette boîte se cachent 4 lampes et 2 interrupteurs. Interrupteurs ouverts, A brille faiblement, B luit à peine, C brille faiblement et D luit à peine. Fermez S1 : A brille faiblement, B luit à peine, C brille faiblement et D luit à peine. Fermez S2 : A brille faiblement, B luit à peine, C brille faiblement et D luit à peine. Fermez-les tous les deux : A reste éteinte, B reste éteinte, C brille normalement et D reste éteinte. Dévissez A : B brille davantage, C s’éteint ou faiblit et D brille davantage. Trace le schéma du circuit caché.",
+  "title": "Détournement et Étages — 3 lampes, 2 interrupteurs (variante 11)",
+  "prompt": "Dans cette boîte se cachent 3 lampes et 2 interrupteurs. Interrupteurs ouverts, A brille faiblement, B brille faiblement et C brille faiblement. Fermez S1 : A reste éteinte, B reste éteinte et C brille normalement. Fermez S2 : A reste éteinte, B reste éteinte et C brille normalement. Dévissez A : B brille davantage et C s’éteint ou faiblit. Trace le schéma du circuit caché.",
   "components": [
     {
       "id": "B1",
@@ -33,15 +33,6 @@
       "id": "L3",
       "kind": "lamp",
       "label": "C",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
-      "id": "L4",
-      "kind": "lamp",
-      "label": "D",
       "terms": [
         "a",
         "b"
@@ -80,8 +71,16 @@
       "S1.a"
     ],
     [
+      "B1.pos",
+      "S2.a"
+    ],
+    [
       "B1.neg",
       "L3.a"
+    ],
+    [
+      "L1.b",
+      "L2.b"
     ],
     [
       "L1.b",
@@ -89,22 +88,14 @@
     ],
     [
       "L1.b",
-      "L4.a"
+      "S1.b"
     ],
     [
       "L1.b",
-      "S2.a"
-    ],
-    [
-      "L2.b",
-      "L4.b"
-    ],
-    [
-      "S1.b",
       "S2.b"
     ]
   ],
-  "wireTarget": 8,
+  "wireTarget": 10,
   "hints": [
     {
       "text": "Fermer un interrupteur peut détourner le courant d’une lampe : éteinte alors même que le courant passe, mais par un autre chemin. Compare avec ce que tu observes dans la boîte."
@@ -114,7 +105,7 @@
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : une seule boucle : la lampe C puis (la lampe A, (la lampe B puis la lampe D) et (l’interrupteur S1 puis l’interrupteur S2) en dérivation) en série.",
+      "text": "Câblage révélé : une seule boucle : la lampe C puis (la lampe A, la lampe B, l’interrupteur S1 et l’interrupteur S2 en dérivation) en série.",
       "reveal": "all"
     }
   ]

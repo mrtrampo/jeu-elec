@@ -1,7 +1,7 @@
 {
   "id": "l74",
-  "title": "Étages et Dérivation — 4 lampes (variante 4)",
-  "prompt": "Dans cette boîte se cachent 4 lampes. A brille normalement, B brille normalement, C brille faiblement et D brille faiblement. Dévissez C : D s’éteint ou faiblit. Trace le schéma du circuit caché.",
+  "title": "Étage et bureau",
+  "prompt": "S1 commande tout. Le tandem A-B s’allume toujours ensemble, faiblement ; C, toute seule, s’allume fortement mais seulement avec S2. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -12,7 +12,25 @@
       ]
     },
     {
-      "id": "L1",
+      "id": "S1",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
+      "id": "S2",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
+      "id": "LA",
       "kind": "lamp",
       "label": "A",
       "terms": [
@@ -21,7 +39,7 @@
       ]
     },
     {
-      "id": "L2",
+      "id": "LB",
       "kind": "lamp",
       "label": "B",
       "terms": [
@@ -30,18 +48,9 @@
       ]
     },
     {
-      "id": "L3",
+      "id": "LC",
       "kind": "lamp",
       "label": "C",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
-      "id": "L4",
-      "kind": "lamp",
-      "label": "D",
       "terms": [
         "a",
         "b"
@@ -51,44 +60,44 @@
   "links": [
     [
       "B1.pos",
-      "L1.a"
+      "S1.b"
     ],
     [
-      "B1.pos",
-      "L2.a"
+      "S1.a",
+      "LA.a"
     ],
     [
-      "B1.pos",
-      "L3.a"
+      "LA.b",
+      "LB.a"
     ],
     [
-      "B1.neg",
-      "L1.b"
+      "LB.b",
+      "B1.neg"
     ],
     [
-      "B1.neg",
-      "L2.b"
+      "S1.a",
+      "LC.a"
     ],
     [
-      "B1.neg",
-      "L4.a"
+      "LC.b",
+      "S2.b"
     ],
     [
-      "L3.b",
-      "L4.b"
+      "S2.a",
+      "B1.neg"
     ]
   ],
-  "wireTarget": 6,
+  "wireTarget": 4,
   "hints": [
     {
-      "text": "Ce circuit mélange les deux montages : des lampes se partagent un même chemin, d’autres suivent leur propre branche. Compare avec ce que tu observes dans la boîte."
+      "text": "S1 fermé seul : le tandem A-B, faible. S2 ajoute C à pleine lumière. S2 ne peut rien sans S1."
     },
     {
-      "text": "Voici un premier fil du câblage caché.",
+      "text": "S1 sur le chemin principal, puis deux branches : A en série avec B, et C en série avec S2. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : 3 branches entre les bornes de la pile : 1) la lampe A ; 2) la lampe B ; 3) la lampe C puis la lampe D en série.",
+      "text": "Câblage révélé : S1 général, puis dérivation (A + B) ∥ (C + S2). Le tandem se partage la tension : plus faible que C seule.",
       "reveal": "all"
     }
   ]

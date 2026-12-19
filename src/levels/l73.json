@@ -1,8 +1,7 @@
 {
   "id": "l73",
-  "title": "Court-circuit et Étages — 2 lampes, 1 interrupteur",
-  "prompt": "Dans cette boîte se cachent 2 lampes et 1 interrupteur. Interrupteur ouvert, A brille faiblement et B brille faiblement. Fermez S1 : court-circuit, la pile chauffe et tout s’éteint. Dévissez A : B s’éteint ou faiblit. Trace le schéma du circuit caché.",
-  "mayShortCircuit": true,
+  "title": "Le détour",
+  "prompt": "Fermer l’interrupteur éteint B, tandis que A et C brillent davantage. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -13,7 +12,16 @@
       ]
     },
     {
-      "id": "L1",
+      "id": "S1",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
+      "id": "LA",
       "kind": "lamp",
       "label": "A",
       "terms": [
@@ -22,7 +30,7 @@
       ]
     },
     {
-      "id": "L2",
+      "id": "LB",
       "kind": "lamp",
       "label": "B",
       "terms": [
@@ -31,48 +39,52 @@
       ]
     },
     {
-      "id": "S1",
-      "kind": "switch",
+      "id": "LC",
+      "kind": "lamp",
+      "label": "C",
       "terms": [
         "a",
         "b"
-      ],
-      "initialClosed": false
+      ]
     }
   ],
   "links": [
     [
       "B1.pos",
-      "L1.a"
+      "LA.a"
     ],
     [
-      "B1.pos",
-      "S1.a"
+      "LA.b",
+      "LB.a"
     ],
     [
-      "B1.neg",
-      "L2.a"
+      "LB.b",
+      "LC.b"
     ],
     [
-      "B1.neg",
-      "S1.b"
+      "LC.a",
+      "B1.neg"
     ],
     [
-      "L1.b",
-      "L2.b"
+      "S1.a",
+      "LB.a"
+    ],
+    [
+      "S1.b",
+      "LB.b"
     ]
   ],
-  "wireTarget": 4,
+  "wireTarget": 2,
   "hints": [
     {
-      "text": "Attention : fermé, l’un des interrupteurs offre un chemin sans aucune lampe — la pile est court-circuitée et les lampes s’éteignent. Compare avec ce que tu observes dans la boîte."
+      "text": "Les trois lampes sont sur le même chemin — mais l’interrupteur forme un pont au-dessus de B : fermé, le courant l’emprunte et évite B."
     },
     {
-      "text": "Voici un premier fil du câblage caché.",
+      "text": "A, B, C en série sur la boucle ; et S1 monté en parallèle SUR B uniquement, comme un pont qui l’enjambe. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : 2 branches entre les bornes de la pile : 1) l’interrupteur S1 ; 2) la lampe A puis la lampe B en série. Fermé en travers de la pile, l’interrupteur court-circuite tout le montage.",
+      "text": "Câblage révélé : A — B — C en série, avec S1 en parallèle sur B. Fermé, il court-circuite B : elle s’éteint, et A et C reçoivent un courant plus fort.",
       "reveal": "all"
     }
   ]

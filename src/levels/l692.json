@@ -1,8 +1,7 @@
 {
   "id": "l692",
-  "title": "Court-circuit et Dérivation — 4 lampes, 2 interrupteurs (variante 9)",
-  "prompt": "Dans cette boîte se cachent 4 lampes et 2 interrupteurs. Interrupteurs ouverts, A reste éteinte, B reste éteinte, C reste éteinte et D reste éteinte. Fermez S1 : court-circuit, la pile chauffe et tout s’éteint. Fermez S2 : A brille normalement, B luit à peine, C luit à peine et D luit à peine. Fermez-les tous les deux : court-circuit, la pile chauffe et tout s’éteint. Trace le schéma du circuit caché.",
-  "mayShortCircuit": true,
+  "title": "Étages et Dérivation — 4 lampes, 2 interrupteurs (variante 63)",
+  "prompt": "Dans cette boîte se cachent 4 lampes et 2 interrupteurs. Interrupteurs ouverts, A reste éteinte, B reste éteinte, C reste éteinte et D reste éteinte. Fermez S1 : A reste éteinte, B reste éteinte, C reste éteinte et D reste éteinte. Fermez S2 : A brille normalement, B brille normalement, C reste éteinte et D reste éteinte. Fermez-les tous les deux : A brille normalement, B brille normalement, C brille normalement et D brille normalement. Trace le schéma du circuit caché.",
   "components": [
     {
       "id": "B1",
@@ -74,11 +73,11 @@
     ],
     [
       "B1.pos",
-      "S1.a"
+      "L2.a"
     ],
     [
-      "B1.neg",
-      "S1.b"
+      "B1.pos",
+      "S1.a"
     ],
     [
       "B1.neg",
@@ -86,7 +85,7 @@
     ],
     [
       "L1.b",
-      "L2.a"
+      "L2.b"
     ],
     [
       "L1.b",
@@ -97,29 +96,29 @@
       "L4.a"
     ],
     [
-      "L2.b",
-      "L3.b"
+      "L1.b",
+      "S2.b"
     ],
     [
-      "L2.b",
+      "L3.b",
       "L4.b"
     ],
     [
-      "L2.b",
-      "S2.b"
+      "L3.b",
+      "S1.b"
     ]
   ],
-  "wireTarget": 9,
+  "wireTarget": 39,
   "hints": [
     {
-      "text": "Attention : fermé, l’un des interrupteurs offre un chemin sans aucune lampe — la pile est court-circuitée et les lampes s’éteignent. Compare avec ce que tu observes dans la boîte."
+      "text": "Ce circuit mélange les deux montages : des lampes se partagent un même chemin, d’autres suivent leur propre branche. Compare avec ce que tu observes dans la boîte."
     },
     {
       "text": "Voici un premier fil du câblage caché.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : 2 branches entre les bornes de la pile : 1) l’interrupteur S1 ; 2) l’interrupteur S2 puis la lampe A puis (la lampe B, la lampe C et la lampe D en dérivation) en série. Fermé en travers de la pile, l’interrupteur court-circuite tout le montage.",
+      "text": "Câblage révélé : une seule boucle : l’interrupteur S2 puis (la lampe A, la lampe B et (l’interrupteur S1 puis (la lampe C et la lampe D en dérivation)) en dérivation) en série.",
       "reveal": "all"
     }
   ]

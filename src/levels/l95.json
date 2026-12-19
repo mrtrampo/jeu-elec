@@ -1,8 +1,7 @@
 {
   "id": "l95",
-  "title": "Court-circuit et Dérivation — 2 lampes, 1 interrupteur",
-  "prompt": "Dans cette boîte se cachent 2 lampes et 1 interrupteur. Interrupteur ouvert, A brille normalement et B brille normalement. Fermez S1 : court-circuit, la pile chauffe et tout s’éteint. Trace le schéma du circuit caché.",
-  "mayShortCircuit": true,
+  "title": "Détournement et Commandes séparées — 3 lampes, 1 interrupteur (bis)",
+  "prompt": "Dans cette boîte se cachent 3 lampes et 1 interrupteur. Interrupteur ouvert, A brille normalement, B brille faiblement et C brille faiblement. Fermez S1 : A brille normalement, B reste éteinte et C brille normalement. Dévissez B : C s’éteint ou faiblit. Trace le schéma du circuit caché.",
   "components": [
     {
       "id": "B1",
@@ -25,6 +24,15 @@
       "id": "L2",
       "kind": "lamp",
       "label": "B",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "L3",
+      "kind": "lamp",
+      "label": "C",
       "terms": [
         "a",
         "b"
@@ -59,24 +67,28 @@
     ],
     [
       "B1.neg",
-      "L2.b"
+      "L3.a"
     ],
     [
-      "B1.neg",
+      "L2.b",
+      "L3.b"
+    ],
+    [
+      "L2.b",
       "S1.b"
     ]
   ],
   "wireTarget": 6,
   "hints": [
     {
-      "text": "Attention : fermé, l’un des interrupteurs offre un chemin sans aucune lampe — la pile est court-circuitée et les lampes s’éteignent. Compare avec ce que tu observes dans la boîte."
+      "text": "Fermer un interrupteur peut détourner le courant d’une lampe : éteinte alors même que le courant passe, mais par un autre chemin. Compare avec ce que tu observes dans la boîte."
     },
     {
       "text": "Voici un premier fil du câblage caché.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : 3 branches entre les bornes de la pile : 1) la lampe A ; 2) la lampe B ; 3) l’interrupteur S1. Fermé en travers de la pile, l’interrupteur court-circuite tout le montage.",
+      "text": "Câblage révélé : 2 branches entre les bornes de la pile : 1) la lampe A ; 2) la lampe C puis (la lampe B et l’interrupteur S1 en dérivation) en série.",
       "reveal": "all"
     }
   ]

@@ -1,7 +1,7 @@
 {
   "id": "l477",
-  "title": "Détournement et Commandes séparées — 4 lampes, 2 interrupteurs (variante 127)",
-  "prompt": "Dans cette boîte se cachent 4 lampes et 2 interrupteurs. Interrupteurs ouverts, A brille faiblement, B brille faiblement, C brille faiblement et D brille faiblement. Fermez S1 : A reste éteinte, B brille faiblement, C brille normalement et D brille faiblement. Fermez S2 : A brille faiblement, B brille normalement, C brille faiblement et D reste éteinte. Fermez-les tous les deux : A reste éteinte, B brille normalement, C brille normalement et D reste éteinte. Dévissez A : C s’éteint ou faiblit. Trace le schéma du circuit caché.",
+  "title": "Détournement et Commandes séparées — 4 lampes, 2 interrupteurs (variante 8)",
+  "prompt": "Dans cette boîte se cachent 4 lampes et 2 interrupteurs. Interrupteurs ouverts, A brille normalement, B brille faiblement, C brille faiblement et D brille faiblement. Fermez S1 : A brille normalement, B brille faiblement, C brille faiblement et D brille faiblement. Fermez S2 : A brille normalement, B brille faiblement, C brille faiblement et D brille faiblement. Fermez-les tous les deux : A brille normalement, B brille faiblement, C brille faiblement et D reste éteinte. Dévissez B : C s’éteint ou faiblit et D s’éteint ou faiblit. Trace le schéma du circuit caché.",
   "components": [
     {
       "id": "B1",
@@ -76,38 +76,35 @@
       "L2.a"
     ],
     [
-      "B1.pos",
-      "S1.a"
+      "B1.neg",
+      "L1.b"
     ],
     [
       "B1.neg",
       "L3.a"
     ],
     [
-      "B1.neg",
+      "L2.b",
       "L4.a"
     ],
     [
-      "B1.neg",
-      "S2.a"
-    ],
-    [
-      "L1.b",
-      "L3.b"
-    ],
-    [
-      "L1.b",
-      "S1.b"
-    ],
-    [
       "L2.b",
+      "S1.a"
+    ],
+    [
+      "L3.b",
       "L4.b"
     ],
     [
-      "L2.b",
+      "L3.b",
+      "S2.a"
+    ],
+    [
+      "S1.b",
       "S2.b"
     ]
   ],
+  "wireTarget": 6,
   "hints": [
     {
       "text": "Fermer un interrupteur peut détourner le courant d’une lampe : éteinte alors même que le courant passe, mais par un autre chemin. Compare avec ce que tu observes dans la boîte."
@@ -117,7 +114,7 @@
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : 2 branches entre les bornes de la pile : 1) la lampe C puis (la lampe A et l’interrupteur S1 en dérivation) en série ; 2) la lampe B puis (la lampe D et l’interrupteur S2 en dérivation) en série.",
+      "text": "Câblage révélé : 2 branches entre les bornes de la pile : 1) la lampe A ; 2) la lampe C puis la lampe B puis (la lampe D et (l’interrupteur S1 puis l’interrupteur S2) en dérivation) en série.",
       "reveal": "all"
     }
   ]

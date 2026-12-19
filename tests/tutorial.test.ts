@@ -59,21 +59,23 @@ describe('données du tutoriel', () => {
     const cc = TUTORIAL_PAGES.find((p) => p.id === 'court-circuit')!;
     expect(cc.levelId).toBe(firstCc.id);
     // L'ancien « Le premier danger » (l23 sur 46 niveaux) reste le premier
-    // niveau à court-circuit après le renumérotage exhaustif, le tri par score
-    // et la réparation « danger avant détournement » : rang 37 sur 788 (les
-    // quatre niveaux de détournement qui le précédaient sont passés derrière).
+    // niveau à court-circuit après le renumérotage exhaustif et le tri par
+    // score : rang 37 sur 788, immédiatement suivi du premier détournement
+    // (calibrée dans les poids par `shuntSubtle`, plus de réparation après
+    // tri — voir le test d'adjacence ci-dessous).
     expect(firstCc.id).toBe(ID_MIGRATION['l23']);
     expect(levelIndex(firstCc.id)).toBeGreaterThanOrEqual(36);
   });
 
   it('la lampe court-circuitée n’arrive qu’après le vrai court-circuit', () => {
-    // Règle didactique (scripts/campaign-order.ts) : le « détournement » (une
-    // lampe court-circuitée, stratégie shunt) suppose la notion de danger vue —
+    // Règle didactique calibrée dans les poids (surbonus « détournement
+    // subtil », src/game/progression.ts) : le « détournement » (une lampe
+    // court-circuitée, stratégie shunt) suppose la notion de danger vue —
     // aucun niveau shunt ne doit être joué avant le premier court-circuit de
     // pile, et la page dédiée est pourvue par le premier d'entre eux.
     const firstCcIdx = LEVELS.findIndex((l) => detectStrategies(l).shortCircuit);
     const firstShuntIdx = LEVELS.findIndex((l) => detectStrategies(l).shunt);
-    expect(firstShuntIdx).toBeGreaterThan(firstCcIdx);
+    expect(firstShuntIdx).toBe(firstCcIdx + 1); // adjacents : la succession est le tri canonique lui-même
     const page = TUTORIAL_PAGES.find((p) => p.id === 'lampe-court-circuitee')!;
     expect(page.levelId).toBe(LEVELS[firstShuntIdx]!.id);
     const fournisseur = detectStrategies(LEVELS[firstShuntIdx]!);

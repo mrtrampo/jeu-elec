@@ -1,7 +1,7 @@
 {
   "id": "l72",
-  "title": "Détournement et Commandes séparées — 2 lampes, 2 interrupteurs (variante 3)",
-  "prompt": "Dans cette boîte se cachent 2 lampes et 2 interrupteurs. Interrupteurs ouverts, A reste éteinte et B reste éteinte. Fermez S1 : A reste éteinte et B brille normalement. Fermez S2 : A brille faiblement et B brille faiblement. Fermez-les tous les deux : A reste éteinte et B brille normalement. Trace le schéma du circuit caché.",
+  "title": "Détournement et Commandes séparées — 3 lampes, 1 interrupteur",
+  "prompt": "Dans cette boîte se cachent 3 lampes et 1 interrupteur. Interrupteur ouvert, A brille faiblement, B brille faiblement et C brille faiblement. Fermez S1 : A reste éteinte, B brille faiblement et C brille faiblement. Dévissez A : B s’éteint ou faiblit et C s’éteint ou faiblit. Trace le schéma du circuit caché.",
   "components": [
     {
       "id": "B1",
@@ -30,16 +30,16 @@
       ]
     },
     {
-      "id": "S1",
-      "kind": "switch",
+      "id": "L3",
+      "kind": "lamp",
+      "label": "C",
       "terms": [
         "a",
         "b"
-      ],
-      "initialClosed": false
+      ]
     },
     {
-      "id": "S2",
+      "id": "S1",
       "kind": "switch",
       "terms": [
         "a",
@@ -63,18 +63,18 @@
     ],
     [
       "L1.b",
-      "S2.a"
+      "L3.a"
     ],
     [
-      "L2.b",
+      "L1.b",
       "S1.b"
     ],
     [
       "L2.b",
-      "S2.b"
+      "L3.b"
     ]
   ],
-  "wireTarget": 4,
+  "wireTarget": 2,
   "hints": [
     {
       "text": "Fermer un interrupteur peut détourner le courant d’une lampe : éteinte alors même que le courant passe, mais par un autre chemin. Compare avec ce que tu observes dans la boîte."
@@ -84,7 +84,7 @@
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : une seule boucle : la lampe B puis (l’interrupteur S1 et (la lampe A puis l’interrupteur S2) en dérivation) en série.",
+      "text": "Câblage révélé : une seule boucle : la lampe B puis la lampe C puis (la lampe A et l’interrupteur S1 en dérivation) en série.",
       "reveal": "all"
     }
   ]

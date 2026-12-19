@@ -1,7 +1,7 @@
 {
   "id": "l544",
-  "title": "Détournement et Dérivation — 4 lampes, 2 interrupteurs (bis)",
-  "prompt": "Dans cette boîte se cachent 4 lampes et 2 interrupteurs. Interrupteurs ouverts, A reste éteinte, B reste éteinte, C reste éteinte et D reste éteinte. Fermez S1 : A reste éteinte, B reste éteinte, C brille normalement et D brille normalement. Fermez S2 : A brille faiblement, B brille faiblement, C brille faiblement et D brille faiblement. Fermez-les tous les deux : A reste éteinte, B reste éteinte, C brille normalement et D brille normalement. Trace le schéma du circuit caché.",
+  "title": "Détournement et Dérivation — 4 lampes, 2 interrupteurs",
+  "prompt": "Dans cette boîte se cachent 4 lampes et 2 interrupteurs. Interrupteurs ouverts, A reste éteinte, B reste éteinte, C reste éteinte et D reste éteinte. Fermez S1 : A reste éteinte, B reste éteinte, C reste éteinte et D reste éteinte. Fermez S2 : A brille faiblement, B brille faiblement, C brille faiblement et D brille faiblement. Fermez-les tous les deux : A reste éteinte, B reste éteinte, C brille normalement et D brille normalement. Trace le schéma du circuit caché.",
   "components": [
     {
       "id": "B1",
@@ -93,6 +93,10 @@
     ],
     [
       "L1.b",
+      "S1.b"
+    ],
+    [
+      "L1.b",
       "S2.a"
     ],
     [
@@ -101,14 +105,10 @@
     ],
     [
       "L3.b",
-      "S1.b"
-    ],
-    [
-      "L3.b",
       "S2.b"
     ]
   ],
-  "wireTarget": 10,
+  "wireTarget": 6,
   "hints": [
     {
       "text": "Fermer un interrupteur peut détourner le courant d’une lampe : éteinte alors même que le courant passe, mais par un autre chemin. Compare avec ce que tu observes dans la boîte."
@@ -118,7 +118,7 @@
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : une seule boucle : (la lampe C et la lampe D en dérivation) puis (l’interrupteur S1 et (l’interrupteur S2 puis (la lampe A et la lampe B en dérivation)) en dérivation) en série.",
+      "text": "Câblage révélé : une seule boucle : (la lampe C et la lampe D en dérivation) puis l’interrupteur S2 puis (la lampe A, la lampe B et l’interrupteur S1 en dérivation) en série.",
       "reveal": "all"
     }
   ]

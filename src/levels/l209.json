@@ -1,7 +1,7 @@
 {
   "id": "l209",
-  "title": "Détournement et Commandes séparées — 3 lampes, 2 interrupteurs (variante 15)",
-  "prompt": "Dans cette boîte se cachent 3 lampes et 2 interrupteurs. Interrupteurs ouverts, A brille faiblement, B brille faiblement et C brille faiblement. Fermez S1 : A brille faiblement, B brille faiblement et C brille faiblement. Fermez S2 : A brille faiblement, B brille faiblement et C brille faiblement. Fermez-les tous les deux : A brille normalement, B brille normalement et C reste éteinte. Dévissez A : B brille davantage et C s’éteint ou faiblit. Trace le schéma du circuit caché.",
+  "title": "Étages et Dérivation — 4 lampes, 2 interrupteurs (variante 55)",
+  "prompt": "Dans cette boîte se cachent 4 lampes et 2 interrupteurs. Interrupteurs ouverts, A reste éteinte, B reste éteinte, C reste éteinte et D reste éteinte. Fermez S1 : A reste éteinte, B reste éteinte, C reste éteinte et D reste éteinte. Fermez S2 : A reste éteinte, B reste éteinte, C reste éteinte et D reste éteinte. Fermez-les tous les deux : A luit à peine, B luit à peine, C luit à peine et D brille normalement. Trace le schéma du circuit caché.",
   "components": [
     {
       "id": "B1",
@@ -39,6 +39,15 @@
       ]
     },
     {
+      "id": "L4",
+      "kind": "lamp",
+      "label": "D",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
       "id": "S1",
       "kind": "switch",
       "terms": [
@@ -67,12 +76,12 @@
       "L2.a"
     ],
     [
-      "B1.neg",
+      "B1.pos",
       "L3.a"
     ],
     [
       "B1.neg",
-      "S1.a"
+      "L4.a"
     ],
     [
       "L1.b",
@@ -84,6 +93,10 @@
     ],
     [
       "L1.b",
+      "S1.a"
+    ],
+    [
+      "L4.b",
       "S2.a"
     ],
     [
@@ -91,17 +104,17 @@
       "S2.b"
     ]
   ],
-  "wireTarget": 6,
+  "wireTarget": 5,
   "hints": [
     {
-      "text": "Fermer un interrupteur peut détourner le courant d’une lampe : éteinte alors même que le courant passe, mais par un autre chemin. Compare avec ce que tu observes dans la boîte."
+      "text": "Ce circuit mélange les deux montages : des lampes se partagent un même chemin, d’autres suivent leur propre branche. Compare avec ce que tu observes dans la boîte."
     },
     {
       "text": "Voici un premier fil du câblage caché.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : une seule boucle : (la lampe A et la lampe B en dérivation) puis (la lampe C et (l’interrupteur S1 puis l’interrupteur S2) en dérivation) en série.",
+      "text": "Câblage révélé : une seule boucle : l’interrupteur S1 puis (la lampe A, la lampe B et la lampe C en dérivation) puis la lampe D puis l’interrupteur S2 en série.",
       "reveal": "all"
     }
   ]

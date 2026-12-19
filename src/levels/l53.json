@@ -1,7 +1,7 @@
 {
   "id": "l53",
-  "title": "Dérivation et Multi-branches — 2 lampes, 2 interrupteurs",
-  "prompt": "Dans cette boîte se cachent 2 lampes et 2 interrupteurs. Interrupteurs ouverts, A reste éteinte et B reste éteinte. Fermez S1 : A brille normalement et B brille normalement. Fermez S2 : A brille normalement et B brille normalement. Trace le schéma du circuit caché.",
+  "title": "Le chef d’orchestre",
+  "prompt": "Un interrupteur général commande deux tandems de lampes. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -9,24 +9,6 @@
       "terms": [
         "pos",
         "neg"
-      ]
-    },
-    {
-      "id": "L1",
-      "kind": "lamp",
-      "label": "A",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
-      "id": "L2",
-      "kind": "lamp",
-      "label": "B",
-      "terms": [
-        "a",
-        "b"
       ]
     },
     {
@@ -39,56 +21,83 @@
       "initialClosed": false
     },
     {
-      "id": "S2",
-      "kind": "switch",
+      "id": "LA",
+      "kind": "lamp",
+      "label": "A",
       "terms": [
         "a",
         "b"
-      ],
-      "initialClosed": false
+      ]
+    },
+    {
+      "id": "LB",
+      "kind": "lamp",
+      "label": "B",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LC",
+      "kind": "lamp",
+      "label": "C",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LD",
+      "kind": "lamp",
+      "label": "D",
+      "terms": [
+        "a",
+        "b"
+      ]
     }
   ],
   "links": [
     [
       "B1.pos",
-      "L1.a"
-    ],
-    [
-      "B1.pos",
-      "L2.a"
-    ],
-    [
-      "B1.neg",
-      "S1.a"
-    ],
-    [
-      "B1.neg",
-      "S2.a"
-    ],
-    [
-      "L1.b",
-      "L2.b"
-    ],
-    [
-      "L1.b",
       "S1.b"
     ],
     [
-      "L1.b",
-      "S2.b"
+      "S1.a",
+      "LA.a"
+    ],
+    [
+      "LA.b",
+      "LB.b"
+    ],
+    [
+      "LB.a",
+      "B1.neg"
+    ],
+    [
+      "S1.a",
+      "LC.a"
+    ],
+    [
+      "LC.b",
+      "LD.a"
+    ],
+    [
+      "LD.b",
+      "B1.neg"
     ]
   ],
-  "wireTarget": 6,
+  "wireTarget": 4,
   "hints": [
     {
-      "text": "Chaque lampe possède son propre chemin direct entre les bornes de la pile : ce sont des branches en dérivation. Compare avec ce que tu observes dans la boîte."
+      "text": "S1 fermé : deux tandems faibles s’allument. Un tandem démonté (ampoule dévissée), l’autre continue de briller."
     },
     {
-      "text": "Voici un premier fil du câblage caché.",
+      "text": "S1 d’abord sur le chemin principal, puis la séparation en deux branches-série. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : une seule boucle : (la lampe A et la lampe B en dérivation) puis (l’interrupteur S1 et l’interrupteur S2 en dérivation) en série.",
+      "text": "Câblage révélé : S1 général, puis (A en série B) ∥ (C en série D).",
       "reveal": "all"
     }
   ]

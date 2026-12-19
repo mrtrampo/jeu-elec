@@ -113,12 +113,13 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   pédagogiques détectées par simulation, égalités départagées par inventaire,
   ancienneté puis clé topologique ; plus de courbe « dents de scie », la
   séquence didactique de tête est calibrée dans les poids figés ; voir
-  `docs/progression.md`) : `LEVELS[i].id === l{i+1}`. Seule entorse assumée :
-  la règle « **danger avant détournement** » (`scripts/campaign-order.ts`,
-  `dangerBeforeShunt`, idempotente) redescend derrière le premier court-circuit
-  de pile les niveaux « lampe court-circuitée » (stratégie `shunt`) que le tri
-  plaçait avant — appliquée par `integrate-levels` après le tri, vérifiée par
-  `check-ordre` (une inversion boundary tolérée à la frontière du bloc).
+  `docs/progression.md`) : `LEVELS[i].id === l{i+1}`, **sans aucune entorse**.
+  La règle « **danger avant détournement** » est elle aussi calibrée dans les
+  poids : le surbonus `shuntSubtle` (détournement « subtil » = shunt sans cc
+  de pile, défaut invisible alors que le court-circuit s'annonce) place le
+  premier niveau `shunt` immédiatement derrière le premier `shortCircuit` ;
+  `integrate-levels` vérifie la règle après le tri (erreur si la calibration
+  casse) et `check-ordre` exige un score strictement croissant partout.
   Déplacer un niveau = le
   renuméroter partout (fichiers, ids, fixture wire-targets, refs des tests,
   levelId du tutoriel) — c'est ce que fait `scripts/integrate-levels.ts`.

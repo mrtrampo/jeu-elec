@@ -1,7 +1,7 @@
 {
   "id": "l111",
-  "title": "Le quatuor",
-  "prompt": "Quatre lampes à pleine lumière, indépendantes les unes des autres. Trace le schéma.",
+  "title": "L’autoroute",
+  "prompt": "Ferme l’interrupteur : B et C s’éteignent d’un coup, et A devient très brillante. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -10,6 +10,15 @@
         "pos",
         "neg"
       ]
+    },
+    {
+      "id": "S1",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
     },
     {
       "id": "LA",
@@ -37,28 +46,15 @@
         "a",
         "b"
       ]
-    },
-    {
-      "id": "LD",
-      "kind": "lamp",
-      "label": "D",
-      "terms": [
-        "a",
-        "b"
-      ]
     }
   ],
   "links": [
     [
       "B1.pos",
-      "LA.b"
+      "LA.a"
     ],
     [
-      "LA.a",
-      "B1.neg"
-    ],
-    [
-      "B1.pos",
+      "LA.b",
       "LB.b"
     ],
     [
@@ -66,7 +62,7 @@
       "B1.neg"
     ],
     [
-      "B1.pos",
+      "LA.b",
       "LC.a"
     ],
     [
@@ -74,25 +70,25 @@
       "B1.neg"
     ],
     [
-      "B1.pos",
-      "LD.a"
+      "LA.b",
+      "S1.b"
     ],
     [
-      "LD.b",
+      "S1.a",
       "B1.neg"
     ]
   ],
-  "wireTarget": 8,
+  "wireTarget": 6,
   "hints": [
     {
-      "text": "Toujours des dérivations : quatre branches parallèles, chaque lampe reçoit la tension complète."
+      "text": "L’interrupteur offre à tout le courant une autoroute qui évite à la fois B et C."
     },
     {
-      "text": "Quatre routes séparées entre les deux bornes de la pile. Voici un premier fil.",
+      "text": "Après A, trois branches parallèles : B, C… et un simple fil commandé par S1. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : quatre branches en dérivation. Beaucoup de lampes, mais toujours le même principe.",
+      "text": "Câblage révélé : A en série, puis B ∥ C ∥ S1. Fermé, S1 court-circuite les deux lampes à la fois.",
       "reveal": "all"
     }
   ]

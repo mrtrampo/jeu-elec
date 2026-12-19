@@ -1,7 +1,7 @@
 {
   "id": "l716",
-  "title": "Court-circuit et Commandes séparées — 4 lampes, 2 interrupteurs (variante 8)",
-  "prompt": "Dans cette boîte se cachent 4 lampes et 2 interrupteurs. Interrupteurs ouverts, A brille normalement, B brille faiblement, C reste éteinte et D brille faiblement. Fermez S1 : A brille normalement, B brille faiblement, C reste éteinte et D brille faiblement. Fermez S2 : A brille normalement, B brille faiblement, C brille normalement et D brille faiblement. Fermez-les tous les deux : court-circuit, la pile chauffe et tout s’éteint. Dévissez B : D s’éteint ou faiblit. Trace le schéma du circuit caché.",
+  "title": "Court-circuit et Commandes séparées — 4 lampes, 2 interrupteurs (variante 9)",
+  "prompt": "Dans cette boîte se cachent 4 lampes et 2 interrupteurs. Interrupteurs ouverts, A brille normalement, B brille faiblement, C reste éteinte et D brille faiblement. Fermez S1 : court-circuit, la pile chauffe et tout s’éteint. Fermez S2 : A brille normalement, B brille faiblement, C brille normalement et D brille faiblement. Fermez-les tous les deux : court-circuit, la pile chauffe et tout s’éteint. Dévissez B : D s’éteint ou faiblit. Trace le schéma du circuit caché.",
   "mayShortCircuit": true,
   "components": [
     {
@@ -94,15 +94,15 @@
     ],
     [
       "B1.neg",
+      "S1.b"
+    ],
+    [
+      "B1.neg",
       "S2.a"
     ],
     [
       "L2.b",
       "L4.b"
-    ],
-    [
-      "L3.b",
-      "S1.b"
     ],
     [
       "L3.b",
@@ -119,7 +119,7 @@
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : 3 branches entre les bornes de la pile : 1) la lampe A ; 2) la lampe B puis la lampe D en série ; 3) l’interrupteur S2 puis (la lampe C et l’interrupteur S1 en dérivation) en série. Fermé en travers de la pile, l’interrupteur court-circuite tout le montage.",
+      "text": "Câblage révélé : 4 branches entre les bornes de la pile : 1) la lampe A ; 2) l’interrupteur S1 ; 3) la lampe B puis la lampe D en série ; 4) la lampe C puis l’interrupteur S2 en série. Fermé en travers de la pile, l’interrupteur court-circuite tout le montage.",
       "reveal": "all"
     }
   ]

@@ -1,7 +1,7 @@
 {
   "id": "l361",
-  "title": "Détournement et Étages — 4 lampes, 2 interrupteurs (variante 42)",
-  "prompt": "Dans cette boîte se cachent 4 lampes et 2 interrupteurs. Interrupteurs ouverts, A reste éteinte, B reste éteinte, C reste éteinte et D reste éteinte. Fermez S1 : A reste éteinte, B reste éteinte, C reste éteinte et D reste éteinte. Fermez S2 : A brille faiblement, B brille faiblement, C luit à peine et D luit à peine. Fermez-les tous les deux : A reste éteinte, B brille normalement, C reste éteinte et D reste éteinte. Trace le schéma du circuit caché.",
+  "title": "Détournement et Étages — 4 lampes, 2 interrupteurs",
+  "prompt": "Dans cette boîte se cachent 4 lampes et 2 interrupteurs. Interrupteurs ouverts, A luit à peine, B luit à peine, C luit à peine et D luit à peine. Fermez S1 : A luit à peine, B luit à peine, C luit à peine et D luit à peine. Fermez S2 : A luit à peine, B luit à peine, C luit à peine et D luit à peine. Fermez-les tous les deux : A brille faiblement, B brille faiblement, C reste éteinte et D reste éteinte. Dévissez A : B s’éteint ou faiblit, C s’éteint ou faiblit et D s’éteint ou faiblit. Trace le schéma du circuit caché.",
   "components": [
     {
       "id": "B1",
@@ -72,10 +72,6 @@
       "L1.a"
     ],
     [
-      "B1.pos",
-      "S1.a"
-    ],
-    [
       "B1.neg",
       "L2.a"
     ],
@@ -85,6 +81,10 @@
     ],
     [
       "L1.b",
+      "S1.a"
+    ],
+    [
+      "L2.b",
       "L4.a"
     ],
     [
@@ -96,11 +96,7 @@
       "L4.b"
     ],
     [
-      "L3.b",
-      "S1.b"
-    ],
-    [
-      "L3.b",
+      "S1.b",
       "S2.b"
     ]
   ],
@@ -114,7 +110,7 @@
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : une seule boucle : (l’interrupteur S1 et (la lampe A puis (la lampe C et la lampe D en dérivation)) en dérivation) puis la lampe B puis l’interrupteur S2 en série.",
+      "text": "Câblage révélé : une seule boucle : la lampe B puis la lampe A puis ((la lampe C puis la lampe D) et (l’interrupteur S1 puis l’interrupteur S2) en dérivation) en série.",
       "reveal": "all"
     }
   ]

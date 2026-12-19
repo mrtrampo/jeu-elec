@@ -2,8 +2,8 @@
 //  1. trie la campagne finale (niveaux existants + nouveaux candidats) par
 //     score de complexité croissant — clé de tri déterministe et figée :
 //     score, taille d'inventaire, existant-avant-nouveau, clé canonique —
-//     puis applique la réparation « danger avant détournement » (règle
-//     didactique partagée avec check-ordre : scripts/campaign-order.ts) ;
+//     et vérifie la règle didactique « danger avant détournement » (calibrée
+//     dans les poids, aucun réordonnancement après tri) ;
 //  2. renumérote tout en l1..lN (règle LEVELS[i].id === l{i+1}) ;
 //  3. réécrit src/levels/*.json (contenu existant conservé,wireTarget inclus)
 //     et src/levels/index.ts ;
@@ -18,7 +18,6 @@ import { join } from 'node:path';
 import { LEVELS } from '../src/levels';
 import { complexityBreakdown, detectStrategies } from '../src/game/progression';
 import type { LevelDef } from '../src/game/types';
-import { dangerBeforeShunt } from './campaign-order';
 import { buildNewLevels, type NewLevel } from './gen-levels';
 
 const DIR = new URL('../src/levels/', import.meta.url).pathname;
@@ -59,18 +58,17 @@ entries.sort((a, b) => {
   return kA.localeCompare(kB);
 });
 
-// Règle didactique « danger avant détournement » (scripts/campaign-order.ts) :
-// les niveaux « lampe court-circuitée » (stratégie shunt) joués avant le
-// premier vrai court-circuit de pile sont redescendus juste derrière lui — la
-// notion de détournement suppose celles de pile et de court-circuit digérées.
+// Règle didactique « danger avant détournement » : calibrée dans les POIDS
+// (surbonus « détournement subtil » de src/game/progression.ts), plus aucune
+// réparation après tri — vérifier ici que la calibration tient, sinon le tri
+// canonique serait déjà une faute pédagogique.
 const firstCcIdx = entries.findIndex((e) => detectStrategies(e.def).shortCircuit);
-const viol = entries.slice(0, firstCcIdx).filter((e) => detectStrategies(e.def).shunt);
-entries = dangerBeforeShunt(entries, (e) => e.def);
+const viol = firstCcIdx < 0 ? [] : entries.slice(0, firstCcIdx).filter((e) => detectStrategies(e.def).shunt);
 if (viol.length)
-  console.log(
-    `réparation « danger avant détournement » : ${viol
+  throw new Error(
+    `règle « danger avant détournement » violée par le tri pur : ${viol
       .map((e) => `${e.oldId}«${e.def.title}»`)
-      .join(', ')} déplacé(s) après le premier danger`,
+      .join(', ')} — recalibrer le poids shuntSubtle (src/game/progression.ts)`,
   );
 
 // --- 2. ids finaux + table de migration ------------------------------------------

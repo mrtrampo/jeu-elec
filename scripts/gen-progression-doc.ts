@@ -52,12 +52,14 @@ contraintes didactiques ont été **calibrées dans les poids** plutôt que par 
 entorses au tri : la tête de campagne suit une séquence pédagogique imposée
 (circuits élémentaires puis interrupteurs), et le **premier court-circuit**
 n'arrive qu'après la maîtrise des montages simples (rang ${firstCc + 1} sur ${LEVELS.length}, « ${LEVELS[firstCc]!.title} »).
-Une troisième règle, « **danger avant détournement** », est appliquée par une
-réparation déterministe minimale après le tri (\`scripts/campaign-order.ts\`) :
-les niveaux où une lampe est court-circuitée (stratégie « détournement ») ne
-peuvent pas être joués avant le premier vrai court-circuit de pile et sont
-redescendus juste derrière lui — la seule entorse au score croissant, à la
-frontière des rangs ${firstCc + 1} et ${firstCc + 2}.
+Une troisième règle, « **danger avant détournement** », est **elle aussi
+calibrée dans les poids** : le surbonus « détournement subtil » (lampe
+court-circuitée pendant que la pile reste saine — défaut invisible, rien ne
+chauffe, contrairement au court-circuit qui s'annonce) place le premier
+détournement (rang ${firstCc + 2}, « ${LEVELS[firstCc + 1]!.title} »)
+immédiatement derrière le premier danger (rang ${firstCc + 1}). Le tri
+canonique produit donc la séquence didactique **sans aucune entorse au score
+croissant** ni réordonnancement après tri.
 
 ## Séquence didactique de tête (niveaux 1 → 8)
 

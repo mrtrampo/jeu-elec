@@ -222,6 +222,17 @@ export interface ScoreParams {
   selective: number;
   /** Bonus stratégie : extinction par détournement (sans cc de pile). */
   shunt: number;
+  /**
+   * Surbonus « détournement subtil » : lampe court-circuitée pendant que la
+   * pile reste saine. Le défaut y est **invisible** — rien ne chauffe, aucun
+   * signal d'alarme, la lampe « grille mystérieusement » — alors que le
+   * court-circuit, lui, s'annonce (consigne danger, pile qui chauffe). Cette
+   * subtilité se découvre après le danger : le surbonus place le premier
+   * détournement pur juste derrière le premier court-circuit, la règle
+   * didactique « danger avant détournement » étant ainsi garantie par les
+   * poids eux-mêmes (plus aucune réparation après tri).
+   */
+  shuntSubtle: number;
   /** Bonus court-circuit : base + prime par combinaison de clés débitant la pile. */
   ccBase: number;
   ccPerState: number;
@@ -239,7 +250,11 @@ export interface ScoreParams {
  * scores strictement croissants ; le premier court-circuit tombe pile au
  * milieu de la campagne (rang 23/46) ; scores tous distincts (écarts ≥ 0,5,
  * sauf trois paires matériellement identiques) ; le niveau final reste le plus
- * dur. Chaque famille a des coûts marginaux strictement croissants.
+ * dur. Chaque famille a des coûts marginaux strictement croissants. Sur la
+ * campagne exhaustive (788 niveaux), le surbonus `shuntSubtle` est calibré
+ * pour que le premier « détournement pur » suive immédiatement le premier
+ * court-circuit (rang 37 → 38) : le tri canonique seul produit la séquence
+ * didactique, sans réordonnancement après tri.
  */
 export const DEFAULT_SCORE_PARAMS: ScoreParams = {
   lampMarginals: [3.5, 5.5, 17.5, 27],
@@ -249,6 +264,7 @@ export const DEFAULT_SCORE_PARAMS: ScoreParams = {
   mixed: 2.5,
   selective: 3,
   shunt: 13.5,
+  shuntSubtle: 21.5,
   ccBase: 50.5,
   ccPerState: 0.5,
   wire: 1.5,
@@ -304,6 +320,10 @@ export function complexityBreakdown(
   if (strategies.shunt) {
     strategyPoints += params.shunt;
     strategyBits.push(`détournement possible +${params.shunt}`);
+    if (!strategies.shortCircuit) {
+      strategyPoints += params.shuntSubtle;
+      strategyBits.push(`détournement subtil (pile saine) +${params.shuntSubtle}`);
+    }
   }
   if (strategies.shortCircuit) {
     const cc = params.ccBase + params.ccPerState * ccStates;

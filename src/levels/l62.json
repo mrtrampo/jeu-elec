@@ -1,7 +1,7 @@
 {
   "id": "l62",
-  "title": "Commandes séparées et Étages — 4 lampes, 1 interrupteur (bis)",
-  "prompt": "Dans cette boîte se cachent 4 lampes et 1 interrupteur. Interrupteur ouvert, A brille faiblement, B brille faiblement, C brille faiblement et D reste éteinte. Fermez S1 : A brille faiblement, B brille faiblement, C luit à peine et D luit à peine. Dévissez A : B s’éteint ou faiblit et C s’éteint ou faiblit. Trace le schéma du circuit caché.",
+  "title": "Le tandem à deux clés",
+  "prompt": "La lampe C brille en permanence. Pour allumer le tandem A-B, il faut fermer les DEUX interrupteurs — un seul ne suffit pas. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -12,7 +12,25 @@
       ]
     },
     {
-      "id": "L1",
+      "id": "S1",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
+      "id": "S2",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
+      "id": "LA",
       "kind": "lamp",
       "label": "A",
       "terms": [
@@ -21,7 +39,7 @@
       ]
     },
     {
-      "id": "L2",
+      "id": "LB",
       "kind": "lamp",
       "label": "B",
       "terms": [
@@ -30,74 +48,56 @@
       ]
     },
     {
-      "id": "L3",
+      "id": "LC",
       "kind": "lamp",
       "label": "C",
       "terms": [
         "a",
         "b"
       ]
-    },
-    {
-      "id": "L4",
-      "kind": "lamp",
-      "label": "D",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
-      "id": "S1",
-      "kind": "switch",
-      "terms": [
-        "a",
-        "b"
-      ],
-      "initialClosed": false
     }
   ],
   "links": [
     [
       "B1.pos",
-      "L1.a"
+      "LA.a"
     ],
     [
-      "B1.neg",
-      "L2.a"
+      "LA.b",
+      "LB.a"
     ],
     [
-      "L1.b",
-      "L3.a"
-    ],
-    [
-      "L1.b",
-      "L4.a"
-    ],
-    [
-      "L2.b",
-      "L3.b"
-    ],
-    [
-      "L2.b",
+      "LB.b",
       "S1.a"
     ],
     [
-      "L4.b",
-      "S1.b"
+      "S1.b",
+      "S2.a"
+    ],
+    [
+      "S2.b",
+      "B1.neg"
+    ],
+    [
+      "B1.pos",
+      "LC.b"
+    ],
+    [
+      "LC.a",
+      "B1.neg"
     ]
   ],
-  "wireTarget": 4,
+  "wireTarget": 3,
   "hints": [
     {
-      "text": "Chaque interrupteur commande sa propre branche : les lampes s’allument et s’éteignent indépendamment. Compare avec ce que tu observes dans la boîte."
+      "text": "Deux groupes séparés : C, libre, toujours allumée ; et un tandem A-B dont les deux interrupteurs sont sur le même chemin — les deux clés verrouillent la même porte."
     },
     {
-      "text": "Voici un premier fil du câblage caché.",
+      "text": "Deux branches en dérivation : dans la première, A, B, S1 et S2 tous en série ; dans la seconde, C toute seule. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : une seule boucle : la lampe B puis la lampe A puis (la lampe C et (la lampe D puis l’interrupteur S1) en dérivation) en série.",
+      "text": "Câblage révélé : (A + B + S1 + S2 en série) en dérivation avec C. En série, l’ordre n’a pas d’importance : les deux boutons commandent le tandem.",
       "reveal": "all"
     }
   ]

@@ -1,7 +1,8 @@
 {
   "id": "l717",
-  "title": "Le grand tableau",
-  "prompt": "Quatre lampes, trois interrupteurs : trois sont commandées séparément, une est libre comme l’air. Trace le schéma.",
+  "title": "Court-circuit et Commandes séparées — 4 lampes, 2 interrupteurs (variante 10)",
+  "prompt": "Dans cette boîte se cachent 4 lampes et 2 interrupteurs. Interrupteurs ouverts, A brille normalement, B brille faiblement, C reste éteinte et D brille faiblement. Fermez S1 : court-circuit, la pile chauffe et tout s’éteint. Fermez S2 : A brille normalement, B brille faiblement, C brille faiblement et D brille faiblement. Fermez-les tous les deux : court-circuit, la pile chauffe et tout s’éteint. Dévissez B : D s’éteint ou faiblit. Trace le schéma du circuit caché.",
+  "mayShortCircuit": true,
   "components": [
     {
       "id": "B1",
@@ -9,6 +10,42 @@
       "terms": [
         "pos",
         "neg"
+      ]
+    },
+    {
+      "id": "L1",
+      "kind": "lamp",
+      "label": "A",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "L2",
+      "kind": "lamp",
+      "label": "B",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "L3",
+      "kind": "lamp",
+      "label": "C",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "L4",
+      "kind": "lamp",
+      "label": "D",
+      "terms": [
+        "a",
+        "b"
       ]
     },
     {
@@ -28,110 +65,61 @@
         "b"
       ],
       "initialClosed": false
-    },
-    {
-      "id": "S3",
-      "kind": "switch",
-      "terms": [
-        "a",
-        "b"
-      ],
-      "initialClosed": false
-    },
-    {
-      "id": "LA",
-      "kind": "lamp",
-      "label": "A",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
-      "id": "LB",
-      "kind": "lamp",
-      "label": "B",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
-      "id": "LC",
-      "kind": "lamp",
-      "label": "C",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
-      "id": "LD",
-      "kind": "lamp",
-      "label": "D",
-      "terms": [
-        "a",
-        "b"
-      ]
     }
   ],
   "links": [
     [
       "B1.pos",
-      "LA.b"
+      "L1.a"
     ],
     [
-      "LA.a",
+      "B1.pos",
+      "L2.a"
+    ],
+    [
+      "B1.pos",
+      "L3.a"
+    ],
+    [
+      "B1.pos",
       "S1.a"
     ],
     [
-      "S1.b",
-      "B1.neg"
+      "B1.neg",
+      "L1.b"
     ],
     [
-      "B1.pos",
-      "LB.b"
+      "B1.neg",
+      "L4.a"
     ],
     [
-      "LB.a",
+      "B1.neg",
+      "S1.b"
+    ],
+    [
+      "L2.b",
+      "L4.b"
+    ],
+    [
+      "L2.b",
+      "S2.a"
+    ],
+    [
+      "L3.b",
       "S2.b"
-    ],
-    [
-      "S2.a",
-      "B1.neg"
-    ],
-    [
-      "B1.pos",
-      "LC.a"
-    ],
-    [
-      "LC.b",
-      "S3.b"
-    ],
-    [
-      "S3.a",
-      "B1.neg"
-    ],
-    [
-      "B1.pos",
-      "LD.a"
-    ],
-    [
-      "LD.b",
-      "B1.neg"
     ]
   ],
-  "wireTarget": 13,
+  "wireTarget": 8,
   "hints": [
     {
-      "text": "Quatre branches en parallèle ; l’une d’elles n’a pas d’interrupteur : c’est la lampe toujours allumée."
+      "text": "Attention : fermé, l’un des interrupteurs offre un chemin sans aucune lampe — la pile est court-circuitée et les lampes s’éteignent. Compare avec ce que tu observes dans la boîte."
     },
     {
-      "text": "Quatre branches dérivées : (A + S1), (B + S2), (C + S3) et D toute seule. Voici un premier fil.",
+      "text": "Voici un premier fil du câblage caché.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : quatre branches parallèles, dont trois commandées par leur propre interrupteur.",
+      "text": "Câblage révélé : 3 branches entre les bornes de la pile : 1) la lampe A ; 2) l’interrupteur S1 ; 3) la lampe D puis (la lampe B et (la lampe C puis l’interrupteur S2) en dérivation) en série. Fermé en travers de la pile, l’interrupteur court-circuite tout le montage.",
       "reveal": "all"
     }
   ]

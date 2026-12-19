@@ -1,7 +1,7 @@
 {
   "id": "l66",
-  "title": "L’autoroute",
-  "prompt": "Ferme l’interrupteur : B et C s’éteignent d’un coup, et A devient très brillante. Trace le schéma.",
+  "title": "Commandes séparées et Étages — 3 lampes, 2 interrupteurs",
+  "prompt": "Dans cette boîte se cachent 3 lampes et 2 interrupteurs. Interrupteurs ouverts, A brille faiblement, B reste éteinte et C brille faiblement. Fermez S1 : A brille faiblement, B reste éteinte et C brille faiblement. Fermez S2 : A brille faiblement, B reste éteinte et C brille faiblement. Fermez-les tous les deux : A brille faiblement, B brille normalement et C brille faiblement. Dévissez A : C s’éteint ou faiblit. Trace le schéma du circuit caché.",
   "components": [
     {
       "id": "B1",
@@ -9,6 +9,33 @@
       "terms": [
         "pos",
         "neg"
+      ]
+    },
+    {
+      "id": "L1",
+      "kind": "lamp",
+      "label": "A",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "L2",
+      "kind": "lamp",
+      "label": "B",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "L3",
+      "kind": "lamp",
+      "label": "C",
+      "terms": [
+        "a",
+        "b"
       ]
     },
     {
@@ -21,74 +48,56 @@
       "initialClosed": false
     },
     {
-      "id": "LA",
-      "kind": "lamp",
-      "label": "A",
+      "id": "S2",
+      "kind": "switch",
       "terms": [
         "a",
         "b"
-      ]
-    },
-    {
-      "id": "LB",
-      "kind": "lamp",
-      "label": "B",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
-      "id": "LC",
-      "kind": "lamp",
-      "label": "C",
-      "terms": [
-        "a",
-        "b"
-      ]
+      ],
+      "initialClosed": false
     }
   ],
   "links": [
     [
       "B1.pos",
-      "LA.a"
+      "L1.a"
     ],
     [
-      "LA.b",
-      "LB.b"
+      "B1.pos",
+      "L2.a"
     ],
     [
-      "LB.a",
-      "B1.neg"
+      "B1.neg",
+      "L3.a"
     ],
     [
-      "LA.b",
-      "LC.a"
+      "B1.neg",
+      "S1.a"
     ],
     [
-      "LC.b",
-      "B1.neg"
+      "L1.b",
+      "L3.b"
     ],
     [
-      "LA.b",
-      "S1.b"
+      "L2.b",
+      "S2.a"
     ],
     [
-      "S1.a",
-      "B1.neg"
+      "S1.b",
+      "S2.b"
     ]
   ],
-  "wireTarget": 6,
+  "wireTarget": 2,
   "hints": [
     {
-      "text": "L’interrupteur offre à tout le courant une autoroute qui évite à la fois B et C."
+      "text": "Chaque interrupteur commande sa propre branche : les lampes s’allument et s’éteignent indépendamment. Compare avec ce que tu observes dans la boîte."
     },
     {
-      "text": "Après A, trois branches parallèles : B, C… et un simple fil commandé par S1. Voici un premier fil.",
+      "text": "Voici un premier fil du câblage caché.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : A en série, puis B ∥ C ∥ S1. Fermé, S1 court-circuite les deux lampes à la fois.",
+      "text": "Câblage révélé : 2 branches entre les bornes de la pile : 1) la lampe A puis la lampe C en série ; 2) l’interrupteur S1 puis la lampe B puis l’interrupteur S2 en série.",
       "reveal": "all"
     }
   ]

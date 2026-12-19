@@ -1,7 +1,8 @@
 {
   "id": "l198",
-  "title": "La forteresse",
-  "prompt": "S1 est le patron : ouvert, rien ne brille. Fermé, A brille plutôt fort pendant que B et C restent faibles. Et S2 ? Ferme-le : A s’éteint… mais B et C se mettent à briller ! Trace le schéma.",
+  "title": "Court-circuit et Étages — 4 lampes, 1 interrupteur",
+  "prompt": "Dans cette boîte se cachent 4 lampes et 1 interrupteur. Interrupteur ouvert, A luit à peine, B luit à peine, C luit à peine et D luit à peine. Fermez S1 : court-circuit, la pile chauffe et tout s’éteint. Dévissez A : B s’éteint ou faiblit, C s’éteint ou faiblit et D s’éteint ou faiblit. Trace le schéma du circuit caché.",
+  "mayShortCircuit": true,
   "components": [
     {
       "id": "B1",
@@ -12,25 +13,7 @@
       ]
     },
     {
-      "id": "S1",
-      "kind": "switch",
-      "terms": [
-        "a",
-        "b"
-      ],
-      "initialClosed": false
-    },
-    {
-      "id": "S2",
-      "kind": "switch",
-      "terms": [
-        "a",
-        "b"
-      ],
-      "initialClosed": false
-    },
-    {
-      "id": "LA",
+      "id": "L1",
       "kind": "lamp",
       "label": "A",
       "terms": [
@@ -39,7 +22,7 @@
       ]
     },
     {
-      "id": "LB",
+      "id": "L2",
       "kind": "lamp",
       "label": "B",
       "terms": [
@@ -48,60 +31,74 @@
       ]
     },
     {
-      "id": "LC",
+      "id": "L3",
       "kind": "lamp",
       "label": "C",
       "terms": [
         "a",
         "b"
       ]
+    },
+    {
+      "id": "L4",
+      "kind": "lamp",
+      "label": "D",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "S1",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
     }
   ],
   "links": [
     [
       "B1.pos",
+      "L1.a"
+    ],
+    [
+      "B1.pos",
       "S1.a"
     ],
     [
-      "S1.b",
-      "LA.a"
+      "B1.neg",
+      "L2.a"
     ],
     [
-      "LA.b",
-      "LB.b"
+      "B1.neg",
+      "S1.b"
     ],
     [
-      "LB.a",
-      "B1.neg"
+      "L1.b",
+      "L3.a"
     ],
     [
-      "LA.b",
-      "LC.b"
+      "L2.b",
+      "L4.a"
     ],
     [
-      "LC.a",
-      "B1.neg"
-    ],
-    [
-      "S2.b",
-      "LA.a"
-    ],
-    [
-      "S2.a",
-      "LA.b"
+      "L3.b",
+      "L4.b"
     ]
   ],
-  "wireTarget": 5,
+  "wireTarget": 3,
   "hints": [
     {
-      "text": "Deux phénomènes distincts : S2 est « assis » sur A, qu’il peut court-circuiter ; et B et C, elles, forment un duo qui se partage le courant."
+      "text": "Attention : fermé, l’un des interrupteurs offre un chemin sans aucune lampe — la pile est court-circuitée et les lampes s’éteignent. Compare avec ce que tu observes dans la boîte."
     },
     {
-      "text": "S1 sur le chemin principal, puis la lampe A enjambée par S2, et enfin B et C en parallèle. Voici un premier fil.",
+      "text": "Voici un premier fil du câblage caché.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : S1 — (A avec S2 en parallèle sur elle) — puis B ∥ C. Fermé, S2 détourne le courant : A s’éteint et toute la tension profite à B et C.",
+      "text": "Câblage révélé : 2 branches entre les bornes de la pile : 1) l’interrupteur S1 ; 2) la lampe A puis la lampe C puis la lampe B puis la lampe D en série. Fermé en travers de la pile, l’interrupteur court-circuite tout le montage.",
       "reveal": "all"
     }
   ]

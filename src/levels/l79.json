@@ -1,7 +1,7 @@
 {
   "id": "l79",
-  "title": "Deux montages secrets",
-  "prompt": "Pas d’interrupteur général ici : A a son bouton ; le tandem B-C possède un bouton commun. Trace le schéma.",
+  "title": "La pyramide",
+  "prompt": "S1 commande tout. Quand il est fermé, A est nettement plus brillante, pendant que B, C et D restent faibles. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -13,15 +13,6 @@
     },
     {
       "id": "S1",
-      "kind": "switch",
-      "terms": [
-        "a",
-        "b"
-      ],
-      "initialClosed": false
-    },
-    {
-      "id": "S2",
       "kind": "switch",
       "terms": [
         "a",
@@ -55,49 +46,62 @@
         "a",
         "b"
       ]
+    },
+    {
+      "id": "LD",
+      "kind": "lamp",
+      "label": "D",
+      "terms": [
+        "a",
+        "b"
+      ]
     }
   ],
   "links": [
     [
       "B1.pos",
-      "LA.a"
-    ],
-    [
-      "LA.b",
       "S1.b"
     ],
     [
       "S1.a",
+      "LA.a"
+    ],
+    [
+      "LA.b",
+      "LB.b"
+    ],
+    [
+      "LB.a",
       "B1.neg"
     ],
     [
-      "B1.pos",
-      "LB.a"
-    ],
-    [
-      "LB.b",
+      "LA.b",
       "LC.a"
     ],
     [
       "LC.b",
-      "S2.a"
+      "B1.neg"
     ],
     [
-      "S2.b",
+      "LA.b",
+      "LD.a"
+    ],
+    [
+      "LD.b",
       "B1.neg"
     ]
   ],
-  "wireTarget": 2,
+  "wireTarget": 4,
   "hints": [
     {
-      "text": "S1 fermé : A seule, à pleine lumière. S2 fermé : B et C ensemble, faibles. Les deux mondes sont indépendants."
+      "text": "Tout le courant traverse S1 puis A avant de se séparer en trois branches faibles."
     },
     {
-      "text": "Deux branches en dérivation : (A + S1) d’un côté, (B en série C en série S2) de l’autre. Voici un premier fil.",
+      "text": "S1 et A sur le chemin principal, puis trois branches : B, C et D en parallèle. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : (A + S1) ∥ (B + C + S2). Dans une branche en série, l’ordre des éléments ne change rien.",
+      "text": "Câblage révélé : pile → S1 → A, puis dérivation triple B ∥ C ∥ D. A reçoit tout le courant : elle brille plus fort.",
       "reveal": "all"
     }
   ]

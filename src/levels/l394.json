@@ -1,8 +1,7 @@
 {
   "id": "l394",
-  "title": "Court-circuit et Étages — 4 lampes, 1 interrupteur (bis)",
-  "prompt": "Dans cette boîte se cachent 4 lampes et 1 interrupteur. Interrupteur ouvert, A brille normalement, B brille faiblement, C brille faiblement et D brille faiblement. Fermez S1 : court-circuit, la pile chauffe et tout s’éteint. Dévissez B : C s’éteint ou faiblit et D s’éteint ou faiblit. Trace le schéma du circuit caché.",
-  "mayShortCircuit": true,
+  "title": "La planche de trois",
+  "prompt": "Trois lampes, trois interrupteurs : chaque interrupteur commande sa lampe, parfaitement indépendamment des autres. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -13,7 +12,34 @@
       ]
     },
     {
-      "id": "L1",
+      "id": "S1",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
+      "id": "S2",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
+      "id": "S3",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
+      "id": "LA",
       "kind": "lamp",
       "label": "A",
       "terms": [
@@ -22,7 +48,7 @@
       ]
     },
     {
-      "id": "L2",
+      "id": "LB",
       "kind": "lamp",
       "label": "B",
       "terms": [
@@ -31,78 +57,64 @@
       ]
     },
     {
-      "id": "L3",
+      "id": "LC",
       "kind": "lamp",
       "label": "C",
       "terms": [
         "a",
         "b"
       ]
-    },
-    {
-      "id": "L4",
-      "kind": "lamp",
-      "label": "D",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
-      "id": "S1",
-      "kind": "switch",
-      "terms": [
-        "a",
-        "b"
-      ],
-      "initialClosed": false
     }
   ],
   "links": [
     [
       "B1.pos",
-      "L1.a"
+      "LA.b"
     ],
     [
-      "B1.pos",
-      "L2.a"
-    ],
-    [
-      "B1.pos",
+      "LA.a",
       "S1.a"
     ],
     [
-      "B1.neg",
-      "L1.b"
+      "S1.b",
+      "B1.neg"
     ],
     [
-      "B1.neg",
-      "L3.a"
+      "B1.pos",
+      "LB.a"
     ],
     [
-      "B1.neg",
-      "S1.b"
+      "LB.b",
+      "S2.b"
     ],
     [
-      "L2.b",
-      "L4.a"
+      "S2.a",
+      "B1.neg"
     ],
     [
-      "L3.b",
-      "L4.b"
+      "B1.pos",
+      "LC.a"
+    ],
+    [
+      "LC.b",
+      "S3.b"
+    ],
+    [
+      "S3.a",
+      "B1.neg"
     ]
   ],
-  "wireTarget": 4,
+  "wireTarget": 10,
   "hints": [
     {
-      "text": "Attention : fermé, l’un des interrupteurs offre un chemin sans aucune lampe — la pile est court-circuitée et les lampes s’éteignent. Compare avec ce que tu observes dans la boîte."
+      "text": "Chaque interrupteur n’allume qu’une lampe, jamais les voisines. Trois montages complets et séparés."
     },
     {
-      "text": "Voici un premier fil du câblage caché.",
+      "text": "Trois branches en dérivation, chacune avec SA lampe et SON interrupteur en série. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : 3 branches entre les bornes de la pile : 1) la lampe A ; 2) l’interrupteur S1 ; 3) la lampe C puis la lampe B puis la lampe D en série. Fermé en travers de la pile, l’interrupteur court-circuite tout le montage.",
+      "text": "Câblage révélé : trois branches parallèles (A+S1) ∥ (B+S2) ∥ (C+S3). Comme trois lampes de chevet avec leurs boutons.",
       "reveal": "all"
     }
   ]

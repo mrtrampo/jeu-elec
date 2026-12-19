@@ -1,7 +1,7 @@
 {
   "id": "l702",
-  "title": "Court-circuit et Étages — 4 lampes, 2 interrupteurs (variante 28)",
-  "prompt": "Dans cette boîte se cachent 4 lampes et 2 interrupteurs. Interrupteurs ouverts, A brille normalement, B brille normalement, C brille faiblement et D brille faiblement. Fermez S1 : A brille normalement, B brille normalement, C brille faiblement et D brille faiblement. Fermez S2 : A brille normalement, B brille normalement, C brille faiblement et D brille faiblement. Fermez-les tous les deux : court-circuit, la pile chauffe et tout s’éteint. Dévissez C : D s’éteint ou faiblit. Trace le schéma du circuit caché.",
+  "title": "Court-circuit et Étages — 4 lampes, 2 interrupteurs (variante 31)",
+  "prompt": "Dans cette boîte se cachent 4 lampes et 2 interrupteurs. Interrupteurs ouverts, A brille normalement, B reste éteinte, C reste éteinte et D reste éteinte. Fermez S1 : A brille normalement, B reste éteinte, C reste éteinte et D reste éteinte. Fermez S2 : A brille normalement, B brille normalement, C brille faiblement et D brille faiblement. Fermez-les tous les deux : court-circuit, la pile chauffe et tout s’éteint. Trace le schéma du circuit caché.",
   "mayShortCircuit": true,
   "components": [
     {
@@ -90,23 +90,23 @@
     ],
     [
       "B1.neg",
-      "L2.b"
+      "S2.a"
     ],
     [
-      "B1.neg",
+      "L2.b",
       "L4.a"
     ],
     [
-      "B1.neg",
-      "S2.a"
+      "L2.b",
+      "S1.b"
+    ],
+    [
+      "L2.b",
+      "S2.b"
     ],
     [
       "L3.b",
       "L4.b"
-    ],
-    [
-      "S1.b",
-      "S2.b"
     ]
   ],
   "wireTarget": 8,
@@ -119,7 +119,7 @@
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : 4 branches entre les bornes de la pile : 1) la lampe A ; 2) la lampe B ; 3) la lampe C puis la lampe D en série ; 4) l’interrupteur S1 puis l’interrupteur S2 en série. Fermé en travers de la pile, l’interrupteur court-circuite tout le montage.",
+      "text": "Câblage révélé : 2 branches entre les bornes de la pile : 1) la lampe A ; 2) l’interrupteur S2 puis (la lampe B, l’interrupteur S1 et (la lampe C puis la lampe D) en dérivation) en série. Fermé en travers de la pile, l’interrupteur court-circuite tout le montage.",
       "reveal": "all"
     }
   ]

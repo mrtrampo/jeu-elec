@@ -1,7 +1,8 @@
 {
   "id": "l143",
-  "title": "Détournement et Étages — 4 lampes, 1 interrupteur (variante 10)",
-  "prompt": "Dans cette boîte se cachent 4 lampes et 1 interrupteur. Interrupteur ouvert, A luit à peine, B luit à peine, C brille faiblement et D brille faiblement. Fermez S1 : A reste éteinte, B reste éteinte, C brille faiblement et D brille faiblement. Dévissez A : B brille davantage. Trace le schéma du circuit caché.",
+  "title": "Court-circuit et Étages — 1 lampe, 2 interrupteurs",
+  "prompt": "Dans cette boîte se cachent 1 lampe et 2 interrupteurs. Interrupteurs ouverts, A brille normalement. Fermez S1 : A brille normalement. Fermez S2 : A brille normalement. Fermez-les tous les deux : court-circuit, la pile chauffe et tout s’éteint. Trace le schéma du circuit caché.",
+  "mayShortCircuit": true,
   "components": [
     {
       "id": "B1",
@@ -21,34 +22,16 @@
       ]
     },
     {
-      "id": "L2",
-      "kind": "lamp",
-      "label": "B",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
-      "id": "L3",
-      "kind": "lamp",
-      "label": "C",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
-      "id": "L4",
-      "kind": "lamp",
-      "label": "D",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
       "id": "S1",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
+      "id": "S2",
       "kind": "switch",
       "terms": [
         "a",
@@ -64,44 +47,32 @@
     ],
     [
       "B1.pos",
-      "L2.a"
-    ],
-    [
-      "B1.pos",
       "S1.a"
     ],
     [
       "B1.neg",
-      "L3.a"
+      "L1.b"
     ],
     [
-      "L1.b",
-      "L2.b"
+      "B1.neg",
+      "S2.a"
     ],
     [
-      "L1.b",
-      "L4.a"
-    ],
-    [
-      "L1.b",
-      "S1.b"
-    ],
-    [
-      "L3.b",
-      "L4.b"
+      "S1.b",
+      "S2.b"
     ]
   ],
   "wireTarget": 4,
   "hints": [
     {
-      "text": "Fermer un interrupteur peut détourner le courant d’une lampe : éteinte alors même que le courant passe, mais par un autre chemin. Compare avec ce que tu observes dans la boîte."
+      "text": "Attention : fermé, l’un des interrupteurs offre un chemin sans aucune lampe — la pile est court-circuitée et les lampes s’éteignent. Compare avec ce que tu observes dans la boîte."
     },
     {
       "text": "Voici un premier fil du câblage caché.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : une seule boucle : la lampe C puis la lampe D puis (la lampe A, la lampe B et l’interrupteur S1 en dérivation) en série.",
+      "text": "Câblage révélé : 2 branches entre les bornes de la pile : 1) la lampe A ; 2) l’interrupteur S1 puis l’interrupteur S2 en série. Fermé en travers de la pile, l’interrupteur court-circuite tout le montage.",
       "reveal": "all"
     }
   ]

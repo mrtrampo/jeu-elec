@@ -179,9 +179,10 @@ describe('detectStrategies (par simulation du solveur)', () => {
     expect(strategies).toBeDefined();
     expect(strategies!.detail).toContain('détournement');
     // série (5,5) + mixte série+parallèle (2,5) + commande sélective (3)
-    // + détournement (13,5) = 24,5.
-    expect(strategies!.value).toBeCloseTo(24.5, 10);
+    // + détournement (13,5) + détournement subtil pile saine (21,5) = 46.
+    expect(strategies!.value).toBeCloseTo(46, 10);
     expect(strategies!.detail).toContain('mixte');
+    expect(strategies!.detail).toContain('subtil');
   });
 });
 
