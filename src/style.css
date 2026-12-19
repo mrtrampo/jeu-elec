@@ -2495,3 +2495,92 @@ html[data-ui='phone'] .tutorial-chip {
 html[data-ui='phone'] .tutorial-page p {
   font-size: 13px;
 }
+
+/* --- Album de collection -----------------------------------------------------
+   Cartes « première fois » : le matériel récolté aux jalons et les notions du
+   tutoriel. Les cartes verrouillées restent visibles (silhouette + cadenas) :
+   il doit rester de la place pour ce qu'on n'a pas encore. */
+
+#album-btn {
+  position: relative;
+}
+
+.album-dot {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: var(--danger);
+  border: 1.5px solid var(--panel-strong);
+}
+
+.album-scroll {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  min-height: 0; /* permet à la modale à max-height de faire défiler ce bloc */
+  padding: 2px;
+}
+
+.album-section {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 4px 0 0;
+  font-size: 14px;
+}
+
+.album-section-hint {
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--ink-dim);
+}
+
+.album-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+.album-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 10px 12px;
+  text-align: left;
+  cursor: default;
+}
+
+.album-card .album-ic .ic {
+  width: 24px;
+  height: 24px;
+}
+
+.album-card.got {
+  cursor: pointer;
+  border-color: rgba(244, 201, 93, 0.5);
+}
+
+.album-card.got .album-ic {
+  color: #f4c95d; /* même or que le compteur de récompenses */
+}
+
+.album-card.locked {
+  opacity: 0.5;
+  border-style: dashed;
+}
+
+.album-name {
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.album-desc {
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--ink-dim);
+}

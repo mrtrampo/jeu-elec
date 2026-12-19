@@ -101,6 +101,15 @@ function reducedGraph(level: LevelDef) {
 }
 
 /**
+ * Nombre de branches parallèles du circuit (rang cyclomatique − 1) : 0 = maille
+ * série unique, 1 = une route de dérivation, +1 par route supplémentaire.
+ * Purement topologique (aucune simulation) : utilisé par l'album de collection.
+ */
+export function branchCount(level: LevelDef): number {
+  return reducedGraph(level).branches;
+}
+
+/**
  * Détecte les stratégies de câblage en simulant le circuit sur TOUTES les
  * combinaisons d'interrupteurs (ampules vissées) : le court-circuit et le
  * détournement ne se lisent pas dans la topologie, seul le solveur DC les

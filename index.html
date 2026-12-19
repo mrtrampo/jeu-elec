@@ -89,6 +89,17 @@
           fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
         <path d="M12 6.6v14" fill="none" stroke="currentColor" stroke-width="2" />
       </symbol>
+      <symbol id="ic-switch" viewBox="0 0 24 24">
+        <path d="M4 18.4h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        <path d="M7.4 15.4 17 7.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+        <circle cx="7.4" cy="15.6" r="2" fill="currentColor" />
+        <circle cx="17.4" cy="15.6" r="2" fill="none" stroke="currentColor" stroke-width="2" />
+      </symbol>
+      <symbol id="ic-branch" viewBox="0 0 24 24">
+        <rect x="3.8" y="4.8" width="16.4" height="14.4" rx="3.4" fill="none" stroke="currentColor"
+          stroke-width="2" />
+        <path d="M3.8 12h16.4" fill="none" stroke="currentColor" stroke-width="2" />
+      </symbol>
     </svg>
 
     <!-- La scène 3D occupe tout l'écran ; l'interface est posée par-dessus. -->
@@ -114,6 +125,11 @@
         <button id="tutorial-btn" type="button" title="Le tutoriel : les notions de l’électricité"
           aria-label="Ouvrir le tutoriel" aria-haspopup="dialog">
           <svg class="ic" aria-hidden="true"><use href="#ic-book" /></svg>
+        </button>
+        <button id="album-btn" type="button" title="Mon album : le matériel et les notions collectés"
+          aria-label="Ouvrir l’album de collection" aria-haspopup="dialog">
+          <svg class="ic" aria-hidden="true"><use href="#ic-medal" /></svg><span id="album-dot" class="album-dot"
+            hidden></span>
         </button>
       </nav>
       <p id="prompt"></p>
@@ -265,6 +281,25 @@
           <button id="tutorial-next" type="button" class="primary">
             <span>Suivant</span><svg class="ic" aria-hidden="true"><use href="#ic-right" /></svg>
           </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Fenêtre album : les cartes récoltées aux niveaux « première fois » et les notions débloquées. -->
+    <div id="album-modal" class="modal-backdrop" aria-hidden="true">
+      <div class="modal modal-album" role="dialog" aria-modal="true" aria-labelledby="album-modal-title">
+        <div class="modal-head">
+          <h2 id="album-modal-title">Mon album</h2>
+          <button id="album-modal-close" type="button" class="modal-close" aria-label="Fermer">
+            <svg class="ic" aria-hidden="true"><use href="#ic-x" /></svg>
+          </button>
+        </div>
+        <p id="album-modal-progress" class="modal-sub"></p>
+        <div class="album-scroll">
+          <h3 class="album-section">Le matériel <span class="album-section-hint">gagné aux niveaux « première fois »</span></h3>
+          <div id="album-hardware" class="album-grid"></div>
+          <h3 class="album-section">Les notions <span class="album-section-hint">débloquées par le tutoriel</span></h3>
+          <div id="album-notions" class="album-grid"></div>
         </div>
       </div>
     </div>

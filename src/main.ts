@@ -23,6 +23,7 @@ import {
   type RewardKey,
   type StoredRewards,
 } from './game/rewards';
+import { collectibleCatalog, collectibleLabel, collectibleMeta, milestonesByLevel } from './game/collection';
 import type { LevelDef } from './game/types';
 
 interface Progress {
@@ -38,6 +39,10 @@ interface Progress {
   tutorial: string[];
   /** Didacticiel guidé déjà terminé ou passé (le reset le remet à zéro). */
   coach: boolean;
+  /** Pièces de l'album récoltées aux niveaux-jalons (clés stables, indépendantes des ids de niveaux). */
+  collection: string[];
+  /** Taille de l'album à sa dernière ouverture : la pastille « nouveauté » compare avec la taille courante. */
+  collectionSeen: number;
   /** Panneaux repliés (utile sur téléphone, où l'espace est compté). */
   ui: UiState;
 }
@@ -50,6 +55,21 @@ interface UiState {
 const STORAGE_KEY = 'jeu-elec.v1';
 
 const REWARD_KEYS: RewardKey[] = ['success', 'no-help', 'wire', 'norms'];
+
+/**
+ * Album de collection : jalons « premières fois » calculés sur la campagne
+ * (aucune liste d'ids en dur — ils survivent aux réordonnancements).
+ */
+const MILESTONES = milestonesByLevel(LEVELS);
+const COLLECTIBLE_KEYS = collectibleCatalog(LEVELS);
+
+/** Nettoie la liste de collecte : clés connues seulement, sans doublons, dans l'ordre du catalogue. */
+function sanitizeCollection(raw: unknown): string[] {
+  const owned = new Set(
+    Array.isArray(raw) ? raw.filter((k): k is string => typeof k === 'string') : [],
+  );
+  return COLLECTIBLE_KEYS.filter((k) => owned.has(k));
+}
 
 /** Nettoie des récompenses venant de localStorage : clés connues, valeurs vraies. */
 function sanitizeRewards(raw: unknown): Record<string, StoredRewards> {
@@ -97,13 +117,15 @@ function loadProgress(): Progress {
         rewards: fixMap(sanitizeRewards(p.rewards)),
         tutorial: Array.isArray(p.tutorial) ? p.tutorial.filter((id): id is string => typeof id === 'string') : [],
         coach: p.coach === true,
+        collection: sanitizeCollection(p.collection),
+        collectionSeen: typeof p.collectionSeen === 'number' && p.collectionSeen > 0 ? Math.floor(p.collectionSeen) : 0,
         ui: sanitizeUi(p.ui),
       };
     }
   } catch {
     // Progression corrompue : on repart de zéro.
   }
-  return { level: 0, solved: [], schemas: {}, migratedIds: true, backdrop: 'atelier', rewards: {}, tutorial: [], coach: false, ui: sanitizeUi(null) };
+  return { level: 0, solved: [], schemas: {}, migratedIds: true, backdrop: 'atelier', rewards: {}, tutorial: [], coach: false, collection: [], collectionSeen: 0, ui: sanitizeUi(null) };
 }
 
 function saveProgress(): void {
@@ -588,8 +610,40 @@ function setLevel(next: number): void {
     checkState = 'count';
     runCheck(board.exportSchematic(), true);
   }
+  harvestCollectibles();
   renderCoach();
   maybeAutoOpenTutorial();
+}
+
+/**
+ * Récolte de l'album : un niveau-jalon donne ses pièces neuves **à l'entrée**
+ * du niveau (la vue de la boîte précède la fanfare : « regarde, il y a trois
+ * ampoules ici — tiens, ta 3ᵉ douille ! »). La collecte est rétroactive et
+ * silencieuse pour les jalons déjà derrière nous — sauvegarde antérieure à
+ * l'album, saut de niveau par la grille : seule la « première fois » du
+ * niveau courant mérite la fanfare.
+ */
+function harvestCollectibles(): void {
+  const owned = new Set(progress.collection);
+  for (let i = 0; i < idx; i++) for (const k of MILESTONES.get(LEVELS[i]!.id)!) owned.add(k);
+  const fresh: string[] = [];
+  for (const k of MILESTONES.get(LEVELS[idx]!.id)!) {
+    if (!owned.has(k)) {
+      owned.add(k);
+      fresh.push(k);
+    }
+  }
+  const next = COLLECTIBLE_KEYS.filter((k) => owned.has(k));
+  const grew = next.length !== progress.collection.length;
+  if (grew) {
+    progress.collection = next;
+    saveProgress();
+  }
+  if (fresh.length === 0) return;
+  updateAlbumBadge();
+  const names = fresh.map((k) => collectibleLabel(k));
+  const enumere = names.length === 1 ? names[0]! : `${names.slice(0, -1).join(', ')} et ${names[names.length - 1]}`;
+  setStatus(`Nouvelle pièce dans ton album : ${enumere}. Retrouve-la dans « Mon album ».`, 'ok');
 }
 
 /** Recommencer le niveau courant : schéma vidé, boîte refermée, succès retiré
@@ -881,8 +935,9 @@ levelModal.addEventListener('click', (e) => {
 $('level-modal-close').addEventListener('click', closeLevelModal);
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
-  // Échap ferme d'abord la fenêtre du dessus (résultat, puis tutoriel, puis niveaux).
+  // Échap ferme d'abord la fenêtre du dessus (résultat, album, tutoriel, niveaux).
   if (resultModal.classList.contains('open')) closeResultModal();
+  else if (albumModal.classList.contains('open')) closeAlbum();
   else if (tutorialModal.classList.contains('open')) closeTutorial();
   else closeLevelModal();
 });
@@ -1153,6 +1208,133 @@ function maybeAutoOpenTutorial(): void {
   openTutorial(page.id, true);
 }
 
+// --- album de collection (pièces des niveaux-jalons + notions du tutoriel) ----
+
+const albumBtn = $('album-btn') as HTMLButtonElement;
+const albumDot = $('album-dot');
+const albumModal = $('album-modal');
+const albumHardware = $('album-hardware');
+const albumNotions = $('album-notions');
+
+/** Pastille « nouveauté » sur le bouton : tant que la dernière carte récoltée n'a pas été vue. */
+function updateAlbumBadge(): void {
+  albumDot.hidden = progress.collection.length <= progress.collectionSeen;
+}
+
+/** Vignette de l'album : icône (ou cadenas), nom de la carte et où on l'a gagnée. */
+function albumCard(o: {
+  icon: string;
+  name: string;
+  desc: string;
+  got: boolean;
+  click?: () => void;
+}): HTMLButtonElement {
+  const card = document.createElement('button');
+  card.type = 'button';
+  card.className = `album-card${o.got ? ' got' : ' locked'}`;
+  card.disabled = !o.got;
+  card.title = o.desc;
+  card.innerHTML =
+    `<span class="album-ic" aria-hidden="true"><svg class="ic"><use href="#ic-${o.got ? o.icon : 'lock'}" /></svg></span>` +
+    `<span class="album-name"></span><span class="album-desc"></span>`;
+  card.querySelector('.album-name')!.textContent = o.name;
+  card.querySelector('.album-desc')!.textContent = o.desc;
+  if (o.click) card.addEventListener('click', o.click);
+  return card;
+}
+
+function renderAlbum(): void {
+  const owned = new Set(progress.collection);
+  // Matériel : une carte par clé du catalogue, dans l'ordre de récolte.
+  albumHardware.replaceChildren();
+  for (const key of COLLECTIBLE_KEYS) {
+    const meta = collectibleMeta(key);
+    const source = LEVELS.find((l) => MILESTONES.get(l.id)!.includes(key))!;
+    const got = owned.has(key);
+    albumHardware.appendChild(
+      albumCard({
+        icon: meta.icon,
+        name: meta.name,
+        got,
+        desc: got
+          ? `${meta.desc} Gagnée au niveau ${levelNumber(source.id)} — ${source.title}.`
+          : 'Une pièce à gagner plus loin dans la campagne.',
+      }),
+    );
+  }
+  // Notions : les pages du tutoriel déjà débloquées ; une carte menée ouvre la page.
+  albumNotions.replaceChildren();
+  for (const p of TUTORIAL_PAGES) {
+    const got = progress.tutorial.includes(p.id);
+    albumNotions.appendChild(
+      albumCard({
+        icon: 'book',
+        name: p.notion,
+        got,
+        desc: got
+          ? 'Page du tutoriel débloquée : clique pour la relire.'
+          : `Termine le niveau ${levelNumber(p.levelId)} pour débloquer cette page.`,
+        click: got
+          ? () => {
+              closeAlbum();
+              openTutorial(p.id);
+            }
+          : undefined,
+      }),
+    );
+  }
+  const total = COLLECTIBLE_KEYS.length + TUTORIAL_PAGES.length;
+  const count = owned.size + TUTORIAL_PAGES.filter((p) => progress.tutorial.includes(p.id)).length;
+  $('album-modal-progress').textContent =
+    count === 0
+      ? 'Album vide : les premières cartes se gagnent dès les tout prochains niveaux.'
+      : `${count} carte${count > 1 ? 's' : ''} sur ${total} — le matériel se gagne aux niveaux « première fois », les notions se lisent dans le tutoriel.`;
+}
+
+function openAlbum(): void {
+  renderAlbum();
+  albumModal.classList.add('open');
+  albumModal.setAttribute('aria-hidden', 'false');
+  ($('album-modal-close') as HTMLButtonElement).focus();
+}
+
+function closeAlbum(): void {
+  if (!albumModal.classList.contains('open')) return;
+  albumModal.classList.remove('open');
+  albumModal.setAttribute('aria-hidden', 'true');
+  // Les cartes vues deviennent « vues » : la pastille nouveauté s'éteint.
+  if (progress.collectionSeen !== progress.collection.length) {
+    progress.collectionSeen = progress.collection.length;
+    saveProgress();
+  }
+  updateAlbumBadge();
+  albumBtn.focus();
+}
+
+albumBtn.addEventListener('click', openAlbum);
+$('album-modal-close').addEventListener('click', closeAlbum);
+albumModal.addEventListener('click', (e) => {
+  if (e.target === albumModal) closeAlbum();
+});
+albumModal.addEventListener('keydown', (e) => {
+  if (e.key !== 'Tab' || !albumModal.classList.contains('open')) return;
+  const focusables = albumModal.querySelectorAll<HTMLElement>('button:not(:disabled)');
+  if (focusables.length === 0) return;
+  const first = focusables[0]!;
+  const last = focusables[focusables.length - 1]!;
+  const active = document.activeElement;
+  if (!albumModal.contains(active)) {
+    e.preventDefault();
+    first.focus();
+  } else if (e.shiftKey && active === first) {
+    e.preventDefault();
+    last.focus();
+  } else if (!e.shiftKey && active === last) {
+    e.preventDefault();
+    first.focus();
+  }
+});
+
 // --- histogramme de difficulté (vue alternative de la fenêtre des niveaux) ----
 
 const levelHist = $('level-hist');
@@ -1255,6 +1437,9 @@ $('reset-progress-btn').addEventListener('click', () => {
   progress.schemas = {};
   progress.rewards = {};
   progress.tutorial = [];
+  // L'album se vide lui aussi : pièces et notions se regagnent en rejouant.
+  progress.collection = [];
+  progress.collectionSeen = 0;
   // Le didacticiel guidé reprend lui aussi dès le premier niveau.
   progress.coach = false;
   coach.reset();
@@ -1629,3 +1814,5 @@ wireCollapse({
 // rendu pour que le panneau et la 3D naissent dans le bon ordre.
 applyUiLayout();
 setLevel(idx);
+// Pastille « nouveauté » de l'album : héritée de la sauvegarde (pièces vues ou non).
+updateAlbumBadge();

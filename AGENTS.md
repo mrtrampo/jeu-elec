@@ -108,6 +108,19 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   scène 3D, callbacks de clic) et surligne la cible ; la machine, pure, ne fait
   que reconnaître le geste attendu. La page « interface » du tutoriel est le
   mode d'emploi écrit de ce parcours.
+- L'**album de collection** (`src/game/collection.ts`, UI dans `src/main.ts`) : les
+  jalons sont les « premières fois » matérielles de la campagne (2ᵉ…4ᵉ douille,
+  1ᵉʳ…3ᵉ interrupteur, 1ʳᵉ…Nᵉ bifurcation) — **calculés** par fonction pure sur
+  l'ordre canonique (`milestonesByLevel`, testée ; jamais de liste d'ids en dur,
+  compatible renumérotation), la 1ʳᵉ douille étant l'équipement de départ. Les
+  clés persistées sont stables et indépendantes des ids (`ampoule-3`,
+  `interrupteur-1`, `derivation-2`) dans `progress.collection`. La récolte a lieu
+  **à l'entrée** du niveau-jalon (fanfare `setStatus` + pastille neuve sur
+  `#album-btn`) et est **rétroactive silencieuse** pour les jalons déjà derrière
+  soi (sauvegarde antérieure à l'album, saut par la grille). Les cartes notions
+  sont les pages du tutoriel déjà débloquées (`progress.tutorial`, aucune logique
+  nouvelle) ; le compteur global est matériel + notions. `branchCount` est
+  exposée par `progression.ts` (le graphe réduit reste privé).
 - L'**ordre des niveaux est canonique** (tri croissant du score de
   `complexityBreakdown` — composantes matérielles **et** stratégies
   pédagogiques détectées par simulation, égalités départagées par inventaire,
