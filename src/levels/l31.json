@@ -1,7 +1,7 @@
 {
   "id": "l31",
-  "title": "Détournement et Commandes séparées — 3 lampes, 1 interrupteur",
-  "prompt": "Dans cette boîte se cachent 3 lampes et 1 interrupteur. Interrupteur ouvert, A brille faiblement, B brille faiblement et C brille faiblement. Fermez S1 : A reste éteinte, B brille faiblement et C brille faiblement. Dévissez A : B s’éteint ou faiblit et C s’éteint ou faiblit. Trace le schéma du circuit caché.",
+  "title": "La branche dans la branche",
+  "prompt": "Dévisse A : tout le monde s’éteint. Dévisse C : D s’éteint, mais B continue. Dévisse B : C et D restent allumées, plus faibles. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -12,7 +12,7 @@
       ]
     },
     {
-      "id": "L1",
+      "id": "LA",
       "kind": "lamp",
       "label": "A",
       "terms": [
@@ -21,7 +21,7 @@
       ]
     },
     {
-      "id": "L2",
+      "id": "LB",
       "kind": "lamp",
       "label": "B",
       "terms": [
@@ -30,7 +30,7 @@
       ]
     },
     {
-      "id": "L3",
+      "id": "LC",
       "kind": "lamp",
       "label": "C",
       "terms": [
@@ -39,52 +39,52 @@
       ]
     },
     {
-      "id": "S1",
-      "kind": "switch",
+      "id": "LD",
+      "kind": "lamp",
+      "label": "D",
       "terms": [
         "a",
         "b"
-      ],
-      "initialClosed": false
+      ]
     }
   ],
   "links": [
     [
       "B1.pos",
-      "L1.a"
+      "LA.a"
     ],
     [
-      "B1.pos",
-      "S1.a"
+      "LA.b",
+      "LB.b"
     ],
     [
-      "B1.neg",
-      "L2.a"
+      "LB.a",
+      "B1.neg"
     ],
     [
-      "L1.b",
-      "L3.a"
+      "LA.b",
+      "LC.a"
     ],
     [
-      "L1.b",
-      "S1.b"
+      "LC.b",
+      "LD.a"
     ],
     [
-      "L2.b",
-      "L3.b"
+      "LD.b",
+      "B1.neg"
     ]
   ],
-  "wireTarget": 2,
+  "wireTarget": 4,
   "hints": [
     {
-      "text": "Fermer un interrupteur peut détourner le courant d’une lampe : éteinte alors même que le courant passe, mais par un autre chemin. Compare avec ce que tu observes dans la boîte."
+      "text": "A est la patronne : tout le courant passe par elle. Puis le courant choisit entre B toute seule et le tandem C-D."
     },
     {
-      "text": "Voici un premier fil du câblage caché.",
+      "text": "Après A, une dérivation : une branche pour B, une branche pour le tandem C en série D. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : une seule boucle : la lampe B puis la lampe C puis (la lampe A et l’interrupteur S1 en dérivation) en série.",
+      "text": "Câblage révélé : A en série, puis B en parallèle avec (C en série D). Un montage en poupées russes.",
       "reveal": "all"
     }
   ]

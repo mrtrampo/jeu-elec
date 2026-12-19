@@ -1,8 +1,7 @@
 {
   "id": "l41",
-  "title": "Le premier danger",
-  "prompt": "Attention : dans cette boîte, un interrupteur est branché directement entre les deux bornes de la pile. Ouvre-le et la lampe brille ; ferme-le… et observe ce qui se passe. Trace le schéma du circuit caché.",
-  "mayShortCircuit": true,
+  "title": "Le détour",
+  "prompt": "Fermer l’interrupteur éteint B, tandis que A et C brillent davantage. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -11,6 +10,15 @@
         "pos",
         "neg"
       ]
+    },
+    {
+      "id": "S1",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
     },
     {
       "id": "LA",
@@ -22,8 +30,18 @@
       ]
     },
     {
-      "id": "S1",
-      "kind": "switch",
+      "id": "LB",
+      "kind": "lamp",
+      "label": "B",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "LC",
+      "kind": "lamp",
+      "label": "C",
       "terms": [
         "a",
         "b"
@@ -33,32 +51,40 @@
   "links": [
     [
       "B1.pos",
-      "LA.b"
+      "LA.a"
     ],
     [
-      "LA.a",
+      "LA.b",
+      "LB.a"
+    ],
+    [
+      "LB.b",
+      "LC.b"
+    ],
+    [
+      "LC.a",
       "B1.neg"
     ],
     [
-      "B1.pos",
-      "S1.a"
+      "S1.a",
+      "LB.a"
     ],
     [
       "S1.b",
-      "B1.neg"
+      "LB.b"
     ]
   ],
-  "wireTarget": 4,
+  "wireTarget": 2,
   "hints": [
     {
-      "text": "Ouvre l'interrupteur : la lampe brille normalement. Ferme-le : la lampe s'éteint d'un coup et la pile chauffe. Le courant choisit le chemin le plus facile."
+      "text": "Les trois lampes sont sur le même chemin — mais l’interrupteur forme un pont au-dessus de B : fermé, le courant l’emprunte et évite B."
     },
     {
-      "text": "L'interrupteur est en dérivation directe sur la pile : quand il est fermé, il offre un chemin sans lampe, beaucoup plus facile. Voici un premier fil.",
+      "text": "A, B, C en série sur la boucle ; et S1 monté en parallèle SUR B uniquement, comme un pont qui l’enjambe. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : la lampe et l'interrupteur sont deux branches parallèles entre les bornes de la pile. Fermé, l'interrupteur court-circuite la pile — tout le courant le traverse et la lampe s'éteint.",
+      "text": "Câblage révélé : A — B — C en série, avec S1 en parallèle sur B. Fermé, il court-circuite B : elle s’éteint, et A et C reçoivent un courant plus fort.",
       "reveal": "all"
     }
   ]

@@ -300,6 +300,36 @@ const FIG_COURT_CIRCUIT: TutorialFigure = figCEI(
   'Un pont sans récepteur entre les deux bornes de la pile : tout le courant y passe, ça chauffe et les lampes s’éteignent.',
 );
 
+const FIG_LAMPE_CC: TutorialFigure = figCEI(
+  // même cadre que la page « court-circuit » (pile verticale à gauche, rails
+  // horizontaux), mais le pont rouge ne relie plus les deux rails : fermé en
+  // travers d'UNE seule lampe, il la court-circuite elle — pas la pile, que
+  // la lampe du haut protège en restant sur le chemin.
+  wire(268, 55, 268, 92) +
+    `<line x1="256" y1="92" x2="280" y2="92" stroke="currentColor" stroke-width="2.4"/>` +
+    `<line x1="261" y1="102" x2="275" y2="102" stroke="currentColor" stroke-width="6"/>` +
+    `<text x="286" y="90" font-size="12">+</text><text x="282" y="106" font-size="12">−</text>` +
+    wire(268, 102, 268, 145) +
+  //   rails du haut et du bas
+  wire(268, 55, 327, 55) + wire(353, 55, 452, 55) + wire(268, 145, 452, 145) +
+  //   lampe du haut, sur le chemin unique : elle brille (le courant y passe)
+  ceiLamp(340) +
+  //   lampe de droite, en travers des rails : le pont l'a abandonnée au raccourci
+  wire(430, 55, 430, 87) + wire(430, 113, 430, 145) +
+    `<circle cx="430" cy="100" r="13" fill="none" stroke="currentColor" stroke-width="2"/>` +
+    `<line x1="421" y1="91" x2="439" y2="109" stroke="currentColor" stroke-width="1.6"/>` +
+    `<line x1="421" y1="109" x2="439" y2="91" stroke="currentColor" stroke-width="1.6"/>` +
+    dot(430, 55) + dot(430, 145) +
+  //   pont rouge à droite : interrupteur fermé en travers de la lampe de droite
+  `<line class="danger" x1="452" y1="55" x2="452" y2="87" stroke-width="2.6"/>` +
+    `<line class="danger" x1="452" y1="113" x2="452" y2="145" stroke-width="2.6"/>` +
+    `<circle class="danger-txt" cx="452" cy="87" r="2.6"/>` +
+    `<circle class="danger-txt" cx="452" cy="113" r="2.6"/>` +
+    `<line class="danger" x1="452" y1="87" x2="452" y2="113" stroke-width="2.2"/>` +
+  label(356, 172, 'le pont rouge ferme en travers de la lampe de droite'),
+  'Un fil refermé en travers d’une seule lampe : le courant l’abandonne, elle s’éteint — mais la boucle reste saine, l’autre lampe brille et la pile ne chauffe pas.',
+);
+
 // --- contenu -----------------------------------------------------------------
 
 const FIG_INTERFACE: TutorialFigure = fig(
@@ -563,7 +593,7 @@ export const TUTORIAL_PAGES: readonly TutorialPage[] = [
   {
     id: 'court-circuit',
     notion: 'Le court-circuit',
-    levelId: 'l41',
+    levelId: 'l37',
     paragraphs: [
       'Attention : si un simple fil — ou un interrupteur fermé — relie directement les deux bornes de la pile sans traverser de récepteur, tout le courant passe par ce chemin très facile. C’est un court-circuit de pile.',
       'Le courant y devient énorme, bien plus que la normale : le fil chauffe, la pile s’abîme, et les lampes court-circuitées s’éteignent faute de tension. Dans le jeu, un avertissement rouge t’alerte quand la pile débite trop : repère où part le courant de travers et corrige ton schéma !',
@@ -595,6 +625,45 @@ export const TUTORIAL_PAGES: readonly TutorialPage[] = [
       heat: true,
       caption:
         'Le pont rouge est commandé par un interrupteur : fermé, tout le courant s’y précipite, les fils du pont et les électrodes de la pile rougissent de chaleur et la lampe s’éteint ; ouvert, le pont est coupé, les fils refroidissent et la lampe rallume. Clique l’interrupteur pour le manœuvrer toi-même.',
+    },
+  },
+  {
+    id: 'lampe-court-circuitee',
+    notion: 'La lampe court-circuitée',
+    levelId: 'l38',
+    paragraphs: [
+      'Il arrive qu’une lampe s’éteigne alors que le courant circule encore : un fil lui passe en travers, relié à ses deux bornes, et le courant, toujours pressé, prend ce raccourci sans traverser son filament. On dit que la lampe est court-circuitée — faute de tension à ses bornes, elle ne brille pas, alors qu’elle n’est pas cassée.',
+      'C’est un court-circuit partiel, et non un court-circuit de pile : le fil de détournement ne relie pas les deux bornes de la pile directement, une autre lampe reste debout sur le chemin. Le courant reste normal — rien ne chauffe, la pile va bien, et l’autre lampe continue de briller, souvent même plus fort puisqu’elle récupère toute la tension.',
+      'Repère ce montage à sa lampe éteinte « en travers » d’un pont de fil : ouvre l’interrupteur du pont, le raccourci se coupe et la lampe rallume. Retiens la nuance : court-circuitée ne veut pas dire morte — et un danger (la pile qui chauffe) n’est pas l’autre (une lampe détournée).',
+    ],
+    figure: FIG_LAMPE_CC,
+    view3d: {
+      parts: [
+        // Une rangée le long de l'axe, broches face à face : pile à l'ouest,
+        // lampe protégée au centre, lampe détournée à l'est ; l'interrupteur
+        // du pont rouge pose au nord, juste derrière la lampe détournée, sa
+        // lame « en travers » de ses deux bornes. Le fil de retour de la
+        // chaîne passe au sud, loin du pont : rien ne se croise à plat.
+        { kind: 'battery', x: -1.0, z: 0, rotY: 0 },
+        { kind: 'lamp', x: -0.05, z: 0, rotY: 0, lit: 1 },
+        { kind: 'lamp', x: 0.95, z: 0, rotY: 0, lit: 1 },
+        { kind: 'switch', x: 0.95, z: -0.85, rotY: Math.PI / 2, closed: true },
+      ],
+      links: [
+        // Chaîne pile « + » → lampe du centre → lampe de droite → pile « − » ;
+        // le pont rouge ferme en travers de la lampe de droite seulement : le
+        // courant l'abandonne sans jamais court-circuiter la pile. Fils « danger »
+        // (épais, rouges) mais SANS chaleur ici : la pile saine ne rougit rien —
+        // c'est exactement la nuance avec la page « court-circuit ».
+        { a: [0, 1], b: [1, 0], color: 1 },
+        { a: [1, 1], b: [2, 0], color: 3 },
+        { a: [2, 1], b: [0, 0], color: 2 },
+        { a: [3, 0], b: [2, 0], danger: true },
+        { a: [3, 1], b: [2, 1], danger: true },
+      ],
+      toggle: 3,
+      caption:
+        'Le pont rouge ferme en travers de la lampe de droite : fermé, le courant déserte cette lampe, qui s’éteint, tandis que la lampe du centre continue de briller et que la pile reste tiède ; ouvert, le raccourci se coupe et la lampe du pont rallume. Clique l’interrupteur pour le manœuvrer toi-même.',
     },
   },
 ];

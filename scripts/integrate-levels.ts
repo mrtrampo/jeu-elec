@@ -1,7 +1,9 @@
 // Intégration complète de la campagne « exhaustive » :
 //  1. trie la campagne finale (niveaux existants + nouveaux candidats) par
 //     score de complexité croissant — clé de tri déterministe et figée :
-//     score, taille d'inventaire, existant-avant-nouveau, clé canonique ;
+//     score, taille d'inventaire, existant-avant-nouveau, clé canonique —
+//     puis applique la réparation « danger avant détournement » (règle
+//     didactique partagée avec check-ordre : scripts/campaign-order.ts) ;
 //  2. renumérote tout en l1..lN (règle LEVELS[i].id === l{i+1}) ;
 //  3. réécrit src/levels/*.json (contenu existant conservé,wireTarget inclus)
 //     et src/levels/index.ts ;
@@ -14,8 +16,9 @@
 import { readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { LEVELS } from '../src/levels';
-import { complexityBreakdown } from '../src/game/progression';
+import { complexityBreakdown, detectStrategies } from '../src/game/progression';
 import type { LevelDef } from '../src/game/types';
+import { dangerBeforeShunt } from './campaign-order';
 import { buildNewLevels, type NewLevel } from './gen-levels';
 
 const DIR = new URL('../src/levels/', import.meta.url).pathname;
@@ -36,7 +39,7 @@ for (const l of LEVELS) {
 const newLevels = buildNewLevels();
 console.log(`nouveaux niveaux générés : ${newLevels.length}`);
 
-const entries: Entry[] = [
+let entries: Entry[] = [
   ...LEVELS.map((l) => ({ def: l, oldId: l.id, isNew: false }) as Entry),
   ...newLevels.map((n) => ({ def: n.def, candidate: n.candidate, isNew: true }) as Entry),
 ];
@@ -55,6 +58,20 @@ entries.sort((a, b) => {
   const kB = b.candidate?.key ?? b.oldId ?? '';
   return kA.localeCompare(kB);
 });
+
+// Règle didactique « danger avant détournement » (scripts/campaign-order.ts) :
+// les niveaux « lampe court-circuitée » (stratégie shunt) joués avant le
+// premier vrai court-circuit de pile sont redescendus juste derrière lui — la
+// notion de détournement suppose celles de pile et de court-circuit digérées.
+const firstCcIdx = entries.findIndex((e) => detectStrategies(e.def).shortCircuit);
+const viol = entries.slice(0, firstCcIdx).filter((e) => detectStrategies(e.def).shunt);
+entries = dangerBeforeShunt(entries, (e) => e.def);
+if (viol.length)
+  console.log(
+    `réparation « danger avant détournement » : ${viol
+      .map((e) => `${e.oldId}«${e.def.title}»`)
+      .join(', ')} déplacé(s) après le premier danger`,
+  );
 
 // --- 2. ids finaux + table de migration ------------------------------------------
 const migration: Record<string, string> = {};
@@ -80,7 +97,6 @@ for (const e of entries) {
   let obj: Record<string, unknown>;
   if (!e.isNew) {
     obj = { ...rawExisting.get(e.oldId!)!, id };
-    if (e.oldId === 'l23' || e.oldId === 'l37') obj['mayShortCircuit'] = true;
   } else {
     obj = {
       id,

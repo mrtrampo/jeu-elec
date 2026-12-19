@@ -12,7 +12,13 @@ non réductibles) sont justifiés par `scripts/enum-topologies.ts`. Deux
 contraintes didactiques ont été **calibrées dans les poids** plutôt que par des
 entorses au tri : la tête de campagne suit une séquence pédagogique imposée
 (circuits élémentaires puis interrupteurs), et le **premier court-circuit**
-n'arrive qu'après la maîtrise des montages simples (rang 41 sur 788, « Le premier danger »).
+n'arrive qu'après la maîtrise des montages simples (rang 37 sur 788, « Le premier danger »).
+Une troisième règle, « **danger avant détournement** », est appliquée par une
+réparation déterministe minimale après le tri (`scripts/campaign-order.ts`) :
+les niveaux où une lampe est court-circuitée (stratégie « détournement ») ne
+peuvent pas être joués avant le premier vrai court-circuit de pile et sont
+redescendus juste derrière lui — la seule entorse au score croissant, à la
+frontière des rangs 37 et 38.
 
 ## Séquence didactique de tête (niveaux 1 → 8)
 
@@ -27,7 +33,7 @@ n'arrive qu'après la maîtrise des montages simples (rang 41 sur 788, « Le pre
 | 7 | l7 En dérivation | interrupteur général en dérivation | — |
 | 8 | l8 Un interrupteur, une lampe | commande sélective sur une branche | — |
 
-Ces scores sont croissants (15 → … → 46) : la séquence didactique **est** cohérente avec le score, aucune dérogation n'est nécessaire. Les pages du tutoriel sont débloquées par les niveaux pourvoyeurs (l1 ×4, l2, l3, l4, l41).
+Ces scores sont croissants (15 → … → 46) : la séquence didactique **est** cohérente avec le score, aucune dérogation n'est nécessaire. Les pages du tutoriel sont débloquées par les niveaux pourvoyeurs (l1 ×4, l2, l3, l4, l37, l38) — le dernier rang ajouté, « lampe court-circuitée », par le premier niveau de détournement, juste après le premier danger.
 
 ## Le score de complexité
 
@@ -81,39 +87,39 @@ D détournement · B multi-branches (≥ 2 branches parallèles).
 | 6 | l6 Série — 3 lampes | 35 | S····· |
 | 7 | l7 En dérivation | 43 | SPM··· |
 | 8 | l8 Un interrupteur, une lampe | 46 | SPM··· |
-| 9 | l9 La lampe de tête | 49 | SPM··· |
-| 10 | l10 Deux fois une | 49 | SPM··· |
+| 9 | l9 Deux fois une | 49 | SPM··· |
+| 10 | l10 La lampe de tête | 49 | SPM··· |
 | 11 | l11 Trois en chaîne | 49,5 | S····· |
 | 12 | l12 Les deux interrupteurs | 57 | S····· |
 | 13 | l13 Étages et Dérivation — 3 lampes, 1 interrupteur | 57,5 | SPM··· |
 | 14 | l14 Étages et Dérivation — 3 lampes, 1 interrupteur (bis) | 57,5 | SPM··· |
 | 15 | l15 La sentinelle | 57,5 | SPM··· |
 | 16 | l16 Le triplett | 59 | ·P···B |
-| 17 | l17 Cache-cache | 59,5 | SPM·D· |
-| 18 | l18 Chef et adjointe | 60,5 | SPM··· |
-| 19 | l19 Commandes séparées et Étages — 3 lampes, 1 interrupteur | 63,5 | SPM··· |
-| 20 | l20 Commandes séparées et Étages — 3 lampes, 1 interrupteur (bis) | 63,5 | SPM··· |
-| 21 | l21 Série — 4 lampes | 65 | S····· |
-| 22 | l22 Double sécurité | 65,5 | S····· |
-| 23 | l23 Dérivation et Multi-branches — 3 lampes, 1 interrupteur | 70,5 | ·P···B |
-| 24 | l24 Étages et Dérivation — 1 lampe, 2 interrupteurs | 71 | SPM··· |
-| 25 | l25 Étages et Dérivation — 4 lampes | 73 | SPM··· |
-| 26 | l26 Étages et Dérivation — 4 lampes (variante 3) | 73 | SPM··· |
-| 27 | l27 Étages et Dérivation — 2 lampes, 2 interrupteurs | 73,5 | SPM··· |
-| 28 | l28 Étages et Dérivation — 2 lampes, 2 interrupteurs (bis) | 73,5 | SPM··· |
-| 29 | l29 Série — 4 lampes, 1 interrupteur | 73,5 | S····· |
-| 30 | l30 Détournement et Étages — 3 lampes, 1 interrupteur | 74 | SPM·D· |
-| 31 | l31 Détournement et Commandes séparées — 3 lampes, 1 interrupteur | 74 | SPM·D· |
-| 32 | l32 Le détour | 74 | SPM·D· |
-| 33 | l33 Étages et Dérivation — 4 lampes (bis) | 76 | SPM··· |
-| 34 | l34 Deux duos | 76 | SPM··· |
-| 35 | l35 La branche dans la branche | 76 | SPM··· |
-| 36 | l36 Commandes séparées et Étages — 2 lampes, 2 interrupteurs | 76,5 | SPM··· |
-| 37 | l37 L’interrupteur général | 78,5 | SPM··B |
-| 38 | l38 Commandes séparées | 79,5 | SPM··· |
-| 39 | l39 Général et spécialiste | 79,5 | SPM··· |
-| 40 | l40 Série — 3 lampes, 2 interrupteurs | 80 | S····· |
-| 41 | l41 Le premier danger | 80,5 | ·P·C·· |
+| 17 | l17 Chef et adjointe | 60,5 | SPM··· |
+| 18 | l18 Commandes séparées et Étages — 3 lampes, 1 interrupteur | 63,5 | SPM··· |
+| 19 | l19 Commandes séparées et Étages — 3 lampes, 1 interrupteur (bis) | 63,5 | SPM··· |
+| 20 | l20 Série — 4 lampes | 65 | S····· |
+| 21 | l21 Double sécurité | 65,5 | S····· |
+| 22 | l22 Dérivation et Multi-branches — 3 lampes, 1 interrupteur | 70,5 | ·P···B |
+| 23 | l23 Étages et Dérivation — 1 lampe, 2 interrupteurs | 71 | SPM··· |
+| 24 | l24 Étages et Dérivation — 4 lampes | 73 | SPM··· |
+| 25 | l25 Étages et Dérivation — 4 lampes (variante 3) | 73 | SPM··· |
+| 26 | l26 Étages et Dérivation — 2 lampes, 2 interrupteurs | 73,5 | SPM··· |
+| 27 | l27 Étages et Dérivation — 2 lampes, 2 interrupteurs (bis) | 73,5 | SPM··· |
+| 28 | l28 Série — 4 lampes, 1 interrupteur | 73,5 | S····· |
+| 29 | l29 Étages et Dérivation — 4 lampes (bis) | 76 | SPM··· |
+| 30 | l30 Deux duos | 76 | SPM··· |
+| 31 | l31 La branche dans la branche | 76 | SPM··· |
+| 32 | l32 Commandes séparées et Étages — 2 lampes, 2 interrupteurs | 76,5 | SPM··· |
+| 33 | l33 L’interrupteur général | 78,5 | SPM··B |
+| 34 | l34 Commandes séparées | 79,5 | SPM··· |
+| 35 | l35 Général et spécialiste | 79,5 | SPM··· |
+| 36 | l36 Série — 3 lampes, 2 interrupteurs | 80 | S····· |
+| 37 | l37 Le premier danger | 80,5 | ·P·C·· |
+| 38 | l38 Cache-cache | 59,5 | SPM·D· |
+| 39 | l39 Détournement et Étages — 3 lampes, 1 interrupteur | 74 | SPM·D· |
+| 40 | l40 Détournement et Commandes séparées — 3 lampes, 1 interrupteur | 74 | SPM·D· |
+| 41 | l41 Le détour | 74 | SPM·D· |
 | 42 | l42 La veilleuse | 81,5 | SPM··B |
 | 43 | l43 Étages et Dérivation — 4 lampes, 1 interrupteur (bis) | 84,5 | SPM··· |
 | 44 | l44 Étages et Dérivation — 4 lampes, 1 interrupteur (variante 3) | 84,5 | SPM··· |
@@ -170,9 +176,9 @@ D détournement · B multi-branches (≥ 2 branches parallèles).
 | 95 | l95 Court-circuit et Dérivation — 2 lampes, 1 interrupteur | 104 | ·P·C·B |
 | 96 | l96 Dérivation et Multi-branches — 3 lampes, 2 interrupteurs | 104 | ·P···B |
 | 97 | l97 Dérivation et Multi-branches — 3 lampes, 2 interrupteurs (bis) | 104 | ·P···B |
-| 98 | l98 Détournement et Étages — 3 lampes, 2 interrupteurs | 104,5 | SPM·D· |
-| 99 | l99 Détournement et Étages — 3 lampes, 2 interrupteurs (bis) | 104,5 | SPM·D· |
-| 100 | l100 Détournement et Étages — 3 lampes, 2 interrupteurs (variante 4) | 104,5 | SPM·D· |
+| 98 | l98 Détournement et Étages — 3 lampes, 2 interrupteurs (variante 4) | 104,5 | SPM·D· |
+| 99 | l99 Détournement et Étages — 3 lampes, 2 interrupteurs | 104,5 | SPM·D· |
+| 100 | l100 Détournement et Étages — 3 lampes, 2 interrupteurs (bis) | 104,5 | SPM·D· |
 | 101 | l101 Étages et Dérivation — 4 lampes, 1 interrupteur (variante 10) | 105,5 | SPM··B |
 | 102 | l102 Étages et Dérivation — 4 lampes, 1 interrupteur (variante 12) | 105,5 | SPM··B |
 | 103 | l103 Étages et Dérivation — 4 lampes, 1 interrupteur (variante 13) | 105,5 | SPM··B |

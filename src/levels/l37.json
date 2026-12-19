@@ -1,7 +1,8 @@
 {
   "id": "l37",
-  "title": "L’interrupteur général",
-  "prompt": "Un seul interrupteur commande les TROIS lampes à la fois ; fermées, elles brillent toutes à pleine lumière. Trace le schéma.",
+  "title": "Le premier danger",
+  "prompt": "Attention : dans cette boîte, un interrupteur est branché directement entre les deux bornes de la pile. Ouvre-le et la lampe brille ; ferme-le… et observe ce qui se passe. Trace le schéma du circuit caché.",
+  "mayShortCircuit": true,
   "components": [
     {
       "id": "B1",
@@ -10,15 +11,6 @@
         "pos",
         "neg"
       ]
-    },
-    {
-      "id": "S1",
-      "kind": "switch",
-      "terms": [
-        "a",
-        "b"
-      ],
-      "initialClosed": false
     },
     {
       "id": "LA",
@@ -30,18 +22,8 @@
       ]
     },
     {
-      "id": "LB",
-      "kind": "lamp",
-      "label": "B",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
-      "id": "LC",
-      "kind": "lamp",
-      "label": "C",
+      "id": "S1",
+      "kind": "switch",
       "terms": [
         "a",
         "b"
@@ -51,10 +33,6 @@
   "links": [
     [
       "B1.pos",
-      "S1.b"
-    ],
-    [
-      "S1.a",
       "LA.b"
     ],
     [
@@ -62,33 +40,25 @@
       "B1.neg"
     ],
     [
-      "S1.a",
-      "LB.a"
+      "B1.pos",
+      "S1.a"
     ],
     [
-      "LB.b",
-      "B1.neg"
-    ],
-    [
-      "S1.a",
-      "LC.b"
-    ],
-    [
-      "LC.a",
+      "S1.b",
       "B1.neg"
     ]
   ],
-  "wireTarget": 6,
+  "wireTarget": 4,
   "hints": [
     {
-      "text": "L’interrupteur est général : il coupe tout. Il se trouve donc sur le chemin COMMUN, avant la séparation des branches."
+      "text": "Ouvre l'interrupteur : la lampe brille normalement. Ferme-le : la lampe s'éteint d'un coup et la pile chauffe. Le courant choisit le chemin le plus facile."
     },
     {
-      "text": "S1 en série sur la boucle principale, près de la pile, puis trois branches parallèles. Voici un premier fil.",
+      "text": "L'interrupteur est en dérivation directe sur la pile : quand il est fermé, il offre un chemin sans lampe, beaucoup plus facile. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : les trois lampes en dérivation, l’interrupteur sur le chemin principal. Comme le disjoncteur d’une maison.",
+      "text": "Câblage révélé : la lampe et l'interrupteur sont deux branches parallèles entre les bornes de la pile. Fermé, l'interrupteur court-circuite la pile — tout le courant le traverse et la lampe s'éteint.",
       "reveal": "all"
     }
   ]

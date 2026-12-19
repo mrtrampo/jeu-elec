@@ -1,7 +1,7 @@
 {
   "id": "l17",
-  "title": "Cache-cache",
-  "prompt": "Étrange : fermer l’interrupteur ÉTEINT la lampe B… et A se met à briller beaucoup plus fort. Trace le schéma.",
+  "title": "Chef et adjointe",
+  "prompt": "S1 commande tout le monde. En se fermant, il révèle deux mondes : le tandem A-B, faible, et C toute seule, brillante. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -37,11 +37,24 @@
         "a",
         "b"
       ]
+    },
+    {
+      "id": "LC",
+      "kind": "lamp",
+      "label": "C",
+      "terms": [
+        "a",
+        "b"
+      ]
     }
   ],
   "links": [
     [
       "B1.pos",
+      "S1.b"
+    ],
+    [
+      "S1.a",
       "LA.a"
     ],
     [
@@ -53,25 +66,25 @@
       "B1.neg"
     ],
     [
-      "LA.b",
-      "S1.b"
+      "S1.a",
+      "LC.b"
     ],
     [
-      "S1.a",
+      "LC.a",
       "B1.neg"
     ]
   ],
   "wireTarget": 4,
   "hints": [
     {
-      "text": "L’interrupteur est « à côté » de B : le courant peut l’éviter. Une lampe court-circuitée n’est pas détruite — elle n’est simplement plus traversée."
+      "text": "S1 fermé : les trois lampes s’allument, mais pas pareil ! Le tandem A-B est nettement plus faible que C, qui se partage la tension avec personne."
     },
     {
-      "text": "A est sur le chemin principal ; ensuite B et S1 sont en parallèle. Fermer S1 crée un détour sans résistance. Voici un premier fil.",
+      "text": "S1 est sur le chemin principal ; après lui, deux branches : A en série avec B, et C toute seule. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : A en série, puis B ∥ S1. Fermé, S1 court-circuite B : tout le courant passe par lui, A brille davantage.",
+      "text": "Câblage révélé : S1 général, puis dérivation (A en série B) ∥ C. Le tandem se partage la tension, C l’a pour elle seule.",
       "reveal": "all"
     }
   ]

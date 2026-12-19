@@ -1,7 +1,7 @@
 {
   "id": "l34",
-  "title": "Deux duos",
-  "prompt": "Deux tandems de lampes. Dévisse une ampoule : sa partenaire s’éteint avec elle, mais l’autre tandem continue. Trace le schéma.",
+  "title": "Commandes séparées",
+  "prompt": "Deux interrupteurs, deux lampes : chaque interrupteur commande SA lampe, sans jamais toucher l’autre. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -10,6 +10,24 @@
         "pos",
         "neg"
       ]
+    },
+    {
+      "id": "S1",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
+      "id": "S2",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
     },
     {
       "id": "LA",
@@ -28,63 +46,45 @@
         "a",
         "b"
       ]
-    },
-    {
-      "id": "LC",
-      "kind": "lamp",
-      "label": "C",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
-      "id": "LD",
-      "kind": "lamp",
-      "label": "D",
-      "terms": [
-        "a",
-        "b"
-      ]
     }
   ],
   "links": [
     [
       "B1.pos",
-      "LA.a"
+      "LA.b"
     ],
     [
-      "LA.b",
-      "LB.a"
+      "LA.a",
+      "S1.a"
     ],
     [
-      "LB.b",
+      "S1.b",
       "B1.neg"
     ],
     [
       "B1.pos",
-      "LC.a"
+      "LB.a"
     ],
     [
-      "LC.b",
-      "LD.a"
+      "LB.b",
+      "S2.b"
     ],
     [
-      "LD.b",
+      "S2.a",
       "B1.neg"
     ]
   ],
   "wireTarget": 4,
   "hints": [
     {
-      "text": "Dévisse A : B s’éteint (même branche), mais C et D restent allumées. Deux groupes série, les groupes en parallèle."
+      "text": "S1 fermé : seule A. S2 fermé : seule B. Les deux fermés : les deux brillent à pleine lumière. Deux montages identiques côte à côte."
     },
     {
-      "text": "Chaque branche contient deux lampes en série ; les deux branches sont en dérivation. Voici un premier fil.",
+      "text": "Chaque lampe possède sa branche ET son interrupteur dans cette même branche. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : (A en série B) en dérivation avec (C en série D). Chaque tandem se partage la tension : il est faible.",
+      "text": "Câblage révélé : deux branches en dérivation, chacune avec sa lampe et son interrupteur en série.",
       "reveal": "all"
     }
   ]

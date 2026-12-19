@@ -248,6 +248,44 @@ export function mountTutorial3D(container: HTMLElement, view: Tutorial3DView): b
     dfsShort(batIdx * 2, []);
   }
 
+  // --- court-circuit partiel : le pont qui détourne UNE lampe ---------------
+  // Un chemin qui contourne une lampe SANS traverser aucun récepteur ni la
+  // pile est un court-circuit de cette lampe (court-circuit « partiel ») : le
+  // courant prend le raccourci, la lampe détournée s'éteint faute de tension
+  // à ses bornes — mais la boucle principale reste saine, aucune lampe ne
+  // chauffe et les autres lampes brillent (les deux phénomènes se distinguent
+  // exactement ainsi dans le solveur du jeu, stratégies `shunt` et
+  // `shortCircuit`). Comme pour le pont de pile, la conductance du détour
+  // suit l'animation des interrupteurs qu'il franchit.
+  const lampShunts = new Map<number, number[][]>();
+  for (const [li] of lampByPartIdx) {
+    const paths: number[][] = [];
+    const target = li * 2 + 1;
+    const visited = new Set<number>([li * 2]);
+    const dfsShunt = (node: number, onPath: number[]): void => {
+      for (const m of adj.get(node) ?? []) {
+        const mp = m >> 1;
+        if (m === target) {
+          paths.push([...onPath]);
+          continue;
+        }
+        // Ni la lampe protégée, ni une autre lampe, ni la pile : un chemin
+        // qui traverse l'un de ces éléments n'est pas un détour franc.
+        if (mp === li || kindByPart[mp] === 'lamp' || kindByPart[mp] === 'battery') continue;
+        if (visited.has(m)) continue;
+        const other = m ^ 1;
+        if (visited.has(other)) continue;
+        visited.add(m);
+        visited.add(other);
+        dfsShunt(other, [...onPath, mp]);
+        visited.delete(m);
+        visited.delete(other);
+      }
+    };
+    dfsShunt(li * 2, []);
+    if (paths.length) lampShunts.set(li, paths);
+  }
+
   // Socle en bois : ancre les pièces comme le plateau du jeu. Il s'étend
   // aussi sous les ventres des câbles (calculés juste après), pour qu'aucun
   // fil ne flotte hors du bois.
@@ -751,6 +789,9 @@ export function mountTutorial3D(container: HTMLElement, view: Tutorial3DView): b
     // série dévissée, une lame levée sur son passage ; en dérivation, les
     // branches restent indépendantes. Et si un pont sans récepteur shunte
     // la pile, le courant ne passe plus dans les lampes : elles s'éteignent.
+    // Une lampe peut aussi être court-circuitée SANS shunter la pile : le
+    // détour franc qui contourne ses bornes (lampShunts) l'éteint, elle, et
+    // elle seule — les autres lampes et la pile vont bien.
     for (const [li, st] of lampByPartIdx) {
       let best = 0;
       for (const path of lampPaths.get(li)!) {
@@ -758,7 +799,13 @@ export function mountTutorial3D(container: HTMLElement, view: Tutorial3DView): b
         for (const pi of path) w *= weightOf(pi);
         if (w > best) best = w;
       }
-      st.litK = st.lit * best * (1 - shortK);
+      let shuntK = 0;
+      for (const path of lampShunts.get(li) ?? []) {
+        let w = 1;
+        for (const pi of path) w *= weightOf(pi);
+        if (w > shuntK) shuntK = w;
+      }
+      st.litK = st.lit * best * (1 - shortK) * (1 - shuntK);
       setLampLit(st.parts, st.litK);
     }
     if (heat) {

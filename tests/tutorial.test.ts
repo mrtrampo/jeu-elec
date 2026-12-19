@@ -1,7 +1,8 @@
 // Garantit la cohérence des données du tutoriel avec la campagne : chaque page
 // est liée à un niveau existant, l'ordre des pages suit l'ordre de la
 // campagne, et les notions attendues sont bien pourvues par les niveaux attendus
-// (tête didactique en tête de campagne, premier court-circuit au rang 45).
+// (tête didactique en tête de campagne, premier court-circuit au rang 37,
+// détournement seulement derrière lui).
 import { describe, expect, it } from 'vitest';
 import { TUTORIAL_PAGES, type Tutorial3DView } from '../src/tutorial/pages';
 import { LEVELS } from '../src/levels';
@@ -58,11 +59,28 @@ describe('données du tutoriel', () => {
     const cc = TUTORIAL_PAGES.find((p) => p.id === 'court-circuit')!;
     expect(cc.levelId).toBe(firstCc.id);
     // L'ancien « Le premier danger » (l23 sur 46 niveaux) reste le premier
-    // niveau à court-circuit après le renumérotage exhaustif et le
-    // réordonnancement par score complet : rang 41 sur 788 (l'injection des
-    // objectifs de fils a resserré la tête de campagne).
+    // niveau à court-circuit après le renumérotage exhaustif, le tri par score
+    // et la réparation « danger avant détournement » : rang 37 sur 788 (les
+    // quatre niveaux de détournement qui le précédaient sont passés derrière).
     expect(firstCc.id).toBe(ID_MIGRATION['l23']);
-    expect(levelIndex(firstCc.id)).toBeGreaterThanOrEqual(40);
+    expect(levelIndex(firstCc.id)).toBeGreaterThanOrEqual(36);
+  });
+
+  it('la lampe court-circuitée n’arrive qu’après le vrai court-circuit', () => {
+    // Règle didactique (scripts/campaign-order.ts) : le « détournement » (une
+    // lampe court-circuitée, stratégie shunt) suppose la notion de danger vue —
+    // aucun niveau shunt ne doit être joué avant le premier court-circuit de
+    // pile, et la page dédiée est pourvue par le premier d'entre eux.
+    const firstCcIdx = LEVELS.findIndex((l) => detectStrategies(l).shortCircuit);
+    const firstShuntIdx = LEVELS.findIndex((l) => detectStrategies(l).shunt);
+    expect(firstShuntIdx).toBeGreaterThan(firstCcIdx);
+    const page = TUTORIAL_PAGES.find((p) => p.id === 'lampe-court-circuitee')!;
+    expect(page.levelId).toBe(LEVELS[firstShuntIdx]!.id);
+    const fournisseur = detectStrategies(LEVELS[firstShuntIdx]!);
+    expect(fournisseur.shortCircuit, 'le pourvoyeur doit montrer le détournement seul').toBe(false);
+    // La page vient immédiatement après celle du court-circuit de pile.
+    const ccIdx = TUTORIAL_PAGES.findIndex((p) => p.id === 'court-circuit');
+    expect(TUTORIAL_PAGES.findIndex((p) => p.id === 'lampe-court-circuitee')).toBe(ccIdx + 1);
   });
 
   it('les vues 3D sont déclarées avec des références valides', () => {
@@ -86,8 +104,16 @@ describe('données du tutoriel', () => {
           expect(v.parts[v.toggle]!.kind, p.id).toBe('switch');
           expect(kinds, p.id).toContain('lamp'); // l'animation n'a de sens qu'avec une lampe à éteindre
         }
-        if (v.heat) expect(kinds, p.id).toContain('battery');
-        if (v.links.some((l) => l.danger)) expect(v.heat, p.id).toBe(true);
+        if (v.heat) {
+          // Une pile qui rougit suppose un pont rouge à travers elle : la
+          // chaleur d'une vue « danger » se manifeste toujours par des fils
+          // « danger » (l'incandescence les suit dans le rendu).
+          expect(kinds, p.id).toContain('battery');
+          expect(v.links.some((l) => l.danger), p.id).toBe(true);
+        }
+        // L'inverse n'est PAS vrai : un fil « danger » sans chaleur désigne un
+        // court-circuit partiel (une lampe détournée, pile saine) — la nuance
+        // enseignée par la page « lampe-court-circuitee ».
       }
     }
   });

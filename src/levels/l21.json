@@ -1,7 +1,7 @@
 {
   "id": "l21",
-  "title": "Série — 4 lampes",
-  "prompt": "Dans cette boîte se cachent 4 lampes. A luit à peine, B luit à peine, C luit à peine et D luit à peine. Dévissez A : B s’éteint ou faiblit, C s’éteint ou faiblit et D s’éteint ou faiblit. Trace le schéma du circuit caché.",
+  "title": "Double sécurité",
+  "prompt": "Deux lampes et deux interrupteurs ! Les lampes ne brillent (faiblement) que si les DEUX interrupteurs sont fermés. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -12,7 +12,25 @@
       ]
     },
     {
-      "id": "L1",
+      "id": "S1",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
+      "id": "S2",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
+    },
+    {
+      "id": "LA",
       "kind": "lamp",
       "label": "A",
       "terms": [
@@ -21,27 +39,9 @@
       ]
     },
     {
-      "id": "L2",
+      "id": "LB",
       "kind": "lamp",
       "label": "B",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
-      "id": "L3",
-      "kind": "lamp",
-      "label": "C",
-      "terms": [
-        "a",
-        "b"
-      ]
-    },
-    {
-      "id": "L4",
-      "kind": "lamp",
-      "label": "D",
       "terms": [
         "a",
         "b"
@@ -51,36 +51,36 @@
   "links": [
     [
       "B1.pos",
-      "L1.a"
+      "S1.a"
     ],
     [
-      "B1.neg",
-      "L2.a"
+      "S1.b",
+      "S2.a"
     ],
     [
-      "L1.b",
-      "L3.a"
+      "S2.b",
+      "LA.b"
     ],
     [
-      "L2.b",
-      "L4.a"
+      "LA.a",
+      "LB.a"
     ],
     [
-      "L3.b",
-      "L4.b"
+      "LB.b",
+      "B1.neg"
     ]
   ],
   "wireTarget": 2,
   "hints": [
     {
-      "text": "Le courant n’a qu’un seul chemin : toutes les lampes sont en série sur la même boucle. Compare avec ce que tu observes dans la boîte."
+      "text": "Un seul interrupteur fermé : rien. Les deux fermés : les deux lampes s’allument faiblement. Dévisse une lampe : l’autre s’éteint."
     },
     {
-      "text": "Voici un premier fil du câblage caché.",
+      "text": "Tout est sur une seule boucle : les deux interrupteurs et les deux lampes, bout à bout. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : une seule boucle : la lampe A puis la lampe C puis la lampe B puis la lampe D en série.",
+      "text": "Câblage révélé : une grande boucle en série. Un seul interrupteur ouvert suffit à tout couper, et les deux lampes se partagent le courant.",
       "reveal": "all"
     }
   ]

@@ -91,8 +91,9 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   « en vrai ↔ CEI ») ; chaque page est liée à un niveau **pourvoyeur** dont la
   réussite débloque la page (`progress.tutorial` persisté). Les niveaux
   pourvoyeurs sont l1 (× 4 pages : interface, circuit, pile, lampe), l2, l3,
-  l4 et l41 (le premier niveau « danger ») — à garder cohérents avec l'ordre
-  canonique si les niveaux bougent.
+  l4, l37 (le premier niveau « danger ») et l38 (la première « lampe
+  court-circuitée », court-circuit partiel sans pile qui chauffe) — à garder
+  cohérents avec l'ordre canonique si les niveaux bougent.
   Deux modes d'ouverture
   (`openTutorial(pageId?, intro)`, `src/main.ts`) : **découverte** (auto-ouverture
   au début d'un niveau pourvoyeur jamais achevé — verrouille toutes les autres
@@ -112,12 +113,20 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   pédagogiques détectées par simulation, égalités départagées par inventaire,
   ancienneté puis clé topologique ; plus de courbe « dents de scie », la
   séquence didactique de tête est calibrée dans les poids figés ; voir
-  `docs/progression.md`) : `LEVELS[i].id === l{i+1}`. Déplacer un niveau = le
+  `docs/progression.md`) : `LEVELS[i].id === l{i+1}`. Seule entorse assumée :
+  la règle « **danger avant détournement** » (`scripts/campaign-order.ts`,
+  `dangerBeforeShunt`, idempotente) redescend derrière le premier court-circuit
+  de pile les niveaux « lampe court-circuitée » (stratégie `shunt`) que le tri
+  plaçait avant — appliquée par `integrate-levels` après le tri, vérifiée par
+  `check-ordre` (une inversion boundary tolérée à la frontière du bloc).
+  Déplacer un niveau = le
   renuméroter partout (fichiers, ids, fixture wire-targets, refs des tests,
   levelId du tutoriel) — c'est ce que fait `scripts/integrate-levels.ts`.
 - **Campagne exhaustive** (788 niveaux) : 1 pile, 1-4 lampes, 0-2 interrupteurs,
   toutes les topologies série/parallèle sans doublon comportemental, y compris
-  les courts-circuits commandés. Le premier niveau « danger » est l41 sur 788 ;
+  les courts-circuits commandés. Le premier niveau « danger » est l37 sur 788,
+  la première « lampe court-circuitée » (détournement) immédiatement derrière,
+  l38 ;
   un niveau autorise le court-circuit par le drapeau `mayShortCircuit` de son
   JSON (plus de liste d'ids en dur dans les tests). Renumérotation :
   `src/levels/migration.ts` (anciens ids → nouveaux), appliquée **une seule

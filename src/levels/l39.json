@@ -1,7 +1,7 @@
 {
   "id": "l39",
-  "title": "Général et spécialiste",
-  "prompt": "S1 commande tout le monde. S2 ne commande que A. B, elle, brille dès que S1 est fermé, sans bouton à elle. Trace le schéma.",
+  "title": "Détournement et Étages — 3 lampes, 1 interrupteur",
+  "prompt": "Dans cette boîte se cachent 3 lampes et 1 interrupteur. Interrupteur ouvert, A brille faiblement, B brille faiblement et C brille faiblement. Fermez S1 : A reste éteinte, B brille normalement et C reste éteinte. Dévissez A : B s’éteint ou faiblit et C s’éteint ou faiblit. Trace le schéma du circuit caché.",
   "components": [
     {
       "id": "B1",
@@ -12,25 +12,7 @@
       ]
     },
     {
-      "id": "S1",
-      "kind": "switch",
-      "terms": [
-        "a",
-        "b"
-      ],
-      "initialClosed": false
-    },
-    {
-      "id": "S2",
-      "kind": "switch",
-      "terms": [
-        "a",
-        "b"
-      ],
-      "initialClosed": false
-    },
-    {
-      "id": "LA",
+      "id": "L1",
       "kind": "lamp",
       "label": "A",
       "terms": [
@@ -39,52 +21,70 @@
       ]
     },
     {
-      "id": "LB",
+      "id": "L2",
       "kind": "lamp",
       "label": "B",
       "terms": [
         "a",
         "b"
       ]
+    },
+    {
+      "id": "L3",
+      "kind": "lamp",
+      "label": "C",
+      "terms": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "S1",
+      "kind": "switch",
+      "terms": [
+        "a",
+        "b"
+      ],
+      "initialClosed": false
     }
   ],
   "links": [
     [
       "B1.pos",
+      "L1.a"
+    ],
+    [
+      "B1.pos",
       "S1.a"
     ],
     [
-      "S1.b",
-      "LA.a"
+      "B1.neg",
+      "L2.a"
     ],
     [
-      "LA.b",
-      "S2.b"
+      "L1.b",
+      "L3.a"
     ],
     [
-      "S2.a",
-      "B1.neg"
+      "L2.b",
+      "L3.b"
     ],
     [
-      "S1.b",
-      "LB.a"
-    ],
-    [
-      "LB.b",
-      "B1.neg"
+      "L2.b",
+      "S1.b"
     ]
   ],
   "wireTarget": 4,
   "hints": [
     {
-      "text": "S1 fermé seul : B allumée, A éteinte. S2 ajoute alors A. S2 seul, sans S1 : rien du tout."
+      "text": "Fermer un interrupteur peut détourner le courant d’une lampe : éteinte alors même que le courant passe, mais par un autre chemin. Compare avec ce que tu observes dans la boîte."
     },
     {
-      "text": "S1 est général ; après lui deux branches : A avec son interrupteur S2, et B sans interrupteur. Voici un premier fil.",
+      "text": "Voici un premier fil du câblage caché.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : S1 sur le chemin principal, puis dérivation (A + S2) ∥ (B seule).",
+      "text": "Câblage révélé : une seule boucle : la lampe B puis (l’interrupteur S1 et (la lampe A puis la lampe C) en dérivation) en série.",
       "reveal": "all"
     }
   ]

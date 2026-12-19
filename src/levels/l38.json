@@ -1,7 +1,7 @@
 {
   "id": "l38",
-  "title": "Commandes séparées",
-  "prompt": "Deux interrupteurs, deux lampes : chaque interrupteur commande SA lampe, sans jamais toucher l’autre. Trace le schéma.",
+  "title": "Cache-cache",
+  "prompt": "Étrange : fermer l’interrupteur ÉTEINT la lampe B… et A se met à briller beaucoup plus fort. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -13,15 +13,6 @@
     },
     {
       "id": "S1",
-      "kind": "switch",
-      "terms": [
-        "a",
-        "b"
-      ],
-      "initialClosed": false
-    },
-    {
-      "id": "S2",
       "kind": "switch",
       "terms": [
         "a",
@@ -51,40 +42,36 @@
   "links": [
     [
       "B1.pos",
-      "LA.b"
+      "LA.a"
     ],
     [
-      "LA.a",
-      "S1.a"
+      "LA.b",
+      "LB.b"
     ],
     [
-      "S1.b",
+      "LB.a",
       "B1.neg"
     ],
     [
-      "B1.pos",
-      "LB.a"
+      "LA.b",
+      "S1.b"
     ],
     [
-      "LB.b",
-      "S2.b"
-    ],
-    [
-      "S2.a",
+      "S1.a",
       "B1.neg"
     ]
   ],
   "wireTarget": 4,
   "hints": [
     {
-      "text": "S1 fermé : seule A. S2 fermé : seule B. Les deux fermés : les deux brillent à pleine lumière. Deux montages identiques côte à côte."
+      "text": "L’interrupteur est « à côté » de B : le courant peut l’éviter. Une lampe court-circuitée n’est pas détruite — elle n’est simplement plus traversée."
     },
     {
-      "text": "Chaque lampe possède sa branche ET son interrupteur dans cette même branche. Voici un premier fil.",
+      "text": "A est sur le chemin principal ; ensuite B et S1 sont en parallèle. Fermer S1 crée un détour sans résistance. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : deux branches en dérivation, chacune avec sa lampe et son interrupteur en série.",
+      "text": "Câblage révélé : A en série, puis B ∥ S1. Fermé, S1 court-circuite B : tout le courant passe par lui, A brille davantage.",
       "reveal": "all"
     }
   ]

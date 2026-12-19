@@ -1,7 +1,7 @@
 {
   "id": "l30",
-  "title": "Détournement et Étages — 3 lampes, 1 interrupteur",
-  "prompt": "Dans cette boîte se cachent 3 lampes et 1 interrupteur. Interrupteur ouvert, A brille faiblement, B brille faiblement et C brille faiblement. Fermez S1 : A reste éteinte, B brille normalement et C reste éteinte. Dévissez A : B s’éteint ou faiblit et C s’éteint ou faiblit. Trace le schéma du circuit caché.",
+  "title": "Deux duos",
+  "prompt": "Deux tandems de lampes. Dévisse une ampoule : sa partenaire s’éteint avec elle, mais l’autre tandem continue. Trace le schéma.",
   "components": [
     {
       "id": "B1",
@@ -12,7 +12,7 @@
       ]
     },
     {
-      "id": "L1",
+      "id": "LA",
       "kind": "lamp",
       "label": "A",
       "terms": [
@@ -21,7 +21,7 @@
       ]
     },
     {
-      "id": "L2",
+      "id": "LB",
       "kind": "lamp",
       "label": "B",
       "terms": [
@@ -30,7 +30,7 @@
       ]
     },
     {
-      "id": "L3",
+      "id": "LC",
       "kind": "lamp",
       "label": "C",
       "terms": [
@@ -39,52 +39,52 @@
       ]
     },
     {
-      "id": "S1",
-      "kind": "switch",
+      "id": "LD",
+      "kind": "lamp",
+      "label": "D",
       "terms": [
         "a",
         "b"
-      ],
-      "initialClosed": false
+      ]
     }
   ],
   "links": [
     [
       "B1.pos",
-      "L1.a"
+      "LA.a"
+    ],
+    [
+      "LA.b",
+      "LB.a"
+    ],
+    [
+      "LB.b",
+      "B1.neg"
     ],
     [
       "B1.pos",
-      "S1.a"
+      "LC.a"
     ],
     [
-      "B1.neg",
-      "L2.a"
+      "LC.b",
+      "LD.a"
     ],
     [
-      "L1.b",
-      "L3.a"
-    ],
-    [
-      "L2.b",
-      "L3.b"
-    ],
-    [
-      "L2.b",
-      "S1.b"
+      "LD.b",
+      "B1.neg"
     ]
   ],
   "wireTarget": 4,
   "hints": [
     {
-      "text": "Fermer un interrupteur peut détourner le courant d’une lampe : éteinte alors même que le courant passe, mais par un autre chemin. Compare avec ce que tu observes dans la boîte."
+      "text": "Dévisse A : B s’éteint (même branche), mais C et D restent allumées. Deux groupes série, les groupes en parallèle."
     },
     {
-      "text": "Voici un premier fil du câblage caché.",
+      "text": "Chaque branche contient deux lampes en série ; les deux branches sont en dérivation. Voici un premier fil.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : une seule boucle : la lampe B puis (l’interrupteur S1 et (la lampe A puis la lampe C) en dérivation) en série.",
+      "text": "Câblage révélé : (A en série B) en dérivation avec (C en série D). Chaque tandem se partage la tension : il est faible.",
       "reveal": "all"
     }
   ]

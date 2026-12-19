@@ -1,7 +1,7 @@
 {
   "id": "l20",
-  "title": "Commandes séparées et Étages — 3 lampes, 1 interrupteur (bis)",
-  "prompt": "Dans cette boîte se cachent 3 lampes et 1 interrupteur. Interrupteur ouvert, A brille faiblement, B reste éteinte et C brille faiblement. Fermez S1 : A brille faiblement, B brille faiblement et C brille faiblement. Dévissez A : C s’éteint ou faiblit. Trace le schéma du circuit caché.",
+  "title": "Série — 4 lampes",
+  "prompt": "Dans cette boîte se cachent 4 lampes. A luit à peine, B luit à peine, C luit à peine et D luit à peine. Dévissez A : B s’éteint ou faiblit, C s’éteint ou faiblit et D s’éteint ou faiblit. Trace le schéma du circuit caché.",
   "components": [
     {
       "id": "B1",
@@ -39,13 +39,13 @@
       ]
     },
     {
-      "id": "S1",
-      "kind": "switch",
+      "id": "L4",
+      "kind": "lamp",
+      "label": "D",
       "terms": [
         "a",
         "b"
-      ],
-      "initialClosed": false
+      ]
     }
   ],
   "links": [
@@ -54,37 +54,33 @@
       "L1.a"
     ],
     [
-      "B1.pos",
+      "B1.neg",
       "L2.a"
     ],
     [
-      "B1.neg",
+      "L1.b",
       "L3.a"
     ],
     [
-      "L1.b",
-      "L3.b"
-    ],
-    [
-      "L1.b",
-      "S1.a"
-    ],
-    [
       "L2.b",
-      "S1.b"
+      "L4.a"
+    ],
+    [
+      "L3.b",
+      "L4.b"
     ]
   ],
-  "wireTarget": 4,
+  "wireTarget": 2,
   "hints": [
     {
-      "text": "Chaque interrupteur commande sa propre branche : les lampes s’allument et s’éteignent indépendamment. Compare avec ce que tu observes dans la boîte."
+      "text": "Le courant n’a qu’un seul chemin : toutes les lampes sont en série sur la même boucle. Compare avec ce que tu observes dans la boîte."
     },
     {
       "text": "Voici un premier fil du câblage caché.",
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : une seule boucle : la lampe C puis (la lampe A et (la lampe B puis l’interrupteur S1) en dérivation) en série.",
+      "text": "Câblage révélé : une seule boucle : la lampe A puis la lampe C puis la lampe B puis la lampe D en série.",
       "reveal": "all"
     }
   ]

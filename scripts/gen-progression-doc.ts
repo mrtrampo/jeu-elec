@@ -17,6 +17,11 @@ const score = (n: number): string => String(n).replace('.', ',');
 const firstCc = LEVELS.findIndex((l) => l.mayShortCircuit);
 const provider = new Map<string, string[]>();
 for (const p of TUTORIAL_PAGES) provider.set(p.levelId, [...(provider.get(p.levelId) ?? []), p.id]);
+// Liste des niveaux pourvoyeurs avec leur nombre de pages (« l1 ×4, l2, … »),
+// dans l'ordre des pages — cohérence vérifiée par tests/tutorial.test.ts.
+const providerCounts = new Map<string, number>();
+for (const p of TUTORIAL_PAGES) providerCounts.set(p.levelId, (providerCounts.get(p.levelId) ?? 0) + 1);
+const providerList = [...providerCounts.entries()].map(([id, n]) => (n > 1 ? `${id} ×${n}` : id)).join(', ');
 
 // Notions introduites par les niveaux de tête (relire la séquence si les
 // niveaux de tête bougent ; la table est vérifiée par tests/tutorial.test.ts).
@@ -47,6 +52,12 @@ contraintes didactiques ont été **calibrées dans les poids** plutôt que par 
 entorses au tri : la tête de campagne suit une séquence pédagogique imposée
 (circuits élémentaires puis interrupteurs), et le **premier court-circuit**
 n'arrive qu'après la maîtrise des montages simples (rang ${firstCc + 1} sur ${LEVELS.length}, « ${LEVELS[firstCc]!.title} »).
+Une troisième règle, « **danger avant détournement** », est appliquée par une
+réparation déterministe minimale après le tri (\`scripts/campaign-order.ts\`) :
+les niveaux où une lampe est court-circuitée (stratégie « détournement ») ne
+peuvent pas être joués avant le premier vrai court-circuit de pile et sont
+redescendus juste derrière lui — la seule entorse au score croissant, à la
+frontière des rangs ${firstCc + 1} et ${firstCc + 2}.
 
 ## Séquence didactique de tête (niveaux 1 → 8)
 
@@ -59,7 +70,7 @@ for (let i = 0; i < 8; i++) {
   );
 }
 out.push(`
-Ces scores sont croissants (${score(complexityBreakdown(LEVELS[0]!).total)} → … → ${score(complexityBreakdown(LEVELS[7]!).total)}) : la séquence didactique **est** cohérente avec le score, aucune dérogation n'est nécessaire. Les pages du tutoriel sont débloquées par les niveaux pourvoyeurs (l1 ×4, l2, l3, l4, l${firstCc + 1}).
+Ces scores sont croissants (${score(complexityBreakdown(LEVELS[0]!).total)} → … → ${score(complexityBreakdown(LEVELS[7]!).total)}) : la séquence didactique **est** cohérente avec le score, aucune dérogation n'est nécessaire. Les pages du tutoriel sont débloquées par les niveaux pourvoyeurs (${providerList}) — le dernier rang ajouté, « lampe court-circuitée », par le premier niveau de détournement, juste après le premier danger.
 
 ## Le score de complexité
 

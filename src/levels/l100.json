@@ -1,7 +1,7 @@
 {
   "id": "l100",
-  "title": "Détournement et Étages — 3 lampes, 2 interrupteurs (variante 4)",
-  "prompt": "Dans cette boîte se cachent 3 lampes et 2 interrupteurs. Interrupteurs ouverts, A reste éteinte, B reste éteinte et C reste éteinte. Fermez S1 : A reste éteinte, B brille normalement et C reste éteinte. Fermez S2 : A brille faiblement, B brille faiblement et C brille faiblement. Fermez-les tous les deux : A reste éteinte, B brille normalement et C reste éteinte. Trace le schéma du circuit caché.",
+  "title": "Détournement et Étages — 3 lampes, 2 interrupteurs (bis)",
+  "prompt": "Dans cette boîte se cachent 3 lampes et 2 interrupteurs. Interrupteurs ouverts, A reste éteinte, B reste éteinte et C reste éteinte. Fermez S1 : A reste éteinte, B reste éteinte et C reste éteinte. Fermez S2 : A brille faiblement, B brille faiblement et C brille faiblement. Fermez-les tous les deux : A reste éteinte, B brille normalement et C reste éteinte. Trace le schéma du circuit caché.",
   "components": [
     {
       "id": "B1",
@@ -76,11 +76,11 @@
     ],
     [
       "L2.b",
-      "S1.b"
+      "S2.a"
     ],
     [
-      "L2.b",
-      "S2.a"
+      "L3.b",
+      "S1.b"
     ],
     [
       "L3.b",
@@ -97,7 +97,7 @@
       "reveal": "wire"
     },
     {
-      "text": "Câblage révélé : une seule boucle : la lampe B puis (l’interrupteur S1 et (l’interrupteur S2 puis la lampe A puis la lampe C) en dérivation) en série.",
+      "text": "Câblage révélé : une seule boucle : (l’interrupteur S1 et (la lampe A puis la lampe C) en dérivation) puis la lampe B puis l’interrupteur S2 en série.",
       "reveal": "all"
     }
   ]
