@@ -34,6 +34,10 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
 - `node scripts/e2e-smoke.mjs` — test fumée navigateur headless (histogramme,
   badges, bascule de la modale) ; présuppose `npx vite --port 5199` et un
   chromium Playwright hors dépôt — en-tête du script pour la configuration
+- Les suites E2E de phase (découverte, primes, album, usure, incendie, lampe
+  court-circuitée, audit de révélation des 788 niveaux) vivent hors dépôt dans
+  **`/home/alexandre/.local/e2e-jeu-elec/`** (lancement et `playwright-core`
+  embarqué : voir le README du dossier)
 
 ## Déploiement (Vercel)
 
