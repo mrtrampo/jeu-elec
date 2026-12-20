@@ -42,6 +42,22 @@ await page.waitForFunction(() => typeof window.__board === 'object', null, { tim
 // seule : on la ferme (Échap ne casse rien si aucune fenêtre n'est ouverte).
 await page.keyboard.press('Escape')
 
+// L'écran plein écran des récompenses (z-index 60) passe au-dessus de tout :
+// il faut le vider avant de cliquer ailleurs. Les files s'ouvrent d'elles-mêmes
+// ~0,8–1,1 s après l'entrée dans un niveau ou l'ouverture de la modale.
+const dismissPrizes = async () => {
+  await page.waitForTimeout(1300)
+  for (let i = 0; i < 30; i++) {
+    const vis = await page.evaluate(() => {
+      const o = document.getElementById('prize-overlay')
+      return !o.hidden && getComputedStyle(o).display !== 'none'
+    })
+    if (!vis) return
+    await page.click('#prize-next')
+    await page.waitForTimeout(100)
+  }
+}
+
 // --- 1) Histogramme : barres empilées, segments avec infobulle, légende -----
 await page.evaluate(() => window.__unlockAll())
 await page.click('#levels-btn')
@@ -70,6 +86,7 @@ await page.evaluate(() => window.__goto(4)) // l5 « Les jumelles » (cible 0)
 await page.waitForTimeout(300)
 const badge = await page.textContent('#reward-slots')
 ok(/Fils = 0/.test(badge ?? ''), `badge « Fils = 0 » affiché sur l5`)
+await dismissPrizes() // l'entrée dans un niveau débloque des primes (file plein écran)
 
 // --- 3) Victoire → modale → bascule scène 3D ↔ schéma ------------------------
 // Un niveau déjà réussi ne se « regagne » pas (runCheck ignore, par design) :
@@ -94,6 +111,7 @@ const open1 = await page.evaluate(() => ({
   label: document.getElementById('result-view-toggle').textContent.trim(),
 }));
 ok(open1.photoShown && !open1.schemaShown && open1.toggleShown, `modale ouverte sur la photo, bouton « ${open1.label} »`)
+await dismissPrizes() // la victoire enfile cartes et accomplissements
 await page.click('#result-view-toggle')
 const open2 = await page.evaluate(() => ({
   photoShown: !document.getElementById('result-photo').hidden,

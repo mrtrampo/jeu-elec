@@ -70,7 +70,11 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
 - `src/game/scene3d.ts` (Three.js) et `src/game/board.ts` (SVG) : affichage et
   interactions uniquement ; l'état du jeu vit dans `src/main.ts`. `Board.load()`
   (appelé à chaque début de niveau) remet la sélection par défaut : outil Pile
-  pris dans la réserve, rotation de pose à 0°.
+  pris dans la réserve, rotation de pose à 0°. **La réserve contient aussi
+  l'outil Fil** (dernier bouton de la palette, pastille « ∞ », jamais masqué ni
+  recamé — la rangée d'édition ne fait que corriger : Sélection, Tourner,
+  Gomme, Tout effacer) ; les boucles de palette (`updatePalette`,
+  `nextToolAfter`) sautent l'entrée `infinite`.
 - **Révélation 3D à plat** : le câblage révélé est **posé sur le plateau**
   (plus de fils sous le plateau ni d'arcs). Le routeur planaire
   `src/game/wireplan.ts` (partagé avec les maquettes du tutoriel, logique pure
@@ -115,9 +119,13 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   l'ordre canonique (`milestonesByLevel`, testée ; jamais de liste d'ids en dur,
   compatible renumérotation), la 1ʳᵉ douille étant l'équipement de départ. Les
   clés persistées sont stables et indépendantes des ids (`ampoule-3`,
-  `interrupteur-1`, `derivation-2`) dans `progress.collection`. La présentation a
-  normalement lieu **à la validation du niveau précédent** (`presentNextMilestones`
-  + note « tu t'en serviras dès le niveau suivant ») ; `harvestCollectibles()` à
+  `interrupteur-1`, `derivation-2`) dans `progress.collection`. Deux mises en
+  scène, jamais l'une et l'autre : les objets **trouvés à la caméra** (voir la
+  flèche « découverte » ci-dessous — ampoule-3/4, interrupteur-2/3) sont
+  octroyés en silence au départ du vol ; les autres (2ᵉ douille, 1ᵉʳ
+  interrupteur, bifurcations) sont présentés **à la validation du niveau
+  précédent** (`presentNextMilestones` + note « tu t'en serviras dès le niveau
+  suivant ») ; `harvestCollectibles()` à
   l'entrée du niveau-jalon est l'assurance tous chemins (accès direct → écran ;
   jalons déjà derrière soi → **rétroactif silencieux**). Pastille neuve sur
   `#album-btn` pilotée par `progress.collectionSeen` (marquée « vues » à la
@@ -125,10 +133,26 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   sont les pages du tutoriel déjà débloquées (`progress.tutorial`, aucune logique
   nouvelle) ; le compteur global est matériel + notions + accomplissements.
   `branchCount` est exposée par `progression.ts` (le graphe réduit reste privé).
+- **Découverte « objet trouvé »** (scène : `stageDiscovery`/`flyToDiscovery`/
+  `skipDiscovery` dans `scene3d.ts` ; orchestration : `stagePendingDiscovery` +
+  `gotoNextLevel` dans `main.ts`) : quand le niveau N+1 débloque un objet
+  matériel de la réserve (sauf `ampoule-2` et `interrupteur-1`, trop tôt pour
+  le voyage — ensemble `DISCOVERY_EXEMPT`), une planche clouée sur le flanc du
+  plateau porte la réplique (même variante visuelle que la pièce) + lanterne,
+  posée dès `buildScene` (`pendingDiscovery`) ; le vol caméra ne part qu'au
+  clic sur **« Niveau suivant »** (`result-next`, `next-level-btn` — jamais la
+  navigation libre), octroie la clé par avance, tient la pose ~1,9 s puis
+  enchaîne. Clic/touche = passe le vol ; `prefers-reduced-motion` = pose
+  immédiate. La planche est **hors de `componentGroups`** (jamais comptée dans
+  le cadrage ni la photo) et le vol **suspend le fit** (`discoveryActive` dans
+  `updateCamera`) ; `presentNextMilestones` ne fait alors PAS de carte de ces
+  clés. Hooks dev E2E : `__discovery`, `__stagedAt`, `__hasProp`, `__nextLevel`.
 - **Variantes visuelles des pièces** (`models.ts`) : l'ordinal du composant **dans
   le niveau** (1ʳᵉ ampoule = variante 1…) choisit la géométrie 3D (`makeLamp`
   1-4 : classique, allongée, grosse torsade, boule ; `makeSwitch` 1-3 : levier
-  bois, sectionneur à bague, rotatif bakélite ; cyclique au-delà) — `buildScene`
+  bois, couteau de Frankenstein — lame plate à boule de bakélite bridée entre
+  deux potences boulonnées sur planche sombre —, rotatif bakélite ; cyclique
+  au-delà) — `buildScene`
   passe l'ordinal, `registerLamp/registerSwitch` le transmettent. `collectibleMeta`
   expose le même index (`variant`) et l'icône SVG indexée (`bulb1..4`, `switch1..3`)
   : **la carte de l'album et la pièce vissée dans la boîte sont les mêmes** (lien

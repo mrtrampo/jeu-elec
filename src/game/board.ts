@@ -29,7 +29,8 @@ const RING = 1;
 type Tool = ComponentKind | 'wire' | 'erase' | 'select';
 
 /** Composants à poser depuis la palette (quantités limitées par niveau).
- *  L'ordre est canonique : pile, interrupteurs, lampes. */
+ *  L'ordre est canonique : pile, interrupteurs, lampes. L'outil Fil rejoint la
+ *  palette juste après (quantité infinie, construit à part). */
 const PALETTE_TOOLS: Array<{ tool: ComponentKind; label: string; hint: string }> = [
   { tool: 'battery', label: 'Pile', hint: 'Poser une pile' },
   { tool: 'switch', label: 'Interrupteur', hint: 'Poser un interrupteur' },
@@ -80,8 +81,8 @@ export class Board {
    *  bloquant du jeu n'offre que « Recommencer » ou changer de niveau). */
   private locked = false;
   private paletteBtns = new Map<
-    ComponentKind,
-    { btn: HTMLButtonElement; badge: HTMLSpanElement; sym: HTMLElement }
+    string,
+    { btn: HTMLButtonElement; badge: HTMLSpanElement | null; sym: HTMLElement; infinite?: boolean }
   >();
 
   private gGrid!: SVGGElement;
@@ -311,12 +312,30 @@ export class Board {
       if (!sym) throw new Error('vignette CEI absente de la palette');
       this.paletteBtns.set(tool, { btn, badge, sym: sym as HTMLElement });
     }
-    // Outils d'édition, toujours disponibles en nombre infini, dans l'ordre du
-    // geste : choisir → tourner → relier → gommer → tout effacer.
+    // L'outil Fil vit lui aussi dans la réserve : câbler n'est pas un acte de
+    // correction mais l'acte même de faire un schéma, et il n'a jamais de
+    // quota — sa pastille « ∞ » le dit d'un coup d'œil.
+    const wireBtn = this.toolBtn({
+      cls: 'tool-place',
+      sym: Board.symThumb('wire'),
+      label: 'Fil',
+      title: 'Relier deux bornes — sans limite',
+      onClick: () => this.setTool('wire'),
+    });
+    toolbars.palette.appendChild(wireBtn);
+    this.buttons.set('wire', wireBtn);
+    const wireBadge = document.createElement('span');
+    wireBadge.className = 'tool-badge tool-badge--inf';
+    wireBadge.textContent = '∞';
+    wireBtn.appendChild(wireBadge);
+    const wireSym = wireBtn.querySelector('.tool-icon--symbol');
+    if (!wireSym) throw new Error('vignette Fil absente de la palette');
+    this.paletteBtns.set('wire', { btn: wireBtn, badge: wireBadge, sym: wireSym as HTMLElement, infinite: true });
+    // Outils d'édition, dans l'ordre du geste : choisir → tourner →
+    // gommer → tout effacer.
     const edits: Array<{ thumb: string; label: string; hint: string; tool?: Tool; cls?: string; act?: () => void }> = [
       { thumb: 'select', label: 'Sélection', hint: 'Déplacer un fil ou un symbole (glisser, ou clic puis clic)', tool: 'select' },
       { thumb: 'rotate', label: 'Tourner', hint: 'Tourner le symbole (r, ou les flèches ← →)', act: () => this.rotate() },
-      { thumb: 'wire', label: 'Fil', hint: 'Relier deux bornes — sans limite', tool: 'wire' },
       { thumb: 'erase', label: 'Gomme', hint: 'Effacer un élément', tool: 'erase' },
       {
         thumb: 'clear',
@@ -371,27 +390,32 @@ export class Board {
       // Fin de la limite (test ou niveau sans contrainte) : tout est reposé.
       for (const { btn, badge } of this.paletteBtns.values()) {
         btn.hidden = false;
-        badge.hidden = true;
+        if (badge) badge.hidden = true;
       }
     }
     this.updatePalette();
     this.flushMsgs(); // un changement de niveau n'est pas un événement de la souris
   }
 
-  /** État des boutons de pose : masqués épuisés, pastille du nombre restant. */
+  /** État des boutons de pose : masqués épuisés, pastille du nombre restant.
+   *  L'outil Fil (quantité infinie) n'est jamais masqué ni recamé. */
   private updatePalette(): void {
     if (!this.budgetSet) return;
-    for (const [kind, { btn, badge }] of this.paletteBtns) {
-      const total = this.budget[kind] ?? 0;
-      const placed = this.components.filter((c) => c.kind === kind).length;
+    for (const [kind, { btn, badge, infinite }] of this.paletteBtns) {
+      if (infinite) continue;
+      const k = kind as ComponentKind;
+      const total = this.budget[k] ?? 0;
+      const placed = this.components.filter((c) => c.kind === k).length;
       const left = total - placed;
       btn.hidden = left <= 0;
-      badge.hidden = !(total > 1);
-      badge.textContent = String(left);
-      if (left <= 0 && this.tool === kind) {
+      if (badge) {
+        badge.hidden = !(total > 1);
+        badge.textContent = String(left);
+      }
+      if (left <= 0 && this.tool === k) {
         // Plus rien de ce type en réserve : on enchaîne sans re-sélectionner,
         // vers le type suivant en réserve, ou vers les fils si tout est posé.
-        const next = this.nextToolAfter(kind);
+        const next = this.nextToolAfter(k);
         this.setTool(next);
         if (next === 'wire') this.report('Plus rien à poser : à toi de relier les bornes !');
       }
@@ -405,7 +429,11 @@ export class Board {
    * rien. Le joueur enchaîne ainsi ses poses sans jamais re-sélectionner.
    */
   private nextToolAfter(kind: ComponentKind): Tool {
-    const kinds = [...this.paletteBtns.keys()];
+    // Seuls les types à quantité limitée entrent dans la rotation (Fil,
+    // infini, reste hors course).
+    const kinds = [...this.paletteBtns.keys()].filter(
+      (k) => !this.paletteBtns.get(k)?.infinite,
+    ) as ComponentKind[];
     const from = kinds.indexOf(kind);
     for (let i = 1; i < kinds.length; i++) {
       const k = kinds[(from + i) % kinds.length]!;

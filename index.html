@@ -76,14 +76,16 @@
         <circle cx="17.4" cy="15.6" r="2" fill="none" stroke="currentColor" stroke-width="2" />
       </symbol>
       <symbol id="ic-switch2" viewBox="0 0 24 24">
-        <!-- 2ᵉ interrupteur : sectionneur à lame et poignée annulaire. -->
-        <path d="M3.6 19h16.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-        <path d="M7.4 16.2V13M17 16.2v-3.4" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-        <path d="M7.6 12.6 16.4 6.8" fill="none" stroke="currentColor" stroke-width="2.2"
+        <!-- 2ᵉ interrupteur : couteau de Frankenstein — lame à manche boule
+             bridée entre deux potences, encoche en fourchette au second appui. -->
+        <path d="M3.4 19.8h17.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        <path d="M6 17h2.8M15.4 17h2.8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+        <path d="M7.4 17v-2.2" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        <path d="M15.7 16.8v-2.4h2.2v2.4" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round" />
+        <path d="M7.7 14 14.7 8.9" fill="none" stroke="currentColor" stroke-width="2.2"
           stroke-linecap="round" />
-        <circle cx="17.8" cy="5.8" r="2.2" fill="none" stroke="currentColor" stroke-width="2" />
-        <circle cx="7.4" cy="13" r="1.8" fill="currentColor" />
-        <circle cx="17" cy="16.6" r="1.8" fill="none" stroke="currentColor" stroke-width="2" />
+        <circle cx="16.1" cy="7.8" r="2" fill="none" stroke="currentColor" stroke-width="2" />
       </symbol>
       <symbol id="ic-switch3" viewBox="0 0 24 24">
         <!-- 3ᵉ interrupteur : commutateur rotatif bakélite (cadran + doigt). -->
@@ -229,6 +231,9 @@
 
     <div id="status" role="status" class="hud-toast"></div>
     <div id="coach" class="coach" role="status" hidden></div>
+    <!-- Caption du vol « objet trouvé » (voir main.ts) : posée sur la scène,
+         le clic n'est jamais capturé — cliquer sert juste à passer le vol. -->
+    <div id="discovery-note" class="discovery-note" role="status" hidden></div>
     <div id="warning" class="hud-warning" role="alert" hidden>
       <p id="warning-text"></p>
       <!-- Jauge d'incendie : descend pendant le court-circuit, remonte quand

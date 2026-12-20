@@ -370,6 +370,12 @@ if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV) {
   hooks['__prize'] = (): void =>
     queuePrizes([{ kind: 'accomplissement', icon: 'medal', title: 'Carte de test', desc: 'Écran plein écran.' }], 0);
   hooks['__prizes'] = (): number => prizeQueue.length + (prizeOverlay.hidden ? 0 : 1);
+  // Découverte « objet trouvé » : ce qui attend sur la planche, ce qu'on
+  // enchaînerait d'un clic « Niveau suivant » (sans le clic).
+  hooks['__discovery'] = (): PendingDiscovery | null => pendingDiscovery;
+  hooks['__stagedAt'] = (i: number): string[] => stagedDiscoveryKeys(i);
+  hooks['__hasProp'] = (): boolean => scene?.hasDiscoveryProp() ?? false;
+  hooks['__nextLevel'] = (): void => gotoNextLevel();
   hooks['__refresh'] = (): void => refresh();
   hooks['__reveal'] = (durationMs = 0): void => {
     const level = currentLevel();
@@ -710,6 +716,104 @@ function addTally(kind: keyof Tally, n: number): void {
   checkAchievements({});
 }
 
+// --- découverte « objet trouvé » ------------------------------------------------
+/**
+ * Jalons matériels qui ne se « trouvent » pas à la caméra : la 2ᵉ douille et
+ * le 1ᵉʳ interrupteur arrivent trop tôt et trop modestement pour le voyage ;
+ * eux gardent la carte de l'écran des primes.
+ */
+const DISCOVERY_EXEMPT = new Set(['ampoule-2', 'interrupteur-1']);
+
+/**
+ * Clés des objets à mettre en scène pour le niveau `nextIdx` : premières fois
+ * matérielles (ampoules, interrupteurs) pas encore acquises, hors exceptions.
+ * Les bifurcations ne sont pas des objets que l'on pose : elles restent des
+ * cartes.
+ */
+function stagedDiscoveryKeys(nextIdx: number): string[] {
+  const nextLevel = LEVELS[nextIdx];
+  if (!nextLevel) return [];
+  return (MILESTONES.get(nextLevel.id) ?? []).filter(
+    (k) =>
+      !DISCOVERY_EXEMPT.has(k) &&
+      (k.startsWith('ampoule-') || k.startsWith('interrupteur-')) &&
+      !progress.collection.includes(k),
+  );
+}
+
+interface PendingDiscovery {
+  keys: string[];
+  names: string;
+}
+
+/** Réplique posée sur la planche (calculée à chaque scène construite) et
+ *  garde anti double-départ du vol. */
+let pendingDiscovery: PendingDiscovery | null = null;
+let discoveryRunning = false;
+
+/** Pose sur la planche du plateau la réplique de l'objet à débloquer au
+ *  niveau suivant ; le vol, lui, ne partira qu'au clic sur « Niveau suivant ». */
+function stagePendingDiscovery(): void {
+  pendingDiscovery = null;
+  if (!scene) return;
+  const staged = stagedDiscoveryKeys(idx + 1);
+  if (!staged.length) return;
+  scene.stageDiscovery(
+    staged.map((k) => ({
+      kind: k.startsWith('ampoule') ? ('lamp' as const) : ('switch' as const),
+      variant: collectibleMeta(k).variant,
+    })),
+  );
+  pendingDiscovery = { keys: staged, names: andList(staged.map((k) => collectibleMeta(k).name)) };
+}
+
+/**
+ * Bouton « Niveau suivant » (modale de résultat ou plateau terminé) : quand
+ * une réplique « objet trouvé » est posée sur la planche, la caméra fait
+ * d'abord le voyage jusqu'à elle — l'objet est octroyé dès le départ du vol,
+ * l'album en porte la pastille — puis le niveau s'enchaîne. La navigation
+ * libre (flèches, grille) n'a pas droit à la mise en scène : la moisson de
+ * l'album à l'entrée du niveau y pourvoit.
+ */
+function gotoNextLevel(): void {
+  const from = idx;
+  if (discoveryRunning) return;
+  const staged = pendingDiscovery;
+  const sc = scene;
+  if (!staged || !sc) {
+    setLevel(from + 1);
+    return;
+  }
+  const targetIdx = from + 1;
+  discoveryRunning = true;
+  pendingDiscovery = null;
+  // Octroi silencieux : la pièce est à toi dès que la caméra part la chercher.
+  progress.collection = COLLECTIBLE_KEYS.filter(
+    (k) => progress.collection.includes(k) || staged.keys.includes(k),
+  );
+  saveProgress();
+  updateAlbumBadge();
+  const note = $('discovery-note');
+  note.textContent = `Tu as trouvé : ${staged.names} ! Tu t'en serviras dès le niveau ${targetIdx + 1}.`;
+  note.hidden = false;
+  let done = false;
+  const finish = (): void => {
+    if (done) return;
+    done = true;
+    window.removeEventListener('pointerdown', finish);
+    window.removeEventListener('keydown', finish);
+    note.hidden = true;
+    sc.skipDiscovery();
+    discoveryRunning = false;
+    setLevel(targetIdx);
+  };
+  // Un clic, un geste ou une touche passe le vol comme sa portion de garde :
+  // la mise en scène ne retient jamais le joueur contre son gré.
+  window.addEventListener('pointerdown', finish);
+  window.addEventListener('keydown', finish);
+  void sc.flyToDiscovery(2600).then(() => window.setTimeout(finish, 1900));
+}
+
 function buildScene(): void {
   const level = currentLevel();
   scene?.dispose();
@@ -737,6 +841,7 @@ function buildScene(): void {
   if (solved) scene.revealWires(level.links.map(([a, b]) => [a, b] as [string, string]));
   refresh();
   updateViewFocus(); // la nouvelle scène doit connaître la zone libre de l'écran
+  stagePendingDiscovery();
 }
 
 /**
@@ -913,12 +1018,16 @@ function collectiblePrize(key: string, nextTitle: string | undefined): Prize {
 /**
  * Récompenses d'après-niveau : les jalons du niveau **suivant** sont récoltés
  * et présentés à la validation du niveau courant — la pièce est montrée
- * juste avant le niveau qui l'utilise, le lien se fait de lui-même.
+ * juste avant le niveau qui l'utilise, le lien se fait de lui-même. Sauf les
+ * objets « mis en scène » (voir `gotoNextLevel`) : ceux-ci ne font pas carte,
+ * ils se trouvent à la caméra quand on enchaîne.
  */
 function presentNextMilestones(): void {
   const nextLevel = LEVELS[idx + 1];
   if (!nextLevel) return;
-  const keys = (MILESTONES.get(nextLevel.id) ?? []).filter((k) => !progress.collection.includes(k));
+  const fresh = (MILESTONES.get(nextLevel.id) ?? []).filter((k) => !progress.collection.includes(k));
+  const staged = new Set(stagedDiscoveryKeys(idx + 1));
+  const keys = fresh.filter((k) => !staged.has(k));
   if (!keys.length) return;
   progress.collection = COLLECTIBLE_KEYS.filter((k) => progress.collection.includes(k) || keys.includes(k));
   saveProgress();
@@ -2122,7 +2231,7 @@ $('result-restart').addEventListener('click', () => {
 });
 $('result-next').addEventListener('click', () => {
   closeResultModal();
-  setLevel(idx + 1);
+  gotoNextLevel();
 });
 resultModal.addEventListener('click', (e) => {
   if (e.target === resultModal) closeResultModal();
@@ -2265,7 +2374,7 @@ $('level-prev').addEventListener('click', () => setLevel(idx - 1));
 $('level-next').addEventListener('click', () => setLevel(idx + 1));
 levelsBtn.addEventListener('click', openLevelModal);
 hintBtn.addEventListener('click', showHint);
-nextBtn.addEventListener('click', () => setLevel(idx + 1));
+nextBtn.addEventListener('click', () => gotoNextLevel());
 restartBtn.addEventListener('click', restartLevel);
 $('reset-view-btn').addEventListener('click', () => scene?.resetView());
 

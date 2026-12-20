@@ -377,8 +377,8 @@ export const TUTORIAL_PAGES: readonly TutorialPage[] = [
     levelId: 'l1',
     paragraphs: [
       'La boîte d’abord : fais glisser le doigt ou la souris autour d’elle pour la regarder sous tous les angles (la molette ou un pincement zooment). Clique un interrupteur pour le basculer, une ampoule pour la dévisser ou la revisser : chaque geste change ce que tu observes, et rien ne casse.',
-      'Le schéma ensuite : sous le plan se trouve la réserve, avec exactement les composants présents dans la boîte. Prends un outil — Pile, Lampe ou Interrupteur — puis clique une case pour poser son symbole. « Tourner » (touche T) oriente le symbole avant de le poser.',
-      'La rangée du haut sert à câbler et à corriger : « Fil » relie deux bornes en deux clics, « Gomme » efface un symbole ou un fil, « Tout effacer » vide le plan. Avec « Sélection », fais glisser un élément pour le déplacer ; le raccourci clavier de chaque outil est dans son infobulle.',
+      'Le schéma ensuite : sous le plan se trouve la réserve, avec les composants présents dans la boîte — et l’outil Fil, lui, en quantité infinie. Prends un outil — Pile, Lampe, Fil ou Interrupteur — puis clique une case pour poser son symbole ou relier deux bornes. « Tourner » (touche T) oriente le symbole avant de le poser.',
+      'La rangée du haut sert à corriger : « Gomme » efface un symbole ou un fil, « Tout effacer » vide le plan. Avec « Sélection », fais glisser un élément pour le déplacer ; le raccourci clavier de chaque outil est dans son infobulle.',
       'Deux repères pour ne pas te perdre : le bandeau du haut change de niveau, ouvre le tutoriel et les indices ; le message au-dessus du plan te dit où tu en es — compte des composants, connexions à vérifier, ou schéma juste.',
     ],
     figure: FIG_INTERFACE,

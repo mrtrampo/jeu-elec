@@ -877,12 +877,13 @@ html[data-ui='phone'][data-flow='columns'] #prompt {
   flex: 1.5 1 0;
 }
 
-/* Palette de pose : sous le plan, en 1×3. Boutons « carte de jeu » : grand
-   symbole lisible d'un coup d'œil (≥ 48 px), nom en majuscules, états distincts
+/* Palette de pose : sous le plan, en 1×4 (pile, interrupteur, lampe, fil —
+   ce dernier en quantité infinie). Boutons « carte de jeu » : grand symbole
+   lisible d'un coup d'œil (≥ 48 px), nom en majuscules, états distincts
    au survol / à l'appui / en cours d'utilisation (bonnes pratiques UI jeu). */
 .toolbar-palette {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 10px;
   flex: none;
   max-height: none;
@@ -933,6 +934,50 @@ html[data-ui='phone'][data-flow='columns'] #prompt {
   font-weight: 800;
   line-height: 19px;
   text-align: center;
+}
+
+/* L'outil Fil n'a pas de quota : sa pastille est un Infin, jamais masquée,
+   dans un laiton plus discret que les compteurs. */
+.tool-badge--inf {
+  background: color-mix(in srgb, var(--accent) 26%, transparent);
+  color: var(--ink);
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  font-size: 13px;
+}
+
+/* Caption du vol « objet trouvé » : bandeau posé sur la scène pendant que la
+   caméra survole l'objet débloqué. Il ne capte aucun clic (le clic passe le
+   vol), et vit sous les modales (30/45) comme sous l'écran des primes (60). */
+.discovery-note {
+  position: fixed;
+  left: 50%;
+  bottom: 16%;
+  transform: translateX(-50%);
+  z-index: 55;
+  pointer-events: none;
+  max-width: min(86vw, 560px);
+  padding: 12px 20px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--accent) 60%, var(--edge));
+  background: rgba(12, 10, 16, 0.86);
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: center;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
+  animation: discovery-in 0.45s ease both;
+}
+
+@keyframes discovery-in {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
 }
 
 .tool-btn {

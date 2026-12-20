@@ -331,9 +331,10 @@ export function makeLamp(def: ComponentDef, variant = 1): { group: THREE.Group; 
 /**
  * Interrupteur sur socle — trois familles selon `variant` (1-3, cyclique),
  * chacune reconnaissable d'un coup d'œil et fidèle à l'icône de l'album :
- * 1 = vieux levier en bois sur pots céramique, 2 = sectionneur à lame et
- * bague, 3 = commutateur rotatif bakélite. Le pivot (rotation Z, 0 fermé) et
- * l'empreinte au sol restent communs — interactions et routage inchangés.
+ * 1 = vieux levier en bois sur pots céramique, 2 = couteau de Frankenstein
+ * (lame d'acier à boule de bakélite, bridée entre deux potences de laiton sur
+ * planche sombre), 3 = commutateur rotatif bakélite. Le pivot (rotation Z,
+ * 0 fermé) et l'empreinte au sol restent communs — interactions inchangées.
  */
 export function makeSwitch(def: ComponentDef, variant = 1): { group: THREE.Group; parts: SwitchParts } {
   const v = ((variant - 1) % 3) + 1;
@@ -341,6 +342,7 @@ export function makeSwitch(def: ComponentDef, variant = 1): { group: THREE.Group
   const porcelain = new THREE.MeshStandardMaterial({ color: COLORS.porcelain, roughness: 0.5 });
   const brass = new THREE.MeshStandardMaterial({ color: COLORS.brass, metalness: 0.9, roughness: 0.22 });
   const woodHandle = new THREE.MeshStandardMaterial({ color: COLORS.wood, roughness: 0.65 });
+  const darkWood = new THREE.MeshStandardMaterial({ color: 0x38241d, roughness: 0.78 });
   const steel = new THREE.MeshStandardMaterial({ color: 0x9aa4ac, metalness: 0.85, roughness: 0.35 });
   const bakelite = new THREE.MeshStandardMaterial({ color: 0x2e1c16, roughness: 0.4 });
   // Le courant de court-circuit traverse toute la partie métallique : elle
@@ -353,9 +355,21 @@ export function makeSwitch(def: ComponentDef, variant = 1): { group: THREE.Group
   if (v === 3) {
     group.add(makeBox(0.34, 0.055, 0.16, bakelite, 0, 0.028, 0));
     group.add(makeBox(0.42, 0.014, 0.14, steel, 0, 0.062, 0));
+  } else if (v === 2) {
+    // Couteau de Frankenstein : planche de bois sombre et deux potences
+    // d'acier boulonnées en équerre — les deux points d'appui de la lame.
+    group.add(makeBox(0.44, 0.022, 0.15, darkWood, 0, 0.011, 0));
+    for (const s of [-1, 1]) {
+      const x = s * 0.15;
+      group.add(makeBox(0.03, 0.085, 0.05, brass, x, 0.064, 0));
+      group.add(makeBox(0.052, 0.012, 0.062, darkWood, x, 0.112, 0));
+      const bolt = makeCyl(0.009, 0.009, 0.064, steel, x, 0.078, 0);
+      bolt.rotation.x = Math.PI / 2;
+      group.add(bolt);
+    }
   } else {
     group.add(makeCyl(0.07, 0.08, 0.07, porcelain, -0.15, 0.035, 0));
-    group.add(makeCyl(0.07, 0.08, 0.07, v === 2 ? woodHandle : porcelain, 0.15, 0.035, 0));
+    group.add(makeCyl(0.07, 0.08, 0.07, porcelain, 0.15, 0.035, 0));
     // plaque de montage entre les socles
     group.add(makeBox(0.42, 0.025, 0.14, woodHandle, 0, 0.013, 0));
   }
@@ -372,7 +386,7 @@ export function makeSwitch(def: ComponentDef, variant = 1): { group: THREE.Group
 
   // charnière (lame pivotant autour de l'axe Z au-dessus du plot gauche)
   const pivot = new THREE.Group();
-  pivot.position.set(-0.15, v === 3 ? 0.115 : 0.108, 0);
+  pivot.position.set(-0.15, v === 3 ? 0.115 : v === 2 ? 0.118 : 0.108, 0);
   if (v === 3) {
     // Commutateur rotatif : tambour bakélite ailé, le doigt montre l'état.
     const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.05, 18), bakelite);
@@ -392,12 +406,13 @@ export function makeSwitch(def: ComponentDef, variant = 1): { group: THREE.Group
     }
     pivot.add(jaws);
     if (v === 2) {
-      // Sectionneur : lame d'acier longue et plate, poignée en anneau.
-      pivot.add(makeBox(0.32, 0.016, 0.026, steel, 0.16, 0, 0));
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.008, 10, 20), bakelite);
-      ring.rotation.y = Math.PI / 2;
-      ring.position.x = 0.35;
-      pivot.add(ring);
+      // Couteau de Frankenstein : large lame d'acier plate, bout replié, et
+      // boule de bakélite au manche — la silhouette des laboratoires.
+      pivot.add(makeBox(0.3, 0.01, 0.042, steel, 0.15, 0, 0));
+      pivot.add(makeBox(0.022, 0.03, 0.042, steel, 0.305, -0.012, 0));
+      const knob = new THREE.Mesh(new THREE.SphereGeometry(0.03, 20, 14), bakelite);
+      knob.position.set(0.345, -0.008, 0);
+      pivot.add(knob);
     } else {
       // laison
       const lever = new THREE.Group();
@@ -415,6 +430,12 @@ export function makeSwitch(def: ComponentDef, variant = 1): { group: THREE.Group
     group.add(claw);
     group.add(makeBox(0.026, 0.02, 0.014, steel, 0.15, 0.15, -0.024));
     group.add(makeBox(0.026, 0.02, 0.014, steel, 0.15, 0.15, 0.024));
+  } else if (v === 2) {
+    // Second appui : la lame s'encastre dans une fourchette d'acier haute,
+    // boulée sur la potence (les cornes serrent la lame à plat).
+    const hornL = makeBox(0.016, 0.08, 0.012, steel, 0.15, 0.152, -0.026);
+    const hornR = makeBox(0.016, 0.08, 0.012, steel, 0.15, 0.152, 0.026);
+    group.add(hornL, hornR);
   } else {
     group.add(makeBox(0.03, 0.085, 0.05, brass, 0.15, 0.12, 0));
     const clipL = makeBox(0.03, 0.03, 0.012, brass, 0.15, 0.155, -0.028);
@@ -429,7 +450,7 @@ export function makeSwitch(def: ComponentDef, variant = 1): { group: THREE.Group
     progress: 1,
     target: 1,
     onAction: () => {},
-    heatMats: [brass],
+    heatMats: [brass, steel],
     heat: 0,
     heatTarget: 0,
   };

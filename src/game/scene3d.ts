@@ -39,6 +39,24 @@ export interface Scene3D {
   /** Ramène doucement la caméra à sa vue initiale (face, légèrement plongée). */
   resetView(): void;
   /**
+   * Mise en scène « objet trouvé » : pose une étagère de bois clouée sur le
+   * flanc du plateau — hors de portée du circuit — avec la réplique des
+   * objets débloqués au niveau suivant et une lanterne éteinte. Jamais
+   * interactive, jamais comptée dans le cadrage.
+   */
+  stageDiscovery(items: Array<{ kind: 'lamp' | 'switch'; variant: number }>): void;
+  /**
+   * Vol de la caméra vers l'étagère (l'angle, la distance et le regard
+   * voyagent ensemble), la lanterne s'allume pendant le trajet. Résout quand
+   * le vol est terminé — ou sauté (`skipDiscovery`, geste du joueur).
+   * `prefers-reduced-motion` : la pose finale est prise sans trajet.
+   */
+  flyToDiscovery(durationMs: number): Promise<void>;
+  /** Vol en cours ou posé : rend la main au joueur (vue de jeu recalée). */
+  skipDiscovery(): void;
+  /** Diagnostic (test) : une étagère de découverte est-elle posée ? */
+  hasDiscoveryProp(): boolean;
+  /**
    * Recentre la boîte dans la zone visible et ajuste le zoom pour que la
    * scène entière y tienne. `x`/`y` : centre de la zone libre en fractions de
    * fenêtre (x vers la droite, y vers le haut) ; `w`/`h` : taille de cette
@@ -458,6 +476,13 @@ export function createScene3D(
   } | null = null;
 
   function updateCamera(): void {
+    if (discoveryActive) {
+      // Pendant la découverte, le cadrage de jeu (fit + recentrage HUD) est
+      // suspendu : la pose est pilotée image par image par le vol.
+      orbit.radius = discRadius;
+      applyCamera();
+      return;
+    }
     ensureFit();
     orbit.radius = fitDist * zoom;
     applyCamera();
@@ -465,6 +490,7 @@ export function createScene3D(
 
   /** Ramène l'orbite à la vue initiale en tournant par le chemin le plus court. */
   function resetView(): void {
+    skipDiscovery(); // « Recentrer » met fin à la découverte en cours
     let dTheta = DEFAULT_ORBIT.theta - orbit.theta;
     dTheta = ((((dTheta + Math.PI) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) - Math.PI;
     viewAnim = {
@@ -724,6 +750,127 @@ export function createScene3D(
   const revealGroup = new THREE.Group();
   revealGroup.name = 'revealed-wires';
   scene.add(revealGroup);
+
+  // --- découverte « objet trouvé » -------------------------------------------
+  // Quand le niveau suivant débloque un nouvel objet matériel, une planche de
+  // bois clouée sur le flanc du plateau l'attend hors de portée, lanterne
+  // comprise. Elle n'est jamais interactive et reste hors de `componentGroups`
+  // : elle ne changera jamais le cadrage ni la photo souvenir. Le vol caméra
+  // (déclenché par « Niveau suivant » depuis main.ts) vient la chercher.
+  const DISCOVERY = {
+    look: new THREE.Vector3(1.14, 0.1, -0.3),
+    theta: -0.72, // caméra au-delà de l'angle droit du plateau
+    phi: 0.78,
+    radius: 0.78,
+  };
+  let discoveryGroup: THREE.Group | null = null;
+  let discoveryLamp: THREE.PointLight | null = null;
+  /** Vol en cours, ou pose finale tenue : le cadrage de jeu est suspendu. */
+  let discoveryActive = false;
+  let discRadius = 0;
+  let flyAnim: {
+    t: number;
+    dur: number;
+    from: { theta: number; phi: number; radius: number; t: THREE.Vector3 };
+    dTheta: number;
+    resolve: () => void;
+  } | null = null;
+
+  function stageDiscovery(items: Array<{ kind: 'lamp' | 'switch'; variant: number }>): void {
+    if (!discoveryGroup) {
+      discoveryGroup = new THREE.Group();
+      const wood = new THREE.MeshStandardMaterial({ color: 0x4a3324, roughness: 0.82 });
+      const brass = new THREE.MeshStandardMaterial({ color: COLORS.brass, metalness: 0.85, roughness: 0.3 });
+      const shelf = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.03, 0.34), wood);
+      shelf.position.set(1.13, 0.03, -0.3);
+      shelf.castShadow = true;
+      shelf.receiveShadow = true;
+      discoveryGroup.add(shelf);
+      // clous : la planche tient au plateau, elle ne flotte pas
+      for (const z of [-0.13, 0.13]) {
+        const hook = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.022, 0.045), brass);
+        hook.position.set(0.945, 0.05, -0.3 + z);
+        discoveryGroup.add(hook);
+      }
+      // lanterne : cage de laiton et veilleuse, allumée par le vol
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.034, 0.06, 10), brass);
+      body.position.set(1.27, 0.085, -0.43);
+      discoveryGroup.add(body);
+      const glow = new THREE.Mesh(
+        new THREE.SphereGeometry(0.018, 10, 8),
+        new THREE.MeshBasicMaterial({ color: 0xffc069 }),
+      );
+      glow.position.set(1.27, 0.095, -0.43);
+      discoveryGroup.add(glow);
+      discoveryLamp = new THREE.PointLight(0xffb45a, 0, 0.9, 2);
+      discoveryLamp.position.set(1.27, 0.12, -0.43);
+      discoveryGroup.add(discoveryLamp);
+      scene.add(discoveryGroup);
+    }
+    // répliques des objets trouvés, posées sur la planche : mêmes variantes
+    // visuelles que les pièces vissées dans la boîte (lien carte ↔ objet)
+    items.forEach((item, i) => {
+      const fake: ComponentDef = { id: `trouvaille-${i}`, kind: item.kind, terms: ['t1', 't2'] };
+      const built = item.kind === 'lamp' ? makeLamp(fake, item.variant) : makeSwitch(fake, item.variant);
+      built.group.position.set(1.02 + i * 0.11, 0.046, -0.28);
+      discoveryGroup!.add(built.group);
+    });
+  }
+
+  /** Applique la pose d'arrivée du vol (`p` de 0 à 1) et allume la lanterne. */
+  function stepFly(p: number): void {
+    if (!flyAnim) return;
+    const e = p * p * (3 - 2 * p); // lissage entrée-sortie
+    const { from, dTheta } = flyAnim;
+    orbit.theta = from.theta + dTheta * e;
+    orbit.phi = from.phi + (DISCOVERY.phi - from.phi) * e;
+    discRadius = from.radius + (DISCOVERY.radius - from.radius) * e;
+    target.lerpVectors(from.t, DISCOVERY.look, e);
+    if (discoveryLamp) discoveryLamp.intensity = 2.6 * e;
+    if (p >= 1) {
+      const done = flyAnim.resolve;
+      flyAnim = null;
+      done();
+    }
+  }
+
+  function flyToDiscovery(durationMs: number): Promise<void> {
+    if (!discoveryGroup) return Promise.resolve();
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    const from = { theta: orbit.theta, phi: orbit.phi, radius: orbit.radius, t: target.clone() };
+    let dTheta = DISCOVERY.theta - from.theta;
+    dTheta = ((((dTheta + Math.PI) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) - Math.PI;
+    // Le vol se moque du recentrage HUD : repart de zéro, le cadrage de jeu
+    // sera recalculé intégralement au retour (`fitDirty`).
+    center.x = 0;
+    center.y = 0;
+    discoveryActive = true;
+    discRadius = from.radius;
+    if (reduce || durationMs <= 0) {
+      // Mobilité réduite : pas de trajet, la pose d'arrivée immédiatement.
+      flyAnim = { t: 0, dur: 0, from, dTheta, resolve: () => {} };
+      stepFly(1);
+      updateCamera();
+      ensureRunning();
+      return Promise.resolve();
+    }
+    const flight = new Promise<void>((resolve) => {
+      flyAnim = { t: 0, dur: Math.max(0.05, durationMs / 1000), from, dTheta, resolve };
+    });
+    ensureRunning();
+    return flight;
+  }
+
+  function skipDiscovery(): void {
+    if (!discoveryActive) return;
+    flyAnim = null;
+    discoveryActive = false;
+    target.set(0, 0.12, 0);
+    zoom = 1;
+    fitDirty = true;
+    updateCamera();
+    ensureRunning();
+  }
   const revealWireMats = new Map<string, THREE.MeshStandardMaterial>();
   const wireKey = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`);
 
@@ -1200,6 +1347,11 @@ export function createScene3D(
       if (p >= 1) viewAnim = null;
       else animating = true;
     }
+    if (flyAnim) {
+      flyAnim.t += dt;
+      stepFly(Math.min(1, flyAnim.t / flyAnim.dur));
+      animating = true;
+    }
     opts.render?.(elapsed, dt);
     updateCamera(); // consomme la zone, l'aspect et l'angle courants
     renderer.render(scene, camera);
@@ -1266,6 +1418,7 @@ export function createScene3D(
   let moved = false;
 
   function onPointerDown(e: PointerEvent): void {
+    skipDiscovery(); // la main du joueur passe avant la mise en scène
     viewAnim = null; // la main du joueur reprend le dessus
     dragging = { mode: 'orbit', x: e.clientX, y: e.clientY };
     downPos.x = e.clientX;
@@ -1307,6 +1460,7 @@ export function createScene3D(
   }
   function onWheel(e: WheelEvent): void {
     e.preventDefault();
+    skipDiscovery();
     viewAnim = null;
     // La molette zoome relativement à la distance de cadrage (qui dépend de
     // la zone libre) : on reste dans des bornes raisonnables quelle que soit
@@ -1413,6 +1567,10 @@ export function createScene3D(
       ensureRunning();
     },
     resetView,
+    stageDiscovery,
+    flyToDiscovery,
+    skipDiscovery,
+    hasDiscoveryProp: (): boolean => discoveryGroup !== null,
     setViewFocus(x, y, w, h) {
       focus.x = x;
       focus.y = y;
@@ -1460,6 +1618,13 @@ export function createScene3D(
       return { ...lastRevealDbg, ok: lastRevealOk, nulls: lastRevealNulls };
     },    dispose() {
       cancelAnimationFrame(raf);
+      if (flyAnim) {
+        // Un vol attendant son promise ne doit jamais rester pendu.
+        const done = flyAnim.resolve;
+        flyAnim = null;
+        discoveryActive = false;
+        done();
+      }
       ro.disconnect();
       dom.removeEventListener('pointerdown', onPointerDown);
       dom.removeEventListener('pointermove', onPointerMove);
