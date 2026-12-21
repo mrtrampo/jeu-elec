@@ -176,7 +176,8 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   utilisé par l'avertisseur d'incendie). Hooks dev E2E : `__prize`, `__prizes`.
 - Les **accomplissements** (`src/game/achievements.ts`, logique pure) sont un
   catalogue figé de défis (paliers de rang, complétudes d'album/tutoriel,
-  nids de fils, « 666 », **défis d'usure** cumulés) ; clés stables persistées
+  nids de fils, « 666 », **défis d'usure** cumulés, « Malin » = réussir un
+  niveau où l'on a demandé de l'aide) ; clés stables persistées
   dans `progress.achievements` (jamais d'ids de niveaux en dur, `normalizeEarned`
   écarte l'inconnu). Seuls
   « Diabolique » et « Infernal » regardent un rang — `DIABLE_RANK = 666`,

@@ -1065,6 +1065,7 @@ function checkAchievements(extra: Partial<AchievementContext> = {}, when: 'now' 
       solvedCount: progress.solved.length,
       solvedTotal: LEVELS.length,
       solvedCurrent: false,
+      aidUsed: false,
       wireLength: 0,
       shortCurrent: false,
       fireCurrent: false,
@@ -1392,7 +1393,7 @@ function runCheck(schematic: Schematic, silent = false): void {
     // Accomplissements de la copie (Économe, Spaghetti, Major…) et pièces du
     // niveau suivant : mis en file, l'écran plein écran passera à l'ouverture
     // de la modale de résultat (voir showResultModal), après la célébration.
-    checkAchievements({ solvedCurrent: true, wireLength: wireScore }, 'hold');
+    checkAchievements({ solvedCurrent: true, wireLength: wireScore, aidUsed }, 'hold');
     presentNextMilestones();
     setStatus(
       'Bravo, c’est le bon schéma ! La boîte s’ouvre : le câblage se pose à la surface du plateau.',

@@ -19,6 +19,7 @@ const base = (over: Partial<AchievementContext> = {}): AchievementContext => ({
   solvedCount: 0,
   solvedTotal: 788,
   solvedCurrent: false,
+  aidUsed: false,
   wireLength: 10,
   shortCurrent: false,
   fireCurrent: false,
@@ -35,6 +36,7 @@ describe('accomplissements : catalogue', () => {
     expect(new Set(ACHIEVEMENT_IDS).size).toBe(ACHIEVEMENT_IDS.length);
     expect(ACHIEVEMENT_IDS).toEqual([
       'rookie',
+      'malin',
       'lucky',
       'range-50',
       'range-100',
@@ -70,6 +72,12 @@ describe('accomplissements : déblocage', () => {
     expect(evaluateAchievements(base({ solvedCount: 1 }), [])).toContain('rookie');
     expect(evaluateAchievements(base({ solvedCount: 1 }), ['rookie'])).not.toContain('rookie');
     expect(evaluateAchievements(base({ solvedCount: 0 }), [])).not.toContain('rookie');
+  });
+
+  it('Malin : demander de l’aide puis réussir — l’aide est un geste de jeu, pas une faute', () => {
+    expect(evaluateAchievements(base({ solvedCurrent: true, aidUsed: true }), [])).toContain('malin');
+    expect(evaluateAchievements(base({ solvedCurrent: true, aidUsed: false }), [])).not.toContain('malin');
+    expect(evaluateAchievements(base({ solvedCurrent: false, aidUsed: true }), [])).not.toContain('malin');
   });
 
   it('les paliers se déclenchent au rang atteint, pas réussi', () => {

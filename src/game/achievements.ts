@@ -38,6 +38,11 @@ export interface AchievementContext {
   solvedTotal: number;
   /** Le niveau courant vient juste d'être validé (clic de vérification). */
   solvedCurrent: boolean;
+  /** Le niveau courant a eu recours à une aide : indice du bouton « Indices »
+   *  ou conseil accepté (fiche du tutoriel ouverte depuis la carte conseil,
+   *  fil jumeau affiché). La demande d'aide est un geste de jeu valorisé, pas
+   *  une faute : voir l'accomplissement « Malin ». */
+  aidUsed: boolean;
   /** Longueur des fils de la copie (segments-unités de la grille). */
   wireLength: number;
   /** Un court-circuit dangereux court en ce moment dans la boîte 3D. */
@@ -77,6 +82,13 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
     desc: 'Réussis ton tout premier niveau.',
     icon: 'bolt',
     test: (c) => c.solvedCount >= 1,
+  },
+  {
+    id: 'malin',
+    name: 'Malin',
+    desc: "Réussis un niveau après avoir demandé de l’aide (indice ou conseil).",
+    icon: 'book',
+    test: (c) => c.solvedCurrent && c.aidUsed,
   },
   {
     id: 'lucky',

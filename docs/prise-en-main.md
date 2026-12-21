@@ -1,7 +1,8 @@
 # Prise en main — chronologie vécue au niveau 1 et scénario d'évolution
 
 Document de conception **en attente de validation** : la phase 0 (filet de
-sécurité) est déjà codée et vérifiée ; les phases 1-3 sont des propositions.
+sécurité) et le premier cran de la phase 3 (accomplissement « Malin ») sont
+déjà codés et vérifiés ; le reste est proposé.
 Chiffres mesurés le 21/12/2026 par simulations navigateur rejouables
 (`/home/alexandre/.local/e2e-jeu-elec/` : `sim-play-l1*.mjs`,
 `e2e-accompaniment.mjs`, `e2e-normal.mjs`), sur le niveau 1, élève de 6e le
@@ -88,42 +89,48 @@ signal mesurable, du plus doux au plus engagé
   (surlignage de cible, pas de texte), réutilisant les cibles du coach ;
   après ~45 s, le toast « Tu peux commencer par poser pile et lampe sur le
   plan » + flèche vers la réserve.
-- **Compteur d'occurrences d'erreur déjà mesuré** (`interventionSeen`) : au
-  lieu de n'agir qu'à la 2ᵉ, la 3ᵉ occurrence d'une erreur différente **dans
-  le même niveau** fait ouvrir d'office le 1ᵉʳ indice (texte) sous la puce —
-  sans jamais le consommer « gratuit » (il compte comme aide, cohérent avec
-  `aidUsed`).
+- **Proposer l'indice, jamais l'ouvrir à sa place** *(décision du 21/12/2026)* :
+  à la 3ᵉ occurrence d'erreurs dans un même niveau (`interventionSeen` existe
+  déjà), une **modale** s'affiche : « Tu semble bloqué ? Le bouton
+  „Indices" peut te donner par où commencer. » avec deux boutons — « Je
+  continue seul » et « Découvrir les Indices ». La modale renseigne, c'est
+  l'élève qui actionne l'indice.
 - **Halte à l'impasse silencieuse** : si le plan est vide depuis 2 minutes ou
   4 échecs de suite, proposer la **« visite guidée »** : révélation 3D +
   ghost des fils à poser (briques existantes : `revealWires`,
   `showSuggestedWire`) avec remise à zéro du plan.
 - Critères : l'élève passif (sim sans geste) reçoit un signal < 25 s ;
-  l'élève actif (e2e-normal) ne voit toujours **aucune** aide non sollicitée.
+  l'élève actif (e2e-normal) ne voit toujours **aucune** aide non sollicitée ;
+  aucun parcours où le jeu clique le bouton « Indices » à la place du joueur.
 
-### Phase 3 — Dédramatiser l'aide et l'entraide du geste *(coût : 2-3 jours)*
-- **L'aide rapporte** : aujourd'hui `aidUsed` ne fait que retirer la prime
-  d'autonomie. Retourner l'incitation : accomplissement **« Malin »** (demander
-  et utiliser une aide puis réussir) — la demande d'aide devient un geste de
-  jeu valorisé, pas une faute ; conserve « Autonomie » pour la victoire sans
-  aide.
-- **Micro-objectifs dans le niveau** : pendant la pose, compter à la puce ce
-  qui reste (« il manque 1 fil » au lieu du seul « Boucle à fermer ») — la
-  donnée existe déjà (`twinWire` sait lequel manque) ; l'afficher sans le
-  tracer.
-- **Échappatoire douce** : bouton « Revenir à un plan propre » (vider le plan
-  sans quitter le niveau) accessible dès la 2ᵉ impasse — répond au « coincé »
-  sans ouvrir le passage libre.
-- Critères : `achievements.ts` (clé stable, jamais d'id de niveau), puce
-  minorée par la simulation, E2E dédié.
+### Phase 3 — Dédramatiser l'aide et accompagner la pose *(coût : 1-2 jours)*
+- ✅ **L'aide rapporte** *(codé)* : accomplissement **« Malin »** — réussir
+  un niveau où l'on a demandé de l'aide (indice consommé ou conseil accepté :
+  fiche ouverte depuis la carte conseil, fil jumeau affiché). La demande d'aide
+  devient un geste de jeu valorisé, en plus de la prime « Autonomie » gardée
+  pour la victoire sans aide.
+- **Dire ce qui manque, pas où** : quand le schéma est presque bon, la puce
+  ne dit plus seulement « Boucle à fermer » mais **compte** ce qui manque
+  encore pour que le courant circule (« Encore 1 fil à tirer »). Le moteur de
+  validation sait déjà le calculer (c'est la même comparaison que le fil
+  jumeau) ; ici on donne seulement le nombre, sans tracer ni montrer —
+  l'élève garde à trouver quel fil et où.
+- **Échappatoire douce** : dans la modale « tu semble bloqué » (phase 2),
+  rappeler l'existence du bouton « Tout effacer » (rangée d'édition) — l'élève
+  dont le plan est devenu un nœud de fils n'a jamais l'idée de tout reprendre
+  à zéro.
+- Critères : `achievements.ts` (clé stable, jamais d'id de niveau), compteur
+  de la puce calculé par la simulation et testé, E2E dédié.
 
 ### Phase 4 — Règler la sortie du coach *(coût : quelques heures)*
-- « Passer le didacticiel » laisse aujourd'hui une bannière muette : après un
-  skip, remplacer la bannière par une **puce objectif permanente** légère
-  (« + 1 pile, + 1 lampe, 2 fils — comme dans la boîte ») tant que le niveau
-  n'est pas réussi.
-- Les gestes hors séquence du coach ne sont pas ignorés mais **validés en
-  avance** quand ils coïncident avec une étape future (l'élève qui dévisse la
-  lampe dès le départ n'est pas pénalisé).
+- **Après un « Passer le didacticiel », ne pas laisser l'élève sans cap** :
+  une ligne d'objectif reste affichée en bas de l'écran tant que le niveau
+  n'est pas réussi — au niveau 1 : « Objectif : poser la pile et la lampe,
+  puis les relier par 2 fils pour que la lampe s'allume. »
+- **Ne pas ignorer l'élève qui déborde du script** : s'il fait à l'avance un
+  geste que le coach allait demander (révisser la lampe avant l'étape dite),
+  ce geste **compte** : l'étape concernée est validée et la consigne suivante
+  s'affiche, au lieu du silence actuel.
 
 ## 5. Ce qu'on ne fait pas
 
