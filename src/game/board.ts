@@ -66,6 +66,7 @@ export class Board {
   private selId: string | null = null;
   private hover: Hover | null = null;
   private wireStart: Point | null = null;
+  private suggestedWire: [Point, Point] | null = null;
   private cursor: Point | null = null;
   /** Run de fils sélectionné par l'outil Sélection (indices des segments). */
   private selWire: number[] | null = null;
@@ -137,6 +138,18 @@ export class Board {
     else delete this.svg.dataset['locked'];
   }
 
+  /**
+   * « Fil jumeau » : un fil **suggestion** tiré en pointillés animés entre
+   * deux cases, pour l'élève bloqué (bouton « Indices » ou carte
+   * d'accompagnement de main.ts). Ce n'est pas un fil du schéma : rien ne
+   * valide et rien n'empêche, l'élève doit le reproduire lui-même. `null`
+   * l'efface ; il s'efface aussi à chaque chargement de niveau.
+   */
+  showSuggestedWire(link: [Point, Point] | null): void {
+    this.suggestedWire = link ? [{ ...link[0] }, { ...link[1] }] : null;
+    this.render();
+  }
+
   exportSchematic(): Schematic {
     return {
       components: this.components.map((c) => ({ ...c })),
@@ -192,6 +205,7 @@ export class Board {
     this.selWire = null;
     this.hover = null;
     this.wireStart = null;
+    this.suggestedWire = null;
     // À chaque début de niveau, la sélection repart des réglages par défaut :
     // la pile est prise dans la réserve, prête à être posée, symbole non
     // tourné. (setTool doit rester après la vidange des sélections ci-dessus ;
@@ -1431,6 +1445,20 @@ export class Board {
     });
 
     for (const c of this.components) this.drawComponent(this.gComps, c, false, this.dragId === c.id ? 'dragging' : '');
+
+    // « fil jumeau » suggéré à l'élève bloqué : pointillés animés au-dessus des fils.
+    if (this.suggestedWire) {
+      const [sa, sb] = this.suggestedWire;
+      const [x1, y1] = this.px(sa);
+      const [x2, y2] = this.px(sb);
+      const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      line.setAttribute('x1', String(x1));
+      line.setAttribute('y1', String(y1));
+      line.setAttribute('x2', String(x2));
+      line.setAttribute('y2', String(y2));
+      line.setAttribute('class', 'suggested-wire');
+      this.gOverlay.appendChild(line);
+    }
 
     // surbrillance gomme
     if (this.hover?.kind === 'component') {

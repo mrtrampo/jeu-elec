@@ -231,6 +231,11 @@
 
     <div id="status" role="status" class="hud-toast"></div>
     <div id="coach" class="coach" role="status" hidden></div>
+    <!-- carte d'accompagnement : conseil proposé à l'élève qui bute en boucle -->
+    <div id="coach-card" class="coach-card" role="status" hidden>
+      <button id="coach-card-dismiss" class="coach-card-dismiss" type="button" aria-label="Fermer ce conseil">×</button>
+      <div id="coach-card-actions" class="coach-card-actions"></div>
+    </div>
     <!-- Caption du vol « objet trouvé » (voir main.ts) : posée sur la scène,
          le clic n'est jamais capturé — cliquer sert juste à passer le vol. -->
     <div id="discovery-note" class="discovery-note" role="status" hidden></div>

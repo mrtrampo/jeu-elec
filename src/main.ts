@@ -9,10 +9,10 @@ import { simulate } from './game/solver';
 import type { SimResult } from './game/solver';
 import { initialSimState, parseTerminal } from './game/types';
 import type { ComponentKind, SimState } from './game/types';
-import { componentCounts, type Schematic } from './game/graph';
+import { componentCounts, samePoint, type Point, type Schematic } from './game/graph';
 import { validateSchematic } from './game/validate';
 import { complexityBreakdown, firstUnsolvedIndex, isAccessible } from './game/progression';
-import { Coach, coachSteps, type CoachEvent } from './game/coach';
+import { Coach, coachSteps, TUTORIAL_LINK_ICONS, type CoachEvent } from './game/coach';
 import { TUTORIAL_PAGES } from './tutorial/pages';
 import { disposeTutorial3D, mountTutorial3D } from './tutorial/view3d';
 import { burstConfetti } from './game/confetti';
@@ -267,6 +267,8 @@ let checkState: CheckState = 'count';
 const coachEl = $('coach');
 const coach = new Coach(coachSteps());
 if (progress.coach) coach.skip();
+// Carte d'accompagnement : le conseil affiché quand l'élève bute en boucle.
+const coachCardEl = $('coach-card');
 
 /** Zone attendue par l'étape → élément à mettre en avant. */
 const COACH_TARGETS: Record<'scene' | 'palette' | 'board' | 'edit', Element> = {
@@ -366,6 +368,10 @@ if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV) {
     scene?.pickInfo(x, y) ?? null;
   hooks['__sim'] = (): SimState => simState;
   hooks['__check'] = (): void => runCheck(board.exportSchematic());
+  hooks['__setBoard'] = (s: unknown): void => {
+    board.load(s as never);
+    runCheck(board.exportSchematic());
+  };
   // Écran des récompenses : fabriquer une carte de test, compter ce qui reste.
   hooks['__prize'] = (): void =>
     queuePrizes([{ kind: 'accomplissement', icon: 'medal', title: 'Carte de test', desc: 'Écran plein écran.' }], 0);
@@ -927,6 +933,8 @@ function setLevel(next: number): void {
   const level = currentLevel();
   solved = progress.solved.includes(level.id);
   hintsShown = 0;
+  interventionSeen.clear(); // le compteur d'accompagnement repart par niveau
+  board.showSuggestedWire(null);
   aidUsed = false;
   clearFire(); // chaque niveau démarre pile froide : jauge pleine, plan libre
   renderRewardSlots();
@@ -1096,6 +1104,177 @@ function restartLevel(): void {
 }
 
 /** Libellé court de la pastille + message explicatif (toast) par état. */
+// --- Accompagnement : l'élève qui bute en boucle est pris en charge ---------
+
+/**
+ * Filet de sécurité contre le découragement : quand un même état d'erreur
+ * revient **deux fois** dans un niveau (le joueur recommence le même schéma
+ * faux), une carte conseil s'ouvre au-dessus du plan — plus riche que le
+ * toast : elle propose la fiche du tutoriel qui explique la notion, et, si le
+ * câblage de référence tient sur les pièces déjà posées, un « fil jumeau » :
+ * un fil en pointillés dorés à reproduire sur le plan. La première occurrence
+ * d'une erreur reste traitée par la puce et le toast (CHECK_UI) : on ne gronde
+ * pas au premier faux pas.
+ */
+const interventionSeen = new Map<string, number>();
+let interventionOpen = false;
+let interventionRestoreCoach = false;
+
+/**
+ * Solution de placement de chaque niveau (même fixture que les tests E2E) :
+ * chargée à la demande seulement — un élève qui n'a jamais hésité ne la
+ * télécharge pas (faisceau séparé).
+ */
+type TwinSolution = {
+  components: Array<{ kind: string; x: number; y: number; rot: number }>;
+  wires: Array<{ a: Point; b: Point }>;
+};
+let wireTargetsP: Promise<Record<string, { solution: TwinSolution }>> | null = null;
+function wireTargets(): Promise<Record<string, { solution: TwinSolution }>> {
+  if (!wireTargetsP) {
+    wireTargetsP = import('../tests/fixtures/wire-targets.json').then(
+      (m) => (m as { default: Record<string, { solution: TwinSolution }> }).default,
+    );
+  }
+  return wireTargetsP;
+}
+
+/**
+ * Le fil à suggérer : le premier fil manquant de la solution de référence
+ * (ou un fil précis par `index`, pour le bouton « Indices »). `null` si les
+ * pièces du joueur ne sont pas posées sur les cases de la fixture — le fil de
+ * référence ne voudrait alors rien dire — ou si la fixture n'a pas pu être
+ * chargée : l'accompagnement retombe alors sur la simple fiche.
+ */
+async function twinWire(index?: number): Promise<[Point, Point] | null> {
+  try {
+    const sol = (await wireTargets())[currentLevel().id]?.solution;
+    if (!sol) return null;
+    const mine = board.exportSchematic();
+    const sig = (arr: TwinSolution['components']) =>
+      arr.map((c) => `${c.kind}@${c.x},${c.y},${c.rot}`).sort().join('|');
+    if (sig(mine.components) !== sig(sol.components)) return null;
+    const covered = (w: { a: Point; b: Point }): boolean =>
+      mine.wires.some(
+        (m) => (samePoint(m.a, w.a) && samePoint(m.b, w.b)) || (samePoint(m.a, w.b) && samePoint(m.b, w.a)),
+      );
+    const pointed = index === undefined ? undefined : sol.wires[index];
+    const missing = pointed && !covered(pointed) ? pointed : sol.wires.find((w) => !covered(w));
+    return missing ? [{ ...missing.a }, { ...missing.b }] : null;
+  } catch {
+    return null;
+  }
+}
+
+function intervention(kind: CheckState): void {
+  const page = TUTORIAL_LINK_ICONS[kind];
+  if (!page) return;
+  const key = `${currentLevel().id}:${kind}`;
+  const n = (interventionSeen.get(key) ?? 0) + 1;
+  interventionSeen.set(key, n);
+  if (n < 2) return; // première fois : la puce et le toast suffisent
+  void openIntervention(kind, page);
+}
+
+async function openIntervention(kind: CheckState, pageId: string): Promise<void> {
+  const twin = kind === 'dangling' ? await twinWire() : null;
+  if (checkState !== kind) return; // l'élève a avancé pendant ce temps
+  const page = TUTORIAL_PAGES.find((p) => p.id === pageId);
+  const texts: Partial<Record<CheckState, string>> = {
+    dangling: 'Ton schéma ne forme encore aucune boucle fermée : une borne attend un fil.',
+    topology: 'Le courant ne circule pas encore comme dans la boîte : compare les cheminements.',
+  };
+  coachCardEl.replaceChildren();
+  const dismiss = document.createElement('button');
+  dismiss.type = 'button';
+  dismiss.id = 'coach-card-dismiss';
+  dismiss.className = 'coach-card-dismiss';
+  dismiss.setAttribute('aria-label', 'Fermer ce conseil');
+  dismiss.textContent = '×';
+  coachCardEl.appendChild(dismiss);
+  const intro = document.createElement('p');
+  intro.className = 'coach-card-text';
+  intro.textContent = texts[kind] ?? 'Pas encore ça — regarde le détail ci-dessous.';
+  coachCardEl.appendChild(intro);
+  if (page) {
+    const p = document.createElement('p');
+    p.className = 'coach-card-page';
+    p.innerHTML = 'La fiche <span class="coach-card-page-title"></span> explique ce geste :';
+    p.querySelector('span')!.textContent = `« ${page.notion} »`;
+    coachCardEl.appendChild(p);
+  }
+  const acts = document.createElement('div');
+  acts.id = 'coach-card-actions'; // id stable malgré le replaceChildren
+  acts.className = 'coach-card-actions';
+  if (page) {
+    const act = document.createElement('button');
+    act.type = 'button';
+    act.className = 'coach-card-action coach-card-page';
+    act.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#ic-book" /></svg>';
+    const label = document.createElement('span');
+    label.textContent = `Ouvrir la fiche « ${page.notion} »`;
+    act.appendChild(label);
+    act.addEventListener('click', () => {
+      closeIntervention();
+      // Un élève qui réclame de l'aide mérite qu'on la lui donne : la fiche
+      // s'ouvre même si son niveau pourvoyeur n'est pas encore rencontré.
+      if (!progress.tutorial.includes(page.id)) {
+        progress.tutorial.push(page.id);
+        saveProgress();
+      }
+      openTutorial(page.id, false);
+    });
+    acts.appendChild(act);
+  }
+  if (twin) {
+    const wire = document.createElement('button');
+    wire.type = 'button';
+    wire.className = 'coach-card-action coach-card-wire';
+    wire.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#ic-bolt" /></svg>';
+    const label = document.createElement('span');
+    label.textContent = 'Montre-moi un fil à poser';
+    wire.appendChild(label);
+    wire.addEventListener('click', () => {
+      board.showSuggestedWire(twin);
+      aidUsed = true; // un fil offert compte comme un indice
+      closeIntervention();
+      setStatus('Voici un fil à poser : relie les deux points en pointillés dorés.', 'ok');
+    });
+    acts.appendChild(wire);
+  }
+  coachCardEl.appendChild(acts);
+  if (interventionOpen) return;
+  interventionOpen = true;
+  // La bannière du coach laisse la place au conseil, puis reprendra.
+  interventionRestoreCoach = !coachEl.hidden;
+  if (interventionRestoreCoach) coachEl.hidden = true;
+  coachCardEl.hidden = false;
+}
+
+function closeIntervention(): void {
+  if (!interventionOpen) return;
+  interventionOpen = false;
+  coachCardEl.hidden = true;
+  if (interventionRestoreCoach) renderCoach();
+}
+
+// Le bouton × est recréé à chaque ouverture (replaceChildren) : c'est la carte
+// qui écoute, par délégation, sinon le clic viserait un bouton détaché.
+coachCardEl.addEventListener('click', (e) => {
+  if ((e.target as HTMLElement).closest('#coach-card-dismiss')) closeIntervention();
+});
+window.addEventListener(
+  'keydown',
+  (e) => {
+    if (e.key === 'Escape' && interventionOpen) {
+      e.preventDefault();
+      e.stopPropagation();
+      closeIntervention();
+    }
+  },
+  true,
+);
+
 const CHECK_UI: Record<CheckState, { label: string; toast: string }> = {
   count: {
     label: 'À compléter',
@@ -1117,6 +1296,11 @@ function setCheckState(next: CheckState, silent: boolean): void {
   checkState = next;
   checkChip.dataset['state'] = next;
   checkLabel.textContent = CHECK_UI[next].label;
+  // Le fil jumeau n'a de sens que pendant l'impasse : il s'efface dès qu'on
+  // quitte l'état « boucle à fermer ». Et l'élève qui butte en boucle reçoit
+  // le conseil (intervention) — jamais au chargement silencieux d'un niveau.
+  if (next !== 'dangling') board.showSuggestedWire(null);
+  if (changed && !silent && next !== 'ok') intervention(next);
   if (!changed || silent) return;
   // Toast uniquement quand l'état *change* : le joueur n'est pas répété
   // à chaque coup de fil alors que rien de nouveau n'est appris. Différé d'un
@@ -1247,8 +1431,14 @@ function showHint(): void {
       parseTerminal(link[0]!);
       scene?.flashWire(link[0]!, link[1]!);
     }
+    // Le flash 3D ne fonctionne que boîte déjà ouverte : l'indice dessine
+    // aussi son fil sur le plan 2D, en ghost pointillé — sinon il promet
+    // « voici ce fil » sans jamais rien montrer.
+    void twinWire(hintsShown - 1).then((twin) => {
+      if (twin) board.showSuggestedWire(twin);
+    });
   } else if (hint.reveal === 'all' && !solved) {
-    setStatus('Indice : voici un début de câblage. À toi de finir le schéma !', '');
+    setStatus('Indice : la boîte souvre et montre tout le câblage. Reproduis-le sur le plan.', '');
     scene?.revealWires(level.links.map(([a, b]) => [a, b] as [string, string]));
   }
   if (hintsShown >= level.hints.length) hintBtn.hidden = true;

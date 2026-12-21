@@ -123,3 +123,16 @@ export class Coach {
     this.idx = 0;
   }
 }
+
+/**
+ * Vers quelle page du tutoriel renvoyer quand l'élève **butte en boucle** sur
+ * un état de validation (accompagnement de `main.ts`) : « boucle à fermer »
+ * est une série sans boucle → fiche « série » ; un branchement faux → fiche
+ * « dérivation ». La fiche proposée peut être encore verrouillée : l'appelant
+ * la débloque à la volée — un élève qui demande de l'aide mérite qu'on la lui
+ * donne, même s'il n'a pas encore croisé le niveau pourvoyeur.
+ */
+export const TUTORIAL_LINK_ICONS: Record<string, string> = {
+  dangling: 'serie',
+  topology: 'derivation',
+};
