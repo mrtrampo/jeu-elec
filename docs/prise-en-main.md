@@ -1,0 +1,139 @@
+# Prise en main — chronologie vécue au niveau 1 et scénario d'évolution
+
+Document de conception **en attente de validation** : la phase 0 (filet de
+sécurité) est déjà codée et vérifiée ; les phases 1-3 sont des propositions.
+Chiffres mesurés le 21/12/2026 par simulations navigateur rejouables
+(`/home/alexandre/.local/e2e-jeu-elec/` : `sim-play-l1*.mjs`,
+`e2e-accompaniment.mjs`, `e2e-normal.mjs`), sur le niveau 1, élève de 6e le
+premier jour, clavier/souris, écran 1280×800.
+
+## 1. Ce que vit réellement l'élève (chronologie mesurée)
+
+| t (ms) | Événement | Ce que le jeu fait | Ce que l'élève apprend |
+|---|---|---|---|
+| 0 | Ouverture de la page | La boîte 3D se construit ; le plan est vide, l'outil Pile est déjà pris dans la réserve | rien — trois zones simultanées (3D, plan, réserve) sans hiérarchie |
+| ~3 200 | **Deux pédagogies parlent en même temps** | la modale du tutoriel s'ouvre d'office (dérogation « niveau pourvoyeur ») **et** la bannière du didacticiel guidé est déjà active | conflit d'attention : lire ou agir ? Les deux consignes se marchent dessus |
+| ~3 000 (dès le 1ᵉʳ clic) | Clic sur la pile | toast « examine-la sans crainte » : la **première phrase utile** du jeu n'arrive qu'au 1ᵉʳ geste | le jeu ne commente jamais de lui-même, il réagit |
+| 3–8 000 | Les 9 étapes du coach | suite **strictement séquentielle** (cliquer la pile, tourner la vue, dévisser, revisser, prendre la lampe, poser, gomme, effacer, fil) ; **tout geste hors séquence est ignoré silencieusement** | l'élève qui déborde du script n'a aucun retour ; celui qui reste dedans est bien tenu |
+| ~8 100 | Fin du coach | la bannière se masque. **Silence total ensuite** : 12-15 s d'inactivité ne déclenchent **rien** | à partir d'ici, l'élève est seul face à la traduction 3D → 2D |
+| ~8 900 | 1ʳᵉ impasse (fil manquant) | puce « Boucle à fermer » + toast court (9 s) | diagnostic correct mais éphémère, sans « quoi faire » |
+| ~9 400 (récidive) | 2ᵉ fois le même état d'erreur | **depuis la phase 0 : carte conseil** (fiche « série » + « Montre-moi un fil à poser » en pointillés dorés) | un vrai pas-à-pas arrive enfin — mais seulement à la 2ᵉ récidive |
+| — | Bouton « Indices » | 1 indice texte, 1 indice « fil » (ne dessinait rien sur le plan **avant la réparation**, et ne flashait en 3D que boîte déjà ouverte), 1 indice « tout révéler » qui ouvre la boîte 3D mais **ne pose rien sur le plan** | l'élève doit quand même faire seul la traduction 3D → 2D, le vrai nœud du jeu |
+| — | Abandon | pas de « Recommencer » avant réussite, navigation verrouillée tant que le niveau n'est pas réussi, aucun moyen de passer | l'élève bloqué est **coincé**, la seule soupape est l'écran |
+
+Audit des 788 niveaux (filet existant) : chaque niveau a exactement 3 indices
+(texte / `reveal:'wire'` / `reveal:'all'`) ; **788/788** ont plus de fils à
+poser que de reveals « wire » — l'indice ne pouvait structurellement jamais
+sauver l'élève seul.
+
+## 2. Lecture : où est l'austérité
+
+1. **Double pédagogie simultanée au départ** (modale de lecture + bannière
+   d'action) : la plus grosse friction de la première minute.
+2. **Le jeu ne reprend jamais la parole** : après le coach, ni inactivité, ni
+   errance, ni hésitation ne déclenchent quoi que ce soit. Tout le reste est
+   réactif (puce + toast qui s'efface en 9 s).
+3. **La difficulté spécifique du jeu — traduire la boîte 3D en schéma CEI —
+   n'est accompagnée nulle part** : ni les indices (avant réparation), ni la
+   fin du coach ne préparent ce geste ; la bascule 3D ↔ schéma n'existe qu'en
+   *résultat*, jamais en *cours de niveau*.
+4. **Pas d'échéancier de l'aide** : le premier accompagnement structuré
+   (aujourd'hui la carte conseil) n'arrive qu'à la 2ᵉ récidive, et le bouton
+   « Indices » est la seule initiative laissée à l'élève — un enfant de 6e en
+   difficulté **ne demande pas**, il décroche.
+5. **Aucune échappatoire douce** : ni reprise du geste raté, ni niveau
+   d'entraînement, ni « montrer un exemple » ; le tout-ou-rien (réussir ou
+   écran) transforme un doute en impasse.
+
+## 3. Filet déjà en place (phase 0 — codée, vérifiée, commit `027e615`)
+
+- **Carte conseil** (`#coach-card`, `main.ts`) : à la **2ᵉ occurrence** du
+  même état d'erreur par niveau, propose ① la fiche du tutoriel concernée
+  (« série » pour une boucle ouverte, « dérivation » pour un branchement
+  faux), débloquée à la volée, ② le **fil jumeau** : pointillés dorés animés
+  sur le plan pour le premier fil manquant de la solution de référence
+  (`tests/fixtures/wire-targets.json`, chargée en faisceau séparé à la
+  demande). La 1ʳᵉ erreur garde le régime actuel (puce + toast) : on ne gronde
+  pas au premier faux pas.
+- **Indice 2 réparé** : il dessine désormais son fil jumeau sur le plan (le
+  flash 3D était un no-op avant résolution) ; texte du 3ᵉ indice corrigé
+  (« Reproduis-le sur le plan »).
+- Vérifié par `e2e-accompaniment.mjs` (carte aux récidives, ghost, fiche
+  débloquée, victoire ensuite possible) et `e2e-normal.mjs` (jamais de carte
+  au premier faux pas) ; suites de phase inchangées.
+
+## 4. Scénario d'évolution — « l'escabeau » : chaque palier répond à un
+signal mesurable, du plus doux au plus engagé
+
+> Principe directeur : **le jeu parle quand l'élève hésite, jamais quand il
+> agit.** Chaque palier est indépendant, activable par drapeau, et testable
+> sans DOM pour la logique (comme `coach.ts`).
+
+### Phase 1 — La première minute sans conflit *(coût : quelques heures ; impact : fort)*
+- **Séquencer l'ouverture** : la modale du tutoriel ne s'ouvre plus d'office
+  en parallèle du coach ; elle est proposée **après** le coach (bandeau discret
+  « Une fiche t'attend : le circuit en série »), ou remplacée par une page
+  d'accueil unique de 3 lignes max. Le coach (geste) garde la main seul.
+- **Baliser l'objectif avant le geste** : pendant chaque étape du coach, la
+  cible (pièce de la boîte, bouton de palette, case) est surlignée (le
+  surlignage existe pour le coach : le rendre un peu plus présent — halo
+  animé — et l'étendre, hors coach, aux 2 premières actions libres de l1 :
+  « poser la pile », « poser la lampe »).
+- Critères d'acceptation : à t < 10 s, jamais deux surfaces pédagogiques
+  ouvertes simultanément ; l1 rejoué sans lire atteint la victoire.
+
+### Phase 2 — Le jeu reprend la parole *(coût : 1-2 jours ; impact : le plus fort sur le décrochage)*
+- **Veille d'inactivité** : après ~20 s sans geste sur les 10 premiers
+  niveaux, une **indice muet** clignote sur la prochaine action utile
+  (surlignage de cible, pas de texte), réutilisant les cibles du coach ;
+  après ~45 s, le toast « Tu peux commencer par poser pile et lampe sur le
+  plan » + flèche vers la réserve.
+- **Compteur d'occurrences d'erreur déjà mesuré** (`interventionSeen`) : au
+  lieu de n'agir qu'à la 2ᵉ, la 3ᵉ occurrence d'une erreur différente **dans
+  le même niveau** fait ouvrir d'office le 1ᵉʳ indice (texte) sous la puce —
+  sans jamais le consommer « gratuit » (il compte comme aide, cohérent avec
+  `aidUsed`).
+- **Halte à l'impasse silencieuse** : si le plan est vide depuis 2 minutes ou
+  4 échecs de suite, proposer la **« visite guidée »** : révélation 3D +
+  ghost des fils à poser (briques existantes : `revealWires`,
+  `showSuggestedWire`) avec remise à zéro du plan.
+- Critères : l'élève passif (sim sans geste) reçoit un signal < 25 s ;
+  l'élève actif (e2e-normal) ne voit toujours **aucune** aide non sollicitée.
+
+### Phase 3 — Dédramatiser l'aide et l'entraide du geste *(coût : 2-3 jours)*
+- **L'aide rapporte** : aujourd'hui `aidUsed` ne fait que retirer la prime
+  d'autonomie. Retourner l'incitation : accomplissement **« Malin »** (demander
+  et utiliser une aide puis réussir) — la demande d'aide devient un geste de
+  jeu valorisé, pas une faute ; conserve « Autonomie » pour la victoire sans
+  aide.
+- **Micro-objectifs dans le niveau** : pendant la pose, compter à la puce ce
+  qui reste (« il manque 1 fil » au lieu du seul « Boucle à fermer ») — la
+  donnée existe déjà (`twinWire` sait lequel manque) ; l'afficher sans le
+  tracer.
+- **Échappatoire douce** : bouton « Revenir à un plan propre » (vider le plan
+  sans quitter le niveau) accessible dès la 2ᵉ impasse — répond au « coincé »
+  sans ouvrir le passage libre.
+- Critères : `achievements.ts` (clé stable, jamais d'id de niveau), puce
+  minorée par la simulation, E2E dédié.
+
+### Phase 4 — Règler la sortie du coach *(coût : quelques heures)*
+- « Passer le didacticiel » laisse aujourd'hui une bannière muette : après un
+  skip, remplacer la bannière par une **puce objectif permanente** légère
+  (« + 1 pile, + 1 lampe, 2 fils — comme dans la boîte ») tant que le niveau
+  n'est pas réussi.
+- Les gestes hors séquence du coach ne sont pas ignorés mais **validés en
+  avance** quand ils coïncident avec une étape future (l'élève qui dévisse la
+  lampe dès le départ n'est pas pénalisé).
+
+## 5. Ce qu'on ne fait pas
+
+- Pas de personnage-assistant bavard ni de voix : les signaux restent
+  spatiaux (surlignage, ghost, puce) — fidèles à l'esprit « apprendre par le
+  geste » du coach.
+- Pas d'auto-tracé du schéma par le jeu (l'élève tient toujours le crayon) ;
+  la visite guidée montre, ne fait pas.
+- Pas d'aide non sollicitée pour l'élève qui avance (exigence portée par
+  `e2e-normal.mjs`).
+- Rien qui casse l'ordre canonique des niveaux, les clés de `progress.*` ou
+  la sémantique des primes existantes ; chaque palier respecte
+  `prefers-reduced-motion` (comme la découverte « objet trouvé »).

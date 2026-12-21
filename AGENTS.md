@@ -2,7 +2,7 @@
 
 ## Projet
 - `jeu-elec` : jeu pédagogique de circuits électriques. Le joueur expérimente une **boîte noire 3D interactive** (interrupteurs à actionner, ampoules à visser/dévisser) dont le **câblage est caché** ; il doit **tracer le schéma électrique normalisé** (CEI 60617) correspondant au comportement observé. Le câblage n'est **révélé qu'à la fin** (animation d'ouverture de la base). Difficulté croissante, type programme collège 6e→3e.
-- **Docs de référence** : `docs/concept.md` (concept de jeu, boucle, validation, architecture) et `docs/recherche.md` (état de l'art, cadre pédagogique, bonnes pratiques 3D). Lire avant toute conception.
+- **Docs de référence** : `docs/concept.md` (concept de jeu, boucle, validation, architecture) et `docs/recherche.md` (état de l'art, cadre pédagogique, bonnes pratiques 3D). Lire avant toute conception. `docs/prise-en-main.md` (chronologie vécue au niveau 1, filet d'accompagnement et scénarios d'évolution — à faire valider avant de coder les phases proposées).
 - **Décisions confirmées (2026-12-07)** : cible = classe (navigateur, sans installation, hors-ligne) ; v1 = 6e-5e uniquement (pas de valeurs, pas d'instruments de mesure) ; dessin = symboles CEI + fils droits snapped à la grille.
 - **Stack validé (2026-12-07)** : app web statique — TypeScript + Vite (PWA) + Three.js (3D) + SVG (schéma) + solveur DC en TS + niveaux en JSON. Détails et justification : `docs/concept.md`.
 
@@ -35,7 +35,7 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   badges, bascule de la modale) ; présuppose `npx vite --port 5199` et un
   chromium Playwright hors dépôt — en-tête du script pour la configuration
 - Les suites E2E de phase (découverte, primes, album, usure, incendie, lampe
-  court-circuitée, audit de révélation des 788 niveaux) vivent hors dépôt dans
+  court-circuitée, accompagnement, parcours normal, audit de révélation des 788 niveaux) vivent hors dépôt dans
   **`/home/alexandre/.local/e2e-jeu-elec/`** (lancement et `playwright-core`
   embarqué : voir le README du dossier)
 
