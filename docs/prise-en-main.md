@@ -1,8 +1,8 @@
 # Prise en main — chronologie vécue au niveau 1 et scénario d'évolution
 
 Document de conception **en attente de validation** : la phase 0 (filet de
-sécurité) et le premier cran de la phase 3 (accomplissement « Malin ») sont
-déjà codés et vérifiés ; le reste est proposé.
+sécurité) et la phase 3 (accomplissement « Malin ») sont déjà codées et
+vérifiées ; le reste est proposé.
 Chiffres mesurés le 21/12/2026 par simulations navigateur rejouables
 (`/home/alexandre/.local/e2e-jeu-elec/` : `sim-play-l1*.mjs`,
 `e2e-accompaniment.mjs`, `e2e-normal.mjs`), sur le niveau 1, élève de 6e le
@@ -89,38 +89,48 @@ signal mesurable, du plus doux au plus engagé
   (surlignage de cible, pas de texte), réutilisant les cibles du coach ;
   après ~45 s, le toast « Tu peux commencer par poser pile et lampe sur le
   plan » + flèche vers la réserve.
-- **Proposer l'indice, jamais l'ouvrir à sa place** *(décision du 21/12/2026)* :
+- **Proposer l'indice, jamais l'ouvrir à sa place** *(décisions des 21-22/12/2026)* :
   à la 3ᵉ occurrence d'erreurs dans un même niveau (`interventionSeen` existe
-  déjà), une **modale** s'affiche : « Tu semble bloqué ? Le bouton
-  „Indices" peut te donner par où commencer. » avec deux boutons — « Je
-  continue seul » et « Découvrir les Indices ». La modale renseigne, c'est
-  l'élève qui actionne l'indice.
+  déjà), une **modale** s'affiche : « Tu sembles bloqué. Le bouton d'indice
+  est là pour t'aider. Tu peux aussi effacer ton schéma et recommencer. »
+  avec trois boutons d'action :
+  - **« Découvrir les indices »** : ferme la modale puis met le **focus du
+    didacticiel** (surlignage façon coach) sur le bouton « Indices » ;
+  - **« Tout effacer »** : ferme la modale puis met le focus du didacticiel
+    sur le bouton « Tout effacer » (rangée d'édition) ;
+  - **« Merci, je continue seul »** : ferme la modale sans rien d'autre.
+  La modale **montre** la sortie, c'est l'élève qui appuie : le jeu ne clique
+  jamais « Indices » ni « Tout effacer » à sa place.
+- **Pas de harcèlement** *(décision du 22/12/2026)* : la modale tombe **au
+  plus une fois par niveau**, « Recommencer » compris (mémorisé par niveau,
+  comme les occurrences d'erreur). En pied de modale, une case **« Ne plus
+  proposer cette fenêtre »** : si elle est cochée à la fermeture, la question
+  ne réapparaît plus jamais, quels que soient les niveaux et les blocages
+  (drapeau global persisté avec le reste de la progression ; seul le reset
+  complet la ramène — les boutons « Indices » et « Tout effacer » restent de
+  toute façon disponibles en clair).
 - **Halte à l'impasse silencieuse** : si le plan est vide depuis 2 minutes ou
   4 échecs de suite, proposer la **« visite guidée »** : révélation 3D +
   ghost des fils à poser (briques existantes : `revealWires`,
   `showSuggestedWire`) avec remise à zéro du plan.
 - Critères : l'élève passif (sim sans geste) reçoit un signal < 25 s ;
   l'élève actif (e2e-normal) ne voit toujours **aucune** aide non sollicitée ;
-  aucun parcours où le jeu clique le bouton « Indices » à la place du joueur.
+  aucun parcours où le jeu clique « Indices » ou « Tout effacer » à la place
+  du joueur — la modale se contente de mettre le focus du didacticiel sur le
+  bouton choisi ; au plus une modale « bloqué » par niveau, plus aucune si la
+  case « Ne plus proposer » a été cochée.
 
-### Phase 3 — Dédramatiser l'aide et accompagner la pose *(coût : 1-2 jours)*
-- ✅ **L'aide rapporte** *(codé)* : accomplissement **« Malin »** — réussir
+### Phase 3 — Dédramatiser l'aide *(coût : fait)*
+- ✅ **L'aide rapporte** *(codé le 21/12/2026)* : accomplissement **« Malin »** — réussir
   un niveau où l'on a demandé de l'aide (indice consommé ou conseil accepté :
   fiche ouverte depuis la carte conseil, fil jumeau affiché). La demande d'aide
   devient un geste de jeu valorisé, en plus de la prime « Autonomie » gardée
   pour la victoire sans aide.
-- **Dire ce qui manque, pas où** : quand le schéma est presque bon, la puce
-  ne dit plus seulement « Boucle à fermer » mais **compte** ce qui manque
-  encore pour que le courant circule (« Encore 1 fil à tirer »). Le moteur de
-  validation sait déjà le calculer (c'est la même comparaison que le fil
-  jumeau) ; ici on donne seulement le nombre, sans tracer ni montrer —
-  l'élève garde à trouver quel fil et où.
-- **Échappatoire douce** : dans la modale « tu semble bloqué » (phase 2),
-  rappeler l'existence du bouton « Tout effacer » (rangée d'édition) — l'élève
-  dont le plan est devenu un nœud de fils n'a jamais l'idée de tout reprendre
-  à zéro.
-- Critères : `achievements.ts` (clé stable, jamais d'id de niveau), compteur
-  de la puce calculé par la simulation et testé, E2E dédié.
+- Critères : `achievements.ts` (clé stable, jamais d'id de niveau) — remplis.
+- *Nota (22/12/2026)* : l'aide « il manque 1 fil » (compter ce qui reste à
+  tirer) a été proposée puis **écartée** par l'auteur du jeu ; « plan propre »
+  était sans objet (le bouton « Tout effacer » existe déjà) — l'échappatoire
+  par l'effacement vit désormais dans la modale de la phase 2.
 
 ### Phase 4 — Règler la sortie du coach *(coût : quelques heures)*
 - **Après un « Passer le didacticiel », ne pas laisser l'élève sans cap** :
