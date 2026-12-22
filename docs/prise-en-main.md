@@ -3,7 +3,8 @@
 Document de conception. Deux étages :
 
 1. **la scénarisation d'ouverture** (§ 4) — version canonique dictée par
-   l'auteur le 22/12/2026, à coder ; ses questions ouvertes sont listées au § 4.3 ;
+   l'auteur le 22/12/2026, en cours de codage ; les points litigieux sont
+   arbitrés au § 4.3 ;
 2. **le filet d'accompagnement** (§ 3 et § 5) — carte conseil et accomplissement
    « Malin » déjà codés et vérifiés ; modale « bloqué » spécifiée, en attente.
 
@@ -82,6 +83,9 @@ sauver l'élève seul.
 > (sauf indication contraire) ; l'élève ne voit jamais deux pédagogies en
 > même temps. Numérotation `#NN` à reprendre dans le code (machine à étapes,
 > testable sans DOM comme `coach.ts`).
+> Les didacticiels guidés (#08, #10, #16) gardent un bouton **« Passer »** :
+> après un skip, une **ligne d'objectif** reste affichée tant que l'étape
+> n'est pas faite, et le filet § 5 peut prendre le relais.
 
 - **#00 — Ouverture à vide.** La scène 3D est vide, le panneau de tracé est
   replié.
@@ -143,6 +147,10 @@ sauver l'élève seul.
   11. effacer l'ampoule ;
   12. effacer un fil ;
   13. effacer tout le schéma.
+  Le texte du didacticiel se pose **au centre de la vue 3D** (pas au-dessus
+  du plan) : l'attention est sur le schéma, le texte peut donc rester sur la
+  zone 3D même quand le panneau de tracé est déployé *(décision du
+  22/12/2026)*.
 - **#11 — Tuto « Schéma ».** À la fin du didacticiel, affichage de la page
   tuto qui reprend les commandes du schéma (existe en morceaux dans la page
   « interface » ; **à créer de façon isolée**).
@@ -152,8 +160,11 @@ sauver l'élève seul.
 - **#13 — Terminer le niveau 1.** Invitation à terminer le niveau ; le schéma
   à réaliser est tracé **en trace dorée** sur le plan : pile horizontale,
   ampoule 2 rangs sous la pile, deux fils verticaux d'une longueur de 2
-  chacun. Il n'y a pas d'aide dans ce niveau puisque ⚠️ *phrase tronquée
-  dans la dictée — à compléter par l'auteur*.
+  chacun. Il n'y a pas d'aide dans ce niveau **puisque le joueur a été guidé
+  pas à pas** *(fin dictée par l'auteur le 22/12/2026)*. Le retrait des aides
+  vaut **pendant le script d'ouverture** : bouton « Indices » masqué et filet
+  § 5 désactivé au niveau 1 tant que le script tourne ; un joueur qui rejoue
+  l1 (ou un ancien joueur qui n'a pas vu le script) retrouve indices et filet.
 - **#14 — Réussite « Niveau 1 terminé ».** Animation de la réussite.
 - **#15 — Modale du niveau 1 terminé.** Animation des badges.
 - **#16 — Didacticiel de fin de niveau.** Fenêtre de résultat ouverte, le
@@ -177,9 +188,11 @@ sauver l'élève seul.
   temps à trouver, l'invitation à utiliser les indices se propose d'elle-même
   → c'est le **filet du § 5**.
 - **#22 — Découverte de l'interrupteur.** Animation de découverte de
-  l'interrupteur. *(À noter : pas de découverte animée de la série ni de la
-  dérivation ; les badges série et dérivation sont supprimés — portée exacte
-  à confirmer, § 4.3.)*
+  l'interrupteur. *(Pas de découverte animée de la série ni de la dérivation
+  ; les badges série et dérivation sont supprimés — arbitre 22/12/2026 : il
+  s'agit des jalons de bifurcation de l'album, `derivation-1/2/3` ; il n'a
+  jamais existé de badge « série », les cartes « notions » du tutoriel
+  restent.)*
 - **#23 — Tuto « Interrupteur ».** La page de tuto de l'interrupteur (déjà
   existante) s'affiche.
 - **#24 — Niveau 4.** Le joueur joue le niveau 4 et le termine.
@@ -216,12 +229,16 @@ sauver l'élève seul.
 - **Coach actuel** : les 9 étapes du coach l1 sont **remplacées** par les
   trois séquences #08, #10 et #16 (même logique pure testable, machine à
   étapes alimentée par les gestes réels).
-- **Album** : suppression des badges série et dérivation (#22) →
-  `collection.ts`, jalons calculés et E2E album à retoucher.
-- **Découvertes matérielles** : en début de partie, les vitrines remplacent
-  le vol caméra vers la planche clouée (`ampoule-2` au niveau 2,
-  `interrupteur-1` au niveau 4) ; le sort des vols ultérieurs reste à fixer
-  (§ 4.3).
+- **Album** : **arbitré le 22/12/2026** — la suppression (#22) vise les
+  jalons de **bifurcation** (`derivation-1/2/3`) ; les cartes « notions »
+  (pages série/dérivation du tutoriel) restent. `collection.ts`, jalons
+  calculés, clés déjà persistées (à écarter à la lecture, comme
+  `normalizeEarned`) et E2E album à retoucher.
+- **Découvertes matérielles** : **arbitré le 22/12/2026** — pendant le
+  script d'ouverture, des vitrines remplacent le vol caméra vers la planche
+  clouée (`ampoule-2` au niveau 2, `interrupteur-1` au niveau 4) ; **après
+  le niveau 4, le vol caméra reste la règle** pour les objets suivants
+  (ampoules 3-4, interrupteurs 2-3).
 - **Persistance** : l'avancement du script d'ouverture (on en est à #06, pas
   #02) doit être sauvegardé pour qu'un rechargement ne rejoue pas toute
   l'ouverture ; les joueurs ayant déjà progressé avant cette version ne
@@ -229,22 +246,23 @@ sauver l'élève seul.
 - L'ordre canonique des niveaux n'est pas touché : le script se greffe sur
   l1→l4 tels qu'ils sont.
 
-### 4.3 Questions ouvertes *(à trancher par l'auteur avant le code)*
+### 4.3 Points arbitrés *(réponses de l'auteur, 22/12/2026)*
 
-1. **#13** : la phrase « il n'y a pas d'aide dans ce niveau puisque… » est
-   tronquée. Que voulait-elle dire ?
-2. **« Badges série et dérivation supprimés »** : aucun badge « série »
-   n'existe dans l'album ; il s'agit donc de retirer les jalons de
-   **bifurcation** (`derivation-1/2/3`) de l'album ? Ou autre chose ?
-3. **Bouton « passer »** : les didacticiels #08/#10/#16 gardent-ils un moyen
-   de passer (et auquel cas que voit-on ensuite — la modale filet § 5 doit
-   pouvoir prendre le relais) ?
-4. **Après le niveau 4** : les découvertes d'objets suivants (ampoules 3-4,
-   interrupteurs 2-3) gardent-elles le vol caméra actuel ou passentent-elles
-   toutes en vitrine ?
-5. Le texte du didacticiel #10 « au centre de la vue » doit-il rester
-   centré **par-dessus** le plan déployé (voile léger) ou se caler au-dessus
-   du plan ?
+1. **#13** : « Il n'y a pas d'aide dans ce niveau **puisque le joueur a été
+   guidé pas à pas**. » Le retrait des aides vaut **pendant le script** :
+   bouton « Indices » masqué et filet § 5 désactivé au niveau 1 tant que le
+   script tourne ; rejouer l1 (ou un ancien joueur sans script) rend indices
+   et filet normalement.
+2. **Badges** : supprimer les jalons de bifurcation de l'album
+   (`derivation-1/2/3`) ; les cartes « notions » restent.
+3. **« Passer »** : conservé sur #08, #10 et #16 ; après un skip, une ligne
+   d'objectif reste affichée tant que l'étape n'est pas faite, et le filet
+   § 5 peut prendre le relais.
+4. **Après le niveau 4** : vitrines uniquement pendant le script ; ensuite
+   le vol caméra vers la planche clouée garde la main.
+5. **Texte du didacticiel #10** : posé **au centre de la vue 3D**, y compris
+   une fois le panneau schéma déployé — l'attention est sur le schéma, le
+   texte peut rester sur la zone 3D.
 
 ## 5. Filet en cours de partie *(niveaux suivants, hors script d'ouverture)*
 
