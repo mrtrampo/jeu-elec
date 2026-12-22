@@ -369,60 +369,63 @@ const FIG_INTERFACE: TutorialFigure = fig(
   'Deux temps : à gauche on observe la boîte — on la fait tourner, on manœuvre interrupteurs et ampoules ; à droite on reproduit le circuit sur la grille, en prenant dans la réserve les symboles à poser, et la gomme efface les erreurs.',
 );
 
+// Demi-figure « scène 3D » (scission de FIG_INTERFACE, script d'ouverture
+// #09) : le boîtier avec son arc de rotation de caméra.
+const FIG_SCENE3D: TutorialFigure = fig(
+  `<rect x="14" y="36" width="176" height="108" rx="10" fill="none" stroke="currentColor" stroke-width="2"/>` +
+    wire(26, 55, 44, 55) + physBattery(44) + wire(107, 55, 135, 55) + lampPicto(150, 55) + wire(165, 55, 178, 55) +
+    `<path d="M48 30 Q102 8 156 30" fill="none" stroke="currentColor" stroke-width="2"/>` +
+    `<path d="M156 30 l-9 -5 M156 30 l-2 9" fill="none" stroke="currentColor" stroke-width="2"/>` +
+    label(102, 160, 'glisser autour : la caméra tourne'),
+  'Le boîtier se regarde sous tous les angles : glisse pour tourner la caméra, pince ou molette pour zoomer, « Recentrer » redresse la vue, et le sélecteur change l’ambiance de l’atelier.',
+);
+
+// Demi-figure « schéma » (même scission, script d'ouverture #11) : le plan
+// quadrillé et la réserve, décalés au centre pour tenir seuls dans la page.
+const FIG_SCHEMA: TutorialFigure = fig(
+  `<rect x="206" y="24" width="132" height="98" rx="8" fill="none" stroke="currentColor" stroke-width="2"/>` +
+    `<g stroke="currentColor" stroke-width="1" opacity="0.25">` +
+      `<line x1="239" y1="24" x2="239" y2="122"/><line x1="272" y1="24" x2="272" y2="122"/><line x1="305" y1="24" x2="305" y2="122"/>` +
+      `<line x1="206" y1="48" x2="338" y2="48"/><line x1="206" y1="73" x2="338" y2="73"/><line x1="206" y1="98" x2="338" y2="98"/>` +
+    `</g>` +
+    wire(206, 73, 260, 73) + wire(284, 73, 338, 73) +
+    `<circle cx="272" cy="73" r="12" fill="none" stroke="currentColor" stroke-width="2"/>` +
+    `<line x1="263" y1="64" x2="281" y2="82" stroke="currentColor" stroke-width="1.6"/>` +
+    `<line x1="263" y1="82" x2="281" y2="64" stroke="currentColor" stroke-width="1.6"/>` +
+    label(272, 18, 'plan de schéma') +
+    `<g fill="none" stroke="currentColor" stroke-width="2">` +
+      `<rect x="206" y="134" width="30" height="24" rx="6"/><rect x="242" y="134" width="30" height="24" rx="6"/>` +
+      `<rect x="278" y="134" width="30" height="24" rx="6"/><rect x="314" y="134" width="30" height="24" rx="6"/>` +
+    `</g>` +
+      `<line x1="217" y1="140" x2="217" y2="152" stroke="currentColor" stroke-width="2"/><line x1="223" y1="143" x2="223" y2="149" stroke="currentColor" stroke-width="5"/>` +
+      `<circle cx="257" cy="146" r="6" fill="none" stroke="currentColor" stroke-width="1.8"/><line x1="253" y1="142" x2="261" y2="150" stroke="currentColor" stroke-width="1.2"/><line x1="253" y1="150" x2="261" y2="142" stroke="currentColor" stroke-width="1.2"/>` +
+      `<circle cx="285" cy="148" r="2" fill="currentColor"/><line x1="285" y1="148" x2="293" y2="140" stroke="currentColor" stroke-width="2"/><circle cx="297" cy="148" r="2" fill="currentColor"/>` +
+      `<rect x="321" y="141" width="16" height="10" rx="2" fill="currentColor" opacity="0.8"/>` +
+      `<path d="M221 130 v-6 m-4 4 l4 -4 l4 4" fill="none" stroke="currentColor" stroke-width="1.6"/>` +
+      label(272, 174, 'réserve : pile, lampe, interrupteur, gomme'),
+  'Le schéma se trace sur la grille : on prend un symbole dans la réserve, on le pose d’un clic, on corrige avec la gomme — deux cases qui se touchent, deux fils qui se touchent : c’est connecté.',
+);
+
 
 export const TUTORIAL_PAGES: readonly TutorialPage[] = [
   {
-    id: 'interface',
-    notion: 'Utiliser la boîte et les outils',
+    id: 'objectif',
+    notion: 'Le but du jeu',
     levelId: 'l1',
     paragraphs: [
-      'La boîte d’abord : fais glisser le doigt ou la souris autour d’elle pour la regarder sous tous les angles (la molette ou un pincement zooment). Clique un interrupteur pour le basculer, une ampoule pour la dévisser ou la revisser : chaque geste change ce que tu observes, et rien ne casse.',
-      'Le schéma ensuite : sous le plan se trouve la réserve, avec les composants présents dans la boîte — et l’outil Fil, lui, en quantité infinie. Prends un outil — Pile, Lampe, Fil ou Interrupteur — puis clique une case pour poser son symbole ou relier deux bornes. « Tourner » (touche T) oriente le symbole avant de le poser.',
-      'La rangée du haut sert à corriger : « Gomme » efface un symbole ou un fil, « Tout effacer » vide le plan. Avec « Sélection », fais glisser un élément pour le déplacer ; le raccourci clavier de chaque outil est dans son infobulle.',
-      'Deux repères pour ne pas te perdre : le bandeau du haut change de niveau, ouvre le tutoriel et les indices ; le message au-dessus du plan te dit où tu en es — compte des composants, connexions à vérifier, ou schéma juste.',
+      'Derrière toi se cache une boîte électrique : son câblage intérieur reste secret. Pour le découvrir, tu as le droit de tout manipuler — cliquer une ampoule pour la dévisser, un interrupteur pour le basculer — et observer ce qui s’allume ou s’éteint.',
+      'Ton travail : traduire ce que tu observes en schéma normalisé, le langage des électriciens (norme CEI). Prends les symboles dans la réserve et relie-les par des traits droits sur la grille.',
+      'Quand ton schéma est juste, la boîte s’ouvre et le vrai câblage se révèle : tu peux comparer. Les niveaux montent peu à peu en difficulté — chaque découverte t’en prépare une autre.',
     ],
     figure: FIG_INTERFACE,
     view3d: {
       parts: [
-        // Triangle du niveau 1 : pile, interrupteur, lampe, câblés le long
-        // des arêtes — les trois pièces cliquables illustrées d’un coup.
-        { kind: 'battery', x: -0.5, z: 0, rotY: Math.PI / 2 },
-        { kind: 'switch', x: 0.25, z: -0.433, rotY: -Math.PI / 6, closed: true },
-        { kind: 'lamp', x: 0.25, z: 0.433, rotY: (-5 * Math.PI) / 6, lit: 1 },
+        { kind: 'battery', x: -0.34, z: 0, rotY: -0.35 },
+        { kind: 'lamp', x: 0.34, z: 0, lit: 1 },
       ],
-      links: [
-        { a: [0, 1], b: [1, 0] },
-        { a: [1, 1], b: [2, 0] },
-        { a: [2, 1], b: [0, 0] },
-      ],
-      screwCycle: true,
-      toggle: 1,
+      links: [],
       caption:
-        'Tout se touche : glisse sur le fond pour faire tourner la caméra, clique l’interrupteur pour le basculer, l’ampoule pour la dévisser puis la revisser. Tu as le droit de tout manipuler, c’est fait pour ça.',
-    },
-  },
-  {
-    id: 'circuit',
-    notion: 'Le circuit électrique',
-    levelId: 'l1',
-    paragraphs: [
-      'Pour que le courant circule, il faut une boucle fermée : il quitte une borne de la pile, traverse la lampe (qui s’allume en chemin) et revient à l’autre borne de la pile. Dès que la boucle est coupée — un fil débranché, une ampoule dévissée — plus rien ne circule nulle part.',
-      'Pour noter un circuit sans le dessiner « en photo », les électriciens utilisent un langage commun : le schéma normalisé. Chaque objet devient un symbole (norme CEI) et les fils deviennent des traits droits. C’est exactement ce que tu traces dans le panneau « Mon schéma ».',
-    ],
-    figure: FIG_CIRCUIT,
-    view3d: {
-      parts: [
-        { kind: 'battery', x: -0.56, z: 0.16, rotY: 0.35 },
-        { kind: 'lamp', x: 0.54, z: -0.14, rotY: -0.5, lit: 1 },
-      ],
-      links: [
-        // La boucle s'ourle toute seule : le routeur planaire envoie chaque
-        // fil contourner les pièces, les deux brins ne se croisent jamais.
-        { a: [0, 1], b: [1, 0] },
-        { a: [1, 1], b: [0, 0] },
-      ],
-      caption:
-        'La boucle du circuit en volume : pile, lampe et fils. Fais tourner la scène avec le doigt ou la souris.',
+        'Dans la boîte se cache un circuit : des piles, des ampoules, des fils que tu ne vois pas. Observe, manipule, puis traduis le tout en schéma.',
     },
   },
   {
@@ -455,6 +458,81 @@ export const TUTORIAL_PAGES: readonly TutorialPage[] = [
       links: [],
       caption:
         'L’ampoule à vis et sa douille : dans le globe de verre, le filament porte jusqu’à l’incandescence.',
+    },
+  },
+  {
+    id: 'circuit',
+    notion: 'Le circuit électrique',
+    levelId: 'l1',
+    paragraphs: [
+      'Pour que le courant circule, il faut une boucle fermée : il quitte une borne de la pile, traverse la lampe (qui s’allume en chemin) et revient à l’autre borne de la pile. Dès que la boucle est coupée — un fil débranché, une ampoule dévissée — plus rien ne circule nulle part.',
+      'Pour noter un circuit sans le dessiner « en photo », les électriciens utilisent un langage commun : le schéma normalisé. Chaque objet devient un symbole (norme CEI) et les fils deviennent des traits droits. C’est exactement ce que tu traces dans le panneau « Mon schéma ».',
+    ],
+    figure: FIG_CIRCUIT,
+    view3d: {
+      parts: [
+        { kind: 'battery', x: -0.56, z: 0.16, rotY: 0.35 },
+        { kind: 'lamp', x: 0.54, z: -0.14, rotY: -0.5, lit: 1 },
+      ],
+      links: [
+        // La boucle s'ourle toute seule : le routeur planaire envoie chaque
+        // fil contourner les pièces, les deux brins ne se croisent jamais.
+        { a: [0, 1], b: [1, 0] },
+        { a: [1, 1], b: [0, 0] },
+      ],
+      caption:
+        'La boucle du circuit en volume : pile, lampe et fils. Fais tourner la scène avec le doigt ou la souris.',
+    },
+  },
+  {
+    id: 'scene3d',
+    notion: 'La scène 3D',
+    levelId: 'l1',
+    paragraphs: [
+      'Fais glisser le doigt ou la souris autour de la boîte pour la regarder sous tous les angles ; la molette ou un pincement de doigts zooment. Le bouton « Recentrer » redresse la vue, le sélecteur change l’ambiance de l’atelier — aucun de ces réglages ne change le courant.',
+      'Clique une ampoule pour la dévisser, puis la revisser ; clique un interrupteur pour le basculer. Ces gestes sont ta seule prise sur le câblage caché : c’est en manipulant la boîte que tu découvriras comment elle est montée.',
+    ],
+    figure: FIG_SCENE3D,
+    view3d: {
+      parts: [
+        // Triangle du niveau 1 : pile, interrupteur, lampe, câblés le long
+        // des arêtes — les trois pièces cliquables illustrées d’un coup.
+        { kind: 'battery', x: -0.5, z: 0, rotY: Math.PI / 2 },
+        { kind: 'switch', x: 0.25, z: -0.433, rotY: -Math.PI / 6, closed: true },
+        { kind: 'lamp', x: 0.25, z: 0.433, rotY: (-5 * Math.PI) / 6, lit: 1 },
+      ],
+      links: [
+        { a: [0, 1], b: [1, 0] },
+        { a: [1, 1], b: [2, 0] },
+        { a: [2, 1], b: [0, 0] },
+      ],
+      screwCycle: true,
+      toggle: 1,
+      caption:
+        'Entraîne-toi ici : glisse pour faire tourner la boîte, molette ou pincement pour zoomer, clique l’ampoule pour la dévisser et l’interrupteur pour le basculer. Tu as le droit de tout toucher, c’est fait pour ça.',
+    },
+  },
+  {
+    id: 'schema',
+    notion: 'Tracer le schéma',
+    levelId: 'l1',
+    paragraphs: [
+      'Le schéma se trace dans le panneau « Mon schéma » : la réserve contient les composants présents dans la boîte — et l’outil Fil, lui, en quantité infinie. Prends un outil puis clique une case pour poser son symbole ou relier deux bornes ; « Tourner » (touche T) oriente le symbole avant de le poser.',
+      'La rangée du haut sert à corriger : « Gomme » efface un symbole ou un fil, « Tout effacer » vide le plan. Avec « Sélection », fais glisser un élément pour le déplacer, et « Tourner » le fait pivoter sur place.',
+      'Deux repères pour ne pas te perdre : sur la grille, deux fils qui partagent un point sont connectés ; et le message au-dessus du plan te dit où tu en es — compte des composants, connexions à vérifier, ou schéma juste.',
+    ],
+    figure: FIG_SCHEMA,
+    view3d: {
+      parts: [
+        { kind: 'battery', x: -0.34, z: 0, rotY: 0.35 },
+        { kind: 'lamp', x: 0.34, z: 0, lit: 1 },
+      ],
+      links: [
+        { a: [0, 1], b: [1, 0] },
+        { a: [1, 1], b: [0, 0] },
+      ],
+      caption:
+        'Ces pièces, posées sur le plateau, deviennent deux symboles et deux traits droits sur la grille : le schéma est la traduction du circuit.',
     },
   },
   {

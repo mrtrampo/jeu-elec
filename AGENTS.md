@@ -99,7 +99,8 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
 - `src/tutorial/pages.ts` : le tutoriel (une page par notion, figure SVG
   « en vrai ↔ CEI ») ; chaque page est liée à un niveau **pourvoyeur** dont la
   réussite débloque la page (`progress.tutorial` persisté). Les niveaux
-  pourvoyeurs sont l1 (× 4 pages : interface, circuit, pile, lampe), l2, l3,
+  pourvoyeurs sont l1 (× 6 pages, dans l'ordre didactique : objectif, pile,
+  lampe, circuit, scene3d, schema), l2, l3,
   l4, l37 (le premier niveau « danger ») et l38 (la première « lampe
   court-circuitée », court-circuit partiel sans pile qui chauffe) — à garder
   cohérents avec l'ordre canonique si les niveaux bougent.
@@ -115,8 +116,8 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   (`progress.coach` ; réussir l1 le marque terminé, le reset complet le remet à
   zéro). main.ts fabrique les événements (`onAction` du board, `onOrbit` de la
   scène 3D, callbacks de clic) et surligne la cible ; la machine, pure, ne fait
-  que reconnaître le geste attendu. La page « interface » du tutoriel est le
-  mode d'emploi écrit de ce parcours.
+  que reconnaître le geste attendu. Les pages « scène 3D » et « Tracer le
+  schéma » du tutoriel sont le mode d'emploi écrit de ce parcours.
 - L'**album de collection** (`src/game/collection.ts`, UI dans `src/main.ts`) : les
   jalons sont les « premières fois » matérielles de la campagne (2ᵉ…4ᵉ douille,
   1ᵉʳ…3ᵉ interrupteur, 1ʳᵉ…Nᵉ bifurcation) — **calculés** par fonction pure sur

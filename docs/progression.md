@@ -26,7 +26,7 @@ croissant** ni réordonnancement après tri.
 
 | # | Niveau | Notion introduite | Page de tutoriel |
 | --- | --- | --- | --- |
-| 1 | l1 La lampe éternelle | circuit en boucle, pile, ampoule | interface + circuit + pile + lampe |
+| 1 | l1 La lampe éternelle | circuit en boucle, pile, ampoule | objectif + pile + lampe + circuit + scene3d + schema |
 | 2 | l2 À la suite | série (même courant partout) | serie |
 | 3 | l3 Deux routes indépendantes | dérivation (branches indépendantes) | derivation |
 | 4 | l4 La première lampe | interrupteur | interrupteur |
@@ -35,7 +35,7 @@ croissant** ni réordonnancement après tri.
 | 7 | l7 En dérivation | interrupteur général en dérivation | — |
 | 8 | l8 Un interrupteur, une lampe | commande sélective sur une branche | — |
 
-Ces scores sont croissants (15 → … → 46) : la séquence didactique **est** cohérente avec le score, aucune dérogation n'est nécessaire. Les pages du tutoriel sont débloquées par les niveaux pourvoyeurs (l1 ×4, l2, l3, l4, l37, l38) — le dernier rang ajouté, « lampe court-circuitée », par le premier niveau de détournement, juste après le premier danger.
+Ces scores sont croissants (15 → … → 46) : la séquence didactique **est** cohérente avec le score, aucune dérogation n'est nécessaire. Les pages du tutoriel sont débloquées par les niveaux pourvoyeurs (l1 ×6, l2, l3, l4, l37, l38) — le dernier rang ajouté, « lampe court-circuitée », par le premier niveau de détournement, juste après le premier danger.
 
 ## Le score de complexité
 

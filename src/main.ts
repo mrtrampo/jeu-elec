@@ -132,6 +132,23 @@ function sanitizeRewards(raw: unknown): Record<string, StoredRewards> {
 }
 
 /** État de repli venant de localStorage : booléens connus, sinon déplié. */
+/**
+ * Scission de la page « interface » du tutoriel en trois pages du script
+ * d'ouverture (« objectif », « scene3d », « schema ») : un joueur qui
+ * l'avait débloquée (réussite du niveau 1) reçoit les trois nouvelles,
+ * pourvues par le même niveau. Jamais de doublon.
+ */
+function migrateTutorialIds(raw: unknown): string[] {
+  const ids = Array.isArray(raw) ? raw.filter((id): id is string => typeof id === 'string') : [];
+  const out: string[] = [];
+  for (const id of ids) {
+    for (const t of id === 'interface' ? ['objectif', 'scene3d', 'schema'] : [id]) {
+      if (!out.includes(t)) out.push(t);
+    }
+  }
+  return out;
+}
+
 function sanitizeUi(raw: unknown): UiState {
   const v = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
   const px = (x: unknown): number | undefined =>
@@ -172,7 +189,7 @@ function loadProgress(): Progress {
         migrationStamp: MIGRATION_STAMP,
         backdrop: BACKDROPS.includes(p.backdrop as BackdropName) ? (p.backdrop as BackdropName) : 'atelier',
         rewards: fixMap(sanitizeRewards(p.rewards)),
-        tutorial: Array.isArray(p.tutorial) ? p.tutorial.filter((id): id is string => typeof id === 'string') : [],
+        tutorial: migrateTutorialIds(p.tutorial),
         coach: p.coach === true,
         collection: sanitizeCollection(p.collection),
         collectionSeen: typeof p.collectionSeen === 'number' && p.collectionSeen > 0 ? Math.floor(p.collectionSeen) : 0,

@@ -223,7 +223,7 @@ function pinFor(parts: Tutorial3DPart[], partIdx: number, termIdx: number): Plan
 describe('câblage planaire des maquettes du tutoriel', () => {
   const pages = TUTORIAL_PAGES.filter((p) => p.view3d.links.length > 0);
   it('toutes les pages câblées sont testées', () => {
-    expect(pages.length).toBe(7); // circuit, série, dérivation, interrupteur, court-circuit, lampe-court-circuitee, interface
+    expect(pages.length).toBe(8); // objectif n'est pas câblé ; circuit, scène 3D, schéma, série, dérivation, interrupteur, court-circuit, lampe-court-circuitee
   });
   for (const p of pages) {
     const views: Array<{ label: string; v: Tutorial3DView }> = [{ label: p.id, v: p.view3d }];
