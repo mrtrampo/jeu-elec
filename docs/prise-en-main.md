@@ -1,14 +1,18 @@
 # Prise en main — chronologie vécue au niveau 1 et scénario d'évolution
 
-Document de conception **en attente de validation** : la phase 0 (filet de
-sécurité) et la phase 3 (accomplissement « Malin ») sont déjà codées et
-vérifiées ; le reste est proposé.
+Document de conception. Deux étages :
+
+1. **la scénarisation d'ouverture** (§ 4) — version canonique dictée par
+   l'auteur le 22/12/2026, à coder ; ses questions ouvertes sont listées au § 4.3 ;
+2. **le filet d'accompagnement** (§ 3 et § 5) — carte conseil et accomplissement
+   « Malin » déjà codés et vérifiés ; modale « bloqué » spécifiée, en attente.
+
 Chiffres mesurés le 21/12/2026 par simulations navigateur rejouables
 (`/home/alexandre/.local/e2e-jeu-elec/` : `sim-play-l1*.mjs`,
 `e2e-accompaniment.mjs`, `e2e-normal.mjs`), sur le niveau 1, élève de 6e le
 premier jour, clavier/souris, écran 1280×800.
 
-## 1. Ce que vit réellement l'élève (chronologie mesurée)
+## 1. Ce que vit réellement l'élève (chronologie mesurée, état actuel du jeu)
 
 | t (ms) | Événement | Ce que le jeu fait | Ce que l'élève apprend |
 |---|---|---|---|
@@ -46,7 +50,7 @@ sauver l'élève seul.
    d'entraînement, ni « montrer un exemple » ; le tout-ou-rien (réussir ou
    écran) transforme un doute en impasse.
 
-## 3. Filet déjà en place (phase 0 — codée, vérifiée, commit `027e615`)
+## 3. Filet déjà en place (codé, vérifié, commit `027e615`)
 
 - **Carte conseil** (`#coach-card`, `main.ts`) : à la **2ᵉ occurrence** du
   même état d'erreur par niveau, propose ① la fiche du tutoriel concernée
@@ -59,41 +63,205 @@ sauver l'élève seul.
 - **Indice 2 réparé** : il dessine désormais son fil jumeau sur le plan (le
   flash 3D était un no-op avant résolution) ; texte du 3ᵉ indice corrigé
   (« Reproduis-le sur le plan »).
+- **Accomplissement « Malin »** (commit `b04b691`) : réussir un niveau où l'on
+  a demandé de l'aide (indice consommé ou conseil accepté). La demande d'aide
+  est un geste de jeu valorisé, en plus de la prime « Autonomie » gardée pour
+  la victoire sans aide. *(Nota 22/12/2026 : l'aide « il manque 1 fil » —
+  compter ce qui reste à tirer — a été proposée puis **écartée** par l'auteur
+  du jeu.)*
 - Vérifié par `e2e-accompaniment.mjs` (carte aux récidives, ghost, fiche
   débloquée, victoire ensuite possible) et `e2e-normal.mjs` (jamais de carte
   au premier faux pas) ; suites de phase inchangées.
 
-## 4. Scénario d'évolution — « l'escabeau » : chaque palier répond à un
-signal mesurable, du plus doux au plus engagé
+## 4. Scénarisation attendue à la première ouverture *(version auteur,
+22/12/2026 — canonique, à coder)*
 
-> Principe directeur : **le jeu parle quand l'élève hésite, jamais quand il
-> agit.** Chaque palier est indépendant, activable par drapeau, et testable
-> sans DOM pour la logique (comme `coach.ts`).
+> Remplace toute proposition antérieure pour l'ouverture du jeu (l'ancien
+> « escabeau » phases 1 et 4 est caduc ; le filet § 5 survit et est visé par
+> l'étape #21). Chaque étape commence **à la fermeture de la précédente**
+> (sauf indication contraire) ; l'élève ne voit jamais deux pédagogies en
+> même temps. Numérotation `#NN` à reprendre dans le code (machine à étapes,
+> testable sans DOM comme `coach.ts`).
 
-### Phase 1 — La première minute sans conflit *(coût : quelques heures ; impact : fort)*
-- **Séquencer l'ouverture** : la modale du tutoriel ne s'ouvre plus d'office
-  en parallèle du coach ; elle est proposée **après** le coach (bandeau discret
-  « Une fiche t'attend : le circuit en série »), ou remplacée par une page
-  d'accueil unique de 3 lignes max. Le coach (geste) garde la main seul.
-- **Baliser l'objectif avant le geste** : pendant chaque étape du coach, la
-  cible (pièce de la boîte, bouton de palette, case) est surlignée (le
-  surlignage existe pour le coach : le rendre un peu plus présent — halo
-  animé — et l'étendre, hors coach, aux 2 premières actions libres de l1 :
-  « poser la pile », « poser la lampe »).
-- Critères d'acceptation : à t < 10 s, jamais deux surfaces pédagogiques
-  ouvertes simultanément ; l1 rejoué sans lire atteint la victoire.
+- **#00 — Ouverture à vide.** La scène 3D est vide, le panneau de tracé est
+  replié.
+- **#01 — Tuto « But du jeu ».** Présenter au joueur le but du jeu
+  (**page à créer** dans le tutoriel).
+- **#02 — Découverte de la pile.** ½ seconde après la fermeture du tutoriel,
+  animation **« Vous avez trouvé une pile »** : introduction de la pile comme
+  nouvel élément utilisable sur le circuit. La pile est au centre en 3D, on
+  peut la faire bouger ; mise en valeur dans le même esprit que les badges de
+  réussite.
+- **#03 — Tuto « La pile ».** La fermeture de l'animation est suivie de
+  l'ouverture de la page tuto sur la pile (déjà existante).
+- **#04 — Découverte de l'ampoule 1.** Animation **« Vous avez trouvé une
+  ampoule »** : introduction de l'ampoule comme nouvel élément de circuit.
+- **#05 — Tuto « L'ampoule ».** Ouverture de la page tuto sur l'ampoule
+  (déjà existante).
+- **#06 — Découverte du premier circuit.** En **3 secondes**, la planche de
+  circuit apparaît dans la scène 3D, puis la pile et l'ampoule viennent sur la
+  planche pour constituer le 1ᵉʳ circuit du jeu.
+- **#07 — Tuto « Circuit électrique ».** Affichage de la page tuto du circuit
+  électrique (déjà existante).
+- **#08 — Didacticiel scène 3D.** La scène 3D reste plein écran mais se
+  centre comme quand le panneau est déployé (sans le déployer) ; le texte du
+  didacticiel s'affiche dans la zone habituellement occupée par le panneau.
+  À chaque étape, la commande d'interface ou l'élément de circuit à utiliser
+  est **mis en surbrillance**. Le didacticiel invite à :
+  1. pivoter la vue (souris/doigt ou bouton) ;
+  2. zoomer/dézoomer (molette, doigts ou bouton) ;
+  3. dévisser l'ampoule ;
+  4. revisser l'ampoule ;
+  5. réinitialiser la vue ;
+  6. changer l'ambiance.
+- **#09 — Tuto « Scène 3D ».** À la fin du didacticiel, recentrage normal de
+  la vue 3D et affichage de la page tuto qui reprend les commandes vues dans
+  le didacticiel (existe en morceaux dans la page « interface » ; **à créer
+  de façon isolée**).
+- **#10 — Didacticiel schéma.** À la fermeture du tuto, la scène 3D est
+  toujours plein écran ; le texte du didacticiel s'affiche **au centre de la
+  vue** (et doit s'y maintenir quand le panneau schéma sera déployé). À
+  chaque étape, la commande d'interface concernée est mise en surbrillance ;
+  lorsqu'il s'agit de placer des éléments sur le schéma, **leur empreinte
+  apparaît en trace dorée**. Le didacticiel invite à :
+  1. déployer le panneau de tracé du schéma ;
+  2. redimensionner le panneau ;
+  3. placer la pile sur le tracé ;
+  4. placer l'ampoule sur le tracé (à un endroit éloigné de la pile) ;
+  5. sélectionner le gant — l'outil Sélection, actuellement représenté par
+     une flèche ; une fois l'outil sélectionné, **le curseur doit prendre la
+     forme d'une main** ;
+  6. sélectionner l'ampoule tracée ;
+  7. déplacer l'ampoule (l'emplacement de destination est indiqué) ;
+  8. tourner l'ampoule (la position de destination est indiquée) — à la fin
+     des étapes 7 et 8, **les bornes de l'ampoule ne doivent pas toucher
+     celles de la pile** ;
+  9. tracer un fil entre la pile et l'ampoule — le début de schéma réalisé
+     doit être **plutôt à gauche, les éléments écartés, reliés par un grand
+     fil** ;
+  10. sélectionner la gomme ;
+  11. effacer l'ampoule ;
+  12. effacer un fil ;
+  13. effacer tout le schéma.
+- **#11 — Tuto « Schéma ».** À la fin du didacticiel, affichage de la page
+  tuto qui reprend les commandes du schéma (existe en morceaux dans la page
+  « interface » ; **à créer de façon isolée**).
+- **#12 — Réussite « Didacticiel terminé ».** À la fermeture de la page de
+  tuto, animation de réussite **« Didacticiel terminé »** (**récompense à
+  créer**).
+- **#13 — Terminer le niveau 1.** Invitation à terminer le niveau ; le schéma
+  à réaliser est tracé **en trace dorée** sur le plan : pile horizontale,
+  ampoule 2 rangs sous la pile, deux fils verticaux d'une longueur de 2
+  chacun. Il n'y a pas d'aide dans ce niveau puisque ⚠️ *phrase tronquée
+  dans la dictée — à compléter par l'auteur*.
+- **#14 — Réussite « Niveau 1 terminé ».** Animation de la réussite.
+- **#15 — Modale du niveau 1 terminé.** Animation des badges.
+- **#16 — Didacticiel de fin de niveau.** Fenêtre de résultat ouverte, le
+  didacticiel invite successivement à :
+  1. cliquer sur la scène 3D pour afficher/cacher les fils ;
+  2. basculer entre la vue 3D et la vue schéma ;
+  3. pointer les badges nouvellement obtenus ;
+  4. pointer les badges restant à acquérir ;
+  5. cliquer en dehors de la modale pour la fermer ;
+  6. cliquer sur le bouton « Niveau suivant ».
+- **#17 — Découverte de l'ampoule 2.** Au début du niveau 2, **avant** que la
+  scène 3D soit visible, animation « Vous avez découvert une nouvelle
+  ampoule » avec le visuel 3D de la 2ᵉ ampoule, de forme différente de la
+  première.
+- **#18 — Tuto « Montage en série ».** À la fermeture de l'animation, page
+  de tuto du montage en série (déjà existante).
+- **#19 — Niveau 2.** Le joueur joue le niveau 2 et le termine.
+- **#20 — Tuto « Montage en dérivation ».** Au début du niveau 3, la page de
+  tuto de la dérivation (déjà existante) s'affiche.
+- **#21 — Niveau 3.** Le joueur joue le niveau 3 et le termine. S'il met du
+  temps à trouver, l'invitation à utiliser les indices se propose d'elle-même
+  → c'est le **filet du § 5**.
+- **#22 — Découverte de l'interrupteur.** Animation de découverte de
+  l'interrupteur. *(À noter : pas de découverte animée de la série ni de la
+  dérivation ; les badges série et dérivation sont supprimés — portée exacte
+  à confirmer, § 4.3.)*
+- **#23 — Tuto « Interrupteur ».** La page de tuto de l'interrupteur (déjà
+  existante) s'affiche.
+- **#24 — Niveau 4.** Le joueur joue le niveau 4 et le termine.
+- **Suite du jeu** : hors périmètre de ce document (les étapes #22-#24
+  concernent le niveau où l'interrupteur apparaît, l4 dans l'ordre
+  canonique actuel).
 
-### Phase 2 — Le jeu reprend la parole *(coût : 1-2 jours ; impact : le plus fort sur le décrochage)*
+### 4.1 Inventaire : ce qui existe, ce qui manque
+
+| Étape | Brique | Statut |
+|---|---|---|
+| #00 | Scène sans planche, panneau replié au 1ᵉʳ lancement | **à créer** (`buildScene`, `wireCollapse`) |
+| #01 | Page tuto « But du jeu » | **à créer** (`pages.ts`) |
+| #02 #04 #17 #22 | Vitrine interactive 3D d'un objet (« Vous avez trouvé… ») | **à créer** — esprit `#prize-overlay`, réplique `models.ts` manipulable ; remplace la planche clouée + vol caméra pour les débuts de partie |
+| #03 #05 #07 #18 #20 #23 | Pages `pile`, `lampe`, `circuit`, `serie`, `derivation`, `interrupteur` | **existantes** |
+| #06 | Animation de montage 3 s (planche, puis pile + ampoule) | **à créer** (`scene3d.ts`) |
+| #08 | Didacticiel scène 3D (6 gestes) | **séquence à réécrire** (`coach.ts`) ; cibles existantes : orbite, molette/pincement, clic ampoule, `#reset-view-btn`, `#backdrop-select` ; surbrillance `coach-target` |
+| #09 | Page « commandes de la scène 3D » | **à créer** — isolée de la page « interface » actuelle |
+| #10 | Didacticiel schéma (13 gestes) | **séquence à réécrire** ; cibles existantes : `#schema-toggle`, `#panel-grip`, palette, `#tools-edit` ; **empreintes en trace dorée** (généralisation du ghost `showSuggestedWire`) ; **curseur main** quand Sélection est actif (CSS) |
+| #11 | Page « commandes du schéma » | **à créer** — isolée de la page « interface » actuelle |
+| #12 | Récompense « Didacticiel terminé » | **à créer** (accomplissement + carte de prime) |
+| #13 | Invitation à finir l1 avec solution complète en trace dorée | trace dorée = brique de #10 ; solution et validation de l1 existent |
+| #14 #15 | Animation de réussite, modale de résultat | **existantes** (célébration, `#result-modal`) |
+| #16 | Didacticiel dans la modale de résultat (6 gestes) | **séquence à créer** ; commandes existantes : clic photo (révélation fils), `#result-view-toggle`, `#reward-slots`, fermeture au clic extérieur, `#next-level-btn` |
+| #19 #21 | Jouer et terminer l2, l3 | **existant** ; l'aide spontanée de #21 est le § 5 |
+
+### 4.2 Conséquences sur les systèmes voisins
+
+- **Tutoriel** : la page « interface » est scindée en deux fiches
+  isolées (« scène 3D », « schéma ») et une page « But du jeu » s'ajoute ;
+  le script d'ouverture déverrouille les pages au fil de l'eau (le déblocage
+  « niveau pourvoyeur » reste la garantie tous chemins pour les anciens
+  joueurs).
+- **Coach actuel** : les 9 étapes du coach l1 sont **remplacées** par les
+  trois séquences #08, #10 et #16 (même logique pure testable, machine à
+  étapes alimentée par les gestes réels).
+- **Album** : suppression des badges série et dérivation (#22) →
+  `collection.ts`, jalons calculés et E2E album à retoucher.
+- **Découvertes matérielles** : en début de partie, les vitrines remplacent
+  le vol caméra vers la planche clouée (`ampoule-2` au niveau 2,
+  `interrupteur-1` au niveau 4) ; le sort des vols ultérieurs reste à fixer
+  (§ 4.3).
+- **Persistance** : l'avancement du script d'ouverture (on en est à #06, pas
+  #02) doit être sauvegardé pour qu'un rechargement ne rejoue pas toute
+  l'ouverture ; les joueurs ayant déjà progressé avant cette version ne
+  voient pas le script (clé `progress` à définir).
+- L'ordre canonique des niveaux n'est pas touché : le script se greffe sur
+  l1→l4 tels qu'ils sont.
+
+### 4.3 Questions ouvertes *(à trancher par l'auteur avant le code)*
+
+1. **#13** : la phrase « il n'y a pas d'aide dans ce niveau puisque… » est
+   tronquée. Que voulait-elle dire ?
+2. **« Badges série et dérivation supprimés »** : aucun badge « série »
+   n'existe dans l'album ; il s'agit donc de retirer les jalons de
+   **bifurcation** (`derivation-1/2/3`) de l'album ? Ou autre chose ?
+3. **Bouton « passer »** : les didacticiels #08/#10/#16 gardent-ils un moyen
+   de passer (et auquel cas que voit-on ensuite — la modale filet § 5 doit
+   pouvoir prendre le relais) ?
+4. **Après le niveau 4** : les découvertes d'objets suivants (ampoules 3-4,
+   interrupteurs 2-3) gardent-elles le vol caméra actuel ou passentent-elles
+   toutes en vitrine ?
+5. Le texte du didacticiel #10 « au centre de la vue » doit-il rester
+   centré **par-dessus** le plan déployé (voile léger) ou se caler au-dessus
+   du plan ?
+
+## 5. Filet en cours de partie *(niveaux suivants, hors script d'ouverture)*
+
+> Visé par l'étape #21 : « l'invitation à utiliser les indices se propose
+> d'elle-même si le joueur met du temps à trouver ». S'appuie sur la carte
+> conseil déjà codée (§ 3) et la complète.
+
 - **Veille d'inactivité** : après ~20 s sans geste sur les 10 premiers
-  niveaux, une **indice muet** clignote sur la prochaine action utile
+  niveaux, une **indication muette** clignote sur la prochaine action utile
   (surlignage de cible, pas de texte), réutilisant les cibles du coach ;
   après ~45 s, le toast « Tu peux commencer par poser pile et lampe sur le
   plan » + flèche vers la réserve.
-- **Proposer l'indice, jamais l'ouvrir à sa place** *(décisions des 21-22/12/2026)* :
-  à la 3ᵉ occurrence d'erreurs dans un même niveau (`interventionSeen` existe
-  déjà), une **modale** s'affiche : « Tu sembles bloqué. Le bouton d'indice
-  est là pour t'aider. Tu peux aussi effacer ton schéma et recommencer. »
-  avec trois boutons d'action :
+- **Proposer l'indice, jamais l'ouvrir à sa place** *(décisions des
+  21-22/12/2026)* : à la 3ᵉ occurrence d'erreurs dans un même niveau
+  (`interventionSeen` existe déjà), une **modale** s'affiche : « Tu sembles
+  bloqué. Le bouton d'indice est là pour t'aider. Tu peux aussi effacer ton
+  schéma et recommencer. » avec trois boutons d'action :
   - **« Découvrir les indices »** : ferme la modale puis met le **focus du
     didacticiel** (surlignage façon coach) sur le bouton « Indices » ;
   - **« Tout effacer »** : ferme la modale puis met le focus du didacticiel
@@ -120,37 +288,17 @@ signal mesurable, du plus doux au plus engagé
   bouton choisi ; au plus une modale « bloqué » par niveau, plus aucune si la
   case « Ne plus proposer » a été cochée.
 
-### Phase 3 — Dédramatiser l'aide *(coût : fait)*
-- ✅ **L'aide rapporte** *(codé le 21/12/2026)* : accomplissement **« Malin »** — réussir
-  un niveau où l'on a demandé de l'aide (indice consommé ou conseil accepté :
-  fiche ouverte depuis la carte conseil, fil jumeau affiché). La demande d'aide
-  devient un geste de jeu valorisé, en plus de la prime « Autonomie » gardée
-  pour la victoire sans aide.
-- Critères : `achievements.ts` (clé stable, jamais d'id de niveau) — remplis.
-- *Nota (22/12/2026)* : l'aide « il manque 1 fil » (compter ce qui reste à
-  tirer) a été proposée puis **écartée** par l'auteur du jeu ; « plan propre »
-  était sans objet (le bouton « Tout effacer » existe déjà) — l'échappatoire
-  par l'effacement vit désormais dans la modale de la phase 2.
-
-### Phase 4 — Règler la sortie du coach *(coût : quelques heures)*
-- **Après un « Passer le didacticiel », ne pas laisser l'élève sans cap** :
-  une ligne d'objectif reste affichée en bas de l'écran tant que le niveau
-  n'est pas réussi — au niveau 1 : « Objectif : poser la pile et la lampe,
-  puis les relier par 2 fils pour que la lampe s'allume. »
-- **Ne pas ignorer l'élève qui déborde du script** : s'il fait à l'avance un
-  geste que le coach allait demander (révisser la lampe avant l'étape dite),
-  ce geste **compte** : l'étape concernée est validée et la consigne suivante
-  s'affiche, au lieu du silence actuel.
-
-## 5. Ce qu'on ne fait pas
+## 6. Ce qu'on ne fait pas
 
 - Pas de personnage-assistant bavard ni de voix : les signaux restent
-  spatiaux (surlignage, ghost, puce) — fidèles à l'esprit « apprendre par le
-  geste » du coach.
+  spatiaux (surlignage, ghost, puce, vitrines 3D) — fidèles à l'esprit
+  « apprendre par le geste » du coach.
 - Pas d'auto-tracé du schéma par le jeu (l'élève tient toujours le crayon) ;
-  la visite guidée montre, ne fait pas.
+  la trace dorée et la visite guidée **montrent**, ne font pas.
 - Pas d'aide non sollicitée pour l'élève qui avance (exigence portée par
-  `e2e-normal.mjs`).
-- Rien qui casse l'ordre canonique des niveaux, les clés de `progress.*` ou
-  la sémantique des primes existantes ; chaque palier respecte
-  `prefers-reduced-motion` (comme la découverte « objet trouvé »).
+  `e2e-normal.mjs`) — le script d'ouverture lui est réservé : il ne tourne
+  qu'à la première ouverture.
+- Rien qui casse l'ordre canonique des niveaux ; les évolutions de
+  `progress.*` et les suppressions d'album décidées par le script sont
+  outillées (migration à la lecture, comme `migration.ts`). Chaque étape
+  respecte `prefers-reduced-motion` (comme la découverte « objet trouvé »).
