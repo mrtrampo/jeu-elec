@@ -425,6 +425,57 @@
       </div>
     </div>
 
+    <!-- Filet § 5 : la fenêtre « tu sembles bloqué ». Elle ne clique JAMAIS à
+         la place du joueur : ses boutons ferment la fenêtre puis surlignent le
+         bouton choisi (focus du didacticiel), c'est l'élève qui appuie. -->
+    <div id="filet-modal" class="modal-backdrop" aria-hidden="true">
+      <div class="modal modal-filet" role="dialog" aria-modal="true" aria-labelledby="filet-modal-title">
+        <div class="modal-head">
+          <h2 id="filet-modal-title">Tu sembles bloqué</h2>
+        </div>
+        <p class="modal-sub">
+          Le bouton d’indice est là pour t’aider. Tu peux aussi effacer ton schéma et recommencer.
+        </p>
+        <div class="modal-foot filet-actions">
+          <button id="filet-hint-action" type="button" class="btn-quiet">
+            <svg class="ic" aria-hidden="true"><use href="#ic-bulb" /></svg><span>Découvrir les indices</span>
+          </button>
+          <button id="filet-clear-action" type="button" class="btn-quiet">
+            <svg class="ic" aria-hidden="true"><use href="#ic-restart" /></svg><span>Tout effacer</span>
+          </button>
+          <button id="filet-alone-action" type="button" class="btn-quiet">
+            <span>Merci, je continue seul</span>
+          </button>
+        </div>
+        <label class="filet-optout">
+          <input id="filet-optout" type="checkbox" /> <span>Ne plus proposer cette fenêtre</span>
+        </label>
+      </div>
+    </div>
+
+    <!-- Filet § 5 : la proposition de « visite guidée » (impasse prolongée).
+         Acceptée, elle remet le plan à zéro, ouvre la boîte et pose un fil
+         fantôme à reproduire ; refusée, elle ne revient plus dans le niveau. -->
+    <div id="impasse-modal" class="modal-backdrop" aria-hidden="true">
+      <div class="modal modal-filet" role="dialog" aria-modal="true" aria-labelledby="impasse-modal-title">
+        <div class="modal-head">
+          <h2 id="impasse-modal-title">On la refait ensemble ?</h2>
+        </div>
+        <p class="modal-sub">
+          La boîte s’ouvre pour te montrer le câblage, ton plan se range, et un fil en pointillés
+          te montre par où recommencer.
+        </p>
+        <div class="modal-foot filet-actions">
+          <button id="impasse-yes" type="button" class="btn-quiet">
+            <svg class="ic" aria-hidden="true"><use href="#ic-bolt" /></svg><span>Oui, montre-moi</span>
+          </button>
+          <button id="impasse-no" type="button" class="btn-quiet">
+            <span>Non merci, j’y vais tout seul</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
     <!-- Écran plein écran des récompenses : accomplissements débloqués et
          pièces d'album gagnées. Au-dessus de tout (modales et confettis
          comprises), une carte à la fois ; c'est le joueur qui tourne la page

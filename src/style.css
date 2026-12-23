@@ -1865,6 +1865,34 @@ button.danger:hover {
   color: var(--ink-dim);
 }
 
+/* --- Filet § 5 : fenêtres « bloqué » et « visite guidée » ------------------- */
+
+.modal-filet {
+  width: min(540px, 100%);
+}
+
+/* Les trois sorties sont des boutons ordinaires : la modale montre la porte,
+   c'est l'élève qui appuie — aucun d'eux n'est activé par le jeu. */
+.filet-actions .btn-quiet {
+  flex: 1 1 auto;
+  justify-content: center;
+}
+
+.filet-optout {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  color: var(--ink-dim);
+  cursor: pointer;
+}
+
+.filet-optout input {
+  accent-color: var(--accent);
+  width: 15px;
+  height: 15px;
+}
+
 /* --- Bascule cartes / histogramme ------------------------------------------ */
 
 .modal-view-toggle {

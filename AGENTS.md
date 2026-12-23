@@ -35,7 +35,7 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   badges, bascule de la modale) ; présuppose `npx vite --port 5199` et un
   chromium Playwright hors dépôt — en-tête du script pour la configuration
 - Les suites E2E de phase (découverte, primes, album, usure, incendie, lampe
-  court-circuitée, accompagnement, parcours normal, audit de révélation des 788 niveaux) vivent hors dépôt dans
+  court-circuitée, accompagnement, filet § 5, parcours normal, audit de révélation des 788 niveaux) vivent hors dépôt dans
   **`/home/alexandre/.local/e2e-jeu-elec/`** (lancement et `playwright-core`
   embarqué : voir le README du dossier)
 
@@ -305,6 +305,34 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   seule issue recommencer/changer de niveau (`clearFire()` à chaque
   `setLevel`). La jauge ne regarde que `result.shortCircuit` de la boîte 3D.
   Hooks dev E2E dédiés : `__burn`, `__forceFire`, `__achievements`.
+- Le **filet en cours de partie** (§ 5 de `docs/prise-en-main.md` ; logique
+  pure `src/game/filet.ts`, plomberie dans `main.ts`) veille sur l'élève
+  passif sans jamais parler à sa place : **veille d'inactivité** (halo muet
+  sur la réserve à 20 s, toast « poser pile et lampe » à 45 s, réservés aux
+  10 premiers rangs, remise à l'heure au moindre geste), fenêtre
+  « Tu sembles bloqué » à la **3ᵉ occurrence d'erreurs** du niveau (occurrence
+  = état d'erreur qui vient de se manifester, « À compléter » ne compte pas),
+  case « Ne plus proposer » et **visite guidée sur impasse** (4 échecs de
+  suite ou 2 min de plan vide : plan remis à zéro, câblage révélé, premier fil
+  de la solution en fantôme doré — une seule fois par niveau). **Le filet ne
+  clique jamais à la place du joueur** : il met le focus du didacticiel
+  (`coach-target`) sur « Indices » ou « Tout effacer » et l'élève appuie. **Muet
+  pendant le script d'ouverture** (`openingRunning()`) et derrière l'ancien
+  coach. Cohabitation avec la carte conseil § 3 : `intervention()` **réserve
+  `interventionOpen` synchroniquement** avant la moindre attente, donc le filet
+  consulté dans la même seconde voit l'écran occupé (`screenBusy()`) et met sa
+  fenêtre en attente (`stuckPending`/`impassePending`, resservies au tick
+  suivant **si la condition tient toujours**) — jamais carte et fenêtre
+  ensemble, et le conseil § 3 (2ᵉ occurrence du même type) garde toujours la
+  main sur la fenêtre § 5 (3ᵉ occurrence totale). La mémoire survit à
+  « Recommencer » et au rechargement : `progress.help = { errs, modalSeen,
+  impasseSeen, off }` (clés migrées par `remap` comme le reste). Le fil
+  fantôme de la visite est tenu en vie par le flag `filetGuideOn` (purgé sur
+  réussite et changement de niveau, `filetLevelReset()` dans `setLevel`).
+  Hooks dev E2E dédiés : `__filetState`, `__filetRewind` (rembobine veille ET
+  plan vide puis fait un tick synchrone — les clics JS ne produisent pas de
+  `pointerdown`, l'horloge ne court donc pas toute seule entre deux gestes
+  simulés), `__filetErrs`.
 - L'**ordre des niveaux est canonique** (tri croissant du score de
   `complexityBreakdown` — composantes matérielles **et** stratégies
   pédagogiques détectées par simulation, égalités départagées par inventaire,

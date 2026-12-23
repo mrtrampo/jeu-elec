@@ -37,6 +37,15 @@ import {
 import { collectibleCatalog, collectibleMeta, milestonesByLevel } from './game/collection';
 import { initialBurn, isHeating, stepBurn, burnRatio } from './game/fire';
 import type { BurnState } from './game/fire';
+import {
+  idleTarget,
+  idleWatchEnabled,
+  IDLE_TARGET_MS,
+  IDLE_TOAST_MS,
+  IDLE_TOAST_TEXT,
+  wantsImpasseVisit,
+  wantsStuckModal,
+} from './game/filet';
 import { ACHIEVEMENTS, evaluateAchievements, normalizeEarned } from './game/achievements';
 import type { AchievementContext } from './game/achievements';
 import {
@@ -85,6 +94,13 @@ interface Progress {
   achievements: string[];
   /** Compteurs cumulés des défis d'usure (Jour/nuit, Twister, Va-et-vient). */
   tally: Tally;
+  /**
+   * Filet § 5 : occurrences d'erreurs par niveau (la 3ᵉ propose la fenêtre
+   * « bloqué »), niveaux déjà servis (modale, visite guidée) et drapeau
+   * global « ne plus proposer ». Persistant : un « Recommencer » n'efface
+   * pas ce qui a déjà été proposé.
+   */
+  help: HelpState;
   /** Panneaux repliés (utile sur téléphone, où l'espace est compté). */
   ui: UiState;
 }
@@ -127,6 +143,43 @@ function sanitizeTally(raw: unknown): Tally {
 }
 
 const STORAGE_KEY = 'jeu-elec.v1';
+
+/**
+ * Filet § 5 (logique de déclenchement pure : src/game/filet.ts) : l'état dont
+ * le jeu se souvient pour ne harceler personne. `errs` compte les occurrences
+ * d'erreurs par niveau (la 3ᵉ propose la fenêtre « bloqué »), `modalSeen` et
+ * `impasseSeen` mémorisent ce qui a déjà été proposé dans le niveau — un
+ * « Recommencer » compris —, `off` porte la case « Ne plus proposer cette
+ * fenêtre » : seul le reset complet la ramène.
+ */
+interface HelpState {
+  errs: Record<string, number>;
+  modalSeen: string[];
+  impasseSeen: string[];
+  off: boolean;
+}
+
+/** Nettoie l'état du filet : occurrences entières > 0, listes de clés sans doublon. */
+function sanitizeHelp(raw: unknown): HelpState {
+  const v = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+  const errs: Record<string, number> = {};
+  if (v['errs'] && typeof v['errs'] === 'object') {
+    for (const [id, n] of Object.entries(v['errs'] as Record<string, unknown>)) {
+      if (typeof n === 'number' && Number.isFinite(n) && n > 0) errs[id] = Math.floor(n);
+    }
+  }
+  const ids = (x: unknown): string[] => {
+    const out: string[] = [];
+    if (Array.isArray(x)) for (const k of x) if (typeof k === 'string' && !out.includes(k)) out.push(k);
+    return out;
+  };
+  return {
+    errs,
+    modalSeen: ids(v['modalSeen']),
+    impasseSeen: ids(v['impasseSeen']),
+    off: v['off'] === true,
+  };
+}
 
 const REWARD_KEYS: RewardKey[] = ['success', 'no-help', 'wire', 'norms'];
 
@@ -208,6 +261,11 @@ function loadProgress(): Progress {
         for (const [k, v] of Object.entries(obj ?? {})) out[remap(k)] = v;
         return out;
       };
+      // Le filet se souvient par niveau : ses clés suivent la migration.
+      const help = sanitizeHelp(p.help);
+      help.errs = fixMap(help.errs);
+      help.modalSeen = help.modalSeen.map(remap);
+      help.impasseSeen = help.impasseSeen.map(remap);
       return {
         level: typeof p.level === 'number' ? p.level : 0,
         solved: fix(Array.isArray(p.solved) ? p.solved : []),
@@ -224,13 +282,14 @@ function loadProgress(): Progress {
         collectionSeen: typeof p.collectionSeen === 'number' && p.collectionSeen > 0 ? Math.floor(p.collectionSeen) : 0,
         achievements: normalizeEarned(Array.isArray(p.achievements) ? p.achievements : []),
         tally: sanitizeTally(p.tally),
+        help,
         ui: sanitizeUi(p.ui),
       };
     }
   } catch {
     // Progression corrompue : on repart de zéro.
   }
-  return { level: 0, solved: [], schemas: {}, migratedIds: true, migrationStamp: MIGRATION_STAMP, backdrop: 'atelier', rewards: {}, tutorial: [], coach: false, opening: OPENING_FIRST, collection: [], collectionSeen: 0, achievements: [], tally: { ...EMPTY_TALLY }, ui: sanitizeUi(null) };
+  return { level: 0, solved: [], schemas: {}, migratedIds: true, migrationStamp: MIGRATION_STAMP, backdrop: 'atelier', rewards: {}, tutorial: [], coach: false, opening: OPENING_FIRST, collection: [], collectionSeen: 0, achievements: [], tally: { ...EMPTY_TALLY }, help: sanitizeHelp(null), ui: sanitizeUi(null) };
 }
 
 function saveProgress(): void {
@@ -714,6 +773,29 @@ if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV) {
   hooks['__tally'] = (): Tally => ({ ...progress.tally });
   hooks['__flipSwitch'] = (id: string): void => flipSwitch(id);
   hooks['__flipLamp'] = (id: string): void => flipLamp(id);
+  // Filet § 5 : état de la veille et des compteurs du niveau courant ; rembobinage
+  // des horloges (les 20 s comme les 2 min se laissent vivre en 1 s de tick) ;
+  // mise du compteur d'erreurs à une valeur choisie (la validation suivante sera
+  // la 3ᵉ occurrence).
+  hooks['__filetState'] = (): Record<string, unknown> => ({
+    errs: progress.help.errs[currentLevel().id] ?? 0,
+    modalSeen: progress.help.modalSeen.includes(currentLevel().id),
+    impasseSeen: progress.help.impasseSeen.includes(currentLevel().id),
+    off: progress.help.off,
+    failStreak,
+    idleMs: Date.now() - lastGestureTs,
+    emptyMs: planEmptySinceTs ? Date.now() - planEmptySinceTs : 0,
+  });
+  hooks['__filetRewind'] = (ms: number): void => {
+    const d = Math.max(0, Math.floor(ms));
+    lastGestureTs -= d;
+    if (planEmptySinceTs) planEmptySinceTs -= d;
+    filetTick();
+  };
+  hooks['__filetErrs'] = (n: number): void => {
+    progress.help.errs[currentLevel().id] = Math.max(0, Math.floor(n));
+    saveProgress();
+  };
 }
 
 function currentLevel() {
@@ -1242,6 +1324,7 @@ function setLevel(next: number): void {
   solved = progress.solved.includes(level.id);
   hintsShown = 0;
   interventionSeen.clear(); // le compteur d'accompagnement repart par niveau
+  filetLevelReset(); // le filet § 5 aussi : horloges, halos et fenêtres se rangent
   board.showSuggestedWire(null);
   aidUsed = false;
   clearFire(); // chaque niveau démarre pile froide : jauge pleine, plan libre
@@ -1504,12 +1587,19 @@ function intervention(kind: CheckState): void {
   const n = (interventionSeen.get(key) ?? 0) + 1;
   interventionSeen.set(key, n);
   if (n < 2) return; // première fois : la puce et le toast suffisent
+  // La carte est **réservée** dès ici, avant la moindre attente : le filet § 5,
+  // consulté dans la même seconde, voit l'écran occupé et met sa fenêtre en
+  // attente au lieu de s'empiler sur le conseil (jamais les deux ensemble).
+  interventionOpen = true;
   void openIntervention(kind, page);
 }
 
 async function openIntervention(kind: CheckState, pageId: string): Promise<void> {
   const twin = kind === 'dangling' ? await twinWire() : null;
-  if (checkState !== kind) return; // l'élève a avancé pendant ce temps
+  if (checkState !== kind) {
+    interventionOpen = false; // l'élève a avancé pendant ce temps : place libre
+    return;
+  }
   const page = TUTORIAL_PAGES.find((p) => p.id === pageId);
   const texts: Partial<Record<CheckState, string>> = {
     dangling: 'Ton schéma ne forme encore aucune boucle fermée : une borne attend un fil.',
@@ -1574,8 +1664,7 @@ async function openIntervention(kind: CheckState, pageId: string): Promise<void>
     acts.appendChild(wire);
   }
   coachCardEl.appendChild(acts);
-  if (interventionOpen) return;
-  interventionOpen = true;
+  if (!interventionOpen) return; // libérée pendant l'attente : l'élève a avancé
   // La bannière du coach laisse la place au conseil, puis reprendra.
   interventionRestoreCoach = !coachEl.hidden;
   if (interventionRestoreCoach) coachEl.hidden = true;
@@ -1606,6 +1695,290 @@ window.addEventListener(
   true,
 );
 
+// --- Filet § 5 : veille, fenêtre « bloqué » et visite guidée -----------------
+
+/**
+ * Filet en cours de partie (docs/prise-en-main.md § 5, logique pure :
+ * src/game/filet.ts). Trois dispositifs, jamais pendant le script d'ouverture :
+ *  - **veille d'inactivité** (10 premiers rangs) : à 20 s sans geste, halo
+ *    muet sur la prochaine action utile ; à 45 s de plus, toast d'amorce ;
+ *  - **fenêtre « bloqué »** à la 3ᵉ occurrence d'erreurs du niveau : elle
+ *    montre la sortie (focus du didacticiel sur « Indices » ou « Tout
+ *    effacer »), c'est l'élève qui appuie — le jeu ne clique jamais pour lui ;
+ *  - **visite guidée** sur impasse (4 échecs de suite ou 2 min de plan vide) :
+ *    remise à zéro du plan, boîte ouverte et premier fil en pointillés.
+ * Le tick d'horloge (1 s) ne fait que consulter ces états ; toute fenêtre
+ * ouverte, l'écran des primes ou l'incendie tiennent le filet coite.
+ */
+const filetModal = $('filet-modal');
+const filetHintAction = $('filet-hint-action') as HTMLButtonElement;
+const filetClearAction = $('filet-clear-action') as HTMLButtonElement;
+const filetAloneAction = $('filet-alone-action') as HTMLButtonElement;
+const filetOptout = $('filet-optout') as HTMLInputElement;
+const impasseModal = $('impasse-modal');
+const impasseYes = $('impasse-yes') as HTMLButtonElement;
+const impasseNo = $('impasse-no') as HTMLButtonElement;
+
+/** Horloge d'activité : n'importe quel geste la remet à zéro. */
+let lastGestureTs = Date.now();
+/** Toast des 45 s déjà dit dans la période d'inactivité courante. */
+let idleToastShown = false;
+/** Instant (0 = plan plein) depuis lequel le plan ne bouge pas, vide. */
+let planEmptySinceTs = 0;
+/** Échecs consécutifs (la validation « bon schéma » remet à zéro). */
+let failStreak = 0;
+/** Élément surligné par le filet, et à quel titre (le coach garde le sien). */
+let filetFocusEl: Element | null = null;
+let filetFocusKind: 'idle' | 'choice' | null = null;
+/** Occurrence « fenêtre » ou « visite » tombée pendant une autre fenêtre : à resservir. */
+let stuckPending = false;
+let impassePending = false;
+/** Visite guidée en cours : le fil fantôme survit aux validations intermédiaires. */
+let filetGuideOn = false;
+
+/** Le plan est-il vide (aucun symbole, aucun fil) ? */
+function planIsEmpty(): boolean {
+  const s = board.exportSchematic();
+  return s.components.length === 0 && s.wires.length === 0;
+}
+
+/** Une fenêtre ou un calque occupe-t-il l'écran ? Le filet attend son tour. */
+function screenBusy(): boolean {
+  return (
+    !prizeOverlay.hidden ||
+    resultModal.classList.contains('open') ||
+    albumModal.classList.contains('open') ||
+    tutorialModal.classList.contains('open') ||
+    levelModal.classList.contains('open') ||
+    filetModal.classList.contains('open') ||
+    impasseModal.classList.contains('open') ||
+    !vitrineEl.hidden ||
+    interventionOpen
+  );
+}
+
+/**
+ * Halo façon coach posé (ou retiré) par le filet. Le coach a son propre
+ * élément surligné : si c'est le même, on ne lui retire jamais sa cible —
+ * deux propriétaires, une seule classe CSS.
+ */
+function filetHighlight(el: Element | null, kind: 'idle' | 'choice' = 'idle'): void {
+  if (el instanceof HTMLElement && el.hidden) el = null;
+  if (filetFocusEl === el) {
+    if (el) filetFocusKind = kind;
+    return;
+  }
+  if (filetFocusEl && filetFocusEl !== coachTargetEl) filetFocusEl.classList.remove('coach-target');
+  filetFocusEl = el;
+  filetFocusKind = el ? kind : null;
+  if (el) el.classList.add('coach-target');
+}
+
+/** Tout geste du joueur : l'horloge repart, les halos muets se rangent. */
+function filetGesture(): void {
+  lastGestureTs = Date.now();
+  idleToastShown = false;
+  filetHighlight(null);
+}
+document.addEventListener('pointerdown', filetGesture, true);
+document.addEventListener('keydown', filetGesture, true);
+document.addEventListener('wheel', filetGesture, { capture: true, passive: true });
+
+/** Fenêtre « Tu sembles bloqué » (3ᵉ occurrence) — jamais deux fois par niveau. */
+function offerStuck(): void {
+  if (filetModal.classList.contains('open') || impasseModal.classList.contains('open')) return;
+  if (screenBusy()) {
+    stuckPending = true; // la carte conseil ou une prime a la main : on repassera
+    return;
+  }
+  stuckPending = false;
+  const id = currentLevel().id;
+  if (!progress.help.modalSeen.includes(id)) progress.help.modalSeen.push(id);
+  saveProgress();
+  closeIntervention(); // la carte conseil rend la place à la fenêtre
+  filetOptout.checked = false;
+  // Les indices sont épuisés ? ne rien promettre d'inexistant.
+  filetHintAction.hidden = hintBtn.hidden;
+  filetModal.classList.add('open');
+  filetModal.setAttribute('aria-hidden', 'false');
+}
+
+function closeStuck(silent = false): void {
+  if (!filetModal.classList.contains('open')) return;
+  filetModal.classList.remove('open');
+  filetModal.setAttribute('aria-hidden', 'true');
+  // Cochée à la fermeture — une seule, peu importe laquelle — la question ne
+  // se reposera plus jamais, dans aucun niveau (seul le reset complet la
+  // ramène ; « Indices » et « Tout effacer » restent disponibles en clair).
+  if (!silent && filetOptout.checked) {
+    progress.help.off = true;
+    saveProgress();
+  }
+}
+
+/** Proposition de visite guidée (impasse) — jamais deux fois par niveau. */
+function offerImpasse(): void {
+  if (filetModal.classList.contains('open') || impasseModal.classList.contains('open')) return;
+  if (screenBusy()) {
+    impassePending = true;
+    return;
+  }
+  impassePending = false;
+  const id = currentLevel().id;
+  if (!progress.help.impasseSeen.includes(id)) progress.help.impasseSeen.push(id);
+  saveProgress();
+  closeIntervention();
+  impasseModal.classList.add('open');
+  impasseModal.setAttribute('aria-hidden', 'false');
+}
+
+function closeImpasse(): void {
+  if (!impasseModal.classList.contains('open')) return;
+  impasseModal.classList.remove('open');
+  impasseModal.setAttribute('aria-hidden', 'true');
+}
+
+/**
+ * La visite guidée acceptée : le plan se range (la copie faux ne survit pas),
+ * la boîte s'ouvre sur son câblage et la première ficelle de la solution
+ * s'inscrit en pointillés dorés — l'élève rebâtit, le jeu ne dessine rien à
+ * sa place. `filetGuideOn` tient le fantôme vivant malgré les validations
+ * intermédiaires (normalement il ne survit qu'à l'état « boucle à fermer »).
+ */
+function runGuidedVisit(): void {
+  const level = currentLevel();
+  delete progress.schemas[level.id];
+  saveProgress();
+  board.load(null);
+  board.showSuggestedWire(null);
+  aidUsed = true; // une boîte ouverte est l'aide suprême : « Sans aide » s'envole
+  filetGuideOn = true;
+  scene?.revealWires(level.links.map(([a, b]) => [a, b] as [string, string]));
+  setStatus('La boîte est ouverte : reproduis sur le plan les fils qui brillent, un par un.', '');
+  void wireTargets().then((all) => {
+    const first = all[level.id]?.solution.wires[0];
+    if (!first || solved || currentLevel().id !== level.id) return;
+    board.showSuggestedWire([first.a, first.b]);
+  });
+}
+
+/**
+ * Occurrence d'erreur (§ 3 et § 5 comptent la même chose : un état d'erreur
+ * qui vient de se manifester). Le compteur vit dans progress : un
+ * « Recommencer » ne remet pas les compteurs à zéro.
+ */
+function filetOccurrence(): void {
+  const id = currentLevel().id;
+  const count = (progress.help.errs[id] ?? 0) + 1;
+  progress.help.errs[id] = count;
+  failStreak++;
+  saveProgress();
+  if (wantsImpasseVisit({ fails: failStreak, emptyMs: 0, seen: progress.help.impasseSeen.includes(id) })) {
+    offerImpasse(); // l'impasse est une sortie plus franche que la fenêtre : prioritaire
+    return;
+  }
+  if (wantsStuckModal({ count, modalSeen: progress.help.modalSeen.includes(id), off: progress.help.off })) {
+    offerStuck();
+  }
+}
+
+/** Tick d'horloge du filet : veille d'inactivité et plan vide de 2 minutes. */
+function filetTick(): void {
+  if (openingRunning() || solved || burn.burning) return;
+  if (screenBusy()) return;
+  const id = currentLevel().id;
+  // Les propositions tenues en attente ne se resservent pas à l'aveugle :
+  // la condition doit toujours être vraie à la reprise de l'écran calme.
+  if (
+    stuckPending &&
+    wantsStuckModal({
+      count: progress.help.errs[id] ?? 0,
+      modalSeen: progress.help.modalSeen.includes(id),
+      off: progress.help.off,
+    })
+  ) {
+    offerStuck();
+    return;
+  }
+  if (impassePending && wantsImpasseVisit({ fails: failStreak, emptyMs: 0, seen: progress.help.impasseSeen.includes(id) })) {
+    offerImpasse();
+    return;
+  }
+  const now = Date.now();
+  const empty = planIsEmpty();
+  if (empty) {
+    if (!planEmptySinceTs) planEmptySinceTs = now;
+  } else {
+    planEmptySinceTs = 0;
+  }
+  // Veille d'inactivité (10 premiers rangs) — muette, jamais bavarde : le
+  // toast des 45 s ne promet que ce qu'il décrit (vider le plan pour
+  // recommencer), donc seulement plan vide. Le coach en cours a déjà la
+  // parole et la cible : le filet se tait derrière lui.
+  if (idleWatchEnabled(idx) && coachEl.hidden) {
+    const idle = now - lastGestureTs;
+    if (idle >= IDLE_TARGET_MS) {
+      filetHighlight(coachResolveTarget(idleTarget(empty)));
+      if (empty && idle >= IDLE_TOAST_MS && !idleToastShown) {
+        idleToastShown = true;
+        setStatus(IDLE_TOAST_TEXT, '');
+        filetHighlight(coachResolveTarget('palette')); // la « flèche vers la réserve » : halo sur la réserve
+      }
+    } else if (filetFocusKind === 'idle') {
+      filetHighlight(null);
+    }
+  }
+  if (
+    wantsImpasseVisit({
+      fails: 0,
+      emptyMs: planEmptySinceTs ? now - planEmptySinceTs : 0,
+      seen: progress.help.impasseSeen.includes(currentLevel().id),
+    })
+  ) {
+    offerImpasse();
+  }
+}
+
+window.setInterval(filetTick, 1000);
+
+// Les deux fenêtres se ferment par leurs boutons, Échap ou clic sur le fond —
+// le jeu n'exécute jamais l'action promise à la place du joueur, il met le
+// focus du didacticiel (halo) sur le bouton choisi.
+filetHintAction.addEventListener('click', () => {
+  closeStuck();
+  filetHighlight(hintBtn, 'choice');
+});
+filetClearAction.addEventListener('click', () => {
+  closeStuck();
+  filetHighlight(document.querySelector('#tools-edit .tool-danger'), 'choice');
+});
+filetAloneAction.addEventListener('click', () => closeStuck());
+filetModal.addEventListener('click', (e) => {
+  if (e.target === filetModal) closeStuck();
+});
+impasseYes.addEventListener('click', () => {
+  closeImpasse();
+  runGuidedVisit();
+});
+impasseNo.addEventListener('click', () => closeImpasse());
+impasseModal.addEventListener('click', (e) => {
+  if (e.target === impasseModal) closeImpasse();
+});
+
+/** Remise au propre du filet à chaque niveau (les mémoires durées vivent dans progress). */
+function filetLevelReset(): void {
+  lastGestureTs = Date.now();
+  idleToastShown = false;
+  planEmptySinceTs = 0;
+  failStreak = 0;
+  stuckPending = false;
+  impassePending = false;
+  filetGuideOn = false;
+  filetHighlight(null);
+  closeStuck(true);
+  closeImpasse();
+}
+
 const CHECK_UI: Record<CheckState, { label: string; toast: string }> = {
   count: {
     label: 'À compléter',
@@ -1632,10 +2005,21 @@ function setCheckState(next: CheckState, silent: boolean): void {
   checkChip.dataset['state'] = next;
   checkLabel.textContent = CHECK_UI[next].label;
   // Le fil jumeau n'a de sens que pendant l'impasse : il s'efface dès qu'on
-  // quitte l'état « boucle à fermer ». Et l'élève qui butte en boucle reçoit
-  // le conseil (intervention) — jamais au chargement silencieux d'un niveau.
-  if (next !== 'dangling') board.showSuggestedWire(null);
-  if (changed && !silent && next !== 'ok') intervention(next);
+  // quitte l'état « boucle à fermer » — sauf pendant une visite guidée, où le
+  // fantôme doit survivre le temps que l'élève rebâtisse. Et l'élève qui butte
+  // en boucle reçoit le conseil (intervention) — jamais au chargement silencieux
+  // d'un niveau.
+  if (next === 'ok') {
+    failStreak = 0; // une copie juste clôt toute série d'échecs
+    filetGuideOn = false;
+  }
+  if (next !== 'dangling' && !filetGuideOn) board.showSuggestedWire(null);
+  if (changed && !silent && next !== 'ok') {
+    intervention(next);
+    // Filet § 5 : mêmes occurrences que § 3 — « À compléter » (composants
+    // encore manquants) est un chantier normal, pas une erreur à compter.
+    if (next !== 'count') filetOccurrence();
+  }
   if (!changed || silent) return;
   // Toast uniquement quand l'état *change* : le joueur n'est pas répété
   // à chaque coup de fil alors que rien de nouveau n'est appris. Différé d'un
@@ -1919,8 +2303,10 @@ document.addEventListener('keydown', (e) => {
   // feuillette la carte (gestionnaire dédié) et ne doit pas fermer dans son
   // dos la modale de résultat sur laquelle le joueur reviendra.
   if (!prizeOverlay.hidden) return;
-  // Échap ferme d'abord la fenêtre du dessus (résultat, album, tutoriel, niveaux).
-  if (resultModal.classList.contains('open')) closeResultModal();
+  // Échap ferme d'abord la fenêtre du dessus (filet, résultat, album, tutoriel, niveaux).
+  if (filetModal.classList.contains('open')) closeStuck();
+  else if (impasseModal.classList.contains('open')) closeImpasse();
+  else if (resultModal.classList.contains('open')) closeResultModal();
   else if (albumModal.classList.contains('open')) closeAlbum();
   else if (tutorialModal.classList.contains('open')) closeTutorial();
   else closeLevelModal();
