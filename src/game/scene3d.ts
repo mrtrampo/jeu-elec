@@ -67,8 +67,9 @@ export interface Scene3D {
    * Vitrine du script d'ouverture : réplique de l'objet découvert dressée sur
    * un socle au centre de la scène, seule sujet du cadrage le temps de la
    * présentation (orbite libre, rien de cliquable) ; `null` la range.
+   * `variant` choisit la géométrie (vitrine #17 : la 2ᵉ ampoule, pas la 1ʳᵉ).
    */
-  showOpeningVitrine(kind: 'battery' | 'lamp' | null): void;
+  showOpeningVitrine(kind: 'battery' | 'lamp' | 'switch' | null, variant?: number): void;
   /**
    * Montage du premier circuit (#06) : la planche apparaît, puis les pièces
    * déjà montées viennent s'y poser une à une. Résout quand le montage est
@@ -918,7 +919,7 @@ export function createScene3D(
 
   let vitrineGroup: THREE.Group | null = null;
 
-  function showOpeningVitrine(kind: 'battery' | 'lamp' | null): void {
+  function showOpeningVitrine(kind: 'battery' | 'lamp' | 'switch' | null, variant = 1): void {
     if (vitrineGroup) {
       scene.remove(vitrineGroup);
       vitrineGroup = null;
@@ -933,7 +934,8 @@ export function createScene3D(
       g.add(base);
       // même fabrique que les pièces de la boîte : la vitrine montre la VRAIE pièce.
       const fake: ComponentDef = { id: 'vitrine', kind, terms: ['v1', 'v2'] };
-      const built = kind === 'battery' ? makeBattery(fake) : makeLamp(fake, 1);
+      const built =
+        kind === 'battery' ? makeBattery(fake) : kind === 'lamp' ? makeLamp(fake, variant) : makeSwitch(fake, variant);
       castShadows(built.group);
       built.group.position.y = 0.05;
       g.add(built.group);

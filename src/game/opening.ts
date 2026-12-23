@@ -10,8 +10,15 @@
  * tutoriel « L'ampoule », #06 montage 3 s du premier circuit, #07 tutoriel
  * « Circuit électrique », #08 didacticiel guidé scène 3D (les six commandes,
  * voir coach.ts) et #09 tutoriel « Scène 3D ». Le didacticiel schéma #10+
- * prolongera `tuto-scene3d` (tronçons D-E) ; les niveaux 2-4 (#17-#24)
- * prolongeront la suite (tronçon F).
+ * prolonge `tuto-scene3d` (tronçons D-E).
+ *
+ * Les niveaux 2-4 (#17-#24, tronçon F) ne sont pas des étapes de la machine :
+ * `progress.opening` s'arrête à `done` (réussite du niveau 1). Les vitrines
+ * « première découverte » de l'entrée du niveau (#17 au l2, #22 au l4) sont
+ * décidées par la fonction pure `openingEntryVitrine`, rejouables
+ * silencieusement tant que l'objet n'est pas récolté ; les fiches #18/#20/#23
+ * restent l'auto-ouverture des pages pourvoyeuses, différée à la fermeture
+ * de la vitrine.
  */
 
 export type OpeningStep =
@@ -119,6 +126,30 @@ export function openingVitrineKind(step: OpeningStep): 'battery' | 'lamp' | null
   if (step === 'vitrine-pile') return 'battery';
   if (step === 'vitrine-ampoule') return 'lamp';
   return null;
+}
+
+/**
+ * Vitrines « première découverte » de l'entrée d'un niveau (#17 et #22,
+ * arbitre § 4.3-④) : la clé de collection que la vitrine présente, par id de
+ * niveau. Ces deux objets remplacent leur carte de récompense — mais
+ * seulement pour les sauvegardes nées avec le script (le demandeur vérifie
+ * `progress.opening !== 'off'` avant d'appeler).
+ */
+export const ENTRY_VITRINES: Readonly<Record<string, string>> = {
+  l2: 'ampoule-2',
+  l4: 'interrupteur-1',
+};
+
+/**
+ * Clé de collection que l'entrée de ce niveau doit mettre en vitrine, ou
+ * null : seulement si le niveau est concerné et que l'objet n'est pas encore
+ * récolté. Tant que la vitrine n'est pas fermée, la clé reste absente de la
+ * moisson (voir `harvestCollectibles`) : réentrer au niveau la rejoue, sans
+ * jamais la doublesigner.
+ */
+export function openingEntryVitrine(levelId: string, owned: ReadonlySet<string>): string | null {
+  const key = ENTRY_VITRINES[levelId];
+  return key !== undefined && !owned.has(key) ? key : null;
 }
 
 /** Page du tutoriel que cette étape ouvre, sinon null. */

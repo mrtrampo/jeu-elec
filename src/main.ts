@@ -44,6 +44,7 @@ import {
   normalizeOpening,
   openingActive,
   openingAtOrAfter,
+  openingEntryVitrine,
   openingNext,
   openingTutorialPage,
   openingVitrineKind,
@@ -673,6 +674,8 @@ if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV) {
   // enchaînerait d'un clic « Niveau suivant » (sans le clic).
   hooks['__discovery'] = (): PendingDiscovery | null => pendingDiscovery;
   hooks['__stagedAt'] = (i: number): string[] => stagedDiscoveryKeys(i);
+  // Vitrine « première découverte » en attente ou posée à l'entrée (#17/#22).
+  hooks['__entryVitrine'] = (): string | null => pendingEntryVitrine?.key ?? null;
   hooks['__hasProp'] = (): boolean => scene?.hasDiscoveryProp() ?? false;
   hooks['__nextLevel'] = (): void => gotoNextLevel();
   // Script d'ouverture : étape courante et horloge à événements (E2E).
@@ -1276,15 +1279,27 @@ function setLevel(next: number): void {
   resetPrizes(); // les file et carte d'un niveau quitté ne suivent pas
   coachObjective = null; // la ligne d'objectif #08 ne suit pas au niveau suivant
   openingJustDone = false; // #16 : le didacticiel de la fenêtre ne survit pas au voyage
-  harvestCollectibles();
+  // #17/#22 : la vitrine « première découverte » réserve sa clé — la moisson
+  // ne la distribue pas avant la fermeture, pour que la vitrine se rejoue si
+  // l'élève recharge sans la voir.
+  window.clearTimeout(entryVitrineTimer);
+  entryVitrineTimer = 0;
+  pendingEntryVitrine = pickEntryVitrine();
+  harvestCollectibles(pendingEntryVitrine?.key ?? null);
   checkAchievements({}, 'hold'); // paliers d'étapes : le simple fait d'atteindre le niveau compte
   applyOpeningStage();
   renderCoach();
   if (!openingRunning()) {
-    maybeAutoOpenTutorial();
-    // Écran des récompenses « à l'accès » : seulement une fois le chargement
-    // stabilisé (scène posée, animation d'entrée du panneau terminée).
-    schedulePrizeFlush(1100);
+    if (pendingEntryVitrine) {
+      // La fiche pourvoyeuse (#18/#23) et l'écran des primes attendront la
+      // fermeture de la vitrine : une seule pédagogie à la fois.
+      armEntryVitrine();
+    } else {
+      maybeAutoOpenTutorial();
+      // Écran des récompenses « à l'accès » : seulement une fois le chargement
+      // stabilisé (scène posée, animation d'entrée du panneau terminée).
+      schedulePrizeFlush(1100);
+    }
   }
 }
 
@@ -1296,14 +1311,15 @@ function setLevel(next: number): void {
  * seules les « premières fois » du niveau courant — qu'on ne découvre donc
  * qu'en y entrant directement — méritent l'écran plein écran. L'affichage
  * est cadencé par `setLevel` (file en attente, flush après stabilisation du
- * chargement).
+ * chargement). `reserveKey` : clé du niveau courant que la vitrine #17/#22
+ * s'est réservée — ni récoltée ni cartée, elle attend la fermeture.
  */
-function harvestCollectibles(): void {
+function harvestCollectibles(reserveKey: string | null = null): void {
   const owned = new Set(progress.collection);
   for (let i = 0; i < idx; i++) for (const k of MILESTONES.get(LEVELS[i]!.id)!) owned.add(k);
   const fresh: string[] = [];
   for (const k of MILESTONES.get(LEVELS[idx]!.id)!) {
-    if (!owned.has(k)) {
+    if (!owned.has(k) && k !== reserveKey) {
       owned.add(k);
       fresh.push(k);
     }
@@ -1345,7 +1361,10 @@ function presentNextMilestones(): void {
   if (!nextLevel) return;
   const fresh = (MILESTONES.get(nextLevel.id) ?? []).filter((k) => !progress.collection.includes(k));
   const staged = new Set(stagedDiscoveryKeys(idx + 1));
-  const keys = fresh.filter((k) => !staged.has(k));
+  // #17/#22 : la clé que la vitrine d'entrée présentera ne fait pas carte.
+  const vitrineKey =
+    progress.opening === 'off' ? null : openingEntryVitrine(nextLevel.id, new Set(progress.collection));
+  const keys = fresh.filter((k) => !staged.has(k) && k !== vitrineKey);
   if (!keys.length) return;
   progress.collection = COLLECTIBLE_KEYS.filter((k) => progress.collection.includes(k) || keys.includes(k));
   saveProgress();
@@ -2191,7 +2210,7 @@ const vitrineContinueBtn = $('vitrine-continue') as HTMLButtonElement;
 /** Durée du montage #06, dictée par le scénario. */
 const MONTAGE_MS = 3000;
 
-const VITRINE_TEXTS: Record<'battery' | 'lamp', { title: string; desc: string }> = {
+const VITRINE_TEXTS: Record<'battery' | 'lamp' | 'lamp2' | 'switch1', { title: string; desc: string }> = {
   battery: {
     title: 'Vous avez trouvé une pile',
     desc: 'Une pile stocke l’énergie qui fait vivre les circuits. Ses deux bornes, « + » et « − », attendent des fils : ce sera la première pièce de tes schémas.',
@@ -2199,6 +2218,14 @@ const VITRINE_TEXTS: Record<'battery' | 'lamp', { title: string; desc: string }>
   lamp: {
     title: 'Vous avez trouvé une ampoule',
     desc: 'Le courant qui traverse une ampoule porte son filament au rouge brillant. Dans la boîte, on la visse et on la dévisse à la main.',
+  },
+  lamp2: {
+    title: 'Vous avez découvert une nouvelle ampoule',
+    desc: 'La boîte en réclame une deuxième : une autre forme, mais le même métier — quand le courant la traverse, son filament rougit. Sur ton schéma, il faudra la montrer elle aussi.',
+  },
+  switch1: {
+    title: 'Vous avez découvert un interrupteur',
+    desc: 'Un interrupteur ! Il ferme et ouvre le circuit sans dévisser l’ampoule : fermé, le courant passe ; ouvert, il s’arrête. Ton schéma devra dire dans quel état il est.',
   },
 };
 
@@ -2214,12 +2241,94 @@ let openingWasActive = false;
 let didacSchemaPrimed = false;
 
 /** Dresse la carte de la vitrine (le calque laisse orbiter autour de l'objet). */
-function showVitrineCard(kind: 'battery' | 'lamp'): void {
-  const t = VITRINE_TEXTS[kind];
+function showVitrineCard(textId: keyof typeof VITRINE_TEXTS): void {
+  const t = VITRINE_TEXTS[textId];
   vitrineTitle.textContent = t.title;
   vitrineDesc.textContent = t.desc;
   vitrineEl.hidden = false;
   vitrineContinueBtn.focus();
+}
+
+// --- vitrines « première découverte » de l'entrée d'un niveau (#17/#22) -------
+// Arbitre § 4.3-④ : la 2ᵉ douille (l2) et le 1ᵉʳ interrupteur (l4) ne reçoivent
+// plus de carte de récompense quand la sauvegarde a vécu le script — ils se
+// présentent comme les trouvailles #02/#04 : plateau rangé, objet sur son
+// socle, fiche pourvoyeuse ouverte à la fermeture. Les sauvegardes nées avant
+// le script (`opening: 'off'`) gardent l'ancien parcours en cartes.
+
+interface EntryVitrine {
+  /** Clé de collection présentée (récoltée à la fermeture, jamais avant). */
+  key: string;
+  kind: 'lamp' | 'switch';
+  variant: number;
+  text: keyof typeof VITRINE_TEXTS;
+}
+
+/** La clé en vitrine vaut son texte ; le visuel 3D est celui de la pièce. */
+const ENTRY_VITRINE_TEXTS: Record<string, keyof typeof VITRINE_TEXTS> = {
+  'ampoule-2': 'lamp2',
+  'interrupteur-1': 'switch1',
+};
+
+/** Vitrine en attente (fermeture = récolte + fiche + primes) et son garde de ½ s. */
+let pendingEntryVitrine: EntryVitrine | null = null;
+let entryVitrineTimer = 0;
+
+/** Vitrine réclame-t-elle l'entrée du niveau courant (sauvegarde du script) ?
+ *  Seules les sauvegardes dont le script est **achevé** (`done`) la reçoivent :
+ *  `off` (née avant le script) garde l'ancien parcours en cartes, et une
+ *  sauvegarde en cours de script n'armerait jamais rien — le script tient la
+ *  main et la clé resterait réservée pour rien. */
+function pickEntryVitrine(): EntryVitrine | null {
+  if (progress.opening !== 'done') return null;
+  const key = openingEntryVitrine(currentLevel().id, new Set(progress.collection));
+  if (!key) return null;
+  const text = ENTRY_VITRINE_TEXTS[key];
+  if (!text) return null;
+  const meta = collectibleMeta(key);
+  return {
+    key,
+    kind: key.startsWith('ampoule') ? 'lamp' : 'switch',
+    variant: meta.variant,
+    text,
+  };
+}
+
+/** Comme les vitrines #02/#04 : l'objet se dresse une ½ seconde après l'entrée. */
+function armEntryVitrine(): void {
+  window.clearTimeout(entryVitrineTimer);
+  entryVitrineTimer = window.setTimeout(() => {
+    entryVitrineTimer = 0;
+    // L'étape (ou le niveau) a pu changer pendant la demi-seconde.
+    const v = pickEntryVitrine();
+    pendingEntryVitrine = v;
+    if (!v) return;
+    showVitrineCard(v.text);
+    scene?.setOpeningVoid(true);
+    scene?.showOpeningVitrine(v.kind, v.variant);
+  }, 500);
+}
+
+/** « Continuer » : la trouvaille est à toi en silence (la vitrine était la
+ *  présentation), puis la fiche du niveau s'ouvre et les primes reprennent. */
+function closeEntryVitrine(): void {
+  const v = pendingEntryVitrine;
+  if (!v) return;
+  pendingEntryVitrine = null;
+  window.clearTimeout(entryVitrineTimer);
+  entryVitrineTimer = 0;
+  vitrineEl.hidden = true;
+  scene?.showOpeningVitrine(null);
+  scene?.setOpeningVoid(false);
+  if (!progress.collection.includes(v.key)) {
+    progress.collection = COLLECTIBLE_KEYS.filter((k) => progress.collection.includes(k) || k === v.key);
+    // La vitrine vient de la montrer : pas de pastille « neuve » pour autant.
+    if (progress.collectionSeen < progress.collection.length) progress.collectionSeen = progress.collection.length;
+    saveProgress();
+  }
+  updateAlbumBadge();
+  maybeAutoOpenTutorial();
+  schedulePrizeFlush(600);
 }
 
 /**
@@ -2358,7 +2467,10 @@ panelDeployBtn.addEventListener('click', () => {
 
 let openingVitrineTimer = 0;
 
-vitrineContinueBtn.addEventListener('click', () => openingFeed('vitrine-closed'));
+vitrineContinueBtn.addEventListener('click', () => {
+  if (pendingEntryVitrine) closeEntryVitrine();
+  else openingFeed('vitrine-closed');
+});
 
 // --- album de collection (pièces des niveaux-jalons + notions du tutoriel) ----
 

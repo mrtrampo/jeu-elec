@@ -183,9 +183,28 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   (`coachReservesPanel`) ; à #10 la consigne du didacticiel se centre sur la
   vue 3D (`coach--view-center`, arbitrage auteur 2026-12-22). Les E2E qui
   mesurent primes et poignée au niveau 1
-  seedent `opening: 'done', coach: true`. Hooks dev E2E : `__opening`,
+  seedent `opening: 'off', coach: true` (sauvegarde née avant le script :
+  aucune vitrine d'entrée, l'ancien parcours en cartes reste). Hooks dev E2E :
+  `__opening`,
   `__openingFeed` ; suites `e2e-opening.mjs`, `e2e-didac.mjs`,
   `e2e-didac-schema.mjs` + `e2e-opening-success.mjs`.
+  **Vitrines d'entrée #17/#22** (arbitre § 4.3-④) : la 2ᵉ douille (l2) et le
+  1ᵉʳ interrupteur (l4) se présentent comme les trouvailles #02/#04 — plateau
+  rangé, objet sur son socle — **seulement pour les sauvegardes `done`** ;
+  ce ne sont pas des étapes de la machine (`progress.opening` reste `done`) :
+  la fonction pure `openingEntryVitrine(levelId, owned)` et la table
+  `ENTRY_VITRINES` (`opening.ts`) désignent la clé de collection, que
+  `armEntryVitrine` (`main.ts`) met en scène ½ s après l'entrée (garde
+  revalidé à l'échéance) via `showOpeningVitrine(kind, variant)` — variante
+  3D = celle de la pièce réelle et de la carte d'album (`collectibleMeta`).
+  La clé est **réservée** tant que la vitrine n'est pas fermée
+  (`harvestCollectibles(reserveKey)`, `presentNextMilestones` la saute) :
+  recharger sans fermer la rejoue, sans jamais la double-signer. À la
+  fermeture : récolte silencieuse (`collectionSeen` tenu à jour — pas de
+  pastille neuve), puis fiche pourvoyeuse (#18/#23, `maybeAutoOpenTutorial`)
+  et primes (`schedulePrizeFlush(600)`) qui étaient tenues. Sauvegardes `off`
+  ou script en cours : aucune vitrine. Hook dev `__entryVitrine` ; suite
+  `e2e-vitrines.mjs`.
 - L'**album de collection** (`src/game/collection.ts`, UI dans `src/main.ts`) : les
   jalons sont les « premières fois » matérielles de la campagne (2ᵉ…4ᵉ douille,
   1ᵉʳ…3ᵉ interrupteur) — **calculés** par fonction pure sur
@@ -201,7 +220,9 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   octroyés en silence au départ du vol ; les autres (2ᵉ douille, 1ᵉʳ
   interrupteur) sont présentés **à la validation du niveau
   précédent** (`presentNextMilestones` + note « tu t'en serviras dès le niveau
-  suivant ») ; `harvestCollectibles()` à
+  suivant ») — sauf pour les sauvegardes `done`, où ces deux clés font la
+  vitrine d'entrée #17/#22 (voir la puce du script) au lieu d'une carte ;
+  `harvestCollectibles()` à
   l'entrée du niveau-jalon est l'assurance tous chemins (accès direct → écran ;
   jalons déjà derrière soi → **rétroactif silencieux**). Pastille neuve sur
   `#album-btn` pilotée par `progress.collectionSeen` (marquée « vues » à la

@@ -8,6 +8,7 @@ import {
   normalizeOpening,
   openingActive,
   openingAtOrAfter,
+  openingEntryVitrine,
   openingNext,
   openingTutorialPage,
   openingVitrineKind,
@@ -138,5 +139,26 @@ describe('script d’ouverture : machine à étapes', () => {
     expect(normalizeOpening('tuto-inconnu')).toBeUndefined();
     expect(normalizeOpening(undefined)).toBeUndefined();
     expect(normalizeOpening(42)).toBeUndefined();
+  });
+});
+
+describe('vitrines d’entrée #17/#22 (openingEntryVitrine)', () => {
+  it('réserve la 2ᵉ douille à l’entrée du niveau 2, le 1ᵉʳ interrupteur au niveau 4', () => {
+    expect(openingEntryVitrine('l2', new Set())).toBe('ampoule-2');
+    expect(openingEntryVitrine('l4', new Set(['ampoule-2']))).toBe('interrupteur-1');
+  });
+
+  it('ne se rejoue pas une fois l’objet récolté', () => {
+    expect(openingEntryVitrine('l2', new Set(['ampoule-2']))).toBeNull();
+    expect(openingEntryVitrine('l4', new Set(['ampoule-2', 'interrupteur-1']))).toBeNull();
+  });
+
+  it('ignore les autres niveaux et les clés inconnues', () => {
+    expect(openingEntryVitrine('l1', new Set())).toBeNull();
+    expect(openingEntryVitrine('l3', new Set())).toBeNull();
+    expect(openingEntryVitrine('l20', new Set())).toBeNull();
+    // L'entrée du niveau 4 ne ressuscite pas la vitrine du niveau 2 :
+    // chaque niveau ne présente que SA première fois.
+    expect(openingEntryVitrine('l4', new Set())).toBe('interrupteur-1');
   });
 });
