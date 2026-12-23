@@ -693,10 +693,30 @@ option {
 }
 
 /* Format « téléphone » (petit côté ≤ 520 px, cf. applyUiLayout dans main.ts) :
-   bandeau et panneau deviennent repliables pour dégager la scène 3D ; ces
-   réglages valent dans tous les formats (paysage comme portrait). */
+   bandeau, panneau de dessin et panneau ambiance/caméra deviennent repliables
+   pour dégager la scène 3D ; ces réglages valent dans tous les formats
+   (paysage comme portrait). */
 html[data-ui='phone'] .hud-scene-tools {
+  padding-right: 50px;
+}
+html[data-ui='phone'] #scene-tools-toggle {
+  position: absolute;
+  top: 7px;
+  right: 8px;
+}
+/* Replié, le panneau ne garde que son pastillon (à la même place, en bas
+   gauche de la scène 3D). */
+html[data-ui='phone'] .hud-scene-tools.collapsed {
+  padding: 6px;
+}
+html[data-ui='phone'] .hud-scene-tools.collapsed > :not(#scene-tools-toggle) {
   display: none;
+}
+html[data-ui='phone'] .hud-scene-tools.collapsed #scene-tools-toggle {
+  position: static;
+}
+html[data-ui='phone'] .hud-scene-tools.collapsed #scene-tools-toggle .ic {
+  transform: rotate(180deg);
 }
 html[data-ui='phone'] .hud-toggle {
   display: inline-flex;

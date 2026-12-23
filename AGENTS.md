@@ -377,7 +377,13 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   de la hauteur sous le bandeau (`--panel-h` surchargé, la 3D rend sa part),
   la réserve se compacte (vignette 42 px, carte ≥ 64 px) et bandeau de
   récompenses + titre « Mon schéma » s'effacent — le plan est dimensionné
-  d'abord, les outils se répartissent autour.
+  d'abord, les outils se répartissent autour. Le panneau « Ambiance et caméra »
+  (`#scene-tools`) n'est **plus masqué** sur téléphone : comme le bandeau et le
+  panneau de dessin, il se replie en pastillon (bouton `.hud-toggle` d'angle,
+  état persisté dans `progress.ui.sceneCollapsed` via `wireCollapse`) ; le
+  coach **déplie d'office** ce panneau quand une cible d'étape s'y trouve
+  (`coachResolveTarget` — les gestes #08 « Vue initiale » et ambiance restent
+  faisables sur téléphone).
 - **Panneau de dessin ajustable** (`#panel-grip` dans `index.html`, logique dans
   `main.ts`) : le bord libre du panneau (bord du haut en empilé, bord gauche en
   colonnes) se saisit à la souris, au doigt ou au clavier (flèches) ; double-clic

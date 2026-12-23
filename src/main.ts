@@ -108,6 +108,8 @@ interface Progress {
 interface UiState {
   topCollapsed: boolean;
   schemaCollapsed: boolean;
+  /** Panneau « Ambiance et caméra » (repliable sur téléphone). */
+  sceneCollapsed: boolean;
   /**
    * Taille réglée à la poignée sur le bord libre du panneau de dessin :
    * hauteur (empilé) ou largeur (colonnes) en px ; undefined = par défaut.
@@ -236,6 +238,7 @@ function sanitizeUi(raw: unknown): UiState {
   return {
     topCollapsed: v['topCollapsed'] === true,
     schemaCollapsed: v['schemaCollapsed'] === true,
+    sceneCollapsed: v['sceneCollapsed'] === true,
     panelH: px(v['panelH']),
     panelW: px(v['panelW']),
   };
@@ -417,7 +420,12 @@ function coachResolveTarget(t: CoachTarget): Element | null {
   if (!t) return null;
   if (t === 'badge-new') return resultRewards.querySelector('li.gain');
   if (t === 'badge-rest') return resultRewards.querySelector('li:not(.earned):not(.gain)');
-  return COACH_TARGETS[t] ?? null;
+  const el = COACH_TARGETS[t] ?? null;
+  // Le téléphone replie le panneau « ambiance et caméra » : une cible de
+  // l'étape #08 (Vue initiale, ambiance) planquée derrière le pliage serait
+  // introuvable — on déplie d'office.
+  if (el?.closest?.('#scene-tools.collapsed')) sceneToolsCollapse.setCollapsed(false);
+  return el;
 }
 
 /**
@@ -3631,7 +3639,7 @@ $('reset-view-btn').addEventListener('click', () => {
  * comme le reste de la progression, et la 3D se recentre dans la zone libérée.
  */
 /** Panneaux repliables (les tailles réglées, panelH/panelW, ne le sont pas). */
-type CollapsibleKey = 'topCollapsed' | 'schemaCollapsed';
+type CollapsibleKey = 'topCollapsed' | 'schemaCollapsed' | 'sceneCollapsed';
 
 function wireCollapse(opts: { toggleId: string; panel: HTMLElement; key: CollapsibleKey; label: string }): {
   setCollapsed: (v: boolean) => void;
@@ -3663,6 +3671,15 @@ const schemaCollapse = wireCollapse({
   panel: schemaPanel,
   key: 'schemaCollapsed',
   label: 'le panneau de dessin',
+});
+/** Ambiance + vue initiale : masqués sur téléphone, ils deviennent un
+ *  pastillon repliable (caché déplié, seul replié) pour rester atteignables
+ *  sans manger la scène 3D. */
+const sceneToolsCollapse = wireCollapse({
+  toggleId: 'scene-tools-toggle',
+  panel: $('scene-tools'),
+  key: 'sceneCollapsed',
+  label: 'le panneau ambiance et caméra',
 });
 
 // --- ajustement du panneau de dessin (poignée sur le bord libre) --------------
