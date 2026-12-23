@@ -112,7 +112,12 @@ await page.evaluate(() => {
   // du SVG que le navigateur ne fait qu'au resize (fenêtre jamais passée en
   // premier plan en headless) : on prépare le tracé en deux temps.
   window.__useWire = async () => {
-    document.querySelector('#tools-palette .tool-btn[title*="Relier"]').click();
+    // Le titre natif est retiré pendant le didacticiel (plus d'infobulle qui
+    // promet trop) : on reconnaît le bouton Fil par son libellé.
+    const btn = [...document.querySelectorAll('#tools-palette .tool-btn')].find((b) =>
+      b.textContent.includes('Fil'),
+    );
+    btn.click();
     const svg = document.getElementById('board');
     await f(svg);
     window.dispatchEvent(new Event('resize'));

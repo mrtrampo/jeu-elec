@@ -142,16 +142,16 @@ const physLamp = (cx: number, lit = true): string => lampPicto(cx, 55, lit);
 const ceiBattery = (x: number): string =>
   `<line x1="${x}" y1="39" x2="${x}" y2="71" stroke="currentColor" stroke-width="2.4"/>` +
   `<line x1="${x + 9}" y1="46" x2="${x + 9}" y2="64" stroke="currentColor" stroke-width="6"/>` +
-  `<text x="${x - 7}" y="35" font-size="12">+</text>` +
-  `<text x="${x + 12}" y="35" font-size="12">−</text>`;
+  `<text x="${x - 8}" y="35" font-size="16" font-weight="700">+</text>` +
+  `<text x="${x + 12}" y="35" font-size="14" font-weight="700">−</text>`;
 
 /** Pile CEI verticale : le fil descend de (x, yTop) au grand plat (+), et
  *  repart de yTop+9 (petit plat, −) vers le fil du bas. Bornes à droite. */
 const ceiBatteryV = (x: number, yTop: number): string =>
   `<line x1="${x - 15}" y1="${yTop}" x2="${x + 15}" y2="${yTop}" stroke="currentColor" stroke-width="2.4"/>` +
   `<line x1="${x - 9}" y1="${yTop + 9}" x2="${x + 9}" y2="${yTop + 9}" stroke="currentColor" stroke-width="6"/>` +
-  `<text x="${x + 20}" y="${yTop + 4}" font-size="12">+</text>` +
-  `<text x="${x + 20}" y="${yTop + 15}" font-size="12">−</text>`;
+  `<text x="${x + 20}" y="${yTop + 5}" font-size="16" font-weight="700">+</text>` +
+  `<text x="${x + 20}" y="${yTop + 16}" font-size="14" font-weight="700">−</text>`;
 
 /** Lampe CEI : cercle + croix, centrée sur le fil (cx, 55). */
 const ceiLamp = (cx: number): string =>
@@ -206,7 +206,7 @@ const FIG_PILE: TutorialFigure = figCEI(
   wire(260, 55, 330, 55) + wire(350, 55, 430, 55) +
   `<line x1="330" y1="25" x2="330" y2="85" stroke="currentColor" stroke-width="4"/>` +
   `<line x1="350" y1="38" x2="350" y2="72" stroke="currentColor" stroke-width="10"/>` +
-  `<text x="320" y="18" font-size="14">+</text><text x="356" y="18" font-size="14">−</text>` +
+  `<text x="318" y="18" font-size="20" font-weight="700">+</text><text x="356" y="18" font-size="16" font-weight="700">−</text>` +
   label(345, 104, 'symbole CEI de la pile'),
   'Le symbole de la pile : grand trait fin pour la borne « + », petit trait épais pour la borne « − ».',
 );
@@ -438,7 +438,9 @@ export const TUTORIAL_PAGES: readonly TutorialPage[] = [
     ],
     figure: FIG_PILE,
     view3d: {
-      parts: [{ kind: 'battery', x: 0, z: 0, rotY: -0.4 }],
+      // rotY 0 : la pile est montrée **telle qu'elle se dresse dans la boîte**
+      // (le monde pose les piles face caméra, sans orientation).
+      parts: [{ kind: 'battery', x: 0, z: 0, rotY: 0 }],
       links: [],
       caption:
         'Une vraie pile de Volta : trois bacques de verre reliées en série ; borne « + » cerclée de rouge, borne « − » cerclée de noir.',

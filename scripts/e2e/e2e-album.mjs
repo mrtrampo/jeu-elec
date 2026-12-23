@@ -143,7 +143,14 @@ const album = await page.evaluate(() => ({
 ok(album.hwTotal === 6, `6 cartes matériel au catalogue, bifurcations retirées (trouvé ${album.hwTotal})`)
 ok(album.hwGot === 2 && album.hwLocked === 4, `2 cartes retournées, 4 verrouillées (trouvé ${album.hwGot}/${album.hwLocked})`)
 ok(album.noTotal === 11, `11 cartes notions (trouvé ${album.noTotal})`)
-ok(album.noGot === 0, `0 notion débloquée en fraction de campagne (trouvé ${album.noGot})`)
+// Les notions retenues « eues » sont les pages **ouvertes** (déverrouillage au
+// fil de l'eau, docs/prise-en-main.md § 4.2) : la fraction de campagne a vu
+// passer exactement la moisson de progress.tutorial — rien de plus.
+const tutSoFar = (await stored()).tutorial ?? []
+ok(
+  album.noGot === tutSoFar.length && album.noGot > 0 && album.noGot < album.noTotal,
+  `notions au compteur = pages ouvertes (${album.noGot} sur ${tutSoFar.length} eues, ${album.noTotal} au total)`,
+)
 ok(
   (() => {
     const m = album.sub.match(/(\d+) cartes sur (\d+)/)

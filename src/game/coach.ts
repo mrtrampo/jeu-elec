@@ -68,6 +68,14 @@ export type CoachTarget =
   | 'palette'
   | 'board'
   | 'edit'
+  /** Bouton d'un outil précis de la réserve (surbrillance du geste exact). */
+  | 'tool-select'
+  | 'tool-lamp'
+  | 'tool-wire'
+  | 'tool-erase'
+  /** Boutons d'action de la rangée d'édition (pas des outils à proprement parler). */
+  | 'btn-rotate'
+  | 'btn-clear'
   | 'reset'
   | 'backdrop'
   /** Languette flottante qui déplie le panneau de tracé (#10). */
@@ -114,58 +122,86 @@ export interface CoachStep {
    * qu'on ne peut pas pointer ne doit jamais faire attendre le joueur.
    */
   nudge?: CoachEventKind;
+  /**
+   * Didacticiel **très restrictif** : pendant cette étape, l'écran avale tout
+   * geste pointé hors des cibles autorisées (un halo le rappelle sur la cible)
+   * — le joueur ne peut faire que ce que la consigne demande. « Passer »
+   * reste toujours cliquable : personne n'est retenu en otage.
+   */
+  lock?: boolean;
+  /**
+   * Éléments qui restent permises en plus de `target` quand `lock` court :
+   * à poser quand le geste attendu se déroule ailleurs que la cible surlignée
+   * (prendre la Lampe dans la réserve, puis la poser **sur le plan**).
+   */
+  allow?: CoachTarget[];
 }
 
 const toolIs = (e: CoachEvent, ...tools: string[]): boolean =>
   e.kind === 'tool' && !!e.tool && tools.includes(e.tool);
 
 /** Le parcours complet, dans l'ordre du geste : la boîte d'abord (observer,
- *  tourner, visser), le plan ensuite (réserve, pose, gomme, fil). */
+ *  tourner, visser), le plan ensuite (réserve, pose, gomme, fil).
+ *
+ *  Toutes les étapes sont **restrictives** (`lock`) : le joueur ne peut
+ *  interagir qu'avec ce que la consigne demande (plus la zone où se déroule
+ *  le geste quand il diffère de la cible surlignée, cf. `allow`).
+ *  « Passer » reste cliquable partout. */
 export function coachSteps(): CoachStep[] {
   return [
     {
       text: 'Clique la pile, au fond de la boîte : examine-la sans crainte.',
       target: 'scene',
+      lock: true,
       accepts: (e) => e.kind === 'click-part',
     },
     {
       text: 'Fais glisser le doigt ou la souris autour de la boîte : la caméra tourne.',
       target: 'scene',
+      lock: true,
       accepts: (e) => e.kind === 'orbit',
     },
     {
       text: 'Clique l’ampoule : dévissée, elle s’éteint.',
       target: 'scene',
+      lock: true,
       accepts: (e) => e.kind === 'toggle-lamp',
     },
     {
       text: 'Revisse-la d’un clic : la lampe repart.',
       target: 'scene',
+      lock: true,
       accepts: (e) => e.kind === 'toggle-lamp',
     },
     {
+      // La consigne laisse le choix de la pièce : on éclaire la réserve entière.
       text: 'Sous le plan, la réserve : prends l’outil Lampe.',
       target: 'palette',
+      lock: true,
       accepts: (e) => toolIs(e, 'battery', 'lamp', 'switch'),
     },
     {
       text: 'Clique une case du plan : le symbole se pose sur la grille.',
       target: 'board',
+      lock: true,
       accepts: (e) => e.kind === 'place',
     },
     {
       text: 'Prends maintenant la Gomme, dans la rangée du haut.',
-      target: 'edit',
+      target: 'tool-erase',
+      lock: true,
       accepts: (e) => toolIs(e, 'erase'),
     },
     {
       text: 'Clique ton symbole : la gomme l’efface d’un coup.',
       target: 'board',
+      lock: true,
       accepts: (e) => e.kind === 'erase',
     },
     {
       text: 'Ne reste qu’à câbler : prends le Fil et relie les bornes. À toi de jouer !',
-      target: 'edit',
+      target: 'tool-wire',
+      lock: true,
       accepts: (e) => toolIs(e, 'wire'),
     },
   ];
@@ -184,31 +220,37 @@ export function sceneCoachSteps(): CoachStep[] {
     {
       text: 'Pivote la vue : fais glisser la souris (ou un doigt) sur la scène.',
       target: 'scene',
+      lock: true,
       accepts: (e) => e.kind === 'orbit',
     },
     {
       text: 'Zoom et dézoome : molette de la souris, ou deux doigts pincés.',
       target: 'scene',
+      lock: true,
       accepts: (e) => e.kind === 'zoom',
     },
     {
       text: 'Clique l’ampoule : dévissée, elle s’éteint.',
       target: 'scene',
+      lock: true,
       accepts: (e) => e.kind === 'toggle-lamp',
     },
     {
       text: 'Clique-la encore : revisserie, elle repart.',
       target: 'scene',
+      lock: true,
       accepts: (e) => e.kind === 'toggle-lamp',
     },
     {
       text: 'Besoin de souffler ? Le bouton « Vue initiale » recentre la caméra.',
       target: 'reset',
+      lock: true,
       accepts: (e) => e.kind === 'reset-view',
     },
     {
       text: 'Et pour le plaisir, change l’ambiance de l’atelier.',
       target: 'backdrop',
+      lock: true,
       accepts: (e) => e.kind === 'backdrop',
     },
   ];
@@ -243,47 +285,60 @@ export function schemaCoachSteps(): CoachStep[] {
     {
       text: 'Déplie le panneau « Mon schéma » avec la languette sur son bord.',
       target: 'toggle',
+      lock: true,
       accepts: (e) => e.kind === 'panel',
     },
     {
       text: 'Attrape le bord du panneau et fais-le glisser : donne-lui ta taille.',
       target: 'grip',
+      lock: true,
       accepts: (e) => e.kind === 'resize',
     },
     {
       text: 'Pose la pile sur l’empreinte dorée : l’outil Pile est déjà pris, clique la case.',
       target: 'board',
+      lock: true,
       accepts: (e) =>
         e.kind === 'place' && e.subject === 'battery' && e.x === d.battery.x && e.y === d.battery.y,
       hint: { ghost: { kind: 'battery', x: d.battery.x, y: d.battery.y, rot: d.battery.rot } },
     },
     {
+      // La cible est le bouton de la réserve, mais le geste se finit sur le plan.
       text: 'Éloigne-toi de la pile : prends la Lampe et pose-la sur sa propre empreinte.',
-      target: 'palette',
+      target: 'tool-lamp',
+      allow: ['board'],
+      lock: true,
       accepts: (e) =>
         e.kind === 'place' && e.subject === 'lamp' && e.x === d.lamp.x && e.y === d.lamp.y,
       hint: { ghost: { kind: 'lamp', x: d.lamp.x, y: d.lamp.y, rot: d.lamp.rot } },
     },
     {
       text: 'Voici l’outil Sélection — le curseur devient une main. Prends-le.',
-      target: 'palette',
+      target: 'tool-select',
+      lock: true,
       accepts: (e) => toolIs(e, 'select'),
     },
     {
       text: 'Désigne l’ampoule que tu viens de poser.',
       target: 'board',
+      lock: true,
       accepts: (e) => e.kind === 'select' && e.subject === 'lamp',
     },
     {
       text: 'Fais-la glisser jusqu’à la case cerclée.',
       target: 'board',
+      lock: true,
       accepts: (e) =>
         e.kind === 'move' && e.subject === 'lamp' && e.x === d.moved.x && e.y === d.moved.y,
       hint: { rings: [{ x: d.moved.x, y: d.moved.y }] },
     },
     {
+      // Le quart de tour se vit aussi au clavier (flèches) ou en tournant la
+      // lampe sur le plan : le plan reste donc permis sous ce verrou.
       text: 'Tourne-la d’un quart de tour avec le bouton « Tourner » du haut du plan.',
-      target: 'edit',
+      target: 'btn-rotate',
+      allow: ['board'],
+      lock: true,
       accepts: (e) => e.kind === 'rotate-piece' && e.subject === 'lamp' && e.rot === d.moved.rot,
       hint: {
         rings: [
@@ -294,28 +349,34 @@ export function schemaCoachSteps(): CoachStep[] {
     },
     {
       text: 'Prends le Fil et relie une borne de la pile à une borne de l’ampoule.',
-      target: 'palette',
+      target: 'tool-wire',
+      allow: ['board'],
+      lock: true,
       accepts: (e) => e.kind === 'wire',
       hint: { rings: [{ x: d.wire[0].x, y: d.wire[0].y }, { x: d.wire[1].x, y: d.wire[1].y }], wire: [{ ...d.wire[0] }, { ...d.wire[1] }] },
     },
     {
       text: 'Pour corriger, il y a la gomme : prends-la dans la rangée du haut.',
-      target: 'edit',
+      target: 'tool-erase',
+      lock: true,
       accepts: (e) => toolIs(e, 'erase'),
     },
     {
       text: 'Clique l’ampoule : la gomme l’efface.',
       target: 'board',
+      lock: true,
       accepts: (e) => e.kind === 'erase' && e.erased === 'component',
     },
     {
       text: 'Efface maintenant un fil.',
       target: 'board',
+      lock: true,
       accepts: (e) => e.kind === 'erase' && e.erased === 'wire',
     },
     {
       text: 'Et « Tout effacer » remet le plan à zéro. À toi : vide tout !',
-      target: 'edit',
+      target: 'btn-clear',
+      lock: true,
       accepts: (e) => e.kind === 'clear',
     },
   ];

@@ -114,10 +114,17 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   cohérents avec l'ordre canonique si les niveaux bougent.
   Deux modes d'ouverture
   (`openTutorial(pageId?, intro)`, `src/main.ts`) : **découverte** (auto-ouverture
-  au début d'un niveau pourvoyeur jamais achevé — verrouille toutes les autres
-  pages, même déjà débloquées) et **consultation** (bouton « Tutoriel » — toutes
-  les pages débloquées par la progression sont parcourables, plus la dérogation
-  du niveau courant).
+  au début d'un niveau pourvoyeur jamais achevé — les pages se déverrouillent
+  **une à la fois** : seule la page ouverte est neuve, et son ouverture la pousse
+  dans `progress.tutorial` (§ 4.2 « au fil de l'eau » — « Précédent » et les chips
+  retrouvent donc les pages déjà présentées, les suivantes restent verrouillées
+  jusqu'à leur tour ; le bouton de droite devient « Fermer » quand la suite est
+  verrouillée) et **consultation** (bouton « Tutoriel » — toutes les pages
+  débloquées par la progression sont parcourables, plus la dérogation du niveau
+  courant). **Pendant la découverte, le clic dehors ne ferme pas** la fenêtre
+  (Fermer/Suivant/Échap seules sorties) ; la fermeture par réussite du niveau
+  pourvoyeur (`main.ts`, push des pages au solve-ok) reste la garantie tous
+  chemins.
 - **Didacticiel guidé** (`coach.ts`) : parcours par le geste (cliquer une pièce,
   tourner la vue, prendre un outil, poser, gommer) présenté par la bannière
   `#coach` au premier passage au niveau 1, jusqu'à « terminé ou passé »
@@ -125,7 +132,26 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   zéro). main.ts fabrique les événements (`onAction` du board, `onOrbit`/`onZoom`
   de la scène 3D — le zoom 3D accepte désormais la molette **et** le pincement
   deux doigts, callback `onZoom` commun —, callbacks de clic) et surligne la
-  cible ; la machine, pure, ne fait que reconnaître le geste attendu. Les pages
+  cible ; la machine, pure, ne fait que reconnaître le geste attendu. **Le
+  parcours est restrictif** : toute étape de `coachSteps()`, `sceneCoachSteps()`
+  et `schemaCoachSteps()` porte `lock: true` — sous ce verrou, des intercepteurs
+  **capture** (`pointerdown`, `wheel`, `contextmenu`, `keydown` sur
+  `document`/`window`, `src/main.ts`) ne laissent passer que la cible surlignée,
+  les cibles `allow` de l'étape (ex. le plan quand le geste s'y vit après un clic
+  de bouton), la bannière, les cartes-conseil et toute fenêtre ouverte ; un geste
+  refusé tressaille la cible (`coach-deny`, aucune punition) — « Passer » et
+  Échap restent atteignables (Tab n'est pas bloqué, sinon le clavier serait
+  séquestré). Les consignes désignent le **bouton précis** (cibles
+  `tool-lamp`/`tool-select`/`tool-wire`/`tool-erase`/`btn-rotate`/`btn-clear`,
+  résolues par `board.toolButton/actionButton`) et le menu contenant reçoit une
+  surbrillance douce (`coach-target-menu`) ; **les infobulles natives des boutons
+  sont retirées tant que la bannière court** (elles promettent des raccourcis que
+  le verrou interdit). Un geste réussi joue **deux temps** : flash « c'est
+  validé » (coche + liseré, ~430 ms) puis entrée animée de la consigne suivante
+  (les enfants de `#coach` uniquement — jamais le conteneur, centré par sa
+  transform) ; « Passer » et `prefers-reduced-motion` restent instantanés.
+  `resultCoachSteps` (#16) volontairement **non verrouillée** (fermer au clic
+  dehors est l'un des gestes). Les pages
   « scène 3D » et « Tracer le schéma » du tutoriel sont le mode d'emploi écrit
   de ce parcours. **Pendant
   l'étape `didac-scene` du script d'ouverture**, la bannière est occupée par la
@@ -146,8 +172,11 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   panneau, poignée, poser pile et lampe, sélectionner puis déplacer, tourner,
   tracer un fil, gommer l'ampoule puis un fil, « Tout effacer »), fiche
   « Tracer le schéma » (#11, `tuto-schema`) et **invitation dorée** (#13,
-  `golden` : trace `GoldTrace` du circuit-but en pointillés, effacée au
-  premier trait du joueur), récompense **#12** (« Didacticiel terminé », voir
+  `golden` : trace `GoldTrace` du circuit-but en **pastilles dorées
+  marchantes** (`.gold-trace-wire` suit `.suggested-wire` dans le CSS — même
+  élément, la règle postérieure habille le fil ; symboles en fantôme à 0,45
+  d'opacité pour que le tracé se lise d'abord), effacée au premier trait du
+  joueur), récompense **#12** (« Didacticiel terminé », voir
   la puce des accomplissements) et **didacticiel de la fenêtre de résultat**
   (#16, `resultCoachSteps` : six gestes — couvercle de la photo, bascule
   scène ↔ schéma, pointe des cartes « Nouveau ! », pointe des cartes restantes,

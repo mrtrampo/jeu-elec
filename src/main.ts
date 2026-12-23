@@ -1,7 +1,7 @@
 import './style.css';
 import { LEVELS } from './levels';
 import { applyLatestShift, migrateLevelId, MIGRATION_STAMP } from './levels/migration';
-import { Board, type GoldTrace } from './game/board';
+import { Board, type GoldTrace, type Tool } from './game/board';
 import { createScene3D } from './game/scene3d';
 import type { Scene3D } from './game/scene3d';
 import { BACKDROPS, BACKDROP_LABELS, type BackdropName } from './game/backdrops';
@@ -420,6 +420,18 @@ function coachResolveTarget(t: CoachTarget): Element | null {
   if (!t) return null;
   if (t === 'badge-new') return resultRewards.querySelector('li.gain');
   if (t === 'badge-rest') return resultRewards.querySelector('li:not(.earned):not(.gain)');
+  // Bouton précis de la réserve ou de la rangée d'édition : on éclaire le
+  // bouton que la consigne désigne, pas la rangée entière.
+  const toolNames: Partial<Record<Exclude<CoachTarget, null>, Tool>> = {
+    'tool-lamp': 'lamp',
+    'tool-wire': 'wire',
+    'tool-select': 'select',
+    'tool-erase': 'erase',
+  };
+  const tool = toolNames[t];
+  if (tool) return board.toolButton(tool);
+  if (t === 'btn-rotate') return board.actionButton('rotate');
+  if (t === 'btn-clear') return board.actionButton('clear');
   const el = COACH_TARGETS[t] ?? null;
   // Le téléphone replie le panneau « ambiance et caméra » : une cible de
   // l'étape #08 (Vue initiale, ambiance) planquée derrière le pliage serait
@@ -467,6 +479,110 @@ const GOLD_GOAL: GoldTrace = {
   rings: [],
 };
 let coachTargetEl: Element | null = null;
+/** Le menu (rangée d'outils, panneau caméra) contenant la cible : il reçoit
+ *  une surbrillance douce, pour que le bouton visé se lise dans son contexte. */
+let coachTargetMenuEl: Element | null = null;
+/** Zones autorisées pendant le verrou de l'étape courante (cible + `allow`) :
+ *  le didacticiel est **restrictif**, hors de ces zones (et des fenêtres)
+ *  plus rien ne répond — « Passer » et Échap restent toujours possibles. */
+let coachLockZones = new Set<Element>();
+let coachDenyTimer = 0;
+let coachFlashTimer = 0;
+/** Infobulles natives retirées le temps du didacticiel (elles promettaient
+ *  plus que l'étape en cours n'autorise) : paires [bouton, titre rendu]. */
+let suppressedTitles: Array<[Element, string | null]> | null = null;
+
+/** Le verrou de l'étape court-il ? (bannière visible + étape restrictive) */
+function coachLockActive(): boolean {
+  if (coachEl.hidden) return false;
+  return !!coach.current()?.lock;
+}
+
+/** Un geste (cible d'événement) a-t-il le droit de passer sous le verrou ? */
+function coachEventAllowed(el: Element): boolean {
+  // La bannière, les cartes-conseils, l'écran des primes et toute fenêtre
+  // ouverte ne sont jamais avalés par le verrou.
+  if (el.closest('#coach, #coach-card, #prize-overlay, .modal-backdrop.open')) return true;
+  for (const z of coachLockZones) if (z.contains(el)) return true;
+  return false;
+}
+
+function coachGuardPointer(e: PointerEvent): void {
+  if (!coachLockActive()) return;
+  const el = e.target as Element | null;
+  if (el && coachEventAllowed(el)) return;
+  e.preventDefault();
+  e.stopPropagation();
+  coachDenyPulse();
+}
+
+function coachGuardWheel(e: WheelEvent): void {
+  if (!coachLockActive()) return;
+  const el = e.target as Element | null;
+  if (el && coachEventAllowed(el)) return;
+  e.preventDefault();
+  e.stopPropagation();
+  coachDenyPulse();
+}
+
+function coachGuardContext(e: MouseEvent): void {
+  if (!coachLockActive()) return;
+  const el = e.target as Element | null;
+  if (el && coachEventAllowed(el)) return;
+  e.preventDefault();
+  e.stopPropagation();
+  coachDenyPulse();
+}
+
+/**
+ * Clavier : sous verrou, les touches de jeu (flèches de rotation, r, g, w,
+ * échap-non…) ne court-circuitent plus l'étape en cours — l'auteur l'a vécu,
+ * une flèche faisait « tourner » une lampe que la consigne n'avait pas encore
+ * appris à poser. Échap et les combinaisons (Ctrl/Alt/Méta) passent toujours.
+ */
+function coachGuardKey(e: KeyboardEvent): void {
+  if (!coachLockActive()) return;
+  // Échap, Tab (circuler jusqu'à « Passer ») et les combinaisons passent.
+  if (e.key === 'Escape' || e.key === 'Tab' || e.ctrlKey || e.metaKey || e.altKey) return;
+  const el = (e.target as Element | null) ?? document.activeElement;
+  if (el && coachEventAllowed(el)) return;
+  e.preventDefault();
+  e.stopPropagation();
+  coachDenyPulse();
+}
+
+/** Le refus ne punit pas : il rappelle la cible d'un petit tressaillement. */
+function coachDenyPulse(): void {
+  const el = coachTargetEl;
+  if (!el) return;
+  el.classList.remove('coach-deny');
+  el.getBoundingClientRect(); // relance l'animation si le refus se répète
+  el.classList.add('coach-deny');
+  window.clearTimeout(coachDenyTimer);
+  coachDenyTimer = window.setTimeout(() => el.classList.remove('coach-deny'), 700);
+}
+
+document.addEventListener('pointerdown', coachGuardPointer, true);
+window.addEventListener('wheel', coachGuardWheel, { capture: true, passive: false });
+document.addEventListener('contextmenu', coachGuardContext, true);
+document.addEventListener('keydown', coachGuardKey, true);
+
+/** Retire (le temps du didacticiel) les infobulles natives des boutons d'outils. */
+function setToolTitlesSuppressed(on: boolean): void {
+  if (on) {
+    if (suppressedTitles) return;
+    suppressedTitles = [...document.querySelectorAll('#tools-palette .tool-btn, #tools-edit .tool-btn')].map(
+      (el) => {
+        const title = el.getAttribute('title');
+        el.removeAttribute('title');
+        return [el, title];
+      },
+    );
+  } else if (suppressedTitles) {
+    for (const [el, title] of suppressedTitles) if (title !== null) el.setAttribute('title', title);
+    suppressedTitles = null;
+  }
+}
 
 /**
  * #08/#10 du script : la séquence en cours (« scène 3D » puis « schéma »)
@@ -517,7 +633,21 @@ function coachFeed(e: CoachEvent): void {
       openingFeed('didac-done');
     }
   }
-  renderCoach();
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    // Pas d'animation pour qui n'en veut pas : la consigne suivante arrive net.
+    renderCoach();
+    return;
+  }
+  // Temps du « c'est validé » : d'un geste réussi, la bannière d'abord rend
+  // les armes (coche + flash), puis la consigne suivante **entre** en scène.
+  // Un autre rafraîchissement pendant ce temps (changement de niveau…) annule
+  // le flash et peint sans animation — jamais d'attente inutile.
+  flashCoachValidated();
+  window.clearTimeout(coachFlashTimer);
+  coachFlashTimer = window.setTimeout(() => {
+    coachFlashTimer = 0;
+    renderCoach({ animate: true });
+  }, 430);
 }
 
 /**
@@ -582,15 +712,28 @@ function applyCoachLayout(): void {
   coachEl.style.maxHeight = '';
 }
 
-/** Redessine la bannière (consigne + progression + bouton « Passer »). */
-function renderCoach(): void {
+/**
+ * Redessine la bannière (consigne + progression + bouton « Passer »).
+ * `animate` — à l'issue d'un geste réussi : la consigne nouvelle arrive avec
+ * une courte animation d'apparition (le « c'est validé » a été joué avant,
+ * cf. flashCoachValidated ; « Passer » et les rafraîchissements ne l'animent pas).
+ */
+function renderCoach(opts: { animate?: boolean } = {}): void {
   const step = currentLevel().id === 'l1' ? coach.current() : null;
+  window.clearTimeout(coachFlashTimer);
+  coachEl.classList.remove('coach--validated');
   if (coachTargetEl) {
-    coachTargetEl.classList.remove('coach-target');
+    coachTargetEl.classList.remove('coach-target', 'coach-deny');
     coachTargetEl = null;
   }
+  if (coachTargetMenuEl) {
+    coachTargetMenuEl.classList.remove('coach-target-menu');
+    coachTargetMenuEl = null;
+  }
+  coachLockZones = new Set();
   coachEl.replaceChildren();
   coachEl.hidden = !step && !coachObjective;
+  setToolTitlesSuppressed(!!step);
   applyCoachLayout();
   armNudge(step);
   if (!step) {
@@ -653,8 +796,44 @@ function renderCoach(): void {
   if (step.target) {
     coachTargetEl = coachResolveTarget(step.target);
     coachTargetEl?.classList.add('coach-target');
+    if (coachTargetEl) {
+      // Menu contenant (rangée d'outils, panneau caméra) : surbrillance douce.
+      const menu = coachTargetEl.closest('.toolbar, #scene-tools');
+      if (menu && menu !== coachTargetEl) {
+        menu.classList.add('coach-target-menu');
+        coachTargetMenuEl = menu;
+      }
+    }
+  }
+  if (step.lock) {
+    // Le didacticiel est restrictif : seule la cible (et la zone où se vit le
+    // geste, ainsi que les fenêtres ouvertes) répond tant que l'étape court.
+    if (coachTargetEl) coachLockZones.add(coachTargetEl);
+    for (const a of step.allow ?? []) {
+      const el = coachResolveTarget(a);
+      if (el) coachLockZones.add(el);
+    }
   }
   syncGoldHint();
+  if (opts.animate) {
+    // Les enfants entrent tour à tour — jamais le conteneur, centré par sa
+    // propre transform (animer la sienne effacerait le centrage).
+    Array.from(coachEl.children).forEach((ch, i) => {
+      ch.classList.add('coach-arrive');
+      (ch as HTMLElement).style.animationDelay = `${i * 90}ms`;
+    });
+  }
+}
+
+/** Le « c'est validé » : avant de passer à la consigne suivante, la bannière
+ *  en cours prend une coche et un flash brefs (jamais sur « Passer »). */
+function flashCoachValidated(): void {
+  coachEl.classList.add('coach--validated');
+  const mark = document.createElement('span');
+  mark.className = 'coach-valid-mark';
+  mark.setAttribute('aria-hidden', 'true');
+  mark.textContent = '✓';
+  coachEl.appendChild(mark);
 }
 
 /**
@@ -2376,9 +2555,11 @@ function levelNumber(id: string): number {
 /** Page lisible si son niveau pourvoyeur a été réussi au moins une fois, ou si on le joue. */
 function tutorialViewable(i: number): boolean {
   const p = TUTORIAL_PAGES[i]!;
-  // En découverte, seules les pages du niveau pourvoyeur sont accessibles
-  // (il peut en porter plusieurs : toutes ses notions forment la découverte).
-  if (tutorialIntro) return p.levelId === currentLevel().id;
+  // En découverte (ouverture automatique), les pages se déverrouillent **une
+  // à la fois** (docs/prise-en-main.md § 4.2) : seule la page ouverte est
+  // neuve, les précédentes restent feuilletées puisque chacune a été tenue
+  // pour « vue » à son ouverture. Les suivantes ne s'ouvrent qu'à leur tour.
+  if (tutorialIntro) return i === tutorialIdx || progress.tutorial.includes(p.id);
   return progress.tutorial.includes(p.id) || p.levelId === currentLevel().id;
 }
 
@@ -2530,6 +2711,15 @@ function openTutorial(pageId?: string, intro = false): void {
   const wanted = pageId ? TUTORIAL_PAGES.findIndex((p) => p.id === pageId) : -1;
   if (wanted >= 0) {
     tutorialIdx = wanted;
+    // Les pages se déverrouillent au fil de l'eau (§ 4.2) : ouvrir une page
+    // neuve en découverte la tient pour « vue » — « Précédent » peut donc
+    // revenir dessus et la consultation la retrouve, sans attendre que le
+    // niveau soit gagné.
+    const opened = TUTORIAL_PAGES[tutorialIdx]!;
+    if (intro && !progress.tutorial.includes(opened.id)) {
+      progress.tutorial.push(opened.id);
+      saveProgress();
+    }
   } else {
     // Par défaut : la dernière page débloquée (la plus récente des notions vues).
     let last = 0;
@@ -2558,7 +2748,10 @@ function closeTutorial(): void {
 tutorialBtn.addEventListener('click', () => openTutorial());
 $('tutorial-close').addEventListener('click', closeTutorial);
 tutorialModal.addEventListener('click', (e) => {
-  if (e.target === tutorialModal) closeTutorial();
+  // En découverte guidée, clic dehors = RIEN : la leçon en cours ne s'efface
+  // pas d'un effleurement (boutons « Fermer »/« Suivant » et barre d'échap
+  // restent les seules sorties, comme la page l'annonce).
+  if (e.target === tutorialModal && !tutorialIntro) closeTutorial();
 });
 tutorialModal.addEventListener('keydown', (e) => {
   if (e.key !== 'Tab' || !tutorialModal.classList.contains('open')) return;
@@ -2581,9 +2774,13 @@ tutorialModal.addEventListener('keydown', (e) => {
 
 /** Au début d'un niveau pourvoyeur jamais achevé : ses pages s'ouvrent d'elles-mêmes. */
 function maybeAutoOpenTutorial(): void {
-  const page = TUTORIAL_PAGES.find((p) => p.levelId === currentLevel().id);
+  // La première page **encore jamais vue** du niveau (elles se déverrouillent
+  // une à la fois : rejouer le niveau après une ouverture partielle poursuit la
+  // découverte là où elle s'est arrêtée).
+  const page = TUTORIAL_PAGES.find(
+    (p) => p.levelId === currentLevel().id && !progress.tutorial.includes(p.id),
+  );
   if (!page) return;
-  if (progress.tutorial.includes(page.id)) return;
   if (tutorialAutoShown.has(page.id)) return;
   tutorialAutoShown.add(page.id);
   openTutorial(page.id, true);

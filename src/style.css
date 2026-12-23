@@ -256,10 +256,11 @@ select {
 }
 
 /* ——— Invitation dorée du didacticiel schéma (#10, #13) ——— */
+/* Symbole en fantôme : nettement plus estompé que le trait du joueur — on
+   lit une invitation à poser, pas un dessin déjà fait. */
 .sym.gold-trace {
-  opacity: 0.85;
+  opacity: 0.45;
   pointer-events: none;
-  animation: suggested-march 1.2s linear infinite;
 }
 
 .gold-ring {
@@ -399,6 +400,38 @@ select {
   }
 }
 
+/* Le fil doré « façon jeu vidéo » (invitation #13, fil suggéré du drill) :
+   pastilles rondes bien nourries qui marchent lentement, respiration douce.
+   Nourries = visibles de loin, même à travers une fenêtre de récompense ;
+   dorées = l'invitation, jamais l'à-peu-près. La règle suit .suggested-wire
+   (même élément, même spécificité) : c'est elle qui habille le fil doré. */
+.gold-trace-wire {
+  stroke: var(--gold, #ffcd5c);
+  stroke-width: 7;
+  stroke-dasharray: 0.1 13;
+  filter: drop-shadow(0 0 5px rgba(255, 205, 92, 0.8));
+  animation:
+    gold-dots 1.5s linear infinite,
+    gold-breathe 2.6s ease-in-out infinite;
+}
+
+@keyframes gold-dots {
+  to {
+    stroke-dashoffset: -26.2;
+  }
+}
+
+@keyframes gold-breathe {
+  0%,
+  100% {
+    stroke-opacity: 0.62;
+  }
+
+  50% {
+    stroke-opacity: 1;
+  }
+}
+
 .coach-text {
   display: block;
   font-size: 15px;
@@ -475,9 +508,117 @@ select {
   }
 }
 
-/* La surbrillance d'un bouton se pose sur le bouton, pas sur la rangée. */
-.toolbar.tool-coach {
-  border-radius: 14px;
+/* La surbrillance accompagne la cible jusqu'à son menu : le bouton visé se
+   lit dans sa rangée (rangées d'outils, panneau « Ambiance et caméra »). */
+.coach-target-menu {
+  border-radius: 16px;
+  animation: coach-menu-glow 1.5s ease-in-out infinite;
+}
+
+@keyframes coach-menu-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 30%, transparent);
+  }
+
+  50% {
+    box-shadow: 0 0 0 7px color-mix(in srgb, var(--accent) 14%, transparent);
+  }
+}
+
+/* Refus silencieux : le geste n'était pas celui de l'étape, la cible le
+   rappelle d'un tressaillement — aucune punition, aucun message. */
+.coach-deny {
+  animation: coach-deny-shake 0.4s ease-in-out;
+}
+
+@keyframes coach-deny-shake {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+
+  25% {
+    translate: -4px 0;
+  }
+
+  60% {
+    translate: 4px 0;
+  }
+}
+
+/* Le « c'est validé » : la bannière rend les armes (liseré + coche), puis la
+   consigne suivante entre en scène (cf. .coach-arrive). */
+.coach.coach--validated {
+  animation: coach-ok-flash 0.43s ease-out;
+}
+
+.coach-valid-mark {
+  position: absolute;
+  top: -13px;
+  right: -6px;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--ok, #2e9e5b);
+  color: #fff;
+  font-size: 17px;
+  font-weight: 800;
+  box-shadow: 0 3px 10px rgb(0 0 0 / 0.35);
+  animation: coach-ok-mark 0.43s ease-out both;
+}
+
+@keyframes coach-ok-flash {
+  0% {
+    box-shadow: 0 6px 22px rgb(0 0 0 / 0.35);
+  }
+
+  45% {
+    box-shadow:
+      0 0 0 3px color-mix(in srgb, var(--accent) 85%, transparent),
+      0 6px 22px rgb(0 0 0 / 0.35);
+  }
+
+  100% {
+    box-shadow: 0 6px 22px rgb(0 0 0 / 0.2);
+  }
+}
+
+@keyframes coach-ok-mark {
+  0% {
+    scale: 0.3;
+    opacity: 0;
+  }
+
+  55% {
+    scale: 1.18;
+    opacity: 1;
+  }
+
+  100% {
+    scale: 1;
+    opacity: 1;
+  }
+}
+
+/* Entrée de la consigne suivante : chaque morceau de la bannière arrive à son
+   tour. On anime les enfants, jamais #coach (centré par sa propre transform). */
+.coach-arrive {
+  animation: coach-arrive-in 0.34s ease-out both;
+}
+
+@keyframes coach-arrive-in {
+  from {
+    opacity: 0;
+    translate: 0 9px;
+  }
+
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
 }
 
 /* Petit écran : le bandeau est plus haut (titre sur deux lignes, jusqu'à

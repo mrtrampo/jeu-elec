@@ -36,11 +36,14 @@ describe('coach : le parcours guidé', () => {
       expect(s.text.length).toBeGreaterThan(10);
       expect(s.accepts).toBeTypeOf('function');
     }
-    // les zones à mettre en avant couvrent boîte, réserve, plan et outils
+    // les zones à mettre en avant couvrent boîte, réserve, plan et boutons
+    // précis des rangées (plus la rangée entière : l'étape désigne le bouton).
     const targets = new Set(steps.map((s) => s.target));
-    for (const t of ['scene', 'palette', 'board', 'edit'] as const) {
+    for (const t of ['scene', 'palette', 'board', 'tool-erase', 'tool-wire'] as const) {
       expect(targets.has(t), t).toBe(true);
     }
+    // Le parcours est restrictif : chaque étape verrouille le plateau.
+    for (const s of steps) expect(s.lock, s.text).toBe(true);
   });
 
   it('avance exactement sur le geste attendu, étape par étape', () => {
@@ -101,7 +104,10 @@ describe('coach #08 : la séquence « scène 3D » du script d’ouverture', () 
   it('six gestes, six commandes, avec leurs cibles à surligner', () => {
     const steps = sceneCoachSteps();
     expect(steps.length).toBe(6);
-    for (const s of steps) expect(s.text.length).toBeGreaterThan(10);
+    for (const s of steps) {
+      expect(s.text.length).toBeGreaterThan(10);
+      expect(s.lock, s.text).toBe(true); // la séquence vécue est restrictive
+    }
     expect(steps.map((s) => s.target)).toEqual([
       'scene',
       'scene',
@@ -181,10 +187,35 @@ describe('coach #10 : le didacticiel schéma du script d’ouverture', () => {
     }
   });
 
-  it('les cibles surlignées couvrent languette, poignée, plan, réserve et édition', () => {
+  it('les cibles surlignées désignent le bouton précis, pas la rangée entière', () => {
     const targets = new Set(schemaCoachSteps().map((s) => s.target));
-    for (const t of ['toggle', 'grip', 'board', 'palette', 'edit'] as const) {
+    for (
+      const t of [
+        'toggle',
+        'grip',
+        'board',
+        'tool-lamp',
+        'tool-select',
+        'btn-rotate',
+        'tool-wire',
+        'tool-erase',
+        'btn-clear',
+      ] as const
+    ) {
       expect(targets.has(t), t).toBe(true);
+    }
+    expect(targets.has('edit'), 'la rangée entière ne se surligne plus').toBe(false);
+  });
+
+  it('le drill est restrictif : chaque étape verrouille, et le plan reste permis quand le geste s’y vit', () => {
+    for (const s of schemaCoachSteps()) expect(s.lock, s.text).toBe(true);
+    // Étapes « bouton » dont le geste se finit sur le plan : le plan doit
+    // rester autorisé, sinon le verrou enfermerait le joueur hors de son geste.
+    const buttonThenBoard = ['tool-lamp', 'btn-rotate', 'tool-wire'];
+    for (const s of schemaCoachSteps()) {
+      if (s.target && buttonThenBoard.includes(s.target)) {
+        expect((s.allow ?? []).includes('board'), s.text).toBe(true);
+      }
     }
   });
 
@@ -297,6 +328,9 @@ describe('coach #16 : le didacticiel de la fenêtre de résultat', () => {
     expect(steps.length).toBe(6);
     for (const [i, s] of steps.entries()) {
       expect(s.text.length, `étape ${i}`).toBeGreaterThan(10);
+      // Volontairement **non verrouillée** : la fenêtre de résultat reste
+      // manipulable librement (fermer au clic dehors est l'un des gestes).
+      expect(s.lock, `étape ${i} ne doit pas verrouiller`).toBeFalsy();
       // Chaque étape n'accepte que SON geste, et refuse les autres.
       expect(s.accepts(happy[i]!), `étape ${i}`).toBe(true);
       for (const [j, e] of happy.entries()) {

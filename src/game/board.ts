@@ -26,7 +26,7 @@ const HEIGHT = MARGIN * 2 + (ROWS - 1) * CELL;
 /** L'espace de routage déborde d'un cran autour de la grille. */
 const RING = 1;
 
-type Tool = ComponentKind | 'wire' | 'erase' | 'select';
+export type Tool = ComponentKind | 'wire' | 'erase' | 'select';
 
 /** Composants à poser depuis la palette (quantités limitées par niveau).
  *  L'ordre est canonique : pile, interrupteurs, lampes. L'outil Fil rejoint la
@@ -124,6 +124,9 @@ export class Board {
   private gComps!: SVGGElement;
   private gOverlay!: SVGGElement;
   private buttons = new Map<Tool, HTMLButtonElement>();
+  /** Boutons d'action de la rangée d'édition (non outils) : « Tourner »,
+   *  « Tout effacer » — désignés par le didacticiel pour la surbrillance. */
+  private actionBtns = new Map<'rotate' | 'clear', HTMLButtonElement>();
 
   constructor(
     svg: SVGSVGElement,
@@ -187,6 +190,17 @@ export class Board {
   showGoldTrace(trace: GoldTrace | null): void {
     this.goldTrace = trace;
     this.render();
+  }
+
+  /** Bouton de la réserve ou de la rangée d'édition pour un outil (surbrillance
+   *  du didacticiel : on éclaire le bouton précis que la consigne désigne). */
+  toolButton(tool: Tool): HTMLButtonElement | null {
+    return this.buttons.get(tool) ?? null;
+  }
+
+  /** Bouton d'action « Tourner » ou « Tout effacer » (même usage). */
+  actionButton(which: 'rotate' | 'clear'): HTMLButtonElement | null {
+    return this.actionBtns.get(which) ?? null;
   }
 
   exportSchematic(): Schematic {
@@ -387,15 +401,24 @@ export class Board {
     this.paletteBtns.set('wire', { btn: wireBtn, badge: wireBadge, sym: wireSym as HTMLElement, infinite: true });
     // Outils d'édition, dans l'ordre du geste : choisir → tourner →
     // gommer → tout effacer.
-    const edits: Array<{ thumb: string; label: string; hint: string; tool?: Tool; cls?: string; act?: () => void }> = [
+    const edits: Array<{
+      thumb: string;
+      label: string;
+      hint: string;
+      tool?: Tool;
+      cls?: string;
+      act?: () => void;
+      action?: 'rotate' | 'clear';
+    }> = [
       { thumb: 'select', label: 'Sélection', hint: 'Déplacer un fil ou un symbole (glisser, ou clic puis clic)', tool: 'select' },
-      { thumb: 'rotate', label: 'Tourner', hint: 'Tourner le symbole (r, ou les flèches ← →)', act: () => this.rotate() },
+      { thumb: 'rotate', label: 'Tourner', hint: 'Tourner le symbole (r, ou les flèches ← →)', act: () => this.rotate(), action: 'rotate' },
       { thumb: 'erase', label: 'Gomme', hint: 'Effacer un élément', tool: 'erase' },
       {
         thumb: 'clear',
         label: 'Tout effacer',
         hint: 'Effacer tout le schéma',
         cls: 'tool-danger',
+        action: 'clear',
         act: () => {
           const had = this.components.length > 0 || this.wires.length > 0;
           this.components = [];
@@ -417,6 +440,7 @@ export class Board {
       });
       toolbars.edit.appendChild(btn);
       if (e.tool) this.buttons.set(e.tool, btn);
+      if (e.action) this.actionBtns.set(e.action, btn);
     }
     this.setTool(this.tool);
     this.syncPaletteOrientation();
