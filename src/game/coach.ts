@@ -11,7 +11,16 @@
  * des doigts près, la machine attend son geste et « Passer » termine tout.
  */
 
-export type CoachEventKind = 'click-part' | 'orbit' | 'toggle-lamp' | 'place' | 'erase' | 'tool';
+export type CoachEventKind =
+  | 'click-part'
+  | 'orbit'
+  | 'zoom'
+  | 'reset-view'
+  | 'backdrop'
+  | 'toggle-lamp'
+  | 'place'
+  | 'erase'
+  | 'tool';
 
 export interface CoachEvent {
   kind: CoachEventKind;
@@ -19,11 +28,13 @@ export interface CoachEvent {
   tool?: string;
 }
 
+export type CoachTarget = 'scene' | 'palette' | 'board' | 'edit' | 'reset' | 'backdrop' | null;
+
 export interface CoachStep {
   /** Consigne affichée à la bannière. */
   text: string;
-  /** Zone de l'interface à faire clignoter (résolue en sélecteur par main.ts). */
-  target: 'scene' | 'palette' | 'board' | 'edit' | null;
+  /** Zone de l'interface à faire clignoter (résolue en élément par main.ts). */
+  target: CoachTarget;
   /** Le geste qui clôt cette étape. */
   accepts(e: CoachEvent): boolean;
 }
@@ -79,6 +90,49 @@ export function coachSteps(): CoachStep[] {
       text: 'Ne reste qu’à câbler : prends le Fil et relie les bornes. À toi de jouer !',
       target: 'edit',
       accepts: (e) => toolIs(e, 'wire'),
+    },
+  ];
+}
+
+/**
+ * #08 du script d'ouverture : le didacticiel **scène 3D**, piloté par la
+ * machine d'ouverture (docs/prise-en-main.md § 4). Les six commandes du
+ * monde physique, vécues du premier coup : pivoter, zoomer, dévisser,
+ * revisser, recentrer la vue, changer l'ambiance. Comme pour le parcours
+ * historique, le joueur fait le geste au lieu de le lire ; « Passer » reste
+ * disponible (une ligne d'objectif prend alors le relais, côté main.ts).
+ */
+export function sceneCoachSteps(): CoachStep[] {
+  return [
+    {
+      text: 'Pivote la vue : fais glisser la souris (ou un doigt) sur la scène.',
+      target: 'scene',
+      accepts: (e) => e.kind === 'orbit',
+    },
+    {
+      text: 'Zoom et dézoome : molette de la souris, ou deux doigts pincés.',
+      target: 'scene',
+      accepts: (e) => e.kind === 'zoom',
+    },
+    {
+      text: 'Clique l’ampoule : dévissée, elle s’éteint.',
+      target: 'scene',
+      accepts: (e) => e.kind === 'toggle-lamp',
+    },
+    {
+      text: 'Clique-la encore : revisserie, elle repart.',
+      target: 'scene',
+      accepts: (e) => e.kind === 'toggle-lamp',
+    },
+    {
+      text: 'Besoin de souffler ? Le bouton « Vue initiale » recentre la caméra.',
+      target: 'reset',
+      accepts: (e) => e.kind === 'reset-view',
+    },
+    {
+      text: 'Et pour le plaisir, change l’ambiance de l’atelier.',
+      target: 'backdrop',
+      accepts: (e) => e.kind === 'backdrop',
     },
   ];
 }

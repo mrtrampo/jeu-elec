@@ -3,7 +3,7 @@
 // et ignore tout le reste — une fausse manipulation ne doit jamais la
 // faire avancer ni la bloquer.
 import { describe, expect, it } from 'vitest';
-import { Coach, coachSteps, type CoachEvent } from '../src/game/coach';
+import { Coach, coachSteps, sceneCoachSteps, type CoachEvent } from '../src/game/coach';
 
 const ev = (kind: CoachEvent['kind'], tool?: string): CoachEvent => ({ kind, tool });
 
@@ -76,5 +76,63 @@ describe('coach : le parcours guidé', () => {
     happyPath.slice(0, 3).forEach((e) => coach.feed(e));
     expect(coach.index).toBe(3);
     expect(coach.done).toBe(false);
+  });
+});
+
+describe('coach #08 : la séquence « scène 3D » du script d’ouverture', () => {
+  /** Les six commandes vécues dans l’ordre du scénario. */
+  const happy: CoachEvent[] = [
+    ev('orbit'),
+    ev('zoom'),
+    ev('toggle-lamp'),
+    ev('toggle-lamp'),
+    ev('reset-view'),
+    ev('backdrop'),
+  ];
+
+  it('six gestes, six commandes, avec leurs cibles à surligner', () => {
+    const steps = sceneCoachSteps();
+    expect(steps.length).toBe(6);
+    for (const s of steps) expect(s.text.length).toBeGreaterThan(10);
+    expect(steps.map((s) => s.target)).toEqual([
+      'scene',
+      'scene',
+      'scene',
+      'scene',
+      'reset',
+      'backdrop',
+    ]);
+  });
+
+  it('chaque geste ferme exactement l’étape attendue', () => {
+    const coach = new Coach(sceneCoachSteps());
+    happy.forEach((e, i) => {
+      expect(coach.index).toBe(i);
+      expect(coach.feed(e), `étape ${i} : ${sceneCoachSteps()[i]!.text}`).toBe(true);
+    });
+    expect(coach.done).toBe(true);
+    expect(coach.current()).toBeNull();
+  });
+
+  it('les gestes hors étape n’avancent rien (ni zoom avant orbite, ni clic)', () => {
+    const coach = new Coach(sceneCoachSteps());
+    expect(coach.feed(ev('zoom'))).toBe(false); // pas avant d'avoir pivoté
+    expect(coach.feed(ev('toggle-lamp'))).toBe(false);
+    expect(coach.feed(ev('orbit'))).toBe(true);
+    expect(coach.feed(ev('click-part'))).toBe(false);
+    happy.slice(1, 5).forEach((e) => coach.feed(e));
+    expect(coach.index).toBe(5);
+    // L'ambiance attend son sélecteur : tourner la vue ne suffit pas.
+    expect(coach.feed(ev('orbit'))).toBe(false);
+    expect(coach.feed(ev('backdrop'))).toBe(true);
+    expect(coach.done).toBe(true);
+  });
+
+  it('« Passer » rend la main immédiatement', () => {
+    const coach = new Coach(sceneCoachSteps());
+    coach.feed(ev('orbit'));
+    coach.skip();
+    expect(coach.done).toBe(true);
+    expect(coach.feed(ev('zoom'))).toBe(false);
   });
 });

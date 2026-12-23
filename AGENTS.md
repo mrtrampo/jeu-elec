@@ -114,28 +114,43 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   tourner la vue, prendre un outil, poser, gommer) présenté par la bannière
   `#coach` au premier passage au niveau 1, jusqu'à « terminé ou passé »
   (`progress.coach` ; réussir l1 le marque terminé, le reset complet le remet à
-  zéro). main.ts fabrique les événements (`onAction` du board, `onOrbit` de la
-  scène 3D, callbacks de clic) et surligne la cible ; la machine, pure, ne fait
-  que reconnaître le geste attendu. Les pages « scène 3D » et « Tracer le
-  schéma » du tutoriel sont le mode d'emploi écrit de ce parcours.
+  zéro). main.ts fabrique les événements (`onAction` du board, `onOrbit`/`onZoom`
+  de la scène 3D — le zoom 3D accepte désormais la molette **et** le pincement
+  deux doigts, callback `onZoom` commun —, callbacks de clic) et surligne la
+  cible ; la machine, pure, ne fait que reconnaître le geste attendu. Les pages
+  « scène 3D » et « Tracer le schéma » du tutoriel sont le mode d'emploi écrit
+  de ce parcours. **Pendant
+  l'étape `didac-scene` du script d'ouverture**, la bannière est occupée par la
+  séquence `sceneCoachSteps()` (six commandes vécues : orbite, zoom, dévisser,
+  revisser, « Vue initiale », ambiance — cibles `reset`/`backdrop`) ; « Passer »
+  y reste permis mais laisse une **ligne d'objectif** (`coach-objective`, tenue
+  jusqu'au geste attendu, `CoachStep.accepts` la reconnaît) et le script
+  enchaîne quand même (`didac-done`).
 - **Script d'ouverture** (`src/game/opening.ts`, machine pure ; spec canonique :
   `docs/prise-en-main.md` § 4) : avant le premier circuit, l1 se découvre —
-  plateau rangé (#00), pages du tutoriel enchaînées (#01/#03/#05/#07, ouverture
-  en mode découverte) et vitrines 3D « objet trouvé » (#02/#04, socle de laiton
-  au centre, `showOpeningVitrine`, seul sujet du cadrage), puis montage du
-  premier circuit (#06, `playMontage`, `MONTAGE_MS`). L'étape vit `progress.opening`
-  (`off` pour une sauvegarde née avant le script, `done` à la réussite de l1 ou
-  à la fermeture de #07) ; chaque étape démarre **à la fermeture de la
-  précédente** (`openingFeed('tutorial-closed' | 'vitrine-closed' |
-  'montage-done')`, les événements mal placés sont ignorés — testés). Pendant
-  le script : calque `#vitrine` (z-index 25, le plan de schéma laisse orbiter),
-  panneau de tracé **`tucked`** (même mécanisme que la célébration, desktop
-  compris ; retour en glisse au `done`, sauf si la modale de résultat reprend —
-  `applyOpeningStage({ panelReturn: false })` dans `runCheck`), bouton Indices
-  masqué (#13), aucune carte de récompense (`schedulePrizeFlush` muet), ancien
-  coach neutralisé (`progress.coach = true`). Les E2E qui mesurent primes et
-  poignée au niveau 1 seedent `opening: 'done', coach: true`. Hooks dev E2E :
-  `__opening`, `__openingFeed` ; suites `e2e-opening.mjs` +
+  plateau rangé (#00), pages du tutoriel enchaînées (#01/#03/#05/#07/#09,
+  ouverture en mode découverte) et vitrines 3D « objet trouvé » (#02/#04, socle
+  de laiton au centre, `showOpeningVitrine`, seul sujet du cadrage), montage du
+  premier circuit (#06, `playMontage`, `MONTAGE_MS`) puis didacticiel guidé
+  scène 3D (#08, `didac-scene`, les six commandes vécues — le circuit monté
+  reste visible de #06 à #09, flag `circuitMounted`). L'étape vit
+  `progress.opening` (`off` pour une sauvegarde née avant le script, `done` à
+  la réussite de l1 ou à la fermeture de #09) ; chaque étape démarre **à la
+  fermeture de la précédente** (`openingFeed('tutorial-closed' |
+  'vitrine-closed' | 'montage-done' | 'didac-done')`, les événements mal placés
+  sont ignorés — testés). Pendant le script : calque `#vitrine` (z-index 25, le
+  plan de schéma laisse orbiter), panneau de tracé **`tucked`** (même mécanisme
+  que la célébration, desktop compris ; retour en glisse au `done`, sauf si la
+  modale de résultat reprend — `applyOpeningStage({ panelReturn: false })` dans
+  `runCheck`), bouton Indices masqué (#13), aucune carte de récompense
+  (`schedulePrizeFlush` muet), ancien coach neutralisé (`progress.coach = true`).
+  À #08 la bannière s'épingle dans la **zone réservée du panneau** (desktop +
+  colonnes seulement, `panelDockRect` : rect du panneau `tucked` dont on annule
+  le `translateX(115%)` — `#schema-panel` est fixe et frère de `#scene`,
+  jamais d'`offsetParent` ici) et la 3D se cadre « panneau déployé »
+  (`coachReservesPanel`). Les E2E qui mesurent primes et poignée au niveau 1
+  seedent `opening: 'done', coach: true`. Hooks dev E2E : `__opening`,
+  `__openingFeed` ; suites `e2e-opening.mjs`, `e2e-didac.mjs` +
   `e2e-opening-success.mjs`.
 - L'**album de collection** (`src/game/collection.ts`, UI dans `src/main.ts`) : les
   jalons sont les « premières fois » matérielles de la campagne (2ᵉ…4ᵉ douille,

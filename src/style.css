@@ -193,6 +193,38 @@ select {
   display: none;
 }
 
+/* #08 : la consigne s'affiche dans la zone qu'occuperait le panneau de tracé
+   (effacé mais réservé) — position dictée par main.ts, là où l'élève dessinera. */
+.coach.coach--panel-zone {
+  top: auto;
+  bottom: auto;
+  transform: none;
+  width: auto;
+  max-width: none;
+  text-align: left;
+  overflow-y: auto;
+  animation: coach-in-zone 0.22s ease-out;
+}
+
+@keyframes coach-in-zone {
+  from {
+    opacity: 0;
+    transform: translateX(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Ligne d'objectif laissée par « Passer » (arbitrage § 4.3-③) : discrète,
+   tenue jusqu'au geste attendu. */
+.coach-objective {
+  margin: 0;
+  font-size: 14px;
+  color: #dbe8ff;
+}
+
 /* ——— Carte d'accompagnement (élève qui bute en boucle, main.ts) ——— */
 .coach-card {
   position: fixed;

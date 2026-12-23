@@ -8,8 +8,9 @@
  * Étapes réalisées ici (tronçon B) : #01 tutoriel « But du jeu », #02 vitrine
  * de la pile, #03 tutoriel « La pile », #04 vitrine de l'ampoule, #05
  * tutoriel « L'ampoule », #06 montage 3 s du premier circuit, #07 tutoriel
- * « Circuit électrique ». Les didacticiels guidés #08+ s'inséreront entre
- * `tuto-circuit` et `done` (tronçons C-E) ; les niveaux 2-4 (#17-#24)
+ * « Circuit électrique », #08 didacticiel guidé scène 3D (les six commandes,
+ * voir coach.ts) et #09 tutoriel « Scène 3D ». Le didacticiel schéma #10+
+ * prolongera `tuto-scene3d` (tronçons D-E) ; les niveaux 2-4 (#17-#24)
  * prolongeront la suite (tronçon F).
  */
 
@@ -30,6 +31,10 @@ export type OpeningStep =
   | 'montage'
   /** #07 — page « Le circuit électrique ». */
   | 'tuto-circuit'
+  /** #08 — didacticiel guidé scène 3D : six gestes vécus (coach.ts). */
+  | 'didac-scene'
+  /** #09 — page « Scène 3D » : les commandes viennent d'être vécues. */
+  | 'tuto-scene3d'
   /** Script terminé (ne se rejoue pas, même après « Recommencer »). */
   | 'done';
 
@@ -45,6 +50,8 @@ const ALL_STEPS: readonly OpeningStep[] = [
   'tuto-ampoule',
   'montage',
   'tuto-circuit',
+  'didac-scene',
+  'tuto-scene3d',
   'done',
 ];
 
@@ -54,7 +61,9 @@ export type OpeningEvent =
   /** Le joueur ferme la vitrine (« Continuer »). */
   | 'vitrine-closed'
   /** L'animation de montage est terminée. */
-  | 'montage-done';
+  | 'montage-done'
+  /** Le didacticiel guidé #08 est terminé ou passé (ligne d'objectif posée). */
+  | 'didac-done';
 
 /** Transitions canoniques : un événement qui ne colle pas à l'étape ne fait rien. */
 const NEXT: Partial<Record<OpeningStep, Partial<Record<OpeningEvent, OpeningStep>>>> = {
@@ -64,7 +73,9 @@ const NEXT: Partial<Record<OpeningStep, Partial<Record<OpeningEvent, OpeningStep
   'vitrine-ampoule': { 'vitrine-closed': 'tuto-ampoule' },
   'tuto-ampoule': { 'tutorial-closed': 'montage' },
   montage: { 'montage-done': 'tuto-circuit' },
-  'tuto-circuit': { 'tutorial-closed': 'done' },
+  'tuto-circuit': { 'tutorial-closed': 'didac-scene' },
+  'didac-scene': { 'didac-done': 'tuto-scene3d' },
+  'tuto-scene3d': { 'tutorial-closed': 'done' },
 };
 
 /** Étape suivante si `event` claque à l'étape courante ; sinon l'étape inchangée. */
@@ -95,6 +106,8 @@ export function openingTutorialPage(step: OpeningStep): string | null {
       return 'lampe';
     case 'tuto-circuit':
       return 'circuit';
+    case 'tuto-scene3d':
+      return 'scene3d';
     default:
       return null;
   }

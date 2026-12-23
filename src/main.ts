@@ -12,7 +12,7 @@ import type { ComponentKind, SimState } from './game/types';
 import { componentCounts, samePoint, type Point, type Schematic } from './game/graph';
 import { validateSchematic } from './game/validate';
 import { complexityBreakdown, firstUnsolvedIndex, isAccessible } from './game/progression';
-import { Coach, coachSteps, TUTORIAL_LINK_ICONS, type CoachEvent } from './game/coach';
+import { Coach, coachSteps, sceneCoachSteps, TUTORIAL_LINK_ICONS, type CoachEvent, type CoachStep, type CoachTarget } from './game/coach';
 import { TUTORIAL_PAGES } from './tutorial/pages';
 import { disposeTutorial3D, mountTutorial3D } from './tutorial/view3d';
 import { burstConfetti } from './game/confetti';
@@ -299,28 +299,106 @@ let checkState: CheckState = 'count';
  * joueur n'est jamais bloqué : tout le reste de l'interface reste utilisable.
  */
 const coachEl = $('coach');
-const coach = new Coach(coachSteps());
+let coach = new Coach(coachSteps());
 if (progress.coach) coach.skip();
+/** Séquence logée dans la bannière : historique (hors script) ou scène #08. */
+let coachSeqKind: 'legacy' | 'scene' = 'legacy';
+/** #08 : ligne d'objectif laissée par « Passer », tenue jusqu'au geste attendu. */
+let coachObjective: CoachStep | null = null;
+/** #08 : la 3D se centre « panneau déployé » alors que le panneau reste effacé. */
+let coachReservesPanel = false;
 // Carte d'accompagnement : le conseil affiché quand l'élève bute en boucle.
 const coachCardEl = $('coach-card');
 
 /** Zone attendue par l'étape → élément à mettre en avant. */
-const COACH_TARGETS: Record<'scene' | 'palette' | 'board' | 'edit', Element> = {
+const COACH_TARGETS: Record<Exclude<CoachTarget, null>, Element> = {
   scene: scenePane,
   palette: $('tools-palette'),
   board: $('board'),
   edit: $('tools-edit'),
+  reset: $('reset-view-btn'),
+  backdrop: $('backdrop-select'),
 };
 let coachTargetEl: Element | null = null;
 
+/**
+ * #08 du script : la séquence « scène 3D » prend la bannière pendant son
+ * étape, puis rend la main à la séquence historique. Appelé à chaque mise à
+ * jour de l'étape (idempotent).
+ */
+function syncCoachSequence(): void {
+  const wantScene = progress.opening === 'didac-scene' && currentLevel().id === 'l1';
+  if (wantScene === (coachSeqKind === 'scene')) return;
+  if (wantScene) {
+    coach = new Coach(sceneCoachSteps());
+    coachSeqKind = 'scene';
+  } else {
+    coach = new Coach(coachSteps());
+    if (progress.coach) coach.skip();
+    coachSeqKind = 'legacy';
+  }
+  coachReservesPanel = wantScene;
+}
+
 /** Passe un geste à la machine ; à l'étape près, rien ne se passe. */
 function coachFeed(e: CoachEvent): void {
+  if (coachObjective && coachObjective.accepts(e)) {
+    // Le geste « passé en ligne d'objectif » vient d'être fait : rangé.
+    coachObjective = null;
+    renderCoach();
+  }
   if (coach.done || !coach.feed(e)) return;
   if (coach.done) {
     progress.coach = true;
     saveProgress();
+    // #08 terminé par le geste : place au tutoriel « Scène 3D » (#09).
+    if (progress.opening === 'didac-scene') openingFeed('didac-done');
   }
   renderCoach();
+}
+
+/**
+ * Boîte qu'occuperait le panneau de tracé **déployé** : pendant qu'il est
+ * `tucked` il est poussé hors écran (en colonnes : translateX(115 %), en
+ * empilé : translateY) ; on annule le décalage horizontal pour retrouver sa
+ * vraie place. `#schema-panel` est en position fixe et frère de la scène :
+ * offsetLeft/offsetParent ne diraient rien, d'où le rect + transform.
+ */
+function panelDockRect(): { left: number; top: number; width: number } | null {
+  const r = schemaPanel.getBoundingClientRect();
+  if (r.width === 0) return null;
+  const tucked = schemaPanel.classList.contains('tucked');
+  const shiftedX = tucked && document.documentElement.dataset['flow'] !== 'stack';
+  return { left: shiftedX ? r.left - 1.15 * r.width : r.left, top: r.top, width: r.width };
+}
+
+/**
+ * #08 : la bannière déménage dans la zone qu'occuperait le panneau de tracé
+ * (effacé mais réservé), là où l'élève dessinera bientôt. En disposition
+ * empilée ou sur téléphone, le bandeau habituel convient : on ne le déménage
+ * pas.
+ */
+function applyCoachLayout(): void {
+  const root = document.documentElement;
+  const zone =
+    coachSeqKind === 'scene' && !coachEl.hidden &&
+    root.dataset['ui'] !== 'phone' &&
+    root.dataset['flow'] !== 'stack'
+      ? panelDockRect()
+      : null;
+  if (zone) {
+    coachEl.classList.add('coach--panel-zone');
+    coachEl.style.left = `${zone.left + 12}px`;
+    coachEl.style.top = `${zone.top + 12}px`;
+    coachEl.style.width = `${Math.max(220, zone.width - 24)}px`;
+    coachEl.style.maxHeight = `${Math.max(140, window.innerHeight - zone.top - 26)}px`;
+  } else {
+    coachEl.classList.remove('coach--panel-zone');
+    coachEl.style.left = '';
+    coachEl.style.top = '';
+    coachEl.style.width = '';
+    coachEl.style.maxHeight = '';
+  }
 }
 
 /** Redessine la bannière (consigne + progression + bouton « Passer »). */
@@ -331,8 +409,18 @@ function renderCoach(): void {
     coachTargetEl = null;
   }
   coachEl.replaceChildren();
-  coachEl.hidden = !step;
-  if (!step) return;
+  coachEl.hidden = !step && !coachObjective;
+  applyCoachLayout();
+  if (!step) {
+    if (coachObjective) {
+      // « Passé » mais pas encore fait : une ligne d'objectif tisse le lien.
+      const line = document.createElement('p');
+      line.className = 'coach-objective';
+      line.textContent = `🎯 ${coachObjective.text}`;
+      coachEl.append(line);
+    }
+    return;
+  }
   const text = document.createElement('span');
   text.className = 'coach-text';
   text.textContent = step.text;
@@ -351,9 +439,18 @@ function renderCoach(): void {
   skip.type = 'button';
   skip.textContent = 'Passer le didacticiel';
   skip.addEventListener('click', () => {
-    coach.skip();
-    progress.coach = true;
-    saveProgress();
+    if (coachSeqKind === 'scene') {
+      // Arbitrage § 4.3-③ : on peut passer #08, mais la ligne d'objectif
+      // reste affichée jusqu'au geste attendu et le script enchaîne.
+      const cur = coach.current();
+      coachObjective = cur; // la ligne garde l'étape : elle s'efface à son geste
+      coach.skip();
+      openingFeed('didac-done');
+    } else {
+      coach.skip();
+      progress.coach = true;
+      saveProgress();
+    }
     renderCoach();
   });
   row.append(dots, skip);
@@ -541,6 +638,12 @@ function computeViewFocus(panelAway: boolean): ViewFocus {
   const w = window.innerWidth;
   const h = window.innerHeight;
   const rightDock = document.documentElement.dataset['flow'] !== 'stack';
+  if (coachReservesPanel && rightDock && document.documentElement.dataset['ui'] !== 'phone') {
+    // #08 : la scène se centre « panneau déployé » alors que le panneau reste
+    // effacé — le texte du didacticiel occupe exactement cette zone réservée.
+    const dock = panelDockRect();
+    if (dock) return { x: dock.left / 2 / w - 0.5, y: 0, w: Math.max(0.15, dock.left / w), h: 1 };
+  }
   if (panelAway) {
     const bandTop = rightDock ? 0 : headBottomPx; // sous le bandeau, sinon plein écran
     return { x: 0, y: 0.5 - (bandTop + h) / 2 / h, w: 1, h: Math.max(0.15, (h - bandTop) / h) };
@@ -582,6 +685,7 @@ function relayoutView(): void {
   requestAnimationFrame(() => {
     relayoutQueued = false;
     applyUiLayout();
+    applyCoachLayout();
     updateViewFocus();
   });
 }
@@ -868,6 +972,7 @@ function buildScene(): void {
     onToggleSwitch: (id) => flipSwitch(id),
     onToggleLamp: (id) => flipLamp(id),
     onOrbit: () => coachFeed({ kind: 'orbit' }),
+    onZoom: () => coachFeed({ kind: 'zoom' }),
     onComponentClick: () => {
       coachFeed({ kind: 'click-part' });
       if (!solved) setStatus('Continue à observer : ton schéma se vérifie tout seul dès qu’il est complet.', '');
@@ -1009,6 +1114,7 @@ function setLevel(next: number): void {
     runCheck(board.exportSchematic(), true);
   }
   resetPrizes(); // les file et carte d'un niveau quitté ne suivent pas
+  coachObjective = null; // la ligne d'objectif #08 ne suit pas au niveau suivant
   harvestCollectibles();
   checkAchievements({}, 'hold'); // paliers d'étapes : le simple fait d'atteindre le niveau compte
   applyOpeningStage();
@@ -1514,6 +1620,7 @@ function applyTheme(name: BackdropName): void {
 backdropSelect.value = progress.backdrop ?? 'atelier';
 applyTheme(backdropSelect.value as BackdropName);
 backdropSelect.addEventListener('change', () => {
+  coachFeed({ kind: 'backdrop' });
   const name = backdropSelect.value as BackdropName;
   progress.backdrop = name;
   saveProgress();
@@ -1959,7 +2066,13 @@ function applyOpeningStage(opts: { panelReturn?: boolean } = {}): void {
     coach.skip();
     saveProgress();
   }
-  scene?.setOpeningVoid(active && step !== 'tuto-circuit');
+  // #08 : la séquence « scène 3D » occupe la bannière le temps de son étape.
+  syncCoachSequence();
+  renderCoach();
+  // Plateau rangé jusqu'au montage compris ; le circuit monté reste visible
+  // des étapes suivantes (#07 en tutos, #08 en gestes, #09 en fiche).
+  const circuitMounted = step === 'tuto-circuit' || step === 'didac-scene' || step === 'tuto-scene3d';
+  scene?.setOpeningVoid(active && !circuitMounted);
   scene?.showOpeningVitrine(null);
   vitrineEl.hidden = true;
   window.clearTimeout(openingVitrineTimer);
@@ -1993,6 +2106,8 @@ function applyOpeningStage(opts: { panelReturn?: boolean } = {}): void {
     followPanelReturn();
   }
   openingWasActive = active;
+  // La zone réservée (focus 3D, texte épinglé) suit l'étape, pas que le panneau.
+  relayoutView();
 }
 
 /** Un événement du script claque : on avance — ou rien, si l'étape l'ignore. */
@@ -2734,7 +2849,10 @@ levelsBtn.addEventListener('click', openLevelModal);
 hintBtn.addEventListener('click', showHint);
 nextBtn.addEventListener('click', () => gotoNextLevel());
 restartBtn.addEventListener('click', restartLevel);
-$('reset-view-btn').addEventListener('click', () => scene?.resetView());
+$('reset-view-btn').addEventListener('click', () => {
+  coachFeed({ kind: 'reset-view' });
+  scene?.resetView();
+});
 
 // --- repliage téléphone -------------------------------------------------------
 

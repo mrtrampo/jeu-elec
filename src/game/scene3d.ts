@@ -186,6 +186,8 @@ export function createScene3D(
     onComponentClick(id: string): void;
     /** Le joueur a réellement fait tourner ou zoomer la vue (didacticiel). */
     onOrbit?(): void;
+    /** Le joueur a zoomé/dézoomé (molette ou pincement) : didacticiel #08. */
+    onZoom?(): void;
     render?: (elapsed: number, dt: number) => void;
     backdrop: BackdropName;
   },
@@ -1551,23 +1553,51 @@ export function createScene3D(
     return obj;
   }
 
-  let dragging: { mode: 'orbit'; x: number; y: number } | null = null;
+  let dragging: { mode: 'orbit'; x: number; y: number } | { mode: 'pinch'; dist: number } | null = null;
   const downPos = { x: 0, y: 0 };
   let moved = false;
+  /** Doigts actifs : au-delà d'un seul, l'orbite cède la place au pincement. */
+  const touches = new Map<number, { x: number; y: number }>();
 
   function onPointerDown(e: PointerEvent): void {
     skipDiscovery(); // la main du joueur passe avant la mise en scène
     viewAnim = null; // la main du joueur reprend le dessus
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    renderer.domElement.setPointerCapture(e.pointerId);
+    if (touches.size === 2) {
+      // Second doigt : on lâche l'orbite et on passe au zoom (pincement).
+      const [a, b] = [...touches.values()];
+      dragging = { mode: 'pinch', dist: Math.hypot(a!.x - b!.x, a!.y - b!.y) };
+      return;
+    }
+    if (touches.size > 2) return; // un troisième doigt ne doit rien casser
     dragging = { mode: 'orbit', x: e.clientX, y: e.clientY };
     downPos.x = e.clientX;
     downPos.y = e.clientY;
     moved = false;
-    renderer.domElement.setPointerCapture(e.pointerId);
   }
   function onPointerMove(e: PointerEvent): void {
     if (!dragging) {
       const hit = pick(e.clientX, e.clientY);
       renderer.domElement.style.cursor = hit && hit.userData['interactive'] ? 'pointer' : 'default';
+      return;
+    }
+    if (dragging.mode === 'pinch') {
+      if (!touches.has(e.pointerId)) return;
+      touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      const [a, b] = [...touches.values()];
+      if (!a || !b) return;
+      const dist = Math.hypot(a.x - b.x, a.y - b.y);
+      if (dist > 0 && dragging.dist > 0) {
+        const ratio = dist / dragging.dist;
+        if (Math.abs(ratio - 1) > 0.004) {
+          zoom = Math.max(0.7, Math.min(1.5, zoom * ratio));
+          opts.onZoom?.(); // le pincement zoome : même titre que la molette
+          updateCamera();
+          ensureRunning();
+        }
+        dragging.dist = dist;
+      }
       return;
     }
     const dx = e.clientX - dragging.x;
@@ -1584,6 +1614,13 @@ export function createScene3D(
     ensureRunning();
   }
   function onPointerUp(e: PointerEvent): void {
+    touches.delete(e.pointerId);
+    if (dragging && dragging.mode === 'pinch') {
+      // Un doigt levé clôt le pincement ; aucun clic ne doit en sortir.
+      dragging = null;
+      renderer.domElement.releasePointerCapture(e.pointerId);
+      return;
+    }
     if (dragging && !moved) {
       const hit = pick(e.clientX, e.clientY);
       if (hit) {
@@ -1596,6 +1633,11 @@ export function createScene3D(
     dragging = null;
     renderer.domElement.releasePointerCapture(e.pointerId);
   }
+  function onPointerCancel(e: PointerEvent): void {
+    // Doigt qui glisse hors de la zone, appel entrant… : on range proprement.
+    touches.delete(e.pointerId);
+    dragging = null;
+  }
   function onWheel(e: WheelEvent): void {
     e.preventDefault();
     skipDiscovery();
@@ -1604,6 +1646,7 @@ export function createScene3D(
     // la zone libre) : on reste dans des bornes raisonnables quelle que soit
     // la taille de l'écran.
     zoom = Math.max(0.7, Math.min(1.5, zoom * (1 + e.deltaY * 0.0012)));
+    opts.onZoom?.(); // le joueur a bien zoomé (même geste que le pincement)
     updateCamera();
     ensureRunning();
   }
@@ -1618,6 +1661,7 @@ export function createScene3D(
   dom.addEventListener('pointerdown', onPointerDown);
   dom.addEventListener('pointermove', onPointerMove);
   dom.addEventListener('pointerup', onPointerUp);
+  dom.addEventListener('pointercancel', onPointerCancel);
   dom.addEventListener('wheel', onWheel, { passive: false });
 
   return {
@@ -1770,6 +1814,7 @@ export function createScene3D(
       dom.removeEventListener('pointerdown', onPointerDown);
       dom.removeEventListener('pointermove', onPointerMove);
       dom.removeEventListener('pointerup', onPointerUp);
+      dom.removeEventListener('pointercancel', onPointerCancel);
       dom.removeEventListener('wheel', onWheel);
       backdrop?.dispose();
       renderer.dispose();
