@@ -9,15 +9,18 @@
 // Prérequis : serveur de dev sur 5199 + playwright-core hors dépôt.
 // Lancement : node scripts/e2e/reveal-audit-788.mjs [NIVEAUX]
 //   (NIVEAUX = nombre de niveaux à tester depuis l1 ; défaut 788)
+import { homedir } from 'node:os';
 const PW = process.env.PLAYWRIGHT_CORE_URL ?? 'playwright-core';
 const { chromium } = await import(PW);
+const EXE = process.env.CHROME_BIN
+  ?? homedir() + '/.cache/ms-playwright/chromium_headless_shell-1259/chrome-headless-shell-linux64/chrome-headless-shell';
 const N = Number(process.argv[2] ?? 788);
 
 const WIRE_Y = 0.065 + 0.01 + 0.001; // TRAY_TOP (0,02 + 0,045) + WIRE_R + marge
 const CROSS_LIFT = 0.024;
 const TRAY_X = 0.95, TRAY_Z = 0.575;
 
-const browser = await chromium.launch({ args: ['--no-sandbox'] });
+const browser = await chromium.launch({ executablePath: EXE, args: ['--no-sandbox'] });
 const ctx = await browser.newContext({ viewport: { width: 1360, height: 860 }, reducedMotion: 'reduce' });
 const page = await ctx.newPage();
 const pageErrors = [];

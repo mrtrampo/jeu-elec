@@ -2,9 +2,12 @@
 // et on vérifie (via scene.lastReveal()) que tout est posé à plat SUR le
 // plateau : zéro arc aérien, altitude unique des câbles, aucun fil ne survole
 // un composant, et tout tient dans le plateau.
+import { homedir } from 'node:os';
 const { chromium } = await import(process.env.PLAYWRIGHT_CORE_URL ?? 'playwright-core')
   .then((m) => (m.chromium ? m : m.default));
-const browser = await chromium.launch({ args: ['--no-sandbox'] });
+const EXE = process.env.CHROME_BIN
+  ?? homedir() + '/.cache/ms-playwright/chromium_headless_shell-1259/chrome-headless-shell-linux64/chrome-headless-shell';
+const browser = await chromium.launch({ executablePath: EXE, args: ['--no-sandbox'] });
 const ctx = await browser.newContext({ viewport: { width: 1360, height: 860 } });
 const page = await ctx.newPage();
 page.on('pageerror', (e) => console.log('PAGEERROR', String(e)));

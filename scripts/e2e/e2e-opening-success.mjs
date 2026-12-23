@@ -2,10 +2,14 @@
 // enValidant le niveau 1 (runCheck → done avec panelReturn:false → célébration
 // → modale de résultat → niveau suivant). Le panneau doit rester effacé jusque
 // derrière la modale, puis revenir au niveau 2 sans erreur JS.
+import { homedir } from 'node:os';
 const { chromium } = await import('playwright-core').then((m) => (m.chromium ? m : m.default));
+const EXE = process.env.CHROME_BIN
+  ?? homedir() + '/.cache/ms-playwright/chromium_headless_shell-1259/chrome-headless-shell-linux64/chrome-headless-shell';
 let failed = 0;
 const ok = (c, m) => { console.log((c ? 'OK   ' : 'ÉCHEC ') + m); if (!c) failed++; };
 const browser = await chromium.launch({
+  executablePath: EXE,
   args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
   env: { ...process.env, LD_LIBRARY_PATH: process.env.HOME + '/.local/lib/extra' },
 });
