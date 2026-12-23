@@ -1,0 +1,202 @@
+// Contrôle E2E du script d'ouverture (docs/prise-en-main.md § 4, tronçons
+// B–D) : (1) à la première ouverture, la machine démarre à #01 (page « But du
+// jeu », plateau rangé, panneau replié, indices remisés, ancien coach
+// neutralisé) ; (2) chaque étape ne démarre qu'à la fermeture de la précédente
+// — vitrines #02/#04 après une demi-seconde, montage #06 (immédiat en
+// mouvement réduit) ; (3) #09 fermé, le relais est passé au #10 (languette
+// comprise) et une sauvegarde « done » ne rejoue rien, indices et plan
+// revenant au joueur ; (4) une sauvegarde née avant le script est « off »
+// (indices intacts). La fin vécue du script (réussite → done) se teste dans
+// e2e-opening-success.mjs, le didacticiel schéma #10-#13 dans
+// e2e-didac-schema.mjs.
+const { chromium } = await import(process.env.PLAYWRIGHT_CORE_URL ?? 'playwright-core').then((m) => (m.chromium ? m : m.default));
+
+const APP = process.env.APP_URL ?? 'http://localhost:5199/';
+let failed = 0;
+const ok = (cond, msg) => {
+  console.log((cond ? 'OK   ' : 'ÉCHEC ') + msg);
+  if (!cond) failed++;
+};
+
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME_BIN ?? undefined,
+  args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+  env: { ...process.env, LD_LIBRARY_PATH: process.env.HOME + '/.local/lib/extra' },
+});
+const freshPage = async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
+  page.on('pageerror', (e) => console.log('PAGEERROR: ' + e.message));
+  await page.goto(APP, { waitUntil: 'load' });
+  await page.waitForFunction(() => typeof window.__board === 'object', null, { timeout: 20000 });
+  await page.evaluate(() => localStorage.clear());
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForFunction(() => typeof window.__opening === 'function', null, { timeout: 20000 });
+  return page;
+};
+const step = (page) => page.evaluate(() => window.__opening());
+const tutoOpen = (page) => page.evaluate(() => document.getElementById('tutorial-modal').classList.contains('open'));
+const notion = (page) => page.evaluate(() => document.querySelector('#tutorial-modal h3')?.textContent ?? '');
+const vitrineVisible = (page) => page.evaluate(() => !document.getElementById('vitrine').hidden);
+const vitrineTitle = (page) => page.evaluate(() => document.getElementById('vitrine-title').textContent);
+const hintHidden = (page) => page.evaluate(() => document.getElementById('hint-btn').hidden);
+const panelTucked = (page) => page.evaluate(() => document.getElementById('schema-panel').classList.contains('tucked'));
+const panelOnScreen = (page) =>
+  page.evaluate(() => {
+    const r = document.getElementById('schema-panel').getBoundingClientRect();
+    return r.right > 0 && r.left < window.innerWidth && r.bottom > 0 && r.top < window.innerHeight;
+  });
+const coachHidden = (page) => page.evaluate(() => document.getElementById('coach').hidden);
+const coachText = (page) => page.evaluate(() => document.querySelector('#coach .coach-text')?.textContent ?? '');
+// Fermer la fenêtre : soit elle reste fermée (étape vitrine), soit elle passe
+// immédiatement à la page suivante (mouvement réduit : le montage #06 se pose
+// dans la même tâche JS que la fermeture → #07 s'ouvre sans temps mort).
+const closeTuto = async (page) => {
+  const before = await page.evaluate(() => window.__opening());
+  await page.click('#tutorial-close');
+  await page.waitForFunction(
+    (prev) => !document.getElementById('tutorial-modal').classList.contains('open') || window.__opening() !== prev,
+    before,
+    { timeout: 8000 },
+  );
+};
+
+// --- 1) Première ouverture : #00 + #01 ---------------------------------------
+{
+  const page = await freshPage();
+  ok((await step(page)) === 'tuto-objectif', 'première ouverture : étape #01 (tuto-objectif)');
+  ok(await tutoOpen(page), '#01 : la fenêtre du tutoriel est ouverte');
+  ok((await notion(page)) === 'Le but du jeu', '#01 : la page affichée est « Le but du jeu »');
+  ok(await hintHidden(page), '#13 (pendant le script) : bouton « Indices » masqué');
+  ok(await panelTucked(page), '#00 : panneau de tracé effacé');
+  ok(await coachHidden(page), 'ancien didacticiel guidé neutralisé');
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('jeu-elec.v1')));
+  ok(stored.coach === true, 'progress.coach marqué fait (l’ancien coach ne démarrera pas)');
+  ok(stored.opening === 'tuto-objectif', 'progress.opening persistée à chaque étape');
+
+  // --- 2) #02 : vitrine de la pile, une demi-seconde après la fermeture -----
+  await closeTuto(page);
+  ok((await step(page)) === 'vitrine-pile', 'fermeture #01 → étape #02 (vitrine-pile)');
+  ok(!(await vitrineVisible(page)), 'la vitrine ne colle pas à la fermeture (délai en cours)');
+  await page.waitForTimeout(700);
+  ok(await vitrineVisible(page), '#02 : la vitrine « pile » s’est levée');
+  ok((await vitrineTitle(page)).includes('pile'), '#02 : titre « Vous avez trouvé une pile »');
+  ok(!(await tutoOpen(page)), 'jamais deux pédagogies : pas de fenêtre tuto sur la vitrine');
+
+  // --- 3) #03 → #04 → #05 → #06 → #07 ---------------------------------------
+  await page.click('#vitrine-continue');
+  ok((await step(page)) === 'tuto-pile', 'fermeture #02 → étape #03 (tuto-pile)');
+  ok(await tutoOpen(page) && (await notion(page)) === 'La pile', '#03 : page « La pile » ouverte');
+  await closeTuto(page);
+  ok((await step(page)) === 'vitrine-ampoule', 'fermeture #03 → étape #04 (vitrine-ampoule)');
+  await page.waitForTimeout(700);
+  ok(await vitrineVisible(page) && (await vitrineTitle(page)).includes('ampoule'), '#04 : vitrine « ampoule »');
+  await page.click('#vitrine-continue');
+  ok((await step(page)) === 'tuto-ampoule', 'fermeture #04 → étape #05 (tuto-ampoule)');
+  ok(await notion(page) === 'L’ampoule', '#05 : page « L’ampoule » ouverte');
+  await closeTuto(page);
+  // Mouvement réduit : le montage #06 se pose immédiatement → #07 enchaîné.
+  await page.waitForFunction(() => window.__opening() !== 'montage', null, { timeout: 8000 });
+  ok((await step(page)) === 'tuto-circuit', '#06 (mouvement réduit) → étape #07 (tuto-circuit)');
+  ok(await notion(page) === 'Le circuit électrique', '#07 : page « Le circuit électrique » ouverte');
+
+  // --- 4) #08 didacticiel guidé scène 3D, joué par de vrais gestes -----------
+  await closeTuto(page);
+  ok((await step(page)) === 'didac-scene', 'fermeture #07 → étape #08 (didac-scene)');
+  ok((await coachText(page)).includes('Pivote'), '#08 : la bannière demande de pivoter la vue');
+  ok(await hintHidden(page), '#13 : indices toujours masqués pendant #08');
+  // Les six commandes, vécues : orbite, zoom, dévisser, revisser, Vue initiale, ambiance.
+  await page.mouse.move(320, 420);
+  await page.mouse.down();
+  await page.mouse.move(380, 450, { steps: 6 });
+  await page.mouse.up();
+  ok((await coachText(page)).includes('Zoom'), '#08 geste 1 : pivoté → consigne zoom');
+  await page.mouse.wheel(0, -180);
+  ok((await coachText(page)).includes('ampoule'), '#08 geste 2 : zoomé → consigne ampoule');
+  await page.evaluate(() => window.__flipLamp('LA'));
+  await page.evaluate(() => window.__flipLamp('LA'));
+  await page.waitForFunction(() => document.querySelector('#coach .coach-text')?.textContent.includes('Vue initiale'), null, { timeout: 4000 });
+  ok((await coachText(page)).includes('Vue initiale'), '#08 gestes 3-4 : dévissée-revissée → bouton Vue initiale');
+  await page.click('#reset-view-btn');
+  ok((await coachText(page)).includes('ambiance'), '#08 geste 5 : recentré → consigne ambiance');
+  await page.selectOption('#backdrop-select', 'espace');
+  // Sixième geste fait : la machine rend la main au script (#09).
+  ok((await step(page)) === 'tuto-scene3d', '#08 achevé par le geste → étape #09 (tuto-scene3d)');
+
+  // --- 5) #09 fiche « Scène 3D » : la fermeture passe le relais au #10 -------
+  ok((await notion(page)) === 'La scène 3D', '#09 : page « La scène 3D » ouverte');
+  ok(await coachHidden(page), '#09 : bannière du didacticiel remisée');
+  await closeTuto(page);
+  ok((await step(page)) === 'didac-schema', 'fermeture #09 → étape #10 (didac-schema)');
+  ok(await hintHidden(page), '#13 toujours levé : le script continue après #09');
+  ok(!(await vitrineVisible(page)), 'vitrine rangée');
+  ok(await panelTucked(page), '#00 tient : le plan reste rangé à l’entrée de #10');
+  ok(await page.isVisible('#panel-deploy'), '#10 : la languette « Déployer » est la seule porte');
+  ok((await coachText(page)).includes('Mon schéma'), '#10 : la consigne demande de déplier le panneau');
+  // La fin du script est la réussite du niveau (e2e-opening-success.mjs) ;
+  // ici une sauvegarde « done » vérifie qu'aucun redémarrage ne rejoue rien
+  // et que le jeu rend indices et liberté.
+  await page.evaluate(() => {
+    const p = JSON.parse(localStorage.getItem('jeu-elec.v1'));
+    p.opening = 'done';
+    localStorage.setItem('jeu-elec.v1', JSON.stringify(p));
+  });
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForFunction(() => typeof window.__opening === 'function', null, { timeout: 20000 });
+  ok((await step(page)) === 'done', 'une sauvegarde « done » ne rejoue pas le script');
+  ok(!(await hintHidden(page)), '#13 levé : bouton « Indices » revenu');
+  ok(!(await panelTucked(page)), '#00 levé : le panneau de tracé revient');
+  ok(!(await page.isVisible('#panel-deploy')), '#10 mort : la languette ne survit pas au script');
+  // La vitrine a rendu le plateau : le plan revient à l'écran et redevient utilisable.
+  await page.waitForFunction(
+    () => {
+      const r = document.getElementById('schema-panel').getBoundingClientRect();
+      return r.right > 0 && r.left < window.innerWidth && r.bottom > 0 && r.top < window.innerHeight;
+    },
+    null,
+    { timeout: 5000 },
+  );
+  ok(await panelOnScreen(page), 'panneau revenu à l’écran après le script');
+  await page.close();
+}
+
+// --- 6) Événements mal placés : la machine ne recule ni n'avance en sautant --
+{
+  const page = await freshPage();
+  ok((await step(page)) === 'tuto-objectif', 'reset pour le test des événements');
+  ok(
+    (await page.evaluate(() => window.__openingFeed('vitrine-closed'))) === 'tuto-objectif',
+    'vitrine-closed hors étape : rien ne se passe',
+  );
+  ok((await page.evaluate(() => window.__openingFeed('tutorial-closed'))) === 'vitrine-pile', 'événement attendu : on avance');
+  ok(
+    (await page.evaluate(() => window.__openingFeed('montage-done'))) === 'vitrine-pile',
+    'montage-done hors étape : rien ne se passe',
+  );
+  await page.close();
+}
+
+// --- 7) Sauvegarde née avant le script : « off », indices intacts -------------
+{
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
+  page.on('pageerror', (e) => console.log('PAGEERROR: ' + e.message));
+  await page.goto(APP, { waitUntil: 'load' });
+  await page.waitForFunction(() => typeof window.__board === 'object', null, { timeout: 20000 });
+  await page.evaluate(() => {
+    localStorage.clear();
+    // Ancienne sauvegarde (aucun champ opening) avec un peu de progression.
+    localStorage.setItem(
+      'jeu-elec.v1',
+      JSON.stringify({ level: 0, solved: ['l1'], schemas: {}, migratedIds: true, migrationStamp: 2, backdrop: 'atelier', rewards: {}, tutorial: [], coach: true, collection: [], collectionSeen: 0, achievements: [], tally: {}, ui: {} }),
+    );
+  });
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForFunction(() => typeof window.__opening === 'function', null, { timeout: 20000 });
+  ok((await step(page)) === 'off', 'sauvegarde ancienne : opening = off');
+  ok(!(await hintHidden(page)), 'ancien joueur : bouton « Indices » visible');
+  ok(!(await vitrineVisible(page)), 'ancien joueur : aucune vitrine');
+  await page.close();
+}
+
+await browser.close();
+console.log(failed ? `\n${failed} contrôle(s) en échec` : '\nTous les contrôles passent');
+process.exit(failed ? 1 : 0);

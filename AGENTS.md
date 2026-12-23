@@ -35,9 +35,11 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   badges, bascule de la modale) ; présuppose `npx vite --port 5199` et un
   chromium Playwright hors dépôt — en-tête du script pour la configuration
 - Les suites E2E de phase (découverte, primes, album, usure, incendie, lampe
-  court-circuitée, accompagnement, filet § 5, parcours normal, audit de révélation des 788 niveaux) vivent hors dépôt dans
-  **`/home/alexandre/.local/e2e-jeu-elec/`** (lancement et `playwright-core`
-  embarqué : voir le README du dossier)
+  court-circuitée, accompagnement, filet § 5, parcours normal, script
+  d'ouverture, vitrines, audit de révélation des 788 niveaux) vivent dans
+  **`scripts/e2e/`** — `playwright-core` est devDependency, mais le binaire
+  chromium reste hors dépôt (`CHROME_BIN`) : lancement, seed du localStorage
+  et embûches documentés dans `scripts/e2e/README.md`
 
 ## Déploiement (Vercel)
 
@@ -98,8 +100,8 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   qu'en enjambant d'autres fils (`relaxCrossing`) est posé sur un plan
   **surélevé** (`CROSS_LIFT`), le croisement devient physique. Un contrôle par
   campagne (0 arc aérien, 0 hors-plateau, 0 recouvrement sur toute la campagne)
-  se fait avec des scripts hors dépôt et les hooks dev
-  `__reveal`/`__lastReveal`.
+  se fait avec `scripts/e2e/reveal-audit-788.mjs` (et les sondes
+  `reveal-check*.mjs`) et les hooks dev `__reveal`/`__lastReveal`.
 - `src/levels/*.json` : niveaux déclaratifs (composants + câblage + consigne + indices) ;
   le câblage est aussi la solution. Les importer dans `src/levels/index.ts`.
 - `src/tutorial/pages.ts` : le tutoriel (une page par notion, figure SVG
