@@ -5,12 +5,17 @@
  * qu'à la fermeture de la précédente : l'élève ne voit jamais deux pédagogies
  * en même temps.
  *
- * Étapes réalisées ici (tronçon B) : #01 tutoriel « But du jeu », #02 vitrine
- * de la pile, #03 tutoriel « La pile », #04 vitrine de l'ampoule, #05
- * tutoriel « L'ampoule », #06 montage 3 s du premier circuit, #07 tutoriel
+ * Étapes réalisées ici (tronçon B) : #01 vitrine de la pile (dès ½ seconde
+ * après l'entrée sur le plateau rangé), #02 tutoriel « But du jeu », #03
+ * tutoriel « La pile », #04 vitrine de l'ampoule, #05 tutoriel
+ * « L'ampoule », #06 montage 3 s du premier circuit, #07 tutoriel
  * « Circuit électrique », #08 didacticiel guidé scène 3D (les six commandes,
  * voir coach.ts) et #09 tutoriel « Scène 3D ». Le didacticiel schéma #10+
  * prolonge `tuto-scene3d` (tronçons D-E).
+ *
+ * Ordre décidé par l'auteur (2026-12-23) : le jeu s'ouvre sur la TROUVAILLE
+ * (la pile sur son socle), pas sur une page lue ; la fiche « But du jeu »
+ * n'arrive qu'après la découverte de la pile.
  *
  * Les niveaux 2-4 (#17-#24, tronçon F) ne sont pas des étapes de la machine :
  * `progress.opening` s'arrête à `done` (réussite du niveau 1). Les vitrines
@@ -24,9 +29,9 @@
 export type OpeningStep =
   /** Sauvegarde antérieure au script ou script terminé pour ce joueur. */
   | 'off'
-  /** #01 — page « But du jeu » (scène vide, panneau replié). */
+  /** #02 — page « But du jeu » (scène vide, panneau replié). */
   | 'tuto-objectif'
-  /** #02 — vitrine 3D « Vous avez trouvé une pile ». */
+  /** #01 — vitrine 3D « Vous avez trouvé une pile » : la première étape. */
   | 'vitrine-pile'
   /** #03 — page « La pile ». */
   | 'tuto-pile'
@@ -51,13 +56,13 @@ export type OpeningStep =
   /** Script terminé (ne se rejoue pas, même après « Recommencer »). */
   | 'done';
 
-/** Première étape pour toute sauvegarde neuve. */
-export const OPENING_FIRST: OpeningStep = 'tuto-objectif';
+/** Première étape pour toute sauvegarde neuve : la trouvaille avant la page. */
+export const OPENING_FIRST: OpeningStep = 'vitrine-pile';
 
 const ALL_STEPS: readonly OpeningStep[] = [
   'off',
-  'tuto-objectif',
   'vitrine-pile',
+  'tuto-objectif',
   'tuto-pile',
   'vitrine-ampoule',
   'tuto-ampoule',
@@ -91,8 +96,8 @@ export type OpeningEvent =
 
 /** Transitions canoniques : un événement qui ne colle pas à l'étape ne fait rien. */
 const NEXT: Partial<Record<OpeningStep, Partial<Record<OpeningEvent, OpeningStep>>>> = {
-  'tuto-objectif': { 'tutorial-closed': 'vitrine-pile' },
-  'vitrine-pile': { 'vitrine-closed': 'tuto-pile' },
+  'vitrine-pile': { 'vitrine-closed': 'tuto-objectif' },
+  'tuto-objectif': { 'tutorial-closed': 'tuto-pile' },
   'tuto-pile': { 'tutorial-closed': 'vitrine-ampoule' },
   'vitrine-ampoule': { 'vitrine-closed': 'tuto-ampoule' },
   'tuto-ampoule': { 'tutorial-closed': 'montage' },
@@ -121,7 +126,7 @@ export function openingActive(step: OpeningStep): boolean {
   return step !== 'off' && step !== 'done';
 }
 
-/** Objet à mettre en vitrine à cette étape (#02/#04), sinon null. */
+/** Objet à mettre en vitrine à cette étape (#01/#04), sinon null. */
 export function openingVitrineKind(step: OpeningStep): 'battery' | 'lamp' | null {
   if (step === 'vitrine-pile') return 'battery';
   if (step === 'vitrine-ampoule') return 'lamp';

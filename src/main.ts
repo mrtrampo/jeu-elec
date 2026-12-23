@@ -2830,8 +2830,8 @@ function maybeAutoOpenTutorial(): void {
 
 // --- script d'ouverture (docs/prise-en-main.md § 4) ---------------------------
 // Machine à étapes pure : src/game/opening.ts. Ici uniquement la mise en
-// scène : plateau vidé (#00), vitrine 3D de l'objet trouvé (#02/#04), pages
-// du tutoriel enchaînées (#01/#03/#05/#07), montage du premier circuit (#06).
+// scène : plateau vidé (#00), vitrine 3D de l'objet trouvé (#01/#04), pages
+// du tutoriel enchaînées (#02/#03/#05/#07), montage du premier circuit (#06).
 // Chaque étape démarre à la fermeture de la précédente : l'élève ne voit
 // jamais deux pédagogies en même temps.
 
@@ -2885,7 +2885,7 @@ function showVitrineCard(textId: keyof typeof VITRINE_TEXTS): void {
 // --- vitrines « première découverte » de l'entrée d'un niveau (#17/#22) -------
 // Arbitre § 4.3-④ : la 2ᵉ douille (l2) et le 1ᵉʳ interrupteur (l4) ne reçoivent
 // plus de carte de récompense quand la sauvegarde a vécu le script — ils se
-// présentent comme les trouvailles #02/#04 : plateau rangé, objet sur son
+// présentent comme les trouvailles #01/#04 : plateau rangé, objet sur son
 // socle, fiche pourvoyeuse ouverte à la fermeture. Les sauvegardes nées avant
 // le script (`opening: 'off'`) gardent l'ancien parcours en cartes.
 
@@ -2927,7 +2927,7 @@ function pickEntryVitrine(): EntryVitrine | null {
   };
 }
 
-/** Comme les vitrines #02/#04 : l'objet se dresse une ½ seconde après l'entrée. */
+/** Comme les vitrines #01/#04 : l'objet se dresse une ½ seconde après l'entrée. */
 function armEntryVitrine(): void {
   window.clearTimeout(entryVitrineTimer);
   entryVitrineTimer = window.setTimeout(() => {

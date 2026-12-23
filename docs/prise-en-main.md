@@ -90,14 +90,15 @@ sauver l'élève seul.
 
 - **#00 — Ouverture à vide.** La scène 3D est vide, le panneau de tracé est
   replié.
-- **#01 — Tuto « But du jeu ».** Présenter au joueur le but du jeu
-  (**page à créer** dans le tutoriel).
-- **#02 — Découverte de la pile.** ½ seconde après la fermeture du tutoriel,
+- **#01 — Découverte de la pile.** ½ seconde après l'ouverture à vide,
   animation **« Vous avez trouvé une pile »** : introduction de la pile comme
   nouvel élément utilisable sur le circuit. La pile est au centre en 3D, on
   peut la faire bouger ; mise en valeur dans le même esprit que les badges de
-  réussite.
-- **#03 — Tuto « La pile ».** La fermeture de l'animation est suivie de
+  réussite. *(Arbitre auteur du 23/12/2026 : le jeu s'ouvre sur la trouvaille,
+  pas sur une page lue — la fiche « But du jeu » ne vient qu'après.)*
+- **#02 — Tuto « But du jeu ».** À la fermeture de la vitrine, présentation au
+  joueur du but du jeu (**page à créer** dans le tutoriel).
+- **#03 — Tuto « La pile ».** La fermeture du tuto « But du jeu » est suivie de
   l'ouverture de la page tuto sur la pile (déjà existante).
 - **#04 — Découverte de l'ampoule 1.** Animation **« Vous avez trouvé une
   ampoule »** : introduction de l'ampoule comme nouvel élément de circuit.
@@ -206,8 +207,8 @@ sauver l'élève seul.
 | Étape | Brique | Statut |
 |---|---|---|
 | #00 | Scène sans planche, panneau replié au 1ᵉʳ lancement | **à créer** (`buildScene`, `wireCollapse`) |
-| #01 | Page tuto « But du jeu » | **à créer** (`pages.ts`) |
-| #02 #04 #17 #22 | Vitrine interactive 3D d'un objet (« Vous avez trouvé… ») | **à créer** — esprit `#prize-overlay`, réplique `models.ts` manipulable ; remplace la planche clouée + vol caméra pour les débuts de partie |
+| #01 #04 #17 #22 | Vitrine interactive 3D d'un objet (« Vous avez trouvé… ») | **à créer** — esprit `#prize-overlay`, réplique `models.ts` manipulable ; remplace la planche clouée + vol caméra pour les débuts de partie |
+| #02 | Page tuto « But du jeu » | **à créer** (`pages.ts`) |
 | #03 #05 #07 #18 #20 #23 | Pages `pile`, `lampe`, `circuit`, `serie`, `derivation`, `interrupteur` | **existantes** |
 | #06 | Animation de montage 3 s (planche, puis pile + ampoule) | **à créer** (`scene3d.ts`) |
 | #08 | Didacticiel scène 3D (6 gestes) | **séquence à réécrire** (`coach.ts`) ; cibles existantes : orbite, molette/pincement, clic ampoule, `#reset-view-btn`, `#backdrop-select` ; surbrillance `coach-target` |

@@ -1,8 +1,8 @@
 // Contrôle E2E du script d'ouverture (docs/prise-en-main.md § 4, tronçons
-// B–D) : (1) à la première ouverture, la machine démarre à #01 (page « But du
-// jeu », plateau rangé, panneau replié, indices remisés, ancien coach
+// B–D) : (1) à la première ouverture, la machine démarre à #01 (vitrine de la
+// pile, plateau rangé, panneau replié, indices remisés, ancien coach
 // neutralisé) ; (2) chaque étape ne démarre qu'à la fermeture de la précédente
-// — vitrines #02/#04 après une demi-seconde, montage #06 (immédiat en
+// — vitrines #01/#04 après une demi-seconde, montage #06 (immédiat en
 // mouvement réduit) ; (3) #09 fermé, le relais est passé au #10 (languette
 // comprise) et une sauvegarde « done » ne rejoue rien, indices et plan
 // revenant au joueur ; (4) une sauvegarde née avant le script est « off »
@@ -60,30 +60,34 @@ const closeTuto = async (page) => {
   );
 };
 
-// --- 1) Première ouverture : #00 + #01 ---------------------------------------
+// --- 1) Première ouverture : #00 + vitrine de la pile au bout de ½ s ---------
 {
   const page = await freshPage();
-  ok((await step(page)) === 'tuto-objectif', 'première ouverture : étape #01 (tuto-objectif)');
-  ok(await tutoOpen(page), '#01 : la fenêtre du tutoriel est ouverte');
-  ok((await notion(page)) === 'Le but du jeu', '#01 : la page affichée est « Le but du jeu »');
+  ok((await step(page)) === 'vitrine-pile', 'première ouverture : étape #01 (vitrine-pile)');
+  ok(!(await tutoOpen(page)), '#01 : aucune page de tutoriel ouverte avant la découverte');
+  ok(!(await vitrineVisible(page)), '#01 : la vitrine ne colle pas au chargement (délai en cours)');
   ok(await hintHidden(page), '#13 (pendant le script) : bouton « Indices » masqué');
   ok(await panelTucked(page), '#00 : panneau de tracé effacé');
   ok(await coachHidden(page), 'ancien didacticiel guidé neutralisé');
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('jeu-elec.v1')));
   ok(stored.coach === true, 'progress.coach marqué fait (l’ancien coach ne démarrera pas)');
-  ok(stored.opening === 'tuto-objectif', 'progress.opening persistée à chaque étape');
-
-  // --- 2) #02 : vitrine de la pile, une demi-seconde après la fermeture -----
-  await closeTuto(page);
-  ok((await step(page)) === 'vitrine-pile', 'fermeture #01 → étape #02 (vitrine-pile)');
-  ok(!(await vitrineVisible(page)), 'la vitrine ne colle pas à la fermeture (délai en cours)');
+  ok(stored.opening === 'vitrine-pile', 'progress.opening persistée à chaque étape');
   await page.waitForTimeout(700);
-  ok(await vitrineVisible(page), '#02 : la vitrine « pile » s’est levée');
-  ok((await vitrineTitle(page)).includes('pile'), '#02 : titre « Vous avez trouvé une pile »');
+  ok(await vitrineVisible(page), '#01 : la vitrine « pile » s’est levée au bout d’une demi-seconde');
+  ok((await vitrineTitle(page)).includes('pile'), '#01 : titre « Vous avez trouvé une pile »');
   ok(!(await tutoOpen(page)), 'jamais deux pédagogies : pas de fenêtre tuto sur la vitrine');
 
-  // --- 3) #03 → #04 → #05 → #06 → #07 ---------------------------------------
+  // --- 2) #02 : page « But du jeu », à la fermeture de la vitrine ----------------
   await page.click('#vitrine-continue');
+  await page.waitForFunction(
+    () => window.__opening() === 'tuto-objectif' && document.getElementById('tutorial-modal').classList.contains('open'),
+    null,
+    { timeout: 8000 },
+  );
+  ok((await notion(page)) === 'Le but du jeu', '#02 : page « Le but du jeu » ouverte');
+
+  // --- 3) #03 → #04 → #05 → #06 → #07 ---------------------------------------
+  await closeTuto(page);
   ok((await step(page)) === 'tuto-pile', 'fermeture #02 → étape #03 (tuto-pile)');
   ok(await tutoOpen(page) && (await notion(page)) === 'La pile', '#03 : page « La pile » ouverte');
   await closeTuto(page);
@@ -162,14 +166,14 @@ const closeTuto = async (page) => {
 // --- 6) Événements mal placés : la machine ne recule ni n'avance en sautant --
 {
   const page = await freshPage();
-  ok((await step(page)) === 'tuto-objectif', 'reset pour le test des événements');
+  ok((await step(page)) === 'vitrine-pile', 'reset pour le test des événements');
   ok(
-    (await page.evaluate(() => window.__openingFeed('vitrine-closed'))) === 'tuto-objectif',
-    'vitrine-closed hors étape : rien ne se passe',
+    (await page.evaluate(() => window.__openingFeed('tutorial-closed'))) === 'vitrine-pile',
+    'tutorial-closed hors étape : rien ne se passe',
   );
-  ok((await page.evaluate(() => window.__openingFeed('tutorial-closed'))) === 'vitrine-pile', 'événement attendu : on avance');
+  ok((await page.evaluate(() => window.__openingFeed('vitrine-closed'))) === 'tuto-objectif', 'événement attendu : on avance');
   ok(
-    (await page.evaluate(() => window.__openingFeed('montage-done'))) === 'vitrine-pile',
+    (await page.evaluate(() => window.__openingFeed('montage-done'))) === 'tuto-objectif',
     'montage-done hors étape : rien ne se passe',
   );
   await page.close();

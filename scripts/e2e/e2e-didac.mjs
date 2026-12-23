@@ -68,6 +68,13 @@ const coachOnRight = (page) =>
     const r = document.getElementById('coach').getBoundingClientRect();
     return r.left > window.innerWidth / 2 && r.top > 0 && r.width > 100;
   });
+// L'amarrage de la bannière se pose une fois la vue recalée (quelques frames
+// après le chargement) : attendre qu'elle soit à l'écran avant de mesurer sa
+// position, sinon le contrôle de géométrie court contre les premières frames.
+const coachSettled = (page) =>
+  page
+    .waitForFunction(() => document.getElementById('coach').getBoundingClientRect().left >= 0, null, { timeout: 4000 })
+    .catch(() => null);
 const tutoOpen = (page) => page.evaluate(() => document.getElementById('tutorial-modal').classList.contains('open'));
 const notion = (page) => page.evaluate(() => document.querySelector('#tutorial-modal h3')?.textContent ?? '');
 const panelTucked = (page) => page.evaluate(() => document.getElementById('schema-panel').classList.contains('tucked'));
@@ -87,6 +94,7 @@ const orbit = async (page) => {
   ok(!(await coachHidden(page)), '#08 : la bannière du didacticiel est visible');
   ok((await coachText(page)).includes('Pivote'), '#08 : la consigne demande de pivoter la vue');
   ok(await inPanelZone(page), '#08 : la bannière occupe la zone réservée du panneau');
+  await coachSettled(page);
   ok(await coachOnRight(page), '#08 : la bannière est calée à droite (zone du schéma)');
   ok(await targetHighlighted(page, '#scene'), '#08 : la scène 3D est mise en surbrillance');
   ok(await panelTucked(page), '#08 : le panneau reste effacé (la zone est réservée, pas déployée)');

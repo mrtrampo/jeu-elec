@@ -19,8 +19,8 @@ import { TUTORIAL_PAGES } from '../src/tutorial/pages';
 
 /** Ordre canonique du scénario, du premier écran jusqu'à la fin du script. */
 const PATH: readonly OpeningStep[] = [
-  'tuto-objectif',
   'vitrine-pile',
+  'tuto-objectif',
   'tuto-pile',
   'vitrine-ampoule',
   'tuto-ampoule',
@@ -35,14 +35,14 @@ const PATH: readonly OpeningStep[] = [
 ];
 
 describe('script d’ouverture : machine à étapes', () => {
-  it('démarre à la page « But du jeu »', () => {
-    expect(OPENING_FIRST).toBe('tuto-objectif');
+  it('démarre sur la vitrine de la pile (la trouvaille avant la page)', () => {
+    expect(OPENING_FIRST).toBe('vitrine-pile');
   });
 
   it('le parcours canonique complet se joue étape par étape', () => {
     const script: Array<[OpeningStep, OpeningEvent]> = [
-      ['tuto-objectif', 'tutorial-closed'], // #01 fermée → vitrine pile
-      ['vitrine-pile', 'vitrine-closed'], // #02 fermée → tuto pile
+      ['vitrine-pile', 'vitrine-closed'], // #01 fermée → page « But du jeu »
+      ['tuto-objectif', 'tutorial-closed'], // #02 fermée → tuto pile
       ['tuto-pile', 'tutorial-closed'], // #03 fermée → vitrine ampoule
       ['vitrine-ampoule', 'vitrine-closed'], // #04 fermée → tuto ampoule
       ['tuto-ampoule', 'tutorial-closed'], // #05 fermée → montage
@@ -95,7 +95,7 @@ describe('script d’ouverture : machine à étapes', () => {
     for (const s of PATH.slice(0, -1)) expect(openingActive(s)).toBe(true);
   });
 
-  it('les objets en vitrine collent aux étapes #02 et #04', () => {
+  it('les objets en vitrine collent aux étapes #01 et #04', () => {
     expect(openingVitrineKind('vitrine-pile')).toBe('battery');
     expect(openingVitrineKind('vitrine-ampoule')).toBe('lamp');
     for (const s of PATH) {
@@ -114,7 +114,7 @@ describe('script d’ouverture : machine à étapes', () => {
       expect(p!.levelId, page).toBe('l1');
       pages.push(page);
     }
-    // objectif (#01), pile (#03), ampoule (#05), circuit (#07), scène 3D (#09),
+    // objectif (#02), pile (#03), ampoule (#05), circuit (#07), scène 3D (#09),
     // schéma (#11).
     expect(pages).toEqual(['objectif', 'pile', 'lampe', 'circuit', 'scene3d', 'schema']);
     expect(openingTutorialPage('montage')).toBeNull();

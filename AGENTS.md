@@ -166,9 +166,11 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   enchaîne quand même (`didac-done`).
 - **Script d'ouverture** (`src/game/opening.ts`, machine pure ; spec canonique :
   `docs/prise-en-main.md` § 4) : avant le premier circuit, l1 se découvre —
-  plateau rangé (#00), pages du tutoriel enchaînées (#01/#03/#05/#07/#09,
-  ouverture en mode découverte) et vitrines 3D « objet trouvé » (#02/#04, socle
-  de laiton au centre, `showOpeningVitrine`, seul sujet du cadrage), montage du
+  plateau rangé (#00), pages du tutoriel enchaînées (#02/#03/#05/#07/#09,
+  ouverture en mode découverte) et vitrines 3D « objet trouvé » (#01/#04, socle
+  de laiton au centre, `showOpeningVitrine`, seul sujet du cadrage ; la vitrine
+  de la pile **ouvre** le script, ½ s après le plateau rangé — arbitre auteur
+  du 23/12/2026, la trouvaille avant la page lue), montage du
   premier circuit (#06, `playMontage`, `MONTAGE_MS`), didacticiel guidé
   scène 3D (#08, `didac-scene`, les six commandes vécues — le circuit monté
   reste visible de #06 à #09, flag `circuitMounted`), **didacticiel du
@@ -224,7 +226,7 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   `__openingFeed` ; suites `e2e-opening.mjs`, `e2e-didac.mjs`,
   `e2e-didac-schema.mjs` + `e2e-opening-success.mjs`.
   **Vitrines d'entrée #17/#22** (arbitre § 4.3-④) : la 2ᵉ douille (l2) et le
-  1ᵉʳ interrupteur (l4) se présentent comme les trouvailles #02/#04 — plateau
+  1ᵉʳ interrupteur (l4) se présentent comme les trouvailles #01/#04 — plateau
   rangé, objet sur son socle — **seulement pour les sauvegardes `done`** ;
   ce ne sont pas des étapes de la machine (`progress.opening` reste `done`) :
   la fonction pure `openingEntryVitrine(levelId, owned)` et la table

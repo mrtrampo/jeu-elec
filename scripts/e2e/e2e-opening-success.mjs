@@ -20,8 +20,8 @@ await page.waitForFunction(() => typeof window.__opening === 'function', null, {
 await page.evaluate(() => localStorage.clear());
 await page.reload({ waitUntil: 'load' });
 await page.waitForFunction(() => typeof window.__opening === 'function', null, { timeout: 20000 });
-// Le joueur ferme tuto-vitrine, tuto, vitrine, tuto → arrive au montage.
-for (const ev of ['tutorial-closed', 'vitrine-closed', 'tutorial-closed', 'vitrine-closed', 'tutorial-closed', 'montage-done']) {
+// Le joueur ferme vitrine, tuto, tuto, vitrine, tuto → arrive au montage.
+for (const ev of ['vitrine-closed', 'tutorial-closed', 'tutorial-closed', 'vitrine-closed', 'tutorial-closed', 'montage-done']) {
   await page.evaluate((e) => window.__openingFeed(e), ev);
 }
 ok((await page.evaluate(() => window.__opening())) === 'tuto-circuit', 'script avancé jusqu’à #07 (fenêtre ouverte, étapes actives)');
