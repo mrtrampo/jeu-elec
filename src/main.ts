@@ -1039,8 +1039,6 @@ const DISCOVERY_EXEMPT = new Set(['ampoule-2', 'interrupteur-1']);
 /**
  * Clés des objets à mettre en scène pour le niveau `nextIdx` : premières fois
  * matérielles (ampoules, interrupteurs) pas encore acquises, hors exceptions.
- * Les bifurcations ne sont pas des objets que l'on pose : elles restent des
- * cartes.
  */
 function stagedDiscoveryKeys(nextIdx: number): string[] {
   const nextLevel = LEVELS[nextIdx];

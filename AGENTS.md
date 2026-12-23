@@ -188,15 +188,18 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   `e2e-didac-schema.mjs` + `e2e-opening-success.mjs`.
 - L'**album de collection** (`src/game/collection.ts`, UI dans `src/main.ts`) : les
   jalons sont les « premières fois » matérielles de la campagne (2ᵉ…4ᵉ douille,
-  1ᵉʳ…3ᵉ interrupteur, 1ʳᵉ…Nᵉ bifurcation) — **calculés** par fonction pure sur
+  1ᵉʳ…3ᵉ interrupteur) — **calculés** par fonction pure sur
   l'ordre canonique (`milestonesByLevel`, testée ; jamais de liste d'ids en dur,
   compatible renumérotation), la 1ʳᵉ douille étant l'équipement de départ. Les
   clés persistées sont stables et indépendantes des ids (`ampoule-3`,
-  `interrupteur-1`, `derivation-2`) dans `progress.collection`. Deux mises en
+  `interrupteur-1`) dans `progress.collection` ; les anciennes clés
+  `derivation-*` (jalons de bifurcation, retirés par l'arbitre du 22/12/2026,
+  § 4.3-② : une bifurcation n'est pas un objet matériel) sont écartées à la
+  lecture par `sanitizeCollection`, comme toute clé inconnue. Deux mises en
   scène, jamais l'une et l'autre : les objets **trouvés à la caméra** (voir la
   flèche « découverte » ci-dessous — ampoule-3/4, interrupteur-2/3) sont
   octroyés en silence au départ du vol ; les autres (2ᵉ douille, 1ᵉʳ
-  interrupteur, bifurcations) sont présentés **à la validation du niveau
+  interrupteur) sont présentés **à la validation du niveau
   précédent** (`presentNextMilestones` + note « tu t'en serviras dès le niveau
   suivant ») ; `harvestCollectibles()` à
   l'entrée du niveau-jalon est l'assurance tous chemins (accès direct → écran ;
