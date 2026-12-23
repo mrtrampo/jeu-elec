@@ -6,11 +6,12 @@ Document de conception. Deux étages :
    l'auteur le 22/12/2026, en cours de codage ; les points litigieux sont
    arbitrés au § 4.3 ;
 2. **le filet d'accompagnement** (§ 3 et § 5) — carte conseil et accomplissement
-   « Malin » déjà codés et vérifiés ; modale « bloqué » spécifiée, en attente.
+   « Malin » codés et vérifiés ; modale « bloqué » et veille spécifiées,
+   codées et vérifiées (filet § 5, suite `scripts/e2e/e2e-filet.mjs`).
 
 Chiffres mesurés le 21/12/2026 par simulations navigateur rejouables
-(`/home/alexandre/.local/e2e-jeu-elec/` : `sim-play-l1*.mjs`,
-`e2e-accompaniment.mjs`, `e2e-normal.mjs`), sur le niveau 1, élève de 6e le
+(`scripts/e2e/` : `sim-play-l1*.mjs`, `e2e-accompaniment.mjs`,
+`e2e-normal.mjs`), sur le niveau 1, élève de 6e le
 premier jour, clavier/souris, écran 1280×800.
 
 ## 1. Ce que vit réellement l'élève (chronologie mesurée, état actuel du jeu)

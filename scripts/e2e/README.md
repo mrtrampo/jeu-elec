@@ -17,6 +17,9 @@ export LD_LIBRARY_PATH="$HOME/.local/lib/extra:$LD_LIBRARY_PATH"  # si libasound
 node scripts/e2e/e2e-album.mjs
 ```
 
+- Campagne complète (toutes les suites, une par une, logs dans
+  `/tmp/opencode/e2e-<suite>.log`) : `scripts/e2e/run-all.sh`.
+
 - `playwright-core` est une **devDependency** du dépôt : l'import fonctionne
   par défaut. Sur une machine où il vit ailleurs, surcharger par
   `PLAYWRIGHT_CORE_URL=file:///chemin/playwright-core/index.mjs`.
