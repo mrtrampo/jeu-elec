@@ -118,6 +118,25 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   scène 3D, callbacks de clic) et surligne la cible ; la machine, pure, ne fait
   que reconnaître le geste attendu. Les pages « scène 3D » et « Tracer le
   schéma » du tutoriel sont le mode d'emploi écrit de ce parcours.
+- **Script d'ouverture** (`src/game/opening.ts`, machine pure ; spec canonique :
+  `docs/prise-en-main.md` § 4) : avant le premier circuit, l1 se découvre —
+  plateau rangé (#00), pages du tutoriel enchaînées (#01/#03/#05/#07, ouverture
+  en mode découverte) et vitrines 3D « objet trouvé » (#02/#04, socle de laiton
+  au centre, `showOpeningVitrine`, seul sujet du cadrage), puis montage du
+  premier circuit (#06, `playMontage`, `MONTAGE_MS`). L'étape vit `progress.opening`
+  (`off` pour une sauvegarde née avant le script, `done` à la réussite de l1 ou
+  à la fermeture de #07) ; chaque étape démarre **à la fermeture de la
+  précédente** (`openingFeed('tutorial-closed' | 'vitrine-closed' |
+  'montage-done')`, les événements mal placés sont ignorés — testés). Pendant
+  le script : calque `#vitrine` (z-index 25, le plan de schéma laisse orbiter),
+  panneau de tracé **`tucked`** (même mécanisme que la célébration, desktop
+  compris ; retour en glisse au `done`, sauf si la modale de résultat reprend —
+  `applyOpeningStage({ panelReturn: false })` dans `runCheck`), bouton Indices
+  masqué (#13), aucune carte de récompense (`schedulePrizeFlush` muet), ancien
+  coach neutralisé (`progress.coach = true`). Les E2E qui mesurent primes et
+  poignée au niveau 1 seedent `opening: 'done', coach: true`. Hooks dev E2E :
+  `__opening`, `__openingFeed` ; suites `e2e-opening.mjs` +
+  `e2e-opening-success.mjs`.
 - L'**album de collection** (`src/game/collection.ts`, UI dans `src/main.ts`) : les
   jalons sont les « premières fois » matérielles de la campagne (2ᵉ…4ᵉ douille,
   1ᵉʳ…3ᵉ interrupteur, 1ʳᵉ…Nᵉ bifurcation) — **calculés** par fonction pure sur

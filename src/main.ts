@@ -29,6 +29,16 @@ import { initialBurn, isHeating, stepBurn, burnRatio } from './game/fire';
 import type { BurnState } from './game/fire';
 import { ACHIEVEMENTS, evaluateAchievements, normalizeEarned } from './game/achievements';
 import type { AchievementContext } from './game/achievements';
+import {
+  OPENING_FIRST,
+  normalizeOpening,
+  openingActive,
+  openingNext,
+  openingTutorialPage,
+  openingVitrineKind,
+  type OpeningEvent,
+  type OpeningStep,
+} from './game/opening';
 import type { LevelDef } from './game/types';
 
 interface Progress {
@@ -50,6 +60,11 @@ interface Progress {
   tutorial: string[];
   /** Didacticiel guidé déjà terminé ou passé (le reset le remet à zéro). */
   coach: boolean;
+  /**
+   * Étape du script d'ouverture (docs/prise-en-main.md § 4) ; une sauvegarde
+   * antérieure au script est « off » (le joueur garde indices et filets).
+   */
+  opening: OpeningStep;
   /** Pièces de l'album récoltées aux niveaux-jalons (clés stables, indépendantes des ids de niveaux). */
   collection: string[];
   /** Taille de l'album à sa dernière ouverture : la pastille « nouveauté » compare avec la taille courante. */
@@ -191,6 +206,8 @@ function loadProgress(): Progress {
         rewards: fixMap(sanitizeRewards(p.rewards)),
         tutorial: migrateTutorialIds(p.tutorial),
         coach: p.coach === true,
+        // Sauvegarde née avant le script d'ouverture : étape absente = « off ».
+        opening: normalizeOpening(p.opening) ?? 'off',
         collection: sanitizeCollection(p.collection),
         collectionSeen: typeof p.collectionSeen === 'number' && p.collectionSeen > 0 ? Math.floor(p.collectionSeen) : 0,
         achievements: normalizeEarned(Array.isArray(p.achievements) ? p.achievements : []),
@@ -201,7 +218,7 @@ function loadProgress(): Progress {
   } catch {
     // Progression corrompue : on repart de zéro.
   }
-  return { level: 0, solved: [], schemas: {}, migratedIds: true, migrationStamp: MIGRATION_STAMP, backdrop: 'atelier', rewards: {}, tutorial: [], coach: false, collection: [], collectionSeen: 0, achievements: [], tally: { ...EMPTY_TALLY }, ui: sanitizeUi(null) };
+  return { level: 0, solved: [], schemas: {}, migratedIds: true, migrationStamp: MIGRATION_STAMP, backdrop: 'atelier', rewards: {}, tutorial: [], coach: false, opening: OPENING_FIRST, collection: [], collectionSeen: 0, achievements: [], tally: { ...EMPTY_TALLY }, ui: sanitizeUi(null) };
 }
 
 function saveProgress(): void {
@@ -399,6 +416,12 @@ if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV) {
   hooks['__stagedAt'] = (i: number): string[] => stagedDiscoveryKeys(i);
   hooks['__hasProp'] = (): boolean => scene?.hasDiscoveryProp() ?? false;
   hooks['__nextLevel'] = (): void => gotoNextLevel();
+  // Script d'ouverture : étape courante et horloge à événements (E2E).
+  hooks['__opening'] = (): OpeningStep => progress.opening;
+  hooks['__openingFeed'] = (ev: OpeningEvent): OpeningStep => {
+    openingFeed(ev);
+    return progress.opening;
+  };
   hooks['__refresh'] = (): void => refresh();
   hooks['__reveal'] = (durationMs = 0): void => {
     const level = currentLevel();
@@ -988,11 +1011,14 @@ function setLevel(next: number): void {
   resetPrizes(); // les file et carte d'un niveau quitté ne suivent pas
   harvestCollectibles();
   checkAchievements({}, 'hold'); // paliers d'étapes : le simple fait d'atteindre le niveau compte
+  applyOpeningStage();
   renderCoach();
-  maybeAutoOpenTutorial();
-  // Écran des récompenses « à l'accès » : seulement une fois le chargement
-  // stabilisé (scène posée, animation d'entrée du panneau terminée).
-  schedulePrizeFlush(1100);
+  if (!openingRunning()) {
+    maybeAutoOpenTutorial();
+    // Écran des récompenses « à l'accès » : seulement une fois le chargement
+    // stabilisé (scène posée, animation d'entrée du panneau terminée).
+    schedulePrizeFlush(1100);
+  }
 }
 
 /**
@@ -1382,6 +1408,14 @@ function runCheck(schematic: Schematic, silent = false): void {
       progress.coach = true;
       coach.skip();
       renderCoach();
+    }
+    // Le script d'ouverture s'achève avec le niveau 1 réussi (les étapes #14+
+    // de la récompense appartiennent au jeu normal).
+    if (openingActive(progress.opening)) {
+      progress.opening = 'done';
+      // Rend plateau, indices et file à la scène révélée ; le panneau reste
+      // effacé, la célébration et la modale de résultat s'en chargent.
+      applyOpeningStage({ panelReturn: false });
     }
     // Les notions « pourvues » par ce niveau sont débloquées définitivement
     // (un « Recommencer » ne les retire pas, comme les récompenses).
@@ -1825,6 +1859,9 @@ function closeTutorial(): void {
   tutorialModal.setAttribute('aria-hidden', 'true');
   disposeTutorial3D(); // le canvas est masqué : inutile de continuer à rendre
   tutorialBtn.focus();
+  // Le script d'ouverture enchaîne sur l'étape suivante (les événements hors
+  // séquence sont ignorés par la machine, cf. src/game/opening.ts).
+  openingFeed('tutorial-closed');
 }
 
 tutorialBtn.addEventListener('click', () => openTutorial());
@@ -1860,6 +1897,116 @@ function maybeAutoOpenTutorial(): void {
   tutorialAutoShown.add(page.id);
   openTutorial(page.id, true);
 }
+
+// --- script d'ouverture (docs/prise-en-main.md § 4) ---------------------------
+// Machine à étapes pure : src/game/opening.ts. Ici uniquement la mise en
+// scène : plateau vidé (#00), vitrine 3D de l'objet trouvé (#02/#04), pages
+// du tutoriel enchaînées (#01/#03/#05/#07), montage du premier circuit (#06).
+// Chaque étape démarre à la fermeture de la précédente : l'élève ne voit
+// jamais deux pédagogies en même temps.
+
+const vitrineEl = $('vitrine');
+const vitrineTitle = $('vitrine-title');
+const vitrineDesc = $('vitrine-desc');
+const vitrineContinueBtn = $('vitrine-continue') as HTMLButtonElement;
+
+/** Durée du montage #06, dictée par le scénario. */
+const MONTAGE_MS = 3000;
+
+const VITRINE_TEXTS: Record<'battery' | 'lamp', { title: string; desc: string }> = {
+  battery: {
+    title: 'Vous avez trouvé une pile',
+    desc: 'Une pile stocke l’énergie qui fait vivre les circuits. Ses deux bornes, « + » et « − », attendent des fils : ce sera la première pièce de tes schémas.',
+  },
+  lamp: {
+    title: 'Vous avez trouvé une ampoule',
+    desc: 'Le courant qui traverse une ampoule porte son filament au rouge brillant. Dans la boîte, on la visse et on la dévisse à la main.',
+  },
+};
+
+/** Le script tient-il encore la partie ? (il ne court qu'au niveau 1) */
+function openingRunning(): boolean {
+  return openingActive(progress.opening) && currentLevel().id === 'l1';
+}
+
+/** Le script tenait-il la scène à la dernière mise à jour ? (détecte le rendu de main) */
+let openingWasActive = false;
+
+/** Dresse la carte de la vitrine (le calque laisse orbiter autour de l'objet). */
+function showVitrineCard(kind: 'battery' | 'lamp'): void {
+  const t = VITRINE_TEXTS[kind];
+  vitrineTitle.textContent = t.title;
+  vitrineDesc.textContent = t.desc;
+  vitrineEl.hidden = false;
+  vitrineContinueBtn.focus();
+}
+
+/**
+ * Met la scène à l'heure de l'étape courante : plateau caché tant que le
+ * montage n'a pas joué, vitrine sur les étapes de découverte (½ seconde
+ * après la fermeture précédente), page du tutoriel de l'étape, bouton
+ * d'indices remisé (#13) et plan de schéma effacé (#00). Idempotent :
+ * appelé à l'entrée du niveau comme à chaque avancée du script.
+ * `panelReturn: false` dispense de faire revenir le panneau : la réussite
+ * célèbre et rend la main elle-même (panneau effacé jusqu'à la modale).
+ */
+function applyOpeningStage(opts: { panelReturn?: boolean } = {}): void {
+  const step = progress.opening;
+  const active = openingActive(step) && currentLevel().id === 'l1';
+  if (active && !progress.coach) {
+    // L'ancien didacticiel guidé est remplacé par le script : il ne démarrera pas.
+    progress.coach = true;
+    coach.skip();
+    saveProgress();
+  }
+  scene?.setOpeningVoid(active && step !== 'tuto-circuit');
+  scene?.showOpeningVitrine(null);
+  vitrineEl.hidden = true;
+  window.clearTimeout(openingVitrineTimer);
+  const kind = active ? openingVitrineKind(step) : null;
+  if (kind) {
+    openingVitrineTimer = window.setTimeout(() => {
+      // l'étape (ou le niveau) a pu changer pendant la demi-seconde
+      if (openingVitrineKind(progress.opening) !== kind || !openingRunning()) return;
+      showVitrineCard(kind);
+      scene?.showOpeningVitrine(kind);
+    }, 500);
+  }
+  const page = active ? openingTutorialPage(step) : null;
+  if (page) openTutorial(page, true);
+  if (active && step === 'montage') {
+    scene?.playMontage(MONTAGE_MS).then(() => openingFeed('montage-done'));
+  }
+  // #13 : pas d'indices tant que le guide pas à pas tient la main (un joueur
+  // qui rejoue l1, script terminé, les retrouve).
+  hintBtn.hidden = active;
+  // #00 : le panneau de tracé s'efface pendant tout le script — même
+  // mécanisme que la célébration (glissement hors écran, desktop y compris),
+  // sans toucher au réglage persisté de repliage téléphone.
+  if (active) {
+    schemaPanel.classList.add('tucked');
+    updateViewFocus();
+  } else if (openingWasActive && opts.panelReturn !== false && !resultModal.classList.contains('open')) {
+    // Le script rend la main : le panneau revient en glissant, sauf si la
+    // modale de résultat (ouverte par la réussite) en a déjà pris le contrôle.
+    schemaPanel.classList.remove('tucked');
+    followPanelReturn();
+  }
+  openingWasActive = active;
+}
+
+/** Un événement du script claque : on avance — ou rien, si l'étape l'ignore. */
+function openingFeed(ev: OpeningEvent): void {
+  const next = openingNext(progress.opening, ev);
+  if (next === progress.opening) return;
+  progress.opening = next;
+  saveProgress();
+  applyOpeningStage();
+}
+
+let openingVitrineTimer = 0;
+
+vitrineContinueBtn.addEventListener('click', () => openingFeed('vitrine-closed'));
 
 // --- album de collection (pièces des niveaux-jalons + notions du tutoriel) ----
 
@@ -2118,6 +2265,8 @@ $('reset-progress-btn').addEventListener('click', () => {
   // Le didacticiel guidé reprend lui aussi dès le premier niveau.
   progress.coach = false;
   coach.reset();
+  // Le script d'ouverture se rejoue depuis le début (#00).
+  progress.opening = OPENING_FIRST;
   // Mémoire d'auto-ouverture purement mémoire : sans ce vidage, la
   // découverte du niveau 1 ne se rejouerait pas avant le rechargement.
   tutorialAutoShown.clear();
@@ -2497,6 +2646,7 @@ function queuePrizes(prizes: Prize[], delayMs: number): void {
 
 /** Programme l'ouverture (ou la poursuite) de l'écran ; la pile à gauche suit. */
 function schedulePrizeFlush(delayMs: number): void {
+  if (openingRunning()) return; // aucune carte ne passe pendant le script d'ouverture
   window.clearTimeout(prizeTimer);
   prizeTimer = window.setTimeout(() => {
     if (!prizeOverlay.hidden || prizeQueue.length) nextPrizePage();

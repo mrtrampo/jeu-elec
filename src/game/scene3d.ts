@@ -57,6 +57,25 @@ export interface Scene3D {
   /** Diagnostic (test) : une étagère de découverte est-elle posée ? */
   hasDiscoveryProp(): boolean;
   /**
+   * Décor du script d'ouverture (`docs/prise-en-main.md` § 4) : `true` range
+   * plateau et pièces — scène vide, la vue retombe sur le cadrage par
+   * défaut ; `false` remet la boîte en place (et annule les restes d'un
+   * montage).
+   */
+  setOpeningVoid(on: boolean): void;
+  /**
+   * Vitrine du script d'ouverture : réplique de l'objet découvert dressée sur
+   * un socle au centre de la scène, seule sujet du cadrage le temps de la
+   * présentation (orbite libre, rien de cliquable) ; `null` la range.
+   */
+  showOpeningVitrine(kind: 'battery' | 'lamp' | null): void;
+  /**
+   * Montage du premier circuit (#06) : la planche apparaît, puis les pièces
+   * déjà montées viennent s'y poser une à une. Résout quand le montage est
+   * fini — `prefers-reduced-motion` ou durée nulle : pose finale immédiate.
+   */
+  playMontage(durationMs: number): Promise<void>;
+  /**
    * Recentre la boîte dans la zone visible et ajuste le zoom pour que la
    * scène entière y tienne. `x`/`y` : centre de la zone libre en fractions de
    * fenêtre (x vers la droite, y vers le haut) ; `w`/`h` : taille de cette
@@ -312,9 +331,15 @@ export function createScene3D(
     const walkAll = (): void => {
       const zoomOnly: THREE.Box3[] = [box];
       const framed: THREE.Box3[] = centerBox ? [box, centerBox] : [box];
+      // Vitrine du script d'ouverture : l'objet exposé est LE sujet du cadrage.
+      if (vitrineGroup && !includeTray) {
+        walk(vitrineGroup, framed);
+        return;
+      }
       if (includeTray) {
         walk(trayGroup, zoomOnly);
-      } else {
+      } else if (trayGroup.visible) {
+        // Plateau rangé (#00-#05 du script) : rien à cadrer.
         for (const g of componentGroups)
           walk(g, centerBox && !interactiveGroups.includes(g) ? zoomOnly : framed);
         if (revealGroup.children.length > 0) {
@@ -871,6 +896,114 @@ export function createScene3D(
     updateCamera();
     ensureRunning();
   }
+
+  // --- script d'ouverture (docs/prise-en-main.md § 4) -------------------------
+  // Avant le premier circuit, la boîte se découvre pièce par pièce : plateau
+  // rangé (#00), objet trouvé dressé au centre sur un socle de laiton
+  // (#02/#04), puis montage rejouant la naissance du circuit (#06). Rien n'y
+  // est cliquable : l'élève orbite avec les gestes du jeu.
+
+  function setOpeningVoid(on: boolean): void {
+    trayGroup.visible = !on;
+    if (!on) {
+      // sortie de montage ou retour au jeu : rien ne doit rester décalé.
+      trayGroup.scale.setScalar(1);
+      trayGroup.position.set(0, 0, 0);
+    }
+    refreshContentBox();
+    ensureRunning();
+  }
+
+  let vitrineGroup: THREE.Group | null = null;
+
+  function showOpeningVitrine(kind: 'battery' | 'lamp' | null): void {
+    if (vitrineGroup) {
+      scene.remove(vitrineGroup);
+      vitrineGroup = null;
+    }
+    if (kind) {
+      const g = new THREE.Group();
+      const brass = new THREE.MeshStandardMaterial({ color: COLORS.brass, metalness: 0.85, roughness: 0.3 });
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.3, 0.05, 36), brass);
+      base.position.y = 0.025;
+      base.castShadow = true;
+      base.receiveShadow = true;
+      g.add(base);
+      // même fabrique que les pièces de la boîte : la vitrine montre la VRAIE pièce.
+      const fake: ComponentDef = { id: 'vitrine', kind, terms: ['v1', 'v2'] };
+      const built = kind === 'battery' ? makeBattery(fake) : makeLamp(fake, 1);
+      castShadows(built.group);
+      built.group.position.y = 0.05;
+      g.add(built.group);
+      scene.add(g);
+      vitrineGroup = g;
+    }
+    refreshContentBox();
+    ensureRunning();
+  }
+
+  let montageAnim: {
+    t: number;
+    dur: number;
+    parts: Array<{ g: THREE.Group; y0: number }>;
+    resolve: () => void;
+  } | null = null;
+
+  /** Retour exagéré : la planche arrive avec un petit rebond. */
+  function backOut(x: number): number {
+    const c = 1.70158;
+    const p = x - 1;
+    return 1 + (c + 1) * p * p * p + c * p * p;
+  }
+
+  /** Pose du montage à l'instant normalisé `p` (0 → 1). */
+  function stepMontage(p: number): void {
+    if (!montageAnim) return;
+    const { parts } = montageAnim;
+    // D'abord la planche (0 → 30 % de la durée), puis les pièces une à une.
+    const trayK = Math.min(1, p / 0.3);
+    trayGroup.scale.setScalar(0.55 + 0.45 * backOut(trayK));
+    trayGroup.position.y = (1 - backOut(trayK)) * 0.22;
+    for (let i = 0; i < parts.length; i++) {
+      const part = parts[i]!;
+      const t0 = 0.3 + (0.38 * i) / Math.max(1, parts.length);
+      const k = Math.min(1, Math.max(0, (p - t0) / 0.32));
+      const e = Math.min(1, (1 - (1 - k) * (1 - k)) * 1.12); // sortie douce
+      part.g.position.y = part.y0 + 0.55 * (1 - e);
+      part.g.scale.setScalar(0.9 + 0.1 * e);
+    }
+    if (p >= 1) {
+      for (const part of parts) {
+        part.g.position.y = part.y0;
+        part.g.scale.setScalar(1);
+      }
+      trayGroup.scale.setScalar(1);
+      trayGroup.position.set(0, 0, 0);
+      const done = montageAnim.resolve;
+      montageAnim = null;
+      done();
+    }
+  }
+
+  function playMontage(durationMs: number): Promise<void> {
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    trayGroup.visible = true;
+    const parts = componentGroups.map((g) => ({ g, y0: g.position.y }));
+    if (reduce || durationMs <= 0) {
+      montageAnim = { t: 0, dur: 0, parts, resolve: () => {} };
+      stepMontage(1);
+      refreshContentBox();
+      ensureRunning();
+      return Promise.resolve();
+    }
+    const flight = new Promise<void>((resolve) => {
+      montageAnim = { t: 0, dur: Math.max(0.05, durationMs / 1000), parts, resolve };
+    });
+    stepMontage(0);
+    refreshContentBox();
+    ensureRunning();
+    return flight;
+  }
   const revealWireMats = new Map<string, THREE.MeshStandardMaterial>();
   const wireKey = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`);
 
@@ -1352,6 +1485,11 @@ export function createScene3D(
       stepFly(Math.min(1, flyAnim.t / flyAnim.dur));
       animating = true;
     }
+    if (montageAnim) {
+      montageAnim.t += dt;
+      stepMontage(Math.min(1, montageAnim.t / montageAnim.dur));
+      animating = true;
+    }
     opts.render?.(elapsed, dt);
     updateCamera(); // consomme la zone, l'aspect et l'angle courants
     renderer.render(scene, camera);
@@ -1571,6 +1709,9 @@ export function createScene3D(
     flyToDiscovery,
     skipDiscovery,
     hasDiscoveryProp: (): boolean => discoveryGroup !== null,
+    setOpeningVoid,
+    showOpeningVitrine,
+    playMontage,
     setViewFocus(x, y, w, h) {
       focus.x = x;
       focus.y = y;

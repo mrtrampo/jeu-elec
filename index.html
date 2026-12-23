@@ -437,6 +437,19 @@
       </div>
     </div>
 
+    <!-- Vitrine du script d'ouverture : l'objet trouvé trône au centre de la
+         scène 3D. Le calque est transparent et laisse passer les gestes (on
+         orbite autour de l'objet) ; seule la carte basse capte le clic. -->
+    <div id="vitrine" hidden>
+      <div class="vitrine-card" role="status" aria-live="polite" aria-labelledby="vitrine-title">
+        <p class="vitrine-kicker">Découverte</p>
+        <h2 class="vitrine-title" id="vitrine-title"></h2>
+        <p class="vitrine-desc" id="vitrine-desc"></p>
+        <p class="vitrine-hint">Fais glisser autour de l’objet pour le regarder</p>
+        <button id="vitrine-continue" type="button" class="primary">Continuer</button>
+      </div>
+    </div>
+
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

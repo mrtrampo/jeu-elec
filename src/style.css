@@ -3056,6 +3056,77 @@ html[data-fire] #board {
   min-width: 150px;
 }
 
+/* --- Vitrine du script d'ouverture ------------------------------------------
+   L'objet « trouvé » est présenté au centre de la 3D, sur son socle. Le
+   calque ne masque rien et laisse passer les gestes — l'élève orbite autour
+   de l'objet comme autour de la boîte ; seule la carte basse capte le clic.
+   Sous les modales (30/45) : la vitrine ne se superpose jamais à une fenêtre
+   (chaque étape du script démarre à la fermeture de la précédente). */
+#vitrine {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0 16px calc(20px + env(safe-area-inset-bottom, 0px));
+  pointer-events: none;
+}
+
+#vitrine[hidden] {
+  display: none;
+}
+
+.vitrine-card {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  max-width: min(92vw, 480px);
+  padding: 16px 24px 18px;
+  text-align: center;
+  border: 1px solid rgba(255, 196, 92, 0.4);
+  border-radius: 18px;
+  background:
+    radial-gradient(130% 90% at 50% 0%, rgba(255, 196, 92, 0.12), transparent 55%),
+    var(--panel);
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.5);
+  animation: prize-pop 0.45s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+.vitrine-kicker {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--gold, #ffc45c);
+}
+
+.vitrine-title {
+  margin: 0;
+  font-size: 21px;
+}
+
+.vitrine-desc {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.45;
+}
+
+.vitrine-hint {
+  margin: 0;
+  font-size: 12.5px;
+  font-style: italic;
+  opacity: 0.7;
+}
+
+#vitrine-continue {
+  margin-top: 6px;
+  min-width: 150px;
+}
+
 /* --- Poignée d'ajustement du panneau de dessin ------------------------------
    Le bord libre du panneau (bord du haut en empilé, bord gauche en colonnes)
    se saisit à la souris, au doigt ou au clavier. La taille est bornée et
