@@ -119,9 +119,12 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   dans `progress.tutorial` (§ 4.2 « au fil de l'eau » — « Précédent » et les chips
   retrouvent donc les pages déjà présentées, les suivantes restent verrouillées
   jusqu'à leur tour ; le bouton de droite devient « Fermer » quand la suite est
-  verrouillée) et **consultation** (bouton « Tutoriel » — toutes les pages
-  débloquées par la progression sont parcourables, plus la dérogation du niveau
-  courant). **Pendant la découverte, le clic dehors ne ferme pas** la fenêtre
+  verrouillée) et **consultation** (bouton « Tutoriel » — seules les pages
+  **présentées** sont parcourables : tenues pour vues à leur ouverture en
+  découverte, plus celles poussées par la réussite du pourvoyeur ; plus de
+  dérogation « niveau courant » — l'auto-ouverture à l'entrée du pourvoyeur
+  rend déjà sa première page inédite lisible). **Pendant la découverte, le
+  clic dehors ne ferme pas** la fenêtre
   (Fermer/Suivant/Échap seules sorties) ; la fermeture par réussite du niveau
   pourvoyeur (`main.ts`, push des pages au solve-ok) reste la garantie tous
   chemins.

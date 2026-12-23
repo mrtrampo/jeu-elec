@@ -95,7 +95,7 @@ await page.waitForFunction(() => typeof window.__board === 'object', null, { tim
 await watch(page);
 
 const tutoShown = await page.waitForSelector('#tutorial-modal.open', { timeout: 4000 }).catch(() => null);
-log.push(`t+${Date.now() - T0} ms · modal tutoriel : ${tutoShown ? 'ouvert (dérogation pourvoyeur l1)' : 'absent (script fait : plus d’auto-ouverture)'}`);
+log.push(`t+${Date.now() - T0} ms · modal tutoriel : ${tutoShown ? 'ouvert (auto-ouverture pourvoyeur l1)' : 'absent (script fait : plus d’auto-ouverture)'}`);
 if (tutoShown) {
   await page.keyboard.press('Escape'); // on garde la démo pour la fin du parcours
   await page.waitForTimeout(400);

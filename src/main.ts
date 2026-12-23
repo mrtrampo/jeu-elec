@@ -2552,7 +2552,10 @@ function levelNumber(id: string): number {
   return LEVELS.findIndex((l) => l.id === id) + 1;
 }
 
-/** Page lisible si son niveau pourvoyeur a été réussi au moins une fois, ou si on le joue. */
+/** Page lisible si elle a été présentée (ouverte en découverte ou poussée par
+ *  la réussite de son niveau pourvoyeur) : plus aucune dérogation « niveau
+ *  courant » — entrer dans un niveau pourvoyeur ouvre déjà sa première page
+ *  inédite, qui se retrouve donc lisible. */
 function tutorialViewable(i: number): boolean {
   const p = TUTORIAL_PAGES[i]!;
   // En découverte (ouverture automatique), les pages se déverrouillent **une
@@ -2560,7 +2563,10 @@ function tutorialViewable(i: number): boolean {
   // neuve, les précédentes restent feuilletées puisque chacune a été tenue
   // pour « vue » à son ouverture. Les suivantes ne s'ouvrent qu'à leur tour.
   if (tutorialIntro) return i === tutorialIdx || progress.tutorial.includes(p.id);
-  return progress.tutorial.includes(p.id) || p.levelId === currentLevel().id;
+  // Consultation : les pages eues, rien de plus. (`i === tutorialIdx` ne fait
+  // que déverrouiller la page d'atterrissage quand aucune notion n'est encore
+  // eue — le joueur démarre et « But du jeu » s'affiche sans clic préalable.)
+  return progress.tutorial.includes(p.id) || i === tutorialIdx;
 }
 
 function tutorialNeighbor(from: number, dir: 1 | -1): number {
@@ -2590,7 +2596,7 @@ function renderTutorial(): void {
       ? p.notion
       : tutorialIntro
         ? 'Une notion à la fois : tu retrouveras toutes tes pages avec le bouton « Tutoriel ».'
-        : `Termine le niveau ${levelNumber(p.levelId)} pour débloquer cette page.`;
+        : `Tu la découvriras en jouant le niveau ${levelNumber(p.levelId)}.`;
     chip.addEventListener('click', () => {
       tutorialIdx = i;
       tutorialAlt = false;
@@ -2661,7 +2667,7 @@ function renderTutorial(): void {
     const holder = fig3d.querySelector('.tutorial-fig3d-holder') as HTMLElement;
     if (!mountTutorial3D(holder, showing.view3d)) fig3d.remove(); // pas de WebGL : le SVG suffit
   }
-  // Pied : pagination entre pages lisibles, rappel de la dérogation verrouillée.
+  // Pied : pagination entre pages lisibles, annonce de la suite verrouillée.
   const prev = tutorialNeighbor(tutorialIdx, -1);
   const next = tutorialNeighbor(tutorialIdx, 1);
   tutorialPrevBtn.disabled = prev < 0;
@@ -2694,16 +2700,18 @@ function renderTutorial(): void {
   tutorialNote.textContent = tutorialIntro
     ? `Nouvelle notion — page ${tutorialIdx + 1}/${TUTORIAL_PAGES.length}. Une fois cette fenêtre fermée, le bouton « Tutoriel » parcourt toutes tes pages débloquées.`
     : lockedAhead
-      ? `Page ${tutorialIdx + 1}/${TUTORIAL_PAGES.length} — la suite se débloque en réussissant le niveau ${levelNumber(TUTORIAL_PAGES[tutorialIdx + 1]!.levelId)}.`
+      ? `Page ${tutorialIdx + 1}/${TUTORIAL_PAGES.length} — la suite se découvre en jouant le niveau ${levelNumber(TUTORIAL_PAGES[tutorialIdx + 1]!.levelId)}.`
       : `Page ${tutorialIdx + 1} sur ${TUTORIAL_PAGES.length}.`;
 }
 
 /**
  * Ouvre la fenêtre du tutoriel. En mode consultation (défaut, bouton
- * « Tutoriel »), toutes les pages débloquées par la progression sont
- * parcourables. En mode découverte (`intro`, auto-ouverture sur un niveau
- * pourvoyeur jamais achevé), seules les pages de ce niveau sont ouvertes,
- * les autres restent derrière leur cadenas.
+ * « Tutoriel »), seules les pages **présentées** sont parcourables : celles
+ * tenues pour vues à leur ouverture en découverte, plus celles poussées par
+ * la réussite d'un niveau pourvoyeur. En mode découverte (`intro`,
+ * auto-ouverture au premier passage sur un niveau pourvoyeur), la page neuve
+ * s'ouvre seule, les précédentes restent relisibles, les suivantes derrière
+ * leur cadenas jusqu'à leur tour.
  */
 function openTutorial(pageId?: string, intro = false): void {
   tutorialIntro = intro;
