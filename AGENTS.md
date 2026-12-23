@@ -432,6 +432,11 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   Dans le plan de schéma, deux fils qui partagent un point de grille sont connectés.
 - Le dépôt est versionné en git (branche `main`) : committer des changements
   vérifiés (tsc + tests + build) au fil de l'avancement, messages en français.
+- **En fin de session, commit et push en autonomie** vers `origin/main` :
+  pousser dès que les garde-fous sont verts (tsc + tests + build, plus les
+  suites E2E du domaine), **sans attendre un « push » explicite** de
+  l'utilisateur. Le déploiement Vercel suit le push sur `main`. Ne jamais
+  pousser un changement non vérifié.
 
 ## Règles de travail
 - Le stack est validé (voir ci-dessus) ; ne pas l'échanger sans accord explicite de l'utilisateur.
