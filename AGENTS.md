@@ -172,11 +172,16 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   du 23/12/2026, la trouvaille avant la page lue), pages du tutoriel
   enchaînées (#02/#04/#06/#07/#09, ouverture en mode découverte), montage du
   premier circuit **avec ses fils** (#05, `playMontage(MONTAGE_MS, links)` :
-  planche, pièces, puis tracé des fils dans le dernier tiers) et, à la
-  fermeture de la page « circuit », **cache** qui recouvre le circuit et
-  dérobe les fils de preview (`closeOpeningWires`, `CACHE_MS`) pendant que la
-  fiche « But du jeu » se débloque (#07 — arbitre auteur du 23/12/2026 : le
-  but se pose au moment où le spectacle du câblage se referme), didacticiel
+  planche, pièces, puis tracé des fils dans le dernier tiers), **tenu 1 s de
+  plan fixe** (`MONTAGE_TEMPO_MS`) avant la page « circuit » ; à la fermeture
+  de celle-ci, **cache** qui recouvre le circuit et dérobe les fils de
+  preview (`closeOpeningWires`, `CACHE_MS`), **posé + 1 s de silence**
+  (`CACHE_TEMPO_MS`) avant que la fiche « But du jeu » (#07) se débloque —
+  arbitre auteur du 23/12/2026 : le but se pose au moment où le spectacle du
+  câblage se referme ; tempos du 24/12/2026 : un spectacle se regarde,
+  aucune fenêtre ne doit l'écraser ; les deux tempos sont des
+  `openingTempo()` gardées (l'étape et le niveau sont revalidés à l'échéance,
+  un changement d'étape ou de niveau éteint le tempo), didacticiel
   guidé scène 3D (#08, `didac-scene`, les six commandes vécues — le circuit
   monté reste visible de #05 à #09, flag `circuitMounted`), **didacticiel du
   schéma** (#10, `didac-schema` : 13 gestes réels sur le plan — déplier le

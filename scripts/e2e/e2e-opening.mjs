@@ -3,8 +3,9 @@
 // pile, plateau rangé, panneau replié, indices remisés, ancien coach
 // neutralisé) ; (2) chaque étape ne démarre qu'à la fermeture de la précédente
 // — vitrines #01/#03 après une demi-seconde, montage #05 avec ses fils
-// (immédiat en mouvement réduit), puis cache #07 qui dérobe les fils quand la
-// page « circuit » se ferme et débloque la fiche « But du jeu » ; (3) #09
+// (immédiat en mouvement réduit) tenu 1 s avant la page circuit, puis cache
+// #07 qui dérobe les fils quand la page « circuit » se ferme : la fiche
+// « But du jeu » n'arrive qu'après le cache posé + 1 s de tempo ; (3) #09
 // fermé, le relais est passé au #10 (languette comprise) et une sauvegarde
 // « done » ne rejoue rien, indices et plan revenant au joueur ; (4) une
 // sauvegarde née avant le script est « off » (indices intacts). La fin vécue
@@ -48,9 +49,9 @@ const panelOnScreen = (page) =>
   });
 const coachHidden = (page) => page.evaluate(() => document.getElementById('coach').hidden);
 const coachText = (page) => page.evaluate(() => document.querySelector('#coach .coach-text')?.textContent ?? '');
-// Fermer la fenêtre : soit elle reste fermée (étape vitrine), soit elle passe
-// immédiatement à la page suivante (mouvement réduit : le montage #05 se pose
-// dans la même tâche JS que la fermeture → #06 s'ouvre sans temps mort).
+// Fermer la fenêtre : soit elle reste fermée (étape vitrine), soit la machine
+// enchaîne (mouvement réduit : le montage #05 se pose dans la même tâche JS
+// que la fermeture, puis 1 s de tempo avant que la page #06 n'arrive).
 const closeTuto = async (page) => {
   const before = await page.evaluate(() => window.__opening());
   await page.click('#tutorial-close');
@@ -97,21 +98,36 @@ const closeTuto = async (page) => {
   ok((await step(page)) === 'tuto-ampoule', 'fermeture #03 → étape #04 (tuto-ampoule)');
   ok(await notion(page) === 'L’ampoule', '#04 : page « L’ampoule » ouverte');
   await closeTuto(page);
-  // Mouvement réduit : le montage #05 se pose immédiatement → #06 enchaîné.
-  await page.waitForFunction(() => window.__opening() !== 'montage', null, { timeout: 8000 });
-  ok((await step(page)) === 'tuto-circuit', '#05 (mouvement réduit) → étape #06 (tuto-circuit)');
+  // Tempo #05 (1 s d'arbitre du 24/12/2026) : en mouvement réduit le montage
+  // est déjà posé, mais la page #06 doit attendre — le circuit fraîchement
+  // câblé se regarde avant de se lire.
+  const montageHold = await page.evaluate(() => ({
+    step: window.__opening(),
+    modal: document.getElementById('tutorial-modal').classList.contains('open'),
+    wires: window.__openingWires(),
+  }));
+  ok(montageHold.step === 'montage' && !montageHold.modal, '#05 : tempo — la page circuit n’écrase pas le montage');
+  ok(montageHold.wires, '#05 : tempo sur le circuit câblé, fils en place');
+  await page.waitForFunction(() => window.__opening() === 'tuto-circuit', null, { timeout: 8000 });
   ok(await notion(page) === 'Le circuit électrique', '#06 : page « Le circuit électrique » ouverte');
   ok(await openingWires(page), '#05-#06 : le montage a posé les fils, visibles sous la page');
   await closeTuto(page);
-  // #07 : le cache descend sur le circuit (muet en mouvement réduit : les
-  // fils sont déjà dérobés) et la fiche « But du jeu » s’ouvre.
+  // #07 : la machine prend l'étape et pose le cache (muet en mouvement
+  // réduit) — mais la fiche « But du jeu » attend son tour : rien ne doit
+  // masquer la boîte qui se referme sur le circuit.
+  const cacheHold = await page.evaluate(() => ({
+    step: window.__opening(),
+    modal: document.getElementById('tutorial-modal').classList.contains('open'),
+    wires: window.__openingWires(),
+  }));
+  ok(cacheHold.step === 'tuto-objectif' && !cacheHold.modal, '#07 : tempo — la fiche attend que le cache se pose');
+  ok(!cacheHold.wires, '#07 : le cache a emporté les fils de preview');
   await page.waitForFunction(
     () => window.__opening() === 'tuto-objectif' && document.getElementById('tutorial-modal').classList.contains('open'),
     null,
     { timeout: 8000 },
   );
   ok((await notion(page)) === 'Le but du jeu', '#07 : page « Le but du jeu » ouverte sur le circuit recouvert');
-  ok(!(await openingWires(page)), '#07 : le cache a emporté les fils de preview');
 
   // --- 4) #08 didacticiel guidé scène 3D, joué par de vrais gestes -----------
   await closeTuto(page);

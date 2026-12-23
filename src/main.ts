@@ -2849,6 +2849,25 @@ const MONTAGE_MS = 3800;
 /** Durée du cache #07 qui recouvre le circuit et emporte les fils de preview. */
 const CACHE_MS = 1100;
 
+/**
+ * Tempos du scénario (arbitre auteur du 24/12/2026) : un spectacle se regarde,
+ * il ne s'écrase pas. 1 s de plan fixe après le montage câblé avant que la
+ * page « circuit » n'arrive ; 1 s de circuit recouvert avant que la fiche
+ * « But du jeu » n'annonce la consigne — la page ne doit jamais masquer
+ * l'animation du cache en train de se refermer.
+ */
+const MONTAGE_TEMPO_MS = 1000;
+const CACHE_TEMPO_MS = 1000;
+
+/** Temporisation du script : une nouvelle chorégraphie annule la précédente. */
+let openingTempoTimer = 0;
+function openingTempo(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    window.clearTimeout(openingTempoTimer);
+    openingTempoTimer = window.setTimeout(resolve, ms);
+  });
+}
+
 const VITRINE_TEXTS: Record<'battery' | 'lamp' | 'lamp2' | 'switch1', { title: string; desc: string }> = {
   battery: {
     title: 'Vous avez trouvé une pile',
@@ -3014,12 +3033,20 @@ function applyOpeningStage(opts: { panelReturn?: boolean } = {}): void {
     }, 500);
   }
   const page = active ? openingTutorialPage(step) : null;
-  if (page) openTutorial(page, true);
+  if (page && step !== 'tuto-objectif') openTutorial(page, true);
   const links = currentLevel().links.map(([a, b]) => [a, b] as [string, string]);
   if (active && step === 'montage') {
     // #05 : le montage assemble planche et pièces, puis trace les fils — le
-    // circuit se découvre déjà câblé.
-    scene?.playMontage(MONTAGE_MS, links).then(() => openingFeed('montage-done'));
+    // circuit se découvre déjà câblé. Puis **1 s de plan fixe** avant la page
+    // « circuit » : le temps de voir le circuit né avant qu'on ne le lise.
+    void scene
+      ?.playMontage(MONTAGE_MS, links)
+      .then(() => openingTempo(MONTAGE_TEMPO_MS))
+      .then(() => {
+        // L'étape (ou le niveau) a pu changer pendant le tempo.
+        if (progress.opening !== 'montage' || !openingRunning()) return;
+        openingFeed('montage-done');
+      });
   }
   if (active && step === 'tuto-circuit') {
     // Reprise de sauvegarde en plein #06 : la page se rouvre sur un circuit
@@ -3028,8 +3055,15 @@ function applyOpeningStage(opts: { panelReturn?: boolean } = {}): void {
   }
   if (active && step === 'tuto-objectif') {
     // #07 : le cache descend sur le circuit et dérobe les fils aux regards —
-    // le câblage était un spectacle, le schéma reste à tracer.
-    void scene?.closeOpeningWires(CACHE_MS);
+    // le câblage était un spectacle, le schéma reste à tracer. La fiche « But
+    // du jeu » n'arrive qu'une fois le cache **posé** + 1 s de silence : rien
+    // ne doit masquer la boîte qui se referme sur le circuit.
+    void (scene?.closeOpeningWires(CACHE_MS) ?? Promise.resolve())
+      .then(() => openingTempo(CACHE_TEMPO_MS))
+      .then(() => {
+        if (progress.opening !== 'tuto-objectif' || !openingRunning()) return;
+        openTutorial('objectif', true);
+      });
   }
   // #13 : pas d'indices tant que le guide pas à pas tient la main (un joueur
   // qui rejoue l1, script terminé, les retrouve).

@@ -105,18 +105,22 @@ sauver l'élève seul.
 - **#05 — Découverte du premier circuit.** En **4 secondes**, la planche de
   circuit apparaît dans la scène 3D, la pile et l'ampoule viennent sur la
   planche pour constituer le 1ᵉʳ circuit du jeu, **puis les fils électriques
-  se tracent sur la planche** : le circuit se découvre déjà câblé.
+  se tracent sur la planche** : le circuit se découvre déjà câblé. Une fois
+  l'animation terminée, **1 seconde de plan fixe** laisse voir le circuit né
+  avant que la page tuto n'arrive. *(Arbitre auteur du 24/12/2026 : un
+  spectacle se regarde, il ne s'écrase pas.)*
 - **#06 — Tuto « Circuit électrique ».** Affichage de la page tuto du circuit
   électrique (déjà existante), sur le circuit monté **et câblé** (les fils
   restent visibles sous la page).
 - **#07 — Cache et tuto « But du jeu ».** À la fermeture de la page circuit,
   un **cache recouvre le circuit** et dérobe les fils aux regards — le
-  câblage était un spectacle, le schéma reste à tracer — et la page tuto
-  **« But du jeu »** (**page à créer** dans le tutoriel) s'ouvre à ce moment :
-  le but (« tracer le schéma normalisé de ce que tu as vu ») se pose juste
-  avant de devoir le faire. *(Arbitre auteur du 23/12/2026 : la fiche « But du
-  jeu » est décrochée de l'ouverture et recalée ici ; le cache est le geste
-  visuel qui referme le spectacle du circuit.)*
+  câblage était un spectacle, le schéma reste à tracer. La page tuto
+  **« But du jeu »** ne s'ouvre qu'une fois **le cache reposé puis 1 seconde
+  de silence** : la boîte qui se referme doit se voir en entier, sans fenêtre
+  par-dessus. *(Arbitre auteur du 23/12/2026 : la fiche « But du jeu » est
+  décrochée de l'ouverture et recalée ici ; le cache est le geste visuel qui
+  referme le spectacle du circuit. Tempo du 24/12/2026 : le cache se termine
+  avant la fiche, puis 1 s.)*
 - **#08 — Didacticiel scène 3D.** La scène 3D reste plein écran mais se
   centre comme quand le panneau est déployé (sans le déployer) ; le texte du
   didacticiel s'affiche dans la zone habituellement occupée par le panneau.
