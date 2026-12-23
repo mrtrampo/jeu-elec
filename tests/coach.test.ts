@@ -3,7 +3,14 @@
 // et ignore tout le reste — une fausse manipulation ne doit jamais la
 // faire avancer ni la bloquer.
 import { describe, expect, it } from 'vitest';
-import { Coach, coachSteps, sceneCoachSteps, type CoachEvent } from '../src/game/coach';
+import {
+  Coach,
+  SCHEMA_DRILL,
+  coachSteps,
+  schemaCoachSteps,
+  sceneCoachSteps,
+  type CoachEvent,
+} from '../src/game/coach';
 
 const ev = (kind: CoachEvent['kind'], tool?: string): CoachEvent => ({ kind, tool });
 
@@ -134,5 +141,132 @@ describe('coach #08 : la séquence « scène 3D » du script d’ouverture', () 
     coach.skip();
     expect(coach.done).toBe(true);
     expect(coach.feed(ev('zoom'))).toBe(false);
+  });
+});
+
+describe('coach #10 : le didacticiel schéma du script d’ouverture', () => {
+  /** Les treize gestes dictés, dans l'ordre du scénario. */
+  const d = SCHEMA_DRILL;
+  const happy: CoachEvent[] = [
+    { kind: 'panel' },
+    { kind: 'resize' },
+    { kind: 'place', subject: 'battery', x: d.battery.x, y: d.battery.y },
+    { kind: 'place', subject: 'lamp', x: d.lamp.x, y: d.lamp.y },
+    { kind: 'tool', tool: 'select' },
+    { kind: 'select', subject: 'lamp' },
+    { kind: 'move', subject: 'lamp', x: d.moved.x, y: d.moved.y },
+    { kind: 'rotate-piece', subject: 'lamp', rot: d.moved.rot },
+    { kind: 'wire' },
+    { kind: 'tool', tool: 'erase' },
+    { kind: 'erase', erased: 'component' },
+    { kind: 'erase', erased: 'wire' },
+    { kind: 'clear' },
+  ];
+
+  it('les treize gestes dictés se jouent tous, dans l’ordre exact', () => {
+    const coach = new Coach(schemaCoachSteps());
+    for (const [i, e] of happy.entries()) {
+      expect(coach.feed(e), `étape ${i + 1} : ${JSON.stringify(e)}`).toBe(true);
+    }
+    expect(coach.done).toBe(true);
+  });
+
+  it('treize étapes, chacune avec sa consigne', () => {
+    const steps = schemaCoachSteps();
+    expect(steps.length).toBe(13);
+    for (const s of steps) {
+      expect(s.text.length).toBeGreaterThan(10);
+      expect(s.accepts).toBeTypeOf('function');
+    }
+  });
+
+  it('les cibles surlignées couvrent languette, poignée, plan, réserve et édition', () => {
+    const targets = new Set(schemaCoachSteps().map((s) => s.target));
+    for (const t of ['toggle', 'grip', 'board', 'palette', 'edit'] as const) {
+      expect(targets.has(t), t).toBe(true);
+    }
+  });
+
+  it('les gestes hors étape ou hors géométrie n’avancent rien', () => {
+    const coach = new Coach(schemaCoachSteps());
+    // Avant de déplier le panneau, un redimensionnement ne fait rien.
+    expect(coach.feed({ kind: 'resize' })).toBe(false);
+    expect(coach.feed({ kind: 'panel' })).toBe(true);
+    expect(coach.feed({ kind: 'resize' })).toBe(true);
+    // Une pose à la mauvaise case n'est pas le geste attendu.
+    expect(coach.feed({ kind: 'place', subject: 'battery', x: d.battery.x, y: d.battery.y + 1 })).toBe(false);
+    expect(coach.feed({ kind: 'place', subject: 'battery', x: d.battery.x, y: d.battery.y })).toBe(true);
+    // Un outil Sélection pris d'avance ne saute pas l'étape 4 : la pose de
+    // l'ampoule reste le seul geste qui la ferme. (Étapes 1 et 2 déjà closes.)
+    expect(coach.feed({ kind: 'tool', tool: 'select' })).toBe(false);
+    expect(coach.feed({ kind: 'place', subject: 'lamp', x: d.lamp.x, y: d.lamp.y })).toBe(true);
+    // L'étape 5 attend l'outil Sélection — un geste sur le plan n'est pas lui.
+    expect(coach.feed({ kind: 'select', subject: 'lamp' })).toBe(false);
+    expect(coach.feed({ kind: 'tool', tool: 'select' })).toBe(true);
+    // Un fil désigné n'est pas l'ampoule.
+    expect(coach.feed({ kind: 'select', subject: 'wire' })).toBe(false);
+    expect(coach.feed({ kind: 'select', subject: 'lamp' })).toBe(true);
+    // Un quart de tour tenté avant d'avoir déplacé l'ampoule ne compte pas.
+    expect(coach.feed({ kind: 'rotate-piece', subject: 'lamp', rot: d.moved.rot })).toBe(false);
+    // Un déplacement qui n'atteint pas la case cerclée ne compte pas.
+    expect(coach.feed({ kind: 'move', subject: 'lamp', x: d.moved.x + 1, y: d.moved.y })).toBe(false);
+    expect(coach.feed({ kind: 'move', subject: 'lamp', x: d.moved.x, y: d.moved.y })).toBe(true);
+    // Ni une rotation qui ne vise pas la borne indiquée.
+    expect(coach.feed({ kind: 'rotate-piece', subject: 'lamp', rot: 2 })).toBe(false);
+    expect(coach.feed({ kind: 'rotate-piece', subject: 'lamp', rot: d.moved.rot })).toBe(true);
+    // Le fil se dessine avec l'outil Fil ; la gomme attend son outil.
+    expect(coach.feed({ kind: 'erase', erased: 'component' })).toBe(false);
+    expect(coach.feed({ kind: 'wire' })).toBe(true);
+    // L'ampoule attend la gomme, le fil attend l'ampoule, l'effacement total
+    // attend qu'il reste encore de quoi vider le plan.
+    expect(coach.feed({ kind: 'erase', erased: 'wire' })).toBe(false);
+    expect(coach.feed({ kind: 'tool', tool: 'erase' })).toBe(true);
+    expect(coach.feed({ kind: 'erase', erased: 'wire' })).toBe(false);
+    expect(coach.feed({ kind: 'erase', erased: 'component' })).toBe(true);
+    expect(coach.feed({ kind: 'clear' })).toBe(false);
+    expect(coach.feed({ kind: 'erase', erased: 'wire' })).toBe(true);
+    expect(coach.feed({ kind: 'clear' })).toBe(true);
+    expect(coach.done).toBe(true);
+  });
+
+  it('après déplacer et tourner, les bornes de l’ampoule ne touchent pas celles de la pile', () => {
+    // Bornes de la pile posée (horizontale) : à gauche et à droite.
+    const bat = [
+      { x: d.battery.x - 1, y: d.battery.y },
+      { x: d.battery.x + 1, y: d.battery.y },
+    ];
+    // Ampoule déplacée puis tournée d'un quart de tour : bornes en haut/bas.
+    const lamp = [
+      { x: d.moved.x, y: d.moved.y - 1 },
+      { x: d.moved.x, y: d.moved.y + 1 },
+    ];
+    for (const a of bat) for (const b of lamp) expect(a).not.toEqual(b);
+    // Le fil du didacticiel part bien d'une borne de la pile…
+    expect(bat).toContainEqual({ x: d.wire[0].x, y: d.wire[0].y });
+    // …et bute sur la borne atteinte par l'anneau après rotation.
+    expect(lamp).toContainEqual({ x: d.wire[1].x, y: d.wire[1].y });
+  });
+
+  it('les invites dorées jalonnent les étapes de pose, déplacement et câblage', () => {
+    const steps = schemaCoachSteps();
+    expect(steps[2]!.hint?.ghost).toEqual({ kind: 'battery', x: d.battery.x, y: d.battery.y, rot: d.battery.rot });
+    expect(steps[3]!.hint?.ghost).toEqual({ kind: 'lamp', x: d.lamp.x, y: d.lamp.y, rot: d.lamp.rot });
+    expect(steps[6]!.hint?.rings).toEqual([{ x: d.moved.x, y: d.moved.y }]);
+    expect(steps[7]!.hint?.rings).toEqual([
+      { x: d.moved.x, y: d.moved.y - 1 },
+      { x: d.moved.x, y: d.moved.y + 1 },
+    ]);
+    expect(steps[8]!.hint?.wire).toEqual([{ x: d.wire[0].x, y: d.wire[0].y }, { x: d.wire[1].x, y: d.wire[1].y }]);
+    // Les étapes d'interface pure n'affichent rien sur le plan.
+    expect(steps[0]!.hint).toBeUndefined();
+    expect(steps[1]!.hint).toBeUndefined();
+  });
+
+  it('« Passer » rend la main immédiatement', () => {
+    const coach = new Coach(schemaCoachSteps());
+    coach.feed({ kind: 'panel' });
+    coach.skip();
+    expect(coach.done).toBe(true);
+    expect(coach.feed({ kind: 'resize' })).toBe(false);
   });
 });

@@ -206,6 +206,72 @@ select {
   animation: coach-in-zone 0.22s ease-out;
 }
 
+/* #10 : la consigne du didacticiel schéma vit au centre de la **vue 3D**
+   (décision du 22/12/2026) — l'œil est sur le plan, pas sur le bandeau bas.
+   Position et largeur dictées par main.ts, jusqu'au bord gauche du panneau. */
+.coach.coach--view-center {
+  top: auto;
+  bottom: auto;
+  transform: none;
+  width: auto;
+  max-width: none;
+  text-align: left;
+  animation: coach-in-zone 0.22s ease-out;
+}
+
+/* Languette du didacticiel schéma (#10) : seule porte de l'atelier pendant
+   l'étape « déplie le panneau ». Elle clignote comme une cible du coach. */
+#panel-deploy {
+  position: fixed;
+  z-index: 12;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border: 1px solid rgba(240, 168, 48, 0.75);
+  border-radius: 14px 4px 4px 14px;
+  background: rgba(30, 24, 16, 0.92);
+  color: #ffd98a;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.45);
+}
+
+#panel-deploy[hidden] {
+  display: none;
+}
+
+#panel-deploy .ic {
+  transform: rotate(180deg);
+}
+
+/* ——— Invitation dorée du didacticiel schéma (#10, #13) ——— */
+.sym.gold-trace {
+  opacity: 0.85;
+  pointer-events: none;
+  animation: suggested-march 1.2s linear infinite;
+}
+
+.gold-ring {
+  fill: none;
+  stroke: var(--amber, #f0a830);
+  stroke-width: 3;
+  stroke-dasharray: 5 5;
+  opacity: 0.9;
+  pointer-events: none;
+  animation: gold-ring-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes gold-ring-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
 @keyframes coach-in-zone {
   from {
     opacity: 0;

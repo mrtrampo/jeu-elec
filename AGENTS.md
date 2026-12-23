@@ -78,7 +78,13 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   l'outil Fil** (dernier bouton de la palette, pastille « ∞ », jamais masqué ni
   recamé — la rangée d'édition ne fait que corriger : Sélection, Tourner,
   Gomme, Tout effacer) ; les boucles de palette (`updatePalette`,
-  `nextToolAfter`) sautent l'entrée `infinite`.
+  `nextToolAfter`) sautent l'entrée `infinite`. **L'outil Fil marche au clic**
+  (comme le promet la barre de statut) : un clic **arme** la première borne, un
+  second clic **pose** le fil ; ressaisir la borne armée laisse le fil en
+  attente (« clique une autre borne… ou Échap ») ; le press-glisser-relâcher
+  reste possible. La **gomme est douce** : effacer un composant n'emporte pas
+  ses fils (pendre à une borne disparue est un état normal que la validation
+  signale déjà ; le didacticiel #10 gomme ampoule puis fil séparément).
 - **Révélation 3D à plat** : le câblage révélé est **posé sur le plateau**
   (plus de fils sous le plateau ni d'arcs). Le routeur planaire
   `src/game/wireplan.ts` (partagé avec les maquettes du tutoriel, logique pure
@@ -131,11 +137,18 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   plateau rangé (#00), pages du tutoriel enchaînées (#01/#03/#05/#07/#09,
   ouverture en mode découverte) et vitrines 3D « objet trouvé » (#02/#04, socle
   de laiton au centre, `showOpeningVitrine`, seul sujet du cadrage), montage du
-  premier circuit (#06, `playMontage`, `MONTAGE_MS`) puis didacticiel guidé
+  premier circuit (#06, `playMontage`, `MONTAGE_MS`), didacticiel guidé
   scène 3D (#08, `didac-scene`, les six commandes vécues — le circuit monté
-  reste visible de #06 à #09, flag `circuitMounted`). L'étape vit
-  `progress.opening` (`off` pour une sauvegarde née avant le script, `done` à
-  la réussite de l1 ou à la fermeture de #09) ; chaque étape démarre **à la
+  reste visible de #06 à #09, flag `circuitMounted`), **didacticiel du
+  schéma** (#10, `didac-schema` : 13 gestes réels sur le plan — déplier le
+  panneau, poignée, poser pile et lampe, sélectionner puis déplacer, tourner,
+  tracer un fil, gommer l'ampoule puis un fil, « Tout effacer »), fiche
+  « Tracer le schéma » (#11, `tuto-schema`) et **invitation dorée** (#13,
+  `golden` : trace `GoldTrace` du circuit-but en pointillés, effacée au
+  premier trait du joueur). L'étape vit
+  `progress.opening` (`off` pour une sauvegarde née avant le script, `done`
+  uniquement à la réussite de l1 — `golden` n'a pas d'événement, `runCheck`
+  clôt le script) ; chaque étape démarre **à la
   fermeture de la précédente** (`openingFeed('tutorial-closed' |
   'vitrine-closed' | 'montage-done' | 'didac-done')`, les événements mal placés
   sont ignorés — testés). Pendant le script : calque `#vitrine` (z-index 25, le
@@ -143,15 +156,24 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   que la célébration, desktop compris ; retour en glisse au `done`, sauf si la
   modale de résultat reprend — `applyOpeningStage({ panelReturn: false })` dans
   `runCheck`), bouton Indices masqué (#13), aucune carte de récompense
-  (`schedulePrizeFlush` muet), ancien coach neutralisé (`progress.coach = true`).
-  À #08 la bannière s'épingle dans la **zone réservée du panneau** (desktop +
+  (`schedulePrizeFlush` muet), **filet § 5 muet** (`setCheckState` force
+  `silent` tant qu'`openingRunning()`, la pastille d'état reste véridique),
+  ancien coach neutralisé (`progress.coach = true`). Le panneau se déplie à
+  `didac-schema` par la **languette** `#panel-deploy` (clic = retirer `tucked`
+  + déplier + `followPanelReturn` — `tucked` ≠ `collapsed`) ; au 1ᵉʳ
+  chargement seulement, `didacSchemaPrimed` range le plan d'office (l'étape 1
+  du didacticiel est de le déplier) ; dès `tuto-schema` il est déplié
+  d'office. À #08 la bannière s'épingle dans la **zone réservée du panneau**
+  (desktop +
   colonnes seulement, `panelDockRect` : rect du panneau `tucked` dont on annule
   le `translateX(115%)` — `#schema-panel` est fixe et frère de `#scene`,
   jamais d'`offsetParent` ici) et la 3D se cadre « panneau déployé »
-  (`coachReservesPanel`). Les E2E qui mesurent primes et poignée au niveau 1
+  (`coachReservesPanel`) ; à #10 la consigne du didacticiel se centre sur la
+  vue 3D (`coach--view-center`, arbitrage auteur 2026-12-22). Les E2E qui
+  mesurent primes et poignée au niveau 1
   seedent `opening: 'done', coach: true`. Hooks dev E2E : `__opening`,
-  `__openingFeed` ; suites `e2e-opening.mjs`, `e2e-didac.mjs` +
-  `e2e-opening-success.mjs`.
+  `__openingFeed` ; suites `e2e-opening.mjs`, `e2e-didac.mjs`,
+  `e2e-didac-schema.mjs` + `e2e-opening-success.mjs`.
 - L'**album de collection** (`src/game/collection.ts`, UI dans `src/main.ts`) : les
   jalons sont les « premières fois » matérielles de la campagne (2ᵉ…4ᵉ douille,
   1ᵉʳ…3ᵉ interrupteur, 1ʳᵉ…Nᵉ bifurcation) — **calculés** par fonction pure sur
@@ -200,7 +222,10 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   des modales 30/45 et du feu 40, moteur dans `main.ts`) : les accomplissements
   débloqués et les pièces d'album s'affichent en cartes uniques, une à la fois ;
   **aucune temporisation de page** — la carte tourne ou se ferme uniquement à la
-  demande du joueur (clic sur la carte/« Continuer », Échap, Entrée, →). File
+  demande du joueur (clic sur la carte/« Continuer », Échap, Entrée, →). Cet
+  écran est au-dessus de toutes les fenêtres : il **avale Échap** (le gestionnaire
+  `document` qui ferme la fenêtre du dessus ignore l'appui tant que l'overlay est
+  visible — sinon Échap fermerait dans son dos la modale de résultat). File
   d'attente alimentée par `checkAchievements(extra, when)` (`when='now'` : flush
   à 400 ms ; `'hold'` : l'appelant cadence — modale de résultat
   `schedulePrizeFlush(800)` dans `showResultModal`, fin de chargement

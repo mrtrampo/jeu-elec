@@ -37,13 +37,43 @@ const PALETTE_TOOLS: Array<{ tool: ComponentKind; label: string; hint: string }>
   { tool: 'lamp', label: 'Lampe', hint: 'Poser une lampe' },
 ];
 
+/**
+ * Invitation du didacticiel schéma : un avant-projet **non modifiable** qui
+ * flotte sur la grille. `components` = symboles fantais en pointillés dorés
+ * (l'empreinte à reproduire) ; `wires` = segments à tracer (mêmes bornes que
+ * le « fil jumeau » de l'accompagnement, même vocabulaire visuel doré) ;
+ * `rings` = anneaux sur des points précis (borne à cliquer, case d'arrivée
+ * d'un déplacement…). Purement décoratif : rien de tout cela ne se connecte,
+ * ne se dessine sous le curseur ni ne se valide.
+ */
+export interface GoldTrace {
+  components?: PlacedComponent[];
+  wires?: [Point, Point][];
+  rings?: Point[];
+}
+
 interface Options {
   onChange(s: Schematic): void;
   onMessage?(msg: string): void;
   /** Informé du changement d'outil (panneau qui se replie, HUD…). */
   onToolChange?(tool: string): void;
-  /** Geste de dessin (didacticiel guidé) : une pose ou une gomme réussie. */
-  onAction?(action: 'place' | 'erase'): void;
+  /**
+   * Geste sur le plan (machine du didacticiel, coach.ts) : `kind` qualifie
+   * l'action, `detail` porte ce que le geste a touché — ce qu'a saisi la
+   * gomme, l'élément sélectionné ou déplacé (avec son id et son genre), la
+   * case d'arrivée d'un déplacement, l'orientation après une rotation.
+   */
+  onAction?(
+    action: 'place' | 'erase' | 'wire' | 'select' | 'move' | 'rotate-piece' | 'clear',
+    detail?: {
+      erased?: 'component' | 'wire';
+      subject?: 'lamp' | 'battery' | 'switch' | 'wire';
+      id?: string;
+      x?: number;
+      y?: number;
+      rot?: number;
+    },
+  ): void;
   /** Rotation effectuée (bouton « Tourner », flèches ou r) : compteur Twister. */
   onRotate?(): void;
 }
@@ -67,6 +97,9 @@ export class Board {
   private hover: Hover | null = null;
   private wireStart: Point | null = null;
   private suggestedWire: [Point, Point] | null = null;
+  /** Invité du didacticiel schéma (#10, #13) : symboles en pointillés dorés,
+   *  fils à tracer et anneaux sur les bornes concernées (voir showGoldTrace). */
+  private goldTrace: GoldTrace | null = null;
   private cursor: Point | null = null;
   /** Run de fils sélectionné par l'outil Sélection (indices des segments). */
   private selWire: number[] | null = null;
@@ -150,6 +183,12 @@ export class Board {
     this.render();
   }
 
+  /** L'invitation dorée du didacticiel (voir GoldTrace) ; `null` la range. */
+  showGoldTrace(trace: GoldTrace | null): void {
+    this.goldTrace = trace;
+    this.render();
+  }
+
   exportSchematic(): Schematic {
     return {
       components: this.components.map((c) => ({ ...c })),
@@ -206,6 +245,7 @@ export class Board {
     this.hover = null;
     this.wireStart = null;
     this.suggestedWire = null;
+    this.goldTrace = null;
     // À chaque début de niveau, la sélection repart des réglages par défaut :
     // la pile est prise dans la réserve, prête à être posée, symbole non
     // tourné. (setTool doit rester après la vidange des sélections ci-dessus ;
@@ -357,10 +397,12 @@ export class Board {
         hint: 'Effacer tout le schéma',
         cls: 'tool-danger',
         act: () => {
+          const had = this.components.length > 0 || this.wires.length > 0;
           this.components = [];
           this.wires = [];
           this.selId = null;
           this.selWire = null;
+          if (had) this.opts.onAction?.('clear');
           this.emit();
         },
       },
@@ -758,30 +800,28 @@ export class Board {
     return null;
   }
 
+  /**
+   * Gomme. Les composants s'effacent **sans emporter les fils** : pendre à
+   * une borne disparue est un état normal, que la validation signale déjà
+   * (« fil qui pend »), et le didacticiel du schéma (#10) doit pouvoir
+   * effacer l'ampoule **puis** le fil pour les montrer séparément. Les fils
+   * effacés, eux, disparaissent d'un seul coup (un run sélectionné comme une
+   * segment isolé).
+   */
   private erase(target: Hover): void {
     if (target.kind === 'component') {
       const id = target.ref as string;
       const comp = this.components.find((c) => c.id === id);
       if (!comp) return;
-      const t = componentTerminals(comp);
-      // points partagés avec un autre composant : les fils qui y restent relient l'autre borne
-      const shared = (p: Point): boolean =>
-        this.components.some((c) => c.id !== id && this.compCells(c).some((q) => samePoint(q, p)));
-      const isShared = shared(t.a) || shared(t.b);
       this.components = this.components.filter((c) => c.id !== id);
-      this.wires = this.wires.filter((w) => {
-        const atA = samePoint(w.a, t.a) || samePoint(w.b, t.a);
-        const atB = samePoint(w.a, t.b) || samePoint(w.b, t.b);
-        if (!atA && !atB) return true;
-        return isShared && ((atA && shared(t.a)) || (atB && shared(t.b)));
-      });
       if (this.selId === id) this.selId = null;
+      this.opts.onAction?.('erase', { erased: 'component' });
     } else {
       this.wires.splice(target.ref as number, 1);
+      this.opts.onAction?.('erase', { erased: 'wire' });
     }
     this.selWire = null;
     this.hover = null;
-    this.opts.onAction?.('erase');
     this.emit();
   }
 
@@ -810,7 +850,7 @@ export class Board {
     // maxIdOf après le push : l'id du composant qui vient d'être posé compte
     // aussi, sinon le suivant porterait le même identifiant.
     this.nextIds[kind] = this.maxIdOf(kind) + 1;
-    this.opts.onAction?.('place');
+    this.opts.onAction?.('place', { subject: kind, x: candidate.x, y: candidate.y, rot: candidate.rot });
     this.emit();
   }
 
@@ -1033,7 +1073,9 @@ export class Board {
     }
     if (!this.tryMoveComponent(comp, { x: comp.x, y: comp.y, rot: rotated.rot })) {
       this.report('Impossible de tourner ici : un fil devrait passer sur un autre.');
+      return;
     }
+    this.opts.onAction?.('rotate-piece', { subject: comp.kind, id, rot: rotated.rot });
     this.emit();
   }
 
@@ -1042,6 +1084,7 @@ export class Board {
       const drop = new Set(this.selWire);
       this.wires = this.wires.filter((_, i) => !drop.has(i));
       this.selWire = null;
+      this.opts.onAction?.('erase', { erased: 'wire' });
       this.emit();
       return;
     }
@@ -1067,6 +1110,7 @@ export class Board {
     for (let i = 0; i < path.length - 1; i++) {
       this.wires.push({ a: { ...path[i]! }, b: { ...path[i + 1]! } });
     }
+    this.opts.onAction?.('wire');
     this.emit();
   }
 
@@ -1126,6 +1170,7 @@ export class Board {
               ? 'Fais-le glisser, ou clique une case libre pour le déplacer.'
               : `Symbole ${comp.id} sélectionné.`,
           );
+          this.opts.onAction?.('select', { subject: comp.kind, id: comp.id });
           this.render();
           this.flushMsgs();
           return;
@@ -1137,6 +1182,7 @@ export class Board {
           this.selId = null;
           this.dragWire = true;
           this.report('Fil sélectionné : fais-le glisser, « Suppr » pour l’effacer.');
+          this.opts.onAction?.('select', { subject: 'wire' });
           this.render();
           this.flushMsgs();
           return;
@@ -1162,7 +1208,24 @@ export class Board {
         if (!this.inGrid(p)) return;
         const anchor = this.normalizeJunction(p);
         if (!anchor) return;
+        const start = this.wireStart;
+        if (start) {
+          if (samePoint(start, anchor)) {
+            // Comme pour « Sélection », ressaisir la cible armée ne défait
+            // rien : le fil attend toujours sa seconde borne.
+            this.report('Clique une autre borne pour relier, ou « Échap » pour annuler.');
+            this.flushMsgs();
+            return;
+          }
+          // Second clic promis par la barre de statut : le fil se pose ici.
+          this.wireStart = null;
+          this.dropWire(start, anchor);
+          this.render();
+          this.flushMsgs();
+          return;
+        }
         this.wireStart = anchor;
+        this.render();
         return;
       }
       // outils de pose : saisir un symbole identique chevauché passe avant la pose
@@ -1215,9 +1278,13 @@ export class Board {
       }
       if (this.wireStart) {
         const start = this.wireStart;
-        this.wireStart = null;
         const end = this.normalizeJunction(p) ?? p;
-        if (this.inGrid(p)) this.dropWire(start, end);
+        // Relâcher sur la borne armée = simple clic : le fil reste en attente
+        // de la seconde borne (posée au clic suivant). Un vrai glisser pose.
+        if (this.inGrid(p) && !samePoint(start, end)) {
+          this.wireStart = null;
+          this.dropWire(start, end);
+        }
         this.render();
       }
       this.flushMsgs();
@@ -1274,6 +1341,8 @@ export class Board {
     if (this.placementFree({ ...moving, x: p.x, y: p.y }, moving.id)) {
       if (!this.tryMoveComponent(moving, { x: p.x, y: p.y, rot: moving.rot })) {
         this.report('Impossible de déplacer ici : un fil devrait passer sur un autre.');
+      } else {
+        this.opts.onAction?.('move', { subject: moving.kind, id: moving.id, x: p.x, y: p.y });
       }
       this.selWire = null;
       this.emit();
@@ -1458,6 +1527,26 @@ export class Board {
       line.setAttribute('y2', String(y2));
       line.setAttribute('class', 'suggested-wire');
       this.gOverlay.appendChild(line);
+    }
+    // Invitation dorée du didacticiel (#10, #13) : symboles fantais, fils à
+    // tracer et anneaux de borne — décoratif, sous le cadre de sélection.
+    const gold = this.goldTrace;
+    if (gold) {
+      const gGold = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      for (const c of gold.components ?? []) this.drawComponent(gGold, c, false, 'gold-trace');
+      this.gOverlay.appendChild(gGold);
+      for (const [a, b] of gold.wires ?? []) {
+        const [x1, y1] = this.px(a);
+        const [x2, y2] = this.px(b);
+        const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        line.setAttribute('x1', String(x1));
+        line.setAttribute('y1', String(y1));
+        line.setAttribute('x2', String(x2));
+        line.setAttribute('y2', String(y2));
+        line.setAttribute('class', 'suggested-wire gold-trace-wire');
+        this.gOverlay.appendChild(line);
+      }
+      for (const p of gold.rings ?? []) this.drawMarker(this.gOverlay, p, 'gold-ring');
     }
 
     // surbrillance gomme

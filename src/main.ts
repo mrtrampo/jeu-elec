@@ -1,7 +1,7 @@
 import './style.css';
 import { LEVELS } from './levels';
 import { applyLatestShift, migrateLevelId, MIGRATION_STAMP } from './levels/migration';
-import { Board } from './game/board';
+import { Board, type GoldTrace } from './game/board';
 import { createScene3D } from './game/scene3d';
 import type { Scene3D } from './game/scene3d';
 import { BACKDROPS, BACKDROP_LABELS, type BackdropName } from './game/backdrops';
@@ -12,7 +12,16 @@ import type { ComponentKind, SimState } from './game/types';
 import { componentCounts, samePoint, type Point, type Schematic } from './game/graph';
 import { validateSchematic } from './game/validate';
 import { complexityBreakdown, firstUnsolvedIndex, isAccessible } from './game/progression';
-import { Coach, coachSteps, sceneCoachSteps, TUTORIAL_LINK_ICONS, type CoachEvent, type CoachStep, type CoachTarget } from './game/coach';
+import {
+  Coach,
+  coachSteps,
+  schemaCoachSteps,
+  sceneCoachSteps,
+  TUTORIAL_LINK_ICONS,
+  type CoachEvent,
+  type CoachStep,
+  type CoachTarget,
+} from './game/coach';
 import { TUTORIAL_PAGES } from './tutorial/pages';
 import { disposeTutorial3D, mountTutorial3D } from './tutorial/view3d';
 import { burstConfetti } from './game/confetti';
@@ -33,6 +42,7 @@ import {
   OPENING_FIRST,
   normalizeOpening,
   openingActive,
+  openingAtOrAfter,
   openingNext,
   openingTutorialPage,
   openingVitrineKind,
@@ -301,8 +311,8 @@ let checkState: CheckState = 'count';
 const coachEl = $('coach');
 let coach = new Coach(coachSteps());
 if (progress.coach) coach.skip();
-/** Séquence logée dans la bannière : historique (hors script) ou scène #08. */
-let coachSeqKind: 'legacy' | 'scene' = 'legacy';
+/** Séquence logée dans la bannière : historique (hors script), scène #08 ou schéma #10. */
+let coachSeqKind: 'legacy' | 'scene' | 'schema' = 'legacy';
 /** #08 : ligne d'objectif laissée par « Passer », tenue jusqu'au geste attendu. */
 let coachObjective: CoachStep | null = null;
 /** #08 : la 3D se centre « panneau déployé » alors que le panneau reste effacé. */
@@ -318,26 +328,53 @@ const COACH_TARGETS: Record<Exclude<CoachTarget, null>, Element> = {
   edit: $('tools-edit'),
   reset: $('reset-view-btn'),
   backdrop: $('backdrop-select'),
+  toggle: $('panel-deploy'),
+  grip: $('panel-grip'),
+};
+
+/**
+ * #13 du script : le but tracé **en trace dorée** sur le plan vierge —
+ * « pile horizontale, ampoule 2 rangs sous la pile, deux fils verticaux
+ * d'une longueur de 2 chacun » (dictée de l'auteur du 22/12/2026). C'est un
+ * conseil visuel posé d'avance, pas une assistance cliquable : le joueur qui
+ * a été guidé pas à pas n'en demande plus d'autre.
+ */
+const GOLD_GOAL: GoldTrace = {
+  components: [
+    { id: 'or-B', kind: 'battery', x: 1, y: 2, rot: 0 },
+    { id: 'or-L', kind: 'lamp', x: 1, y: 4, rot: 0 },
+  ],
+  wires: [
+    [{ x: 0, y: 2 }, { x: 0, y: 4 }],
+    [{ x: 2, y: 2 }, { x: 2, y: 4 }],
+  ],
+  rings: [],
 };
 let coachTargetEl: Element | null = null;
 
 /**
- * #08 du script : la séquence « scène 3D » prend la bannière pendant son
- * étape, puis rend la main à la séquence historique. Appelé à chaque mise à
- * jour de l'étape (idempotent).
+ * #08/#10 du script : la séquence en cours (« scène 3D » puis « schéma »)
+ * prend la bannière pendant son étape, puis rend la main à la séquence
+ * historique. Appelé à chaque mise à jour de l'étape (idempotent).
  */
 function syncCoachSequence(): void {
-  const wantScene = progress.opening === 'didac-scene' && currentLevel().id === 'l1';
-  if (wantScene === (coachSeqKind === 'scene')) return;
-  if (wantScene) {
-    coach = new Coach(sceneCoachSteps());
-    coachSeqKind = 'scene';
-  } else {
+  const l1 = currentLevel().id === 'l1';
+  const kind: 'legacy' | 'scene' | 'schema' =
+    l1 && progress.opening === 'didac-scene'
+      ? 'scene'
+      : l1 && progress.opening === 'didac-schema'
+        ? 'schema'
+        : 'legacy';
+  if (kind === coachSeqKind) return;
+  coachObjective = null; // une nouvelle séquence ne reprend pas la ligne de l'autre
+  if (kind === 'scene') coach = new Coach(sceneCoachSteps());
+  else if (kind === 'schema') coach = new Coach(schemaCoachSteps());
+  else {
     coach = new Coach(coachSteps());
     if (progress.coach) coach.skip();
-    coachSeqKind = 'legacy';
   }
-  coachReservesPanel = wantScene;
+  coachSeqKind = kind;
+  coachReservesPanel = kind === 'scene';
 }
 
 /** Passe un geste à la machine ; à l'étape près, rien ne se passe. */
@@ -351,8 +388,11 @@ function coachFeed(e: CoachEvent): void {
   if (coach.done) {
     progress.coach = true;
     saveProgress();
-    // #08 terminé par le geste : place au tutoriel « Scène 3D » (#09).
-    if (progress.opening === 'didac-scene') openingFeed('didac-done');
+    // Didacticiel terminé par le geste : place au tutoriel qui le suit
+    // (#09 après la scène, #11 après le schéma).
+    if (progress.opening === 'didac-scene' || progress.opening === 'didac-schema') {
+      openingFeed('didac-done');
+    }
   }
   renderCoach();
 }
@@ -373,32 +413,47 @@ function panelDockRect(): { left: number; top: number; width: number } | null {
 }
 
 /**
- * #08 : la bannière déménage dans la zone qu'occuperait le panneau de tracé
- * (effacé mais réservé), là où l'élève dessinera bientôt. En disposition
- * empilée ou sur téléphone, le bandeau habituel convient : on ne le déménage
- * pas.
+ * Deux domiciles spéciaux pour la bannière du script, jamais simultanés :
+ * - #08 : la zone qu'occuperait le panneau de tracé (effacé mais réservé),
+ *   là où l'élève dessinera bientôt ;
+ * - #10 : le centre de la **vue 3D** (décision du 22/12/2026) — l'attention
+ *   est sur le schéma, le texte reste donc sur la scène, même panneau
+ *   déployé : la zone utile s'arrête au bord gauche du panneau.
+ * En disposition empilée ou sur téléphone, le bandeau habituel convient.
  */
 function applyCoachLayout(): void {
   const root = document.documentElement;
-  const zone =
-    coachSeqKind === 'scene' && !coachEl.hidden &&
-    root.dataset['ui'] !== 'phone' &&
-    root.dataset['flow'] !== 'stack'
-      ? panelDockRect()
-      : null;
+  const wide =
+    !coachEl.hidden && root.dataset['ui'] !== 'phone' && root.dataset['flow'] !== 'stack';
+  const zone = coachSeqKind === 'scene' && wide ? panelDockRect() : null;
   if (zone) {
     coachEl.classList.add('coach--panel-zone');
     coachEl.style.left = `${zone.left + 12}px`;
     coachEl.style.top = `${zone.top + 12}px`;
     coachEl.style.width = `${Math.max(220, zone.width - 24)}px`;
     coachEl.style.maxHeight = `${Math.max(140, window.innerHeight - zone.top - 26)}px`;
-  } else {
-    coachEl.classList.remove('coach--panel-zone');
-    coachEl.style.left = '';
-    coachEl.style.top = '';
-    coachEl.style.width = '';
-    coachEl.style.maxHeight = '';
+    return;
   }
+  if (coachSeqKind === 'schema' && wide) {
+    // La 3D est un plein écran derrière le panneau : sa zone visible va du
+    // bord gauche jusqu'au panneau (ou jusqu'au viewport tant qu'il est replié).
+    const dock = panelDockRect();
+    const viewRight = schemaPanel.classList.contains('tucked') || !dock
+      ? window.innerWidth
+      : dock.left;
+    const w = Math.min(440, viewRight - 24);
+    coachEl.classList.add('coach--view-center');
+    coachEl.style.left = `${Math.max(12, Math.round((viewRight - w) / 2))}px`;
+    coachEl.style.top = `${Math.round(window.innerHeight * 0.16)}px`;
+    coachEl.style.width = `${w}px`;
+    coachEl.style.maxHeight = '';
+    return;
+  }
+  coachEl.classList.remove('coach--panel-zone', 'coach--view-center');
+  coachEl.style.left = '';
+  coachEl.style.top = '';
+  coachEl.style.width = '';
+  coachEl.style.maxHeight = '';
 }
 
 /** Redessine la bannière (consigne + progression + bouton « Passer »). */
@@ -439,13 +494,15 @@ function renderCoach(): void {
   skip.type = 'button';
   skip.textContent = 'Passer le didacticiel';
   skip.addEventListener('click', () => {
-    if (coachSeqKind === 'scene') {
-      // Arbitrage § 4.3-③ : on peut passer #08, mais la ligne d'objectif
-      // reste affichée jusqu'au geste attendu et le script enchaîne.
+    if (coachSeqKind === 'scene' || coachSeqKind === 'schema') {
+      // Arbitrage § 4.3-③ : on peut passer #08 et #10, mais la ligne
+      // d'objectif reste affichée jusqu'au geste attendu et le script enchaîne.
       const cur = coach.current();
-      coachObjective = cur; // la ligne garde l'étape : elle s'efface à son geste
       coach.skip();
       openingFeed('didac-done');
+      // Posée APRÈS l'enchaînement : la machine qui prend le relais efface la
+      // ligne de l'autre séquence (syncCoachSequence), pas celle qu'on pose.
+      coachObjective = cur;
     } else {
       coach.skip();
       progress.coach = true;
@@ -459,6 +516,33 @@ function renderCoach(): void {
     coachTargetEl = COACH_TARGETS[step.target];
     coachTargetEl.classList.add('coach-target');
   }
+  syncGoldHint();
+}
+
+/**
+ * #10 : l'empreinte dorée de l'étape courante (case à poser, arrivée d'un
+ * déplacement, bornes à relier) vit sur le plan tant que la consigne court.
+ * #13 : pendant l'invitation à finir le niveau, c'est le but complet qui est
+ * posé (see GOLD_GOAL) — il s'efface au premier trait de crayon du joueur.
+ */
+function syncGoldHint(): void {
+  if (progress.opening === 'golden' && currentLevel().id === 'l1') return; // trace posée par applyOpeningStage
+  if (coachSeqKind !== 'schema') {
+    board.showGoldTrace(null);
+    return;
+  }
+  const hint = currentLevel().id === 'l1' ? coach.current()?.hint : undefined;
+  board.showGoldTrace(
+    hint
+      ? {
+          components: hint.ghost
+            ? [{ id: 'or', kind: hint.ghost.kind, x: hint.ghost.x, y: hint.ghost.y, rot: (hint.ghost.rot ?? 0) as 0 | 1 | 2 | 3 }]
+            : [],
+          wires: hint.wire ? [[{ ...hint.wire[0] }, { ...hint.wire[1] }]] : [],
+          rings: hint.rings ? hint.rings.map((p) => ({ ...p })) : [],
+        }
+      : null,
+  );
 }
 
 const board = new Board(
@@ -483,7 +567,15 @@ const board = new Board(
       };
       if (names[tool]) setStatus(names[tool]!, '');
     },
-    onAction: (action) => coachFeed({ kind: action }),
+    onAction: (action, detail) => {
+      // #13 : le premier coup de crayon efface le but posé en doré — la
+      // reproduction est à faire, plus à regarder. (Sélectionner n'est pas
+      // encore dessiner.)
+      if (progress.opening === 'golden' && currentLevel().id === 'l1' && action !== 'select') {
+        board.showGoldTrace(null);
+      }
+      coachFeed({ kind: action, ...detail });
+    },
     // Bouton « Tourner », flèches ← → et r : un tour = un pas du défi Twister.
     onRotate: () => addTally('rotations', 1),
   },
@@ -1442,6 +1534,10 @@ const CHECK_UI: Record<CheckState, { label: string; toast: string }> = {
 };
 
 function setCheckState(next: CheckState, silent: boolean): void {
+  // Arbitrage § 4.3-① : pendant le script d'ouverture, le filet § 5 se tait —
+  // les gestes d'apprentissage du #10 font des « erreurs » voulues que le
+  // conseil viendrait contredire. La pastille d'état reste, elle, véridique.
+  if (openingRunning()) silent = true;
   const changed = next !== checkState;
   checkState = next;
   checkChip.dataset['state'] = next;
@@ -1729,6 +1825,10 @@ levelModal.addEventListener('click', (e) => {
 $('level-modal-close').addEventListener('click', closeLevelModal);
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
+  // L'écran des récompenses est au-dessus de toutes les fenêtres : Échap y
+  // feuillette la carte (gestionnaire dédié) et ne doit pas fermer dans son
+  // dos la modale de résultat sur laquelle le joueur reviendra.
+  if (!prizeOverlay.hidden) return;
   // Échap ferme d'abord la fenêtre du dessus (résultat, album, tutoriel, niveaux).
   if (resultModal.classList.contains('open')) closeResultModal();
   else if (albumModal.classList.contains('open')) closeAlbum();
@@ -2038,6 +2138,9 @@ function openingRunning(): boolean {
 
 /** Le script tenait-il la scène à la dernière mise à jour ? (détecte le rendu de main) */
 let openingWasActive = false;
+// Le rangé d'office du plan à l'entrée de #10 ne se joue qu'une fois par
+// chargement : le reste du didacticiel est justement de le déplier.
+let didacSchemaPrimed = false;
 
 /** Dresse la carte de la vitrine (le calque laisse orbiter autour de l'objet). */
 function showVitrineCard(kind: 'battery' | 'lamp'): void {
@@ -2093,10 +2196,27 @@ function applyOpeningStage(opts: { panelReturn?: boolean } = {}): void {
   // #13 : pas d'indices tant que le guide pas à pas tient la main (un joueur
   // qui rejoue l1, script terminé, les retrouve).
   hintBtn.hidden = active;
-  // #00 : le panneau de tracé s'efface pendant tout le script — même
-  // mécanisme que la célébration (glissement hors écran, desktop y compris),
-  // sans toucher au réglage persisté de repliage téléphone.
-  if (active) {
+  // #00 : le panneau de tracé s'efface — même mécanisme que la célébration
+  // (glissement hors écran, desktop y compris), sans toucher au réglage
+  // persisté de repliage téléphone. Trois régimes selon l'étape :
+  // - avant #10 : plan rangé, personne ne dessine ;
+  // - #10 : on ne touche plus à rien — le didacticiel est justement en train
+  //   d'apprendre à déplier ce panneau (languette) puis à lui donner sa taille ;
+  // - à partir de #11 : le panneau est chez lui et ne se replie plus, sinon
+  //   un « Passer » fait pendant le #10 laisserait le joueur sans atelier.
+  if (active && step === 'didac-schema') {
+    // Premier passage après un chargement (reprise de sauvegarde en plein
+    // #10) : le plan est rangé d'office, car l'étape 1 du didacticiel est
+    // justement de le déplier. Ensuite, on ne touche plus à rien.
+    if (!didacSchemaPrimed) {
+      schemaPanel.classList.add('tucked');
+      didacSchemaPrimed = true;
+    }
+  } else if (active && openingAtOrAfter(step, 'tuto-schema')) {
+    schemaPanel.classList.remove('tucked');
+    schemaCollapse.setCollapsed(false);
+    updateViewFocus();
+  } else if (active) {
     schemaPanel.classList.add('tucked');
     updateViewFocus();
   } else if (openingWasActive && opts.panelReturn !== false && !resultModal.classList.contains('open')) {
@@ -2105,6 +2225,19 @@ function applyOpeningStage(opts: { panelReturn?: boolean } = {}): void {
     schemaPanel.classList.remove('tucked');
     followPanelReturn();
   }
+  // #13 : le but est posé en doré sur le plan vierge, et la ligne d'objectif
+  // reste affichée jusqu'à la réussite — premier geste de tracé, effacement.
+  if (active && step === 'golden') {
+    board.showGoldTrace(GOLD_GOAL);
+    coachObjective = {
+      text: 'À toi de finir le niveau : reproduis le schéma en pointillés dorés, puis vérifie.',
+      target: null,
+      accepts: () => false,
+    };
+    renderCoach();
+  }
+  // La languette qui déplie le panneau ne vit que pour l'étape 1 du #10.
+  syncPanelTab();
   openingWasActive = active;
   // La zone réservée (focus 3D, texte épinglé) suit l'étape, pas que le panneau.
   relayoutView();
@@ -2118,6 +2251,33 @@ function openingFeed(ev: OpeningEvent): void {
   saveProgress();
   applyOpeningStage();
 }
+
+/**
+ * #10, étape 1 : la languette flottante qui rend le panneau de tracé. Elle ne
+ * vit que pour cette étape — avant, le plan est rangé et personne ne doit le
+ * toucher ; après, le panneau est déplié d'office et n'a plus de languette.
+ */
+const panelDeployBtn = $('panel-deploy') as HTMLButtonElement;
+
+function syncPanelTab(): void {
+  panelDeployBtn.hidden = !(
+    progress.opening === 'didac-schema' &&
+    currentLevel().id === 'l1' &&
+    schemaPanel.classList.contains('tucked')
+  );
+}
+
+panelDeployBtn.addEventListener('click', () => {
+  // « tucked » est la glace du script (le panneau est poussé hors écran,
+  // desktop compris), pas le repli persisté de la rangée d'outils : on le
+  // retire comme à la fin du script, puis le glissement de retour le joue.
+  schemaPanel.classList.remove('tucked');
+  schemaCollapse.setCollapsed(false); // ne pas laisser un repli téléphone qui masque
+  followPanelReturn();
+  syncPanelTab();
+  relayoutView();
+  coachFeed({ kind: 'panel' });
+});
 
 let openingVitrineTimer = 0;
 
@@ -2916,6 +3076,8 @@ function setPanelSize(mode: 'h' | 'w', px: number): void {
     root.style.setProperty('--panel-w', `${v}px`);
   }
   updateViewFocus(); // la 3D recadre la zone libre en suivant la poignée
+  // #10, étape 2 : le geste d'à côté — donner sa taille à l'atelier.
+  if (progress.opening === 'didac-schema' && currentLevel().id === 'l1') coachFeed({ kind: 'resize' });
 }
 
 function panelMode(): 'h' | 'w' {
@@ -2966,6 +3128,9 @@ panelGrip.addEventListener('dblclick', () => {
   progress.ui.panelW = undefined;
   saveProgress();
   updateViewFocus();
+  // Le double-clic remet la taille par défaut sans passer par setPanelSize :
+  // #10 doit le compter comme un redimensionnement.
+  if (progress.opening === 'didac-schema' && currentLevel().id === 'l1') coachFeed({ kind: 'resize' });
 });
 panelGrip.addEventListener('keydown', (e) => {
   const mode = panelMode();

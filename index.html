@@ -301,6 +301,13 @@
       <div id="fire-overlay" class="fire-overlay" hidden aria-hidden="true"></div>
     </section>
 
+    <!-- Languette du didacticiel schéma (#10) : seule issue quand le plan est
+         rangé et que la consigne demande de le déplier. Elle vit et meurt avec
+         cette étape (syncPanelTab, src/main.ts). -->
+    <button id="panel-deploy" type="button" hidden>
+      <svg class="ic" aria-hidden="true"><use href="#ic-chev" /></svg><span>Déployer « Mon schéma »</span>
+    </button>
+
     <!-- Fenêtre de choix des niveaux (dialogue modal). -->
     <div id="level-modal" class="modal-backdrop" aria-hidden="true">
       <div class="modal" role="dialog" aria-modal="true" aria-labelledby="level-modal-title">

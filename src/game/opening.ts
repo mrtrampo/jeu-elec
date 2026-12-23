@@ -35,6 +35,12 @@ export type OpeningStep =
   | 'didac-scene'
   /** #09 — page « Scène 3D » : les commandes viennent d'être vécues. */
   | 'tuto-scene3d'
+  /** #10 — didacticiel guidé schéma : treize gestes vécus (coach.ts). */
+  | 'didac-schema'
+  /** #11 — page « Tracer le schéma » : les gestes du plan viennent d'être faits. */
+  | 'tuto-schema'
+  /** #13 — invitation à finir le niveau : le but est tracé en doré sur le plan. */
+  | 'golden'
   /** Script terminé (ne se rejoue pas, même après « Recommencer »). */
   | 'done';
 
@@ -52,8 +58,19 @@ const ALL_STEPS: readonly OpeningStep[] = [
   'tuto-circuit',
   'didac-scene',
   'tuto-scene3d',
+  'didac-schema',
+  'tuto-schema',
+  'golden',
   'done',
 ];
+
+/**
+ * Ordre canonique du script, de la première étape à la dernière (`off` et
+ * `done` compris en borne). Sert à l'écran pour savoir si une étape en suit
+ * une autre — par exemple à partir de « didac-schema », le panneau de tracé
+ * ne se replie plus jamais.
+ */
+export const OPENING_PATH: readonly OpeningStep[] = ALL_STEPS;
 
 export type OpeningEvent =
   /** Le joueur ferme la fenêtre du tutoriel (quelle qu'en soit la cause). */
@@ -62,7 +79,7 @@ export type OpeningEvent =
   | 'vitrine-closed'
   /** L'animation de montage est terminée. */
   | 'montage-done'
-  /** Le didacticiel guidé #08 est terminé ou passé (ligne d'objectif posée). */
+  /** Le didacticiel guidé (#08 scène, #10 schéma) est terminé ou passé. */
   | 'didac-done';
 
 /** Transitions canoniques : un événement qui ne colle pas à l'étape ne fait rien. */
@@ -75,8 +92,17 @@ const NEXT: Partial<Record<OpeningStep, Partial<Record<OpeningEvent, OpeningStep
   montage: { 'montage-done': 'tuto-circuit' },
   'tuto-circuit': { 'tutorial-closed': 'didac-scene' },
   'didac-scene': { 'didac-done': 'tuto-scene3d' },
-  'tuto-scene3d': { 'tutorial-closed': 'done' },
+  'tuto-scene3d': { 'tutorial-closed': 'didac-schema' },
+  'didac-schema': { 'didac-done': 'tuto-schema' },
+  'tuto-schema': { 'tutorial-closed': 'golden' },
+  // #13 « golden » n'a pas d'événement : c'est la réussite du niveau qui
+  // clôt le script (main.ts marque `done` à la validation).
 };
+
+/** L'étape `step` est-elle à `from` ou après elle dans le scénario ? */
+export function openingAtOrAfter(step: OpeningStep, from: OpeningStep): boolean {
+  return ALL_STEPS.indexOf(step) >= ALL_STEPS.indexOf(from);
+}
 
 /** Étape suivante si `event` claque à l'étape courante ; sinon l'étape inchangée. */
 export function openingNext(step: OpeningStep, event: OpeningEvent): OpeningStep {
@@ -108,6 +134,8 @@ export function openingTutorialPage(step: OpeningStep): string | null {
       return 'circuit';
     case 'tuto-scene3d':
       return 'scene3d';
+    case 'tuto-schema':
+      return 'schema';
     default:
       return null;
   }

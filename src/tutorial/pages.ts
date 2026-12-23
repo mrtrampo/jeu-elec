@@ -517,8 +517,8 @@ export const TUTORIAL_PAGES: readonly TutorialPage[] = [
     notion: 'Tracer le schéma',
     levelId: 'l1',
     paragraphs: [
-      'Le schéma se trace dans le panneau « Mon schéma » : la réserve contient les composants présents dans la boîte — et l’outil Fil, lui, en quantité infinie. Prends un outil puis clique une case pour poser son symbole ou relier deux bornes ; « Tourner » (touche T) oriente le symbole avant de le poser.',
-      'La rangée du haut sert à corriger : « Gomme » efface un symbole ou un fil, « Tout effacer » vide le plan. Avec « Sélection », fais glisser un élément pour le déplacer, et « Tourner » le fait pivoter sur place.',
+      'Le schéma se trace dans le panneau « Mon schéma » : la réserve contient les composants présents dans la boîte — et l’outil Fil, lui, en quantité infinie. Prends un outil puis clique une case pour poser son symbole ou relier deux bornes ; « Tourner » (touche r) oriente le symbole avant de le poser.',
+      'Le panneau s’adapte à toi : attrape son bord à la poignée pour lui donner ta taille (double-clic pour la remise par défaut), ou replie-le pour regarder la boîte. La rangée du haut sert à corriger : « Gomme » efface un symbole ou un fil, « Tout effacer » vide le plan. Avec « Sélection », fais glisser un élément pour le déplacer, et « Tourner » le fait pivoter sur place.',
       'Deux repères pour ne pas te perdre : sur la grille, deux fils qui partagent un point sont connectés ; et le message au-dessus du plan te dit où tu en es — compte des composants, connexions à vérifier, ou schéma juste.',
     ],
     figure: FIG_SCHEMA,

@@ -20,23 +20,71 @@ export type CoachEventKind =
   | 'toggle-lamp'
   | 'place'
   | 'erase'
-  | 'tool';
+  | 'tool'
+  /** Panneau de tracé déplié par la languette (#10, étape 1). */
+  | 'panel'
+  /** Panneau redimensionné à la poignée ou au clavier (#10, étape 2). */
+  | 'resize'
+  /** Élément désigné avec l'outil Sélection (le board qualifie `subject`). */
+  | 'select'
+  /** Composant déplacé par la Sélection (arrive en `x`,`y`). */
+  | 'move'
+  /** Composant tourné — clic sur « Tourner » ou flèches, rotation réussie. */
+  | 'rotate-piece'
+  /** Fil tracé avec succès. */
+  | 'wire'
+  /** « Tout effacer » a vidé un plan qui n'était pas vide. */
+  | 'clear';
 
 export interface CoachEvent {
   kind: CoachEventKind;
   /** Outil choisi, pour les événements « tool » (battery, lamp, wire, erase…). */
   tool?: string;
+  /** Genre de ce que le geste a touché (piece posée, sélectionnée, bougée). */
+  subject?: string;
+  /** Ce que la gomme a effacé (événement « erase »). */
+  erased?: 'component' | 'wire';
+  /** Case d'arrivée d'un déplacement, orientation après une rotation. */
+  x?: number;
+  y?: number;
+  rot?: number;
 }
 
-export type CoachTarget = 'scene' | 'palette' | 'board' | 'edit' | 'reset' | 'backdrop' | null;
+export type CoachTarget =
+  | 'scene'
+  | 'palette'
+  | 'board'
+  | 'edit'
+  | 'reset'
+  | 'backdrop'
+  /** Languette flottante qui déplie le panneau de tracé (#10). */
+  | 'toggle'
+  /** Poignée de redimensionnement du panneau (#10). */
+  | 'grip'
+  | null;
+
+/**
+ * Invitation visuelle d'une étape (#10) : ce que le plan doit dessiner en
+ * pointillés dorés pendant que la consigne court. Pure donnée, sans DOM.
+ */
+export interface CoachHint {
+  /** Symbole fantais à poser sur la grille (l'empreinte à reproduire). */
+  ghost?: { kind: 'battery' | 'lamp' | 'switch'; x: number; y: number; rot?: number };
+  /** Points à cercler d'un anneau (borne à cliquer, case d'arrivée…). */
+  rings?: { x: number; y: number }[];
+  /** Fil à tracer, de borne à borne. */
+  wire?: [{ x: number; y: number }, { x: number; y: number }];
+}
 
 export interface CoachStep {
   /** Consigne affichée à la bannière. */
   text: string;
-  /** Zone de l'interface à faire clignoter (résolue en élément par main.ts). */
+  /** Zone de l'interface à faire clignoter (résolue côté écran). */
   target: CoachTarget;
-  /** Le geste qui clôt cette étape. */
-  accepts(e: CoachEvent): boolean;
+  /** L'événement reçu termine-t-il l'étape ? */
+  accepts: (e: CoachEvent) => boolean;
+  /** Tracé doré qui accompagne l'étape (voir CoachHint). */
+  hint?: CoachHint;
 }
 
 const toolIs = (e: CoachEvent, ...tools: string[]): boolean =>
@@ -133,6 +181,113 @@ export function sceneCoachSteps(): CoachStep[] {
       text: 'Et pour le plaisir, change l’ambiance de l’atelier.',
       target: 'backdrop',
       accepts: (e) => e.kind === 'backdrop',
+    },
+  ];
+}
+
+/**
+ * #10 du script d'ouverture : le **didacticiel schéma**, les treize gestes
+ * dictés par docs/prise-en-main.md § 4 — déplier le panneau, lui donner sa
+ * taille, poser pile et ampoule sur leurs empreintes dorées, sélectionner,
+ * déplacer, tourner, câbler, puis gommer l'ampoule, un fil, tout le reste.
+ *
+ * La géométrie (`SCHEMA_DRILL`) est figée pour que les étapes se tiennent :
+ * après le déplacement et la rotation, les bornes de l'ampoule restent loin
+ * de celles de la pile, et le fil à tracer est un « grand fil » plutôt à
+ * gauche du plan. Les invites dorées (`hint`) montrent l'empreinte, la case
+ * d'arrivée ou les bornes à relier — sans jamais bloquer un autre geste.
+ */
+export const SCHEMA_DRILL = {
+  /** Case de pose de la pile (horizontale, bornes à gauche et à droite). */
+  battery: { x: 1, y: 2, rot: 0 },
+  /** Case de pose de l'ampoule : loin de la pile, en bas à droite. */
+  lamp: { x: 5, y: 5, rot: 0 },
+  /** Case d'arrivée du déplacement, puis de la rotation (bornes verticales). */
+  moved: { x: 6, y: 2, rot: 1 },
+  /** Borne de départ du grand fil (pile) et bute visuelle (ampoule). */
+  wire: [{ x: 2, y: 2 }, { x: 6, y: 3 }] as const,
+};
+
+export function schemaCoachSteps(): CoachStep[] {
+  const d = SCHEMA_DRILL;
+  return [
+    {
+      text: 'Déplie le panneau « Mon schéma » avec la languette sur son bord.',
+      target: 'toggle',
+      accepts: (e) => e.kind === 'panel',
+    },
+    {
+      text: 'Attrape le bord du panneau et fais-le glisser : donne-lui ta taille.',
+      target: 'grip',
+      accepts: (e) => e.kind === 'resize',
+    },
+    {
+      text: 'Pose la pile sur l’empreinte dorée : l’outil Pile est déjà pris, clique la case.',
+      target: 'board',
+      accepts: (e) =>
+        e.kind === 'place' && e.subject === 'battery' && e.x === d.battery.x && e.y === d.battery.y,
+      hint: { ghost: { kind: 'battery', x: d.battery.x, y: d.battery.y, rot: d.battery.rot } },
+    },
+    {
+      text: 'Éloigne-toi de la pile : prends la Lampe et pose-la sur sa propre empreinte.',
+      target: 'palette',
+      accepts: (e) =>
+        e.kind === 'place' && e.subject === 'lamp' && e.x === d.lamp.x && e.y === d.lamp.y,
+      hint: { ghost: { kind: 'lamp', x: d.lamp.x, y: d.lamp.y, rot: d.lamp.rot } },
+    },
+    {
+      text: 'Voici l’outil Sélection — le curseur devient une main. Prends-le.',
+      target: 'palette',
+      accepts: (e) => toolIs(e, 'select'),
+    },
+    {
+      text: 'Désigne l’ampoule que tu viens de poser.',
+      target: 'board',
+      accepts: (e) => e.kind === 'select' && e.subject === 'lamp',
+    },
+    {
+      text: 'Fais-la glisser jusqu’à la case cerclée.',
+      target: 'board',
+      accepts: (e) =>
+        e.kind === 'move' && e.subject === 'lamp' && e.x === d.moved.x && e.y === d.moved.y,
+      hint: { rings: [{ x: d.moved.x, y: d.moved.y }] },
+    },
+    {
+      text: 'Tourne-la d’un quart de tour avec le bouton « Tourner » du haut du plan.',
+      target: 'edit',
+      accepts: (e) => e.kind === 'rotate-piece' && e.subject === 'lamp' && e.rot === d.moved.rot,
+      hint: {
+        rings: [
+          { x: d.moved.x, y: d.moved.y - 1 },
+          { x: d.moved.x, y: d.moved.y + 1 },
+        ],
+      },
+    },
+    {
+      text: 'Prends le Fil et relie une borne de la pile à une borne de l’ampoule.',
+      target: 'palette',
+      accepts: (e) => e.kind === 'wire',
+      hint: { rings: [{ x: d.wire[0].x, y: d.wire[0].y }, { x: d.wire[1].x, y: d.wire[1].y }], wire: [{ ...d.wire[0] }, { ...d.wire[1] }] },
+    },
+    {
+      text: 'Pour corriger, il y a la gomme : prends-la dans la rangée du haut.',
+      target: 'edit',
+      accepts: (e) => toolIs(e, 'erase'),
+    },
+    {
+      text: 'Clique l’ampoule : la gomme l’efface.',
+      target: 'board',
+      accepts: (e) => e.kind === 'erase' && e.erased === 'component',
+    },
+    {
+      text: 'Efface maintenant un fil.',
+      target: 'board',
+      accepts: (e) => e.kind === 'erase' && e.erased === 'wire',
+    },
+    {
+      text: 'Et « Tout effacer » remet le plan à zéro. À toi : vide tout !',
+      target: 'edit',
+      accepts: (e) => e.kind === 'clear',
     },
   ];
 }
