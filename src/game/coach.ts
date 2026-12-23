@@ -34,7 +34,20 @@ export type CoachEventKind =
   /** Fil tracé avec succès. */
   | 'wire'
   /** « Tout effacer » a vidé un plan qui n'était pas vide. */
-  | 'clear';
+  | 'clear'
+  /* --- Gestes de la fenêtre de résultat (#16 du script d'ouverture). --- */
+  /** Clic sur la photo : le couvercle se lève, le câblage révélé apparaît. */
+  | 'photo'
+  /** Bascule « scène 3D ↔ schéma » en bas de la fenêtre. */
+  | 'view'
+  /** Pointe (ou clique) une carte de récompense marquée « Nouveau ! ». */
+  | 'badge-new'
+  /** Pointe une carte de récompense encore à obtenir. */
+  | 'badge-rest'
+  /** Clic en dehors de la fenêtre : elle se referme. */
+  | 'modal-outside'
+  /** Le bouton « Niveau suivant » — dans la fenêtre ou dans le HUD. */
+  | 'next-level';
 
 export interface CoachEvent {
   kind: CoachEventKind;
@@ -61,6 +74,16 @@ export type CoachTarget =
   | 'toggle'
   /** Poignée de redimensionnement du panneau (#10). */
   | 'grip'
+  /** Photo de la boîte, dans la fenêtre de résultat (#16). */
+  | 'photo'
+  /** Bouton de bascule scène ↔ schéma (#16). */
+  | 'view'
+  /** Première carte de récompense « Nouveau ! » (#16, résolue à la volée). */
+  | 'badge-new'
+  /** Première carte de récompense encore à obtenir (#16, résolue à la volée). */
+  | 'badge-rest'
+  /** Bouton « Niveau suivant » du HUD (#16). */
+  | 'hud-next'
   | null;
 
 /**
@@ -85,6 +108,12 @@ export interface CoachStep {
   accepts: (e: CoachEvent) => boolean;
   /** Tracé doré qui accompagne l'étape (voir CoachHint). */
   hint?: CoachHint;
+  /**
+   * #16 : geste que l'écran **fabrique** quand la cible de l'étape n'existe
+   * pas à l'écran (vitrine de récompenses vide, photo absente…). Une vitrine
+   * qu'on ne peut pas pointer ne doit jamais faire attendre le joueur.
+   */
+  nudge?: CoachEventKind;
 }
 
 const toolIs = (e: CoachEvent, ...tools: string[]): boolean =>
@@ -288,6 +317,56 @@ export function schemaCoachSteps(): CoachStep[] {
       text: 'Et « Tout effacer » remet le plan à zéro. À toi : vide tout !',
       target: 'edit',
       accepts: (e) => e.kind === 'clear',
+    },
+  ];
+}
+
+/**
+ * #16 du script d'ouverture : le **didacticiel de la fenêtre de résultat**
+ * (docs/prise-en-main.md § 4) — six gestes pour apprivoiser la fenêtre qui
+ * s'ouvre après la victoire : lever le couvercle sur la photo, basculer de la
+ * scène au schéma, pointer les cartes « Nouveau ! » puis celles restant à
+ * obtenir, refermer la fenêtre en cliquant à côté, repartir par « Niveau
+ * suivant ». Les deux cartes se **pointent** : à défaut de souris, un simple
+ * clic compte ; et faute de carte à pointer, l'écran fabrique le geste
+ * (`nudge`) — la vitrine ne retient jamais personne en otage.
+ */
+export function resultCoachSteps(): CoachStep[] {
+  return [
+    {
+      text: 'Clique sur la boîte : le couvercle se soulève et montre le câblage caché.',
+      target: 'photo',
+      accepts: (e) => e.kind === 'photo',
+      nudge: 'photo',
+    },
+    {
+      text: 'En bas de la fenêtre, compare : la scène 3D d’un côté, ton schéma de l’autre.',
+      target: 'view',
+      accepts: (e) => e.kind === 'view',
+      nudge: 'view',
+    },
+    {
+      text: 'Voici tes récompenses, marquées « Nouveau ! » — passe le doigt dessus.',
+      target: 'badge-new',
+      accepts: (e) => e.kind === 'badge-new',
+      nudge: 'badge-new',
+    },
+    {
+      text: 'Et celles-ci t’attendent encore : la prochaine fois seront à toi.',
+      target: 'badge-rest',
+      accepts: (e) => e.kind === 'badge-rest',
+      nudge: 'badge-rest',
+    },
+    {
+      text: 'Clique à côté de la fenêtre pour la refermer.',
+      target: null,
+      accepts: (e) => e.kind === 'modal-outside',
+    },
+    {
+      text: '« Niveau suivant » quand tu veux. Le jeu est à toi !',
+      target: 'hud-next',
+      accepts: (e) => e.kind === 'next-level',
+      nudge: 'next-level',
     },
   ];
 }

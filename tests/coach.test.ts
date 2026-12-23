@@ -7,6 +7,7 @@ import {
   Coach,
   SCHEMA_DRILL,
   coachSteps,
+  resultCoachSteps,
   schemaCoachSteps,
   sceneCoachSteps,
   type CoachEvent,
@@ -268,5 +269,62 @@ describe('coach #10 : le didacticiel schéma du script d’ouverture', () => {
     coach.skip();
     expect(coach.done).toBe(true);
     expect(coach.feed({ kind: 'resize' })).toBe(false);
+  });
+});
+
+describe('coach #16 : le didacticiel de la fenêtre de résultat', () => {
+  /** Les six gestes dictés, dans l'ordre du scénario. */
+  const happy: CoachEvent[] = [
+    { kind: 'photo' },
+    { kind: 'view' },
+    { kind: 'badge-new' },
+    { kind: 'badge-rest' },
+    { kind: 'modal-outside' },
+    { kind: 'next-level' },
+  ];
+
+  it('les six gestes dictés se jouent tous, dans l’ordre exact', () => {
+    const coach = new Coach(resultCoachSteps());
+    for (const [i, e] of happy.entries()) {
+      expect(coach.feed(e), `étape ${i + 1} : ${JSON.stringify(e)}`).toBe(true);
+    }
+    expect(coach.done).toBe(true);
+    expect(coach.current()).toBeNull();
+  });
+
+  it('six étapes, chacune avec sa consigne et son geste exclusif', () => {
+    const steps = resultCoachSteps();
+    expect(steps.length).toBe(6);
+    for (const [i, s] of steps.entries()) {
+      expect(s.text.length, `étape ${i}`).toBeGreaterThan(10);
+      // Chaque étape n'accepte que SON geste, et refuse les autres.
+      expect(s.accepts(happy[i]!), `étape ${i}`).toBe(true);
+      for (const [j, e] of happy.entries()) {
+        if (j !== i) expect(s.accepts(e), `étape ${i} doit refuser ${e.kind}`).toBe(false);
+      }
+    }
+  });
+
+  it('les vitrines sans cible possible se passent seules (nudge)', () => {
+    // Les deux cartes se « pointent » : faute de carte à l'écran, l'écran
+    // fabrique le geste — les quatre premières étapes portent leur nudge.
+    const steps = resultCoachSteps();
+    for (const s of steps.slice(0, 4)) expect(s.nudge, s.text).toBeTruthy();
+    // Fermer la fenêtre et partir sont des gestes qu'on peut toujours faire.
+    expect(steps[4]!.nudge).toBeUndefined();
+    expect(steps[5]!.nudge).toBeTruthy(); // « Niveau suivant » peut manquer (dernier niveau)
+  });
+
+  it('les gestes hors étape n’avancent rien', () => {
+    const coach = new Coach(resultCoachSteps());
+    expect(coach.feed({ kind: 'view' })).toBe(false);
+    expect(coach.feed({ kind: 'badge-new' })).toBe(false);
+    expect(coach.feed({ kind: 'modal-outside' })).toBe(false);
+    expect(coach.feed({ kind: 'photo' })).toBe(true);
+    // Pointer les cartes avant d'avoir basculé la vue : trop tôt.
+    expect(coach.feed({ kind: 'badge-new' })).toBe(false);
+    expect(coach.feed({ kind: 'view' })).toBe(true);
+    coach.skip();
+    expect(coach.done).toBe(true);
   });
 });

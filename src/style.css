@@ -219,6 +219,12 @@ select {
   animation: coach-in-zone 0.22s ease-out;
 }
 
+/* #16 : le didacticiel de la fenêtre de résultat survole la modale (45) —
+   mais reste sous les cartes de récompenses (60), qui passent d'abord. */
+.coach.coach--over-modal {
+  z-index: 50;
+}
+
 /* Languette du didacticiel schéma (#10) : seule porte de l'atelier pendant
    l'étape « déplie le panneau ». Elle clignote comme une cible du coach. */
 #panel-deploy {

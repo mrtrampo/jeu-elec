@@ -145,7 +145,19 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   tracer un fil, gommer l'ampoule puis un fil, « Tout effacer »), fiche
   « Tracer le schéma » (#11, `tuto-schema`) et **invitation dorée** (#13,
   `golden` : trace `GoldTrace` du circuit-but en pointillés, effacée au
-  premier trait du joueur). L'étape vit
+  premier trait du joueur), récompense **#12** (« Didacticiel terminé », voir
+  la puce des accomplissements) et **didacticiel de la fenêtre de résultat**
+  (#16, `resultCoachSteps` : six gestes — couvercle de la photo, bascule
+  scène ↔ schéma, pointe des cartes « Nouveau ! », pointe des cartes restantes,
+  fermeture au clic extérieur, « Niveau suivant »). #16 démarre dans
+  `showResultModal` quand `runCheck` vient de clore le script (flag de session
+  `openingJustDone`, purgé au `setLevel`) ; la bannière se perche au-dessus de
+  la modale (`coach--over-modal`, z-50, sous les cartes z-60). Quand la cible
+  d'une étape n'existe pas à l'écran (aucune carte « restant à obtenir » —
+  toutes nouvelles à la première réussite propre —, photo absente…), l'écran
+  fabrique le geste après 1,6 s (`CoachStep.nudge`, `armNudge`) : une vitrine
+  ne retient jamais le joueur en otage. « Passer » y laisse la ligne
+  d'objectif jusqu'au départ. L'étape vit
   `progress.opening` (`off` pour une sauvegarde née avant le script, `done`
   uniquement à la réussite de l1 — `golden` n'a pas d'événement, `runCheck`
   clôt le script) ; chaque étape démarre **à la
@@ -230,14 +242,21 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   à 400 ms ; `'hold'` : l'appelant cadence — modale de résultat
   `schedulePrizeFlush(800)` dans `showResultModal`, fin de chargement
   `schedulePrizeFlush(1100)` en fin de `setLevel`) et par la moisson de
-  collection. `resetPrizes()` en début de `setLevel` purge la file (la 1ʳᵉ carte
+  collection ; le second paramètre `force` de `schedulePrizeFlush` est
+  l'exception du script — la carte #12 se présente à l'invitation dorée alors
+  que la file y est d'ordinaire muette (one-shot `goldenCardFlushed`).
+  `resetPrizes()` en début de `setLevel` purge la file (la 1ʳᵉ carte
   d'un niveau quitté ne suit pas ; `stopCelebration` ne touche pas à la file).
   Le toast Bravo ne fusionne plus les noms d'accomplissements (`andList` reste
   utilisé par l'avertisseur d'incendie). Hooks dev E2E : `__prize`, `__prizes`.
 - Les **accomplissements** (`src/game/achievements.ts`, logique pure) sont un
   catalogue figé de défis (paliers de rang, complétudes d'album/tutoriel,
   nids de fils, « 666 », **défis d'usure** cumulés, « Malin » = réussir un
-  niveau où l'on a demandé de l'aide) ; clés stables persistées
+  niveau où l'on a demandé de l'aide, « Didacticiel terminé » = le drill #10
+  joué jusqu'à son dernier geste — `AchievementContext.didacFinished`, posé
+  par `coachFeed` sur l'achèvement **par le geste** de la séquence schéma du
+  script, jamais après « Passer » ; sa carte tenue par le script est servie à
+  l'entrée de `golden`) ; clés stables persistées
   dans `progress.achievements` (jamais d'ids de niveaux en dur, `normalizeEarned`
   écarte l'inconnu). Seuls
   « Diabolique » et « Infernal » regardent un rang — `DIABLE_RANK = 666`,

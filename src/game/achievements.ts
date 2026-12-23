@@ -61,6 +61,9 @@ export interface AchievementContext {
   rotations: number;
   /** Activations d'interrupteurs effectuées depuis toujours. */
   switchFlips: number;
+  /** Le didacticiel guidé du schéma a-t-il été joué jusqu'à son dernier
+   *  geste ? (`true` après le drill entier, jamais après « Passer ») */
+  didacFinished: boolean;
 }
 
 export interface AchievementDef {
@@ -82,6 +85,13 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
     desc: 'Réussis ton tout premier niveau.',
     icon: 'bolt',
     test: (c) => c.solvedCount >= 1,
+  },
+  {
+    id: 'didacticiel',
+    name: 'Didacticiel terminé',
+    desc: 'As suivi tout le didacticiel du premier niveau, geste après geste, jusqu’au bout.',
+    icon: 'book',
+    test: (c) => c.didacFinished,
   },
   {
     id: 'malin',

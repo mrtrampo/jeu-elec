@@ -15,6 +15,7 @@ import { complexityBreakdown, firstUnsolvedIndex, isAccessible } from './game/pr
 import {
   Coach,
   coachSteps,
+  resultCoachSteps,
   schemaCoachSteps,
   sceneCoachSteps,
   TUTORIAL_LINK_ICONS,
@@ -312,16 +313,30 @@ const coachEl = $('coach');
 let coach = new Coach(coachSteps());
 if (progress.coach) coach.skip();
 /** Séquence logée dans la bannière : historique (hors script), scène #08 ou schéma #10. */
-let coachSeqKind: 'legacy' | 'scene' | 'schema' = 'legacy';
+let coachSeqKind: 'legacy' | 'scene' | 'schema' | 'result' = 'legacy';
 /** #08 : ligne d'objectif laissée par « Passer », tenue jusqu'au geste attendu. */
 let coachObjective: CoachStep | null = null;
 /** #08 : la 3D se centre « panneau déployé » alors que le panneau reste effacé. */
 let coachReservesPanel = false;
+/** #12 : le drill du schéma a été joué jusqu'à son dernier geste (jamais
+ *  après « Passer ») — réussite « Didacticiel terminé », en file d'attente.
+ *  Flag de session : l'accomplissement, lui, est persisté dès le premier
+ *  accord de `evaluateAchievements`. */
+let didacFinished = false;
+/** #16 : la réussite qui clôt le script d'ouverture arme le didacticiel de
+ *  la fenêtre de résultat ; consommé à l'ouverture de la fenêtre, purgé au
+ *  changement de niveau. */
+let openingJustDone = false;
+/** #12 : la carte tenue par le script n'est servie qu'une fois, à l'entrée
+ *  de l'invitation dorée. */
+let goldenCardFlushed = false;
 // Carte d'accompagnement : le conseil affiché quand l'élève bute en boucle.
 const coachCardEl = $('coach-card');
 
-/** Zone attendue par l'étape → élément à mettre en avant. */
-const COACH_TARGETS: Record<Exclude<CoachTarget, null>, Element> = {
+/** Zone attendue par l'étape → élément à mettre en avant. Les cibles des
+ *  cartes de récompenses (#16) sont dynamiques : résolues par
+ *  `coachResolveTarget`, jamais figées dans cette table. */
+const COACH_TARGETS: Partial<Record<Exclude<CoachTarget, null>, Element>> = {
   scene: scenePane,
   palette: $('tools-palette'),
   board: $('board'),
@@ -330,7 +345,40 @@ const COACH_TARGETS: Record<Exclude<CoachTarget, null>, Element> = {
   backdrop: $('backdrop-select'),
   toggle: $('panel-deploy'),
   grip: $('panel-grip'),
+  photo: resultPhoto,
+  view: resultViewToggle,
+  'hud-next': nextBtn,
 };
+
+/** L'élément à surligner pour une cible : table statique, ou première carte
+ *  de récompense correspondante dans la fenêtre de résultat (#16). Renvoie
+ *  `null` si la cible n'existe pas — une consigne ne punit jamais l'absence. */
+function coachResolveTarget(t: CoachTarget): Element | null {
+  if (!t) return null;
+  if (t === 'badge-new') return resultRewards.querySelector('li.gain');
+  if (t === 'badge-rest') return resultRewards.querySelector('li:not(.earned):not(.gain)');
+  return COACH_TARGETS[t] ?? null;
+}
+
+/**
+ * #16 : étape « vitrine » dont la cible est absente de l'écran (aucune carte
+ * à pointer, photo impossible) : l'écran fabrique le geste après un court
+ * délai, jamais le joueur ne reste devant un élément fantôme. La séquence
+ * « passe toute seule » sur ces étapes-là — elles étaient là pour montrer.
+ */
+let nudgeTimer = 0;
+function armNudge(step: CoachStep | null): void {
+  window.clearTimeout(nudgeTimer);
+  nudgeTimer = 0;
+  if (!step?.nudge || coachSeqKind !== 'result') return;
+  const el = coachResolveTarget(step.target);
+  if (el && !(el instanceof HTMLElement && el.hidden)) return;
+  const kind = step.nudge;
+  nudgeTimer = window.setTimeout(() => {
+    nudgeTimer = 0;
+    if (coach.current() === step) coachFeed({ kind });
+  }, 1600);
+}
 
 /**
  * #13 du script : le but tracé **en trace dorée** sur le plan vierge —
@@ -388,6 +436,13 @@ function coachFeed(e: CoachEvent): void {
   if (coach.done) {
     progress.coach = true;
     saveProgress();
+    // #12 : le didacticiel du schéma joué jusqu'à son dernier geste (jamais
+    // après un « Passer ») est une réussite en soi. La carte part en file —
+    // le script la tient muette — et se présente à l'invitation dorée.
+    if (coachSeqKind === 'schema' && progress.opening === 'didac-schema' && !didacFinished) {
+      didacFinished = true;
+      checkAchievements({}, 'hold');
+    }
     // Didacticiel terminé par le geste : place au tutoriel qui le suit
     // (#09 après la scène, #11 après le schéma).
     if (progress.opening === 'didac-scene' || progress.opening === 'didac-schema') {
@@ -423,6 +478,9 @@ function panelDockRect(): { left: number; top: number; width: number } | null {
  */
 function applyCoachLayout(): void {
   const root = document.documentElement;
+  // #16 : la séquence de la fenêtre de résultat survole la modale (porté en
+  // CSS), les autres domiciles demeurent dessous.
+  coachEl.classList.toggle('coach--over-modal', coachSeqKind === 'result');
   const wide =
     !coachEl.hidden && root.dataset['ui'] !== 'phone' && root.dataset['flow'] !== 'stack';
   const zone = coachSeqKind === 'scene' && wide ? panelDockRect() : null;
@@ -466,6 +524,7 @@ function renderCoach(): void {
   coachEl.replaceChildren();
   coachEl.hidden = !step && !coachObjective;
   applyCoachLayout();
+  armNudge(step);
   if (!step) {
     if (coachObjective) {
       // « Passé » mais pas encore fait : une ligne d'objectif tisse le lien.
@@ -503,6 +562,17 @@ function renderCoach(): void {
       // Posée APRÈS l'enchaînement : la machine qui prend le relais efface la
       // ligne de l'autre séquence (syncCoachSequence), pas celle qu'on pose.
       coachObjective = cur;
+    } else if (coachSeqKind === 'result') {
+      // #16 : passée, la séquence rend la main mais laisse sa ligne
+      // d'objectif jusqu'au départ vers le niveau suivant (§ 4.3-③).
+      coach.skip();
+      progress.coach = true;
+      saveProgress();
+      coachObjective = {
+        text: '« Niveau suivant » quand tu veux. Le jeu est à toi !',
+        target: 'hud-next',
+        accepts: (e) => e.kind === 'next-level',
+      };
     } else {
       coach.skip();
       progress.coach = true;
@@ -513,8 +583,8 @@ function renderCoach(): void {
   row.append(dots, skip);
   coachEl.append(text, row);
   if (step.target) {
-    coachTargetEl = COACH_TARGETS[step.target];
-    coachTargetEl.classList.add('coach-target');
+    coachTargetEl = coachResolveTarget(step.target);
+    coachTargetEl?.classList.add('coach-target');
   }
   syncGoldHint();
 }
@@ -1207,6 +1277,7 @@ function setLevel(next: number): void {
   }
   resetPrizes(); // les file et carte d'un niveau quitté ne suivent pas
   coachObjective = null; // la ligne d'objectif #08 ne suit pas au niveau suivant
+  openingJustDone = false; // #16 : le didacticiel de la fenêtre ne survit pas au voyage
   harvestCollectibles();
   checkAchievements({}, 'hold'); // paliers d'étapes : le simple fait d'atteindre le niveau compte
   applyOpeningStage();
@@ -1315,6 +1386,7 @@ function checkAchievements(extra: Partial<AchievementContext> = {}, when: 'now' 
       lampFlips: progress.tally.lampFlips,
       rotations: progress.tally.rotations,
       switchFlips: progress.tally.switchFlips,
+      didacFinished,
       ...extra,
     },
     progress.achievements,
@@ -1615,6 +1687,7 @@ function runCheck(schematic: Schematic, silent = false): void {
     // de la récompense appartiennent au jeu normal).
     if (openingActive(progress.opening)) {
       progress.opening = 'done';
+      openingJustDone = true; // #16 : la fenêtre de résultat prend le relais
       // Rend plateau, indices et file à la scène révélée ; le panneau reste
       // effacé, la célébration et la modale de résultat s'en chargent.
       applyOpeningStage({ panelReturn: false });
@@ -2235,6 +2308,12 @@ function applyOpeningStage(opts: { panelReturn?: boolean } = {}): void {
       accepts: () => false,
     };
     renderCoach();
+    // #12 : le script tient les cartes muettes — celle du « Didacticiel
+    // terminé », jouée en file depuis la fin du drill, attendait cette porte.
+    if (!goldenCardFlushed && prizeQueue.length) {
+      goldenCardFlushed = true;
+      schedulePrizeFlush(600, true);
+    }
   }
   // La languette qui déplie le panneau ne vit que pour l'étape 1 du #10.
   syncPanelTab();
@@ -2707,7 +2786,10 @@ function setResultView(showSchema: boolean): void {
 
 // Le bouton n'est cliquable que si les deux vues existent : la photo visible
 // ⇔ le schéma est caché, et réciproquement.
-resultViewToggle.addEventListener('click', () => setResultView(!resultPhoto.hidden));
+resultViewToggle.addEventListener('click', () => {
+  setResultView(!resultPhoto.hidden);
+  coachFeed({ kind: 'view' }); // #16 : comparer scène et schéma est le deuxième geste
+});
 
 // --- bascule « lever / baisser la boîte » au clic sur la photo --------------------
 
@@ -2744,6 +2826,7 @@ function toggleResultPhoto(): void {
   resultPhotoOpen = open;
   resultPhoto.src = src;
   syncResultPhotoState();
+  coachFeed({ kind: 'photo' }); // #16 : lever le couvercle est le premier geste de la fenêtre
   // Petit fondu : le couvercle semble coulisser plutôt que clignoter.
   resultPhoto.animate([{ opacity: 0.15 }, { opacity: 1 }], { duration: 280, easing: 'ease-out' });
 }
@@ -2837,6 +2920,18 @@ function showResultModal(levelIdx: number, photo: string, gained: RewardKey[], w
       li.style.setProperty('--rr-delay', delay);
       rank++;
     }
+    // #16 : les cartes se découvrent au doigt — pointer (ou toucher) une
+    // carte « Nouveau ! » ou une carte encore à obtenir est un geste reconnu
+    // par le didacticiel de la fenêtre.
+    if (isNew) {
+      const ping = () => coachFeed({ kind: 'badge-new' });
+      li.addEventListener('pointerenter', ping);
+      li.addEventListener('click', ping);
+    } else if (!got[spec.key]) {
+      const ping = () => coachFeed({ kind: 'badge-rest' });
+      li.addEventListener('pointerenter', ping);
+      li.addEventListener('click', ping);
+    }
     resultRewards.appendChild(li);
   }
   ($('result-next') as HTMLButtonElement).hidden = !isUnlocked(levelIdx + 1);
@@ -2845,16 +2940,29 @@ function showResultModal(levelIdx: number, photo: string, gained: RewardKey[], w
   // La modale est posée : l'écran plein écran des récompenses peut prendre le
   // relais (accomplissements de la copie, pièces du niveau qui arrive).
   schedulePrizeFlush(800);
+  // #16 : quand c'est cette réussite qui clôt le script d'ouverture, le
+  // didacticiel continue ici — six gestes pour apprivoiser la fenêtre.
+  if (openingJustDone) {
+    openingJustDone = false;
+    coachObjective = null;
+    coachSeqKind = 'result';
+    coach = new Coach(resultCoachSteps());
+    renderCoach();
+  }
 }
 
 function closeResultModal(): void {
   if (!resultModal.classList.contains('open')) return;
+  // #16 : refermer la fenêtre est un geste du didacticiel (clic à côté,
+  // Échap, bouton de la fenêtre — tous passent par ici).
+  coachFeed({ kind: 'modal-outside' });
   resultModal.classList.remove('open');
   resultModal.setAttribute('aria-hidden', 'true');
   // La modale se referme : le panneau de dessin revient en glissant et la
   // caméra recadre la scène dans la zone libre en suivant cette glissade.
   schemaPanel.classList.remove('tucked');
   followPanelReturn();
+  renderCoach(); // la bannière #16 quitte son perchoir au-dessus de la modale
 }
 
 $('result-restart').addEventListener('click', () => {
@@ -2862,6 +2970,7 @@ $('result-restart').addEventListener('click', () => {
   restartLevel();
 });
 $('result-next').addEventListener('click', () => {
+  coachFeed({ kind: 'next-level' }); // #16 : partir est le dernier geste appris
   closeResultModal();
   gotoNextLevel();
 });
@@ -2919,9 +3028,11 @@ function queuePrizes(prizes: Prize[], delayMs: number): void {
   if (delayMs >= 0) schedulePrizeFlush(delayMs);
 }
 
-/** Programme l'ouverture (ou la poursuite) de l'écran ; la pile à gauche suit. */
-function schedulePrizeFlush(delayMs: number): void {
-  if (openingRunning()) return; // aucune carte ne passe pendant le script d'ouverture
+/** Programme l'ouverture (ou la poursuite) de l'écran ; la pile à gauche suit.
+ *  `force` est l'exception du script (#12) : la carte du « Didacticiel
+ *  terminé » se présente à l'invitation dorée malgré la muet de la file. */
+function schedulePrizeFlush(delayMs: number, force = false): void {
+  if (openingRunning() && !force) return; // aucune carte ne passe pendant le script d'ouverture
   window.clearTimeout(prizeTimer);
   prizeTimer = window.setTimeout(() => {
     if (!prizeOverlay.hidden || prizeQueue.length) nextPrizePage();
@@ -3007,7 +3118,10 @@ $('level-prev').addEventListener('click', () => setLevel(idx - 1));
 $('level-next').addEventListener('click', () => setLevel(idx + 1));
 levelsBtn.addEventListener('click', openLevelModal);
 hintBtn.addEventListener('click', showHint);
-nextBtn.addEventListener('click', () => gotoNextLevel());
+nextBtn.addEventListener('click', () => {
+  coachFeed({ kind: 'next-level' }); // #16 : le dernier geste, même depuis le HUD
+  gotoNextLevel();
+});
 restartBtn.addEventListener('click', restartLevel);
 $('reset-view-btn').addEventListener('click', () => {
   coachFeed({ kind: 'reset-view' });

@@ -28,6 +28,7 @@ const base = (over: Partial<AchievementContext> = {}): AchievementContext => ({
   lampFlips: 0,
   rotations: 0,
   switchFlips: 0,
+  didacFinished: false,
   ...over,
 });
 
@@ -36,6 +37,7 @@ describe('accomplissements : catalogue', () => {
     expect(new Set(ACHIEVEMENT_IDS).size).toBe(ACHIEVEMENT_IDS.length);
     expect(ACHIEVEMENT_IDS).toEqual([
       'rookie',
+      'didacticiel',
       'malin',
       'lucky',
       'range-50',
@@ -78,6 +80,12 @@ describe('accomplissements : déblocage', () => {
     expect(evaluateAchievements(base({ solvedCurrent: true, aidUsed: true }), [])).toContain('malin');
     expect(evaluateAchievements(base({ solvedCurrent: true, aidUsed: false }), [])).not.toContain('malin');
     expect(evaluateAchievements(base({ solvedCurrent: false, aidUsed: true }), [])).not.toContain('malin');
+  });
+
+  it('Didacticiel terminé : le drill du schéma joué jusqu’au bout, jamais après « Passer »', () => {
+    expect(evaluateAchievements(base({ didacFinished: true }), [])).toContain('didacticiel');
+    expect(evaluateAchievements(base({ didacFinished: false }), [])).not.toContain('didacticiel');
+    expect(evaluateAchievements(base({ didacFinished: true }), ['didacticiel'])).not.toContain('didacticiel');
   });
 
   it('les paliers se déclenchent au rang atteint, pas réussi', () => {
