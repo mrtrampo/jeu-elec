@@ -107,8 +107,8 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
 - `src/tutorial/pages.ts` : le tutoriel (une page par notion, figure SVG
   « en vrai ↔ CEI ») ; chaque page est liée à un niveau **pourvoyeur** dont la
   réussite débloque la page (`progress.tutorial` persisté). Les niveaux
-  pourvoyeurs sont l1 (× 6 pages, dans l'ordre didactique : objectif, pile,
-  lampe, circuit, scene3d, schema), l2, l3,
+  pourvoyeurs sont l1 (× 6 pages, dans l'ordre didactique du script : pile,
+  lampe, circuit, objectif, scene3d, schema), l2, l3,
   l4, l37 (le premier niveau « danger ») et l38 (la première « lampe
   court-circuitée », court-circuit partiel sans pile qui chauffe) — à garder
   cohérents avec l'ordre canonique si les niveaux bougent.
@@ -166,14 +166,19 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   enchaîne quand même (`didac-done`).
 - **Script d'ouverture** (`src/game/opening.ts`, machine pure ; spec canonique :
   `docs/prise-en-main.md` § 4) : avant le premier circuit, l1 se découvre —
-  plateau rangé (#00), pages du tutoriel enchaînées (#02/#03/#05/#07/#09,
-  ouverture en mode découverte) et vitrines 3D « objet trouvé » (#01/#04, socle
+  plateau rangé (#00), vitrines 3D « objet trouvé » (#01/#03, socle
   de laiton au centre, `showOpeningVitrine`, seul sujet du cadrage ; la vitrine
   de la pile **ouvre** le script, ½ s après le plateau rangé — arbitre auteur
-  du 23/12/2026, la trouvaille avant la page lue), montage du
-  premier circuit (#06, `playMontage`, `MONTAGE_MS`), didacticiel guidé
-  scène 3D (#08, `didac-scene`, les six commandes vécues — le circuit monté
-  reste visible de #06 à #09, flag `circuitMounted`), **didacticiel du
+  du 23/12/2026, la trouvaille avant la page lue), pages du tutoriel
+  enchaînées (#02/#04/#06/#07/#09, ouverture en mode découverte), montage du
+  premier circuit **avec ses fils** (#05, `playMontage(MONTAGE_MS, links)` :
+  planche, pièces, puis tracé des fils dans le dernier tiers) et, à la
+  fermeture de la page « circuit », **cache** qui recouvre le circuit et
+  dérobe les fils de preview (`closeOpeningWires`, `CACHE_MS`) pendant que la
+  fiche « But du jeu » se débloque (#07 — arbitre auteur du 23/12/2026 : le
+  but se pose au moment où le spectacle du câblage se referme), didacticiel
+  guidé scène 3D (#08, `didac-scene`, les six commandes vécues — le circuit
+  monté reste visible de #05 à #09, flag `circuitMounted`), **didacticiel du
   schéma** (#10, `didac-schema` : 13 gestes réels sur le plan — déplier le
   panneau, poignée, poser pile et lampe, sélectionner puis déplacer, tourner,
   tracer un fil, gommer l'ampoule puis un fil, « Tout effacer »), fiche
@@ -223,10 +228,11 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   seedent `opening: 'off', coach: true` (sauvegarde née avant le script :
   aucune vitrine d'entrée, l'ancien parcours en cartes reste). Hooks dev E2E :
   `__opening`,
-  `__openingFeed` ; suites `e2e-opening.mjs`, `e2e-didac.mjs`,
-  `e2e-didac-schema.mjs` + `e2e-opening-success.mjs`.
+  `__openingFeed`, `__openingWires` (fils de preview en place) ; suites
+  `e2e-opening.mjs`, `e2e-didac.mjs`, `e2e-didac-schema.mjs` +
+  `e2e-opening-success.mjs`.
   **Vitrines d'entrée #17/#22** (arbitre § 4.3-④) : la 2ᵉ douille (l2) et le
-  1ᵉʳ interrupteur (l4) se présentent comme les trouvailles #01/#04 — plateau
+  1ᵉʳ interrupteur (l4) se présentent comme les trouvailles #01/#03 — plateau
   rangé, objet sur son socle — **seulement pour les sauvegardes `done`** ;
   ce ne sont pas des étapes de la machine (`progress.opening` reste `done`) :
   la fonction pure `openingEntryVitrine(levelId, owned)` et la table

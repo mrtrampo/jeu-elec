@@ -6,16 +6,18 @@
  * en même temps.
  *
  * Étapes réalisées ici (tronçon B) : #01 vitrine de la pile (dès ½ seconde
- * après l'entrée sur le plateau rangé), #02 tutoriel « But du jeu », #03
- * tutoriel « La pile », #04 vitrine de l'ampoule, #05 tutoriel
- * « L'ampoule », #06 montage 3 s du premier circuit, #07 tutoriel
- * « Circuit électrique », #08 didacticiel guidé scène 3D (les six commandes,
- * voir coach.ts) et #09 tutoriel « Scène 3D ». Le didacticiel schéma #10+
- * prolonge `tuto-scene3d` (tronçons D-E).
+ * après l'entrée sur le plateau rangé), #02 tutoriel « La pile », #03 vitrine
+ * de l'ampoule, #04 tutoriel « L'ampoule », #05 montage du premier circuit
+ * (planche, pièces, puis fils), #06 tutoriel « Circuit électrique », #07
+ * cache des fils + tutoriel « But du jeu », #08 didacticiel guidé scène 3D
+ * (les six commandes, voir coach.ts) et #09 tutoriel « Scène 3D ». Le
+ * didacticiel schéma #10+ prolonge `tuto-scene3d` (tronçons D-E).
  *
- * Ordre décidé par l'auteur (2026-12-23) : le jeu s'ouvre sur la TROUVAILLE
- * (la pile sur son socle), pas sur une page lue ; la fiche « But du jeu »
- * n'arrive qu'après la découverte de la pile.
+ * Ordre décidé par l'auteur (arbitres des 23/12/2026) : le jeu s'ouvre sur
+ * la TROUVAILLE (la pile sur son socle), pas sur une page lue ; et le « But du
+ * jeu » n'arrive qu'au moment où le circuit tout câblé se recouvre de son
+ * cache — le but (« tracer le schéma de ce que tu as vu ») se pose juste
+ * avant de devoir le faire.
  *
  * Les niveaux 2-4 (#17-#24, tronçon F) ne sont pas des étapes de la machine :
  * `progress.opening` s'arrête à `done` (réussite du niveau 1). Les vitrines
@@ -29,20 +31,20 @@
 export type OpeningStep =
   /** Sauvegarde antérieure au script ou script terminé pour ce joueur. */
   | 'off'
-  /** #02 — page « But du jeu » (scène vide, panneau replié). */
-  | 'tuto-objectif'
   /** #01 — vitrine 3D « Vous avez trouvé une pile » : la première étape. */
   | 'vitrine-pile'
-  /** #03 — page « La pile ». */
+  /** #02 — page « La pile ». */
   | 'tuto-pile'
-  /** #04 — vitrine 3D « Vous avez trouvé une ampoule ». */
+  /** #03 — vitrine 3D « Vous avez trouvé une ampoule ». */
   | 'vitrine-ampoule'
-  /** #05 — page « L'ampoule ». */
+  /** #04 — page « L'ampoule ». */
   | 'tuto-ampoule'
-  /** #06 — animation de montage (planche, puis pile + ampoule). */
+  /** #05 — animation de montage (planche, pile + ampoule, puis les fils). */
   | 'montage'
-  /** #07 — page « Le circuit électrique ». */
+  /** #06 — page « Le circuit électrique », sur le circuit câblé. */
   | 'tuto-circuit'
+  /** #07 — le cache recouvre les fils ; page « But du jeu ». */
+  | 'tuto-objectif'
   /** #08 — didacticiel guidé scène 3D : six gestes vécus (coach.ts). */
   | 'didac-scene'
   /** #09 — page « Scène 3D » : les commandes viennent d'être vécues. */
@@ -62,12 +64,12 @@ export const OPENING_FIRST: OpeningStep = 'vitrine-pile';
 const ALL_STEPS: readonly OpeningStep[] = [
   'off',
   'vitrine-pile',
-  'tuto-objectif',
   'tuto-pile',
   'vitrine-ampoule',
   'tuto-ampoule',
   'montage',
   'tuto-circuit',
+  'tuto-objectif',
   'didac-scene',
   'tuto-scene3d',
   'didac-schema',
@@ -96,13 +98,15 @@ export type OpeningEvent =
 
 /** Transitions canoniques : un événement qui ne colle pas à l'étape ne fait rien. */
 const NEXT: Partial<Record<OpeningStep, Partial<Record<OpeningEvent, OpeningStep>>>> = {
-  'vitrine-pile': { 'vitrine-closed': 'tuto-objectif' },
-  'tuto-objectif': { 'tutorial-closed': 'tuto-pile' },
+  'vitrine-pile': { 'vitrine-closed': 'tuto-pile' },
   'tuto-pile': { 'tutorial-closed': 'vitrine-ampoule' },
   'vitrine-ampoule': { 'vitrine-closed': 'tuto-ampoule' },
   'tuto-ampoule': { 'tutorial-closed': 'montage' },
   montage: { 'montage-done': 'tuto-circuit' },
-  'tuto-circuit': { 'tutorial-closed': 'didac-scene' },
+  // #06 fermée → #07 : le cache descend sur le circuit (les fils de preview
+  // disparaissent) et la fiche « But du jeu » s'ouvre sur le plateau recouvert.
+  'tuto-circuit': { 'tutorial-closed': 'tuto-objectif' },
+  'tuto-objectif': { 'tutorial-closed': 'didac-scene' },
   'didac-scene': { 'didac-done': 'tuto-scene3d' },
   'tuto-scene3d': { 'tutorial-closed': 'didac-schema' },
   'didac-schema': { 'didac-done': 'tuto-schema' },
@@ -126,7 +130,7 @@ export function openingActive(step: OpeningStep): boolean {
   return step !== 'off' && step !== 'done';
 }
 
-/** Objet à mettre en vitrine à cette étape (#01/#04), sinon null. */
+/** Objet à mettre en vitrine à cette étape (#01/#03), sinon null. */
 export function openingVitrineKind(step: OpeningStep): 'battery' | 'lamp' | null {
   if (step === 'vitrine-pile') return 'battery';
   if (step === 'vitrine-ampoule') return 'lamp';

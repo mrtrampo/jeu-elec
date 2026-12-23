@@ -96,19 +96,27 @@ sauver l'élève seul.
   peut la faire bouger ; mise en valeur dans le même esprit que les badges de
   réussite. *(Arbitre auteur du 23/12/2026 : le jeu s'ouvre sur la trouvaille,
   pas sur une page lue — la fiche « But du jeu » ne vient qu'après.)*
-- **#02 — Tuto « But du jeu ».** À la fermeture de la vitrine, présentation au
-  joueur du but du jeu (**page à créer** dans le tutoriel).
-- **#03 — Tuto « La pile ».** La fermeture du tuto « But du jeu » est suivie de
-  l'ouverture de la page tuto sur la pile (déjà existante).
-- **#04 — Découverte de l'ampoule 1.** Animation **« Vous avez trouvé une
+- **#02 — Tuto « La pile ».** À la fermeture de la vitrine, ouverture de la
+  page tuto sur la pile (déjà existante).
+- **#03 — Découverte de l'ampoule 1.** Animation **« Vous avez trouvé une
   ampoule »** : introduction de l'ampoule comme nouvel élément de circuit.
-- **#05 — Tuto « L'ampoule ».** Ouverture de la page tuto sur l'ampoule
+- **#04 — Tuto « L'ampoule ».** Ouverture de la page tuto sur l'ampoule
   (déjà existante).
-- **#06 — Découverte du premier circuit.** En **3 secondes**, la planche de
-  circuit apparaît dans la scène 3D, puis la pile et l'ampoule viennent sur la
-  planche pour constituer le 1ᵉʳ circuit du jeu.
-- **#07 — Tuto « Circuit électrique ».** Affichage de la page tuto du circuit
-  électrique (déjà existante).
+- **#05 — Découverte du premier circuit.** En **4 secondes**, la planche de
+  circuit apparaît dans la scène 3D, la pile et l'ampoule viennent sur la
+  planche pour constituer le 1ᵉʳ circuit du jeu, **puis les fils électriques
+  se tracent sur la planche** : le circuit se découvre déjà câblé.
+- **#06 — Tuto « Circuit électrique ».** Affichage de la page tuto du circuit
+  électrique (déjà existante), sur le circuit monté **et câblé** (les fils
+  restent visibles sous la page).
+- **#07 — Cache et tuto « But du jeu ».** À la fermeture de la page circuit,
+  un **cache recouvre le circuit** et dérobe les fils aux regards — le
+  câblage était un spectacle, le schéma reste à tracer — et la page tuto
+  **« But du jeu »** (**page à créer** dans le tutoriel) s'ouvre à ce moment :
+  le but (« tracer le schéma normalisé de ce que tu as vu ») se pose juste
+  avant de devoir le faire. *(Arbitre auteur du 23/12/2026 : la fiche « But du
+  jeu » est décrochée de l'ouverture et recalée ici ; le cache est le geste
+  visuel qui referme le spectacle du circuit.)*
 - **#08 — Didacticiel scène 3D.** La scène 3D reste plein écran mais se
   centre comme quand le panneau est déployé (sans le déployer) ; le texte du
   didacticiel s'affiche dans la zone habituellement occupée par le panneau.
@@ -207,10 +215,10 @@ sauver l'élève seul.
 | Étape | Brique | Statut |
 |---|---|---|
 | #00 | Scène sans planche, panneau replié au 1ᵉʳ lancement | **à créer** (`buildScene`, `wireCollapse`) |
-| #01 #04 #17 #22 | Vitrine interactive 3D d'un objet (« Vous avez trouvé… ») | **à créer** — esprit `#prize-overlay`, réplique `models.ts` manipulable ; remplace la planche clouée + vol caméra pour les débuts de partie |
-| #02 | Page tuto « But du jeu » | **à créer** (`pages.ts`) |
-| #03 #05 #07 #18 #20 #23 | Pages `pile`, `lampe`, `circuit`, `serie`, `derivation`, `interrupteur` | **existantes** |
-| #06 | Animation de montage 3 s (planche, puis pile + ampoule) | **à créer** (`scene3d.ts`) |
+| #01 #03 #17 #22 | Vitrine interactive 3D d'un objet (« Vous avez trouvé… ») | **à créer** — esprit `#prize-overlay`, réplique `models.ts` manipulable ; remplace la planche clouée + vol caméra pour les débuts de partie |
+| #02 #04 #06 #18 #20 #23 | Pages `pile`, `lampe`, `circuit`, `serie`, `derivation`, `interrupteur` | **existantes** |
+| #05 | Animation de montage ~4 s (planche, puis pile + ampoule, **puis les fils**) | **à créer** (`scene3d.ts`) |
+| #07 | Page tuto « But du jeu » + **cache** qui recouvre le circuit (les fils de preview disparaissent) | page **à créer** (`pages.ts`) ; cache **à créer** (`scene3d.ts`) |
 | #08 | Didacticiel scène 3D (6 gestes) | **séquence à réécrire** (`coach.ts`) ; cibles existantes : orbite, molette/pincement, clic ampoule, `#reset-view-btn`, `#backdrop-select` ; surbrillance `coach-target` |
 | #09 | Page « commandes de la scène 3D » | **à créer** — isolée de la page « interface » actuelle |
 | #10 | Didacticiel schéma (13 gestes) | **séquence à réécrire** ; cibles existantes : `#schema-toggle`, `#panel-grip`, palette, `#tools-edit` ; **empreintes en trace dorée** (généralisation du ghost `showSuggestedWire`) ; **curseur main** quand Sélection est actif (CSS) |

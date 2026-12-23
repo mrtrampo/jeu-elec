@@ -71,11 +71,31 @@ export interface Scene3D {
    */
   showOpeningVitrine(kind: 'battery' | 'lamp' | 'switch' | null, variant?: number): void;
   /**
-   * Montage du premier circuit (#06) : la planche apparaît, puis les pièces
-   * déjà montées viennent s'y poser une à une. Résout quand le montage est
-   * fini — `prefers-reduced-motion` ou durée nulle : pose finale immédiate.
+   * Montage du premier circuit (#05) : la planche apparaît, les pièces déjà
+   * montées viennent s'y poser une à une, puis les **fils de la liaison** se
+   * tracent sur la planche (`links`, routés pendant que les pièces sont au
+   * repos). Résout quand le montage est fini — `prefers-reduced-motion` ou
+   * durée nulle : pose finale immédiate, fils posés d'un coup.
    */
-  playMontage(durationMs: number): Promise<void>;
+  playMontage(durationMs: number, links?: [string, string][]): Promise<void>;
+  /**
+   * Fils de preview de l'ouverture déjà en place ? (diagnostic/test)
+   */
+  hasOpeningWires(): boolean;
+  /**
+   * Repose d'office les fils du montage (#06) : reprise de sauvegarde en
+   * plein page « circuit électrique », ils ne doivent pas manquer. Idempotent
+   * — s'ils sont déjà là, rien ne se passe.
+   */
+  showOpeningWires(links: [string, string][]): void;
+  /**
+   * Cache de fin d'ouverture (#07) : un couvercle sombre descend sur le
+   * circuit et les fils de preview disparaissent dessous — le câblage était
+   * un spectacle, le joueur va le dessiner lui-même ; le couvercle s'efface
+   * et la scène reprend sans fils. Immédiat et muet en mouvement réduit ou
+   * sans fils.
+   */
+  closeOpeningWires(durationMs: number): Promise<void>;
   /**
    * Recentre la boîte dans la zone visible et ajuste le zoom pour que la
    * scène entière y tienne. `x`/`y` : centre de la zone libre en fractions de
@@ -950,8 +970,20 @@ export function createScene3D(
     t: number;
     dur: number;
     parts: Array<{ g: THREE.Group; y0: number }>;
+    /** Fils de preview construits au repos, tracés dans le dernier tiers. */
+    wires: RevealWire[];
+    wiresShown: boolean;
     resolve: () => void;
   } | null = null;
+
+  /** Le montage garde ses pièces posées jusqu'ici, puis les fils se tracent. */
+  const MONTAGE_WIRES_AT = 0.66;
+
+  /** Révèle (et, sans animation, trace d'un coup) les fils de preview posés. */
+  function showMontageWires(wires: RevealWire[]): void {
+    for (const c of revealGroup.children) c.visible = true;
+    for (const w of wires) w.tube.geometry.setDrawRange(0, w.indices);
+  }
 
   /** Retour exagéré : la planche arrive avec un petit rebond. */
   function backOut(x: number): number {
@@ -963,24 +995,41 @@ export function createScene3D(
   /** Pose du montage à l'instant normalisé `p` (0 → 1). */
   function stepMontage(p: number): void {
     if (!montageAnim) return;
-    const { parts } = montageAnim;
-    // D'abord la planche (0 → 30 % de la durée), puis les pièces une à une.
+    const { parts, wires } = montageAnim;
+    // D'abord la planche (0 → 30 % de la durée), puis les pièces une à une,
+    // enfin les fils se tracent sur le bois (dès 66 %, tout est posé).
     const trayK = Math.min(1, p / 0.3);
     trayGroup.scale.setScalar(0.55 + 0.45 * backOut(trayK));
     trayGroup.position.y = (1 - backOut(trayK)) * 0.22;
     for (let i = 0; i < parts.length; i++) {
       const part = parts[i]!;
-      const t0 = 0.3 + (0.38 * i) / Math.max(1, parts.length);
-      const k = Math.min(1, Math.max(0, (p - t0) / 0.32));
+      const t0 = 0.3 + (0.28 * i) / Math.max(1, parts.length);
+      const k = Math.min(1, Math.max(0, (p - t0) / 0.2));
       const e = Math.min(1, (1 - (1 - k) * (1 - k)) * 1.12); // sortie douce
       part.g.position.y = part.y0 + 0.55 * (1 - e);
       part.g.scale.setScalar(0.9 + 0.1 * e);
+    }
+    if (wires.length > 0 && p >= MONTAGE_WIRES_AT) {
+      if (!montageAnim.wiresShown) {
+        montageAnim.wiresShown = true;
+        for (const c of revealGroup.children) c.visible = true;
+      }
+      // Comme à la révélation : chaque fil se dessine pendant ~60 % de la
+      // fenêtre, les départs s'échelonnent sur le reste.
+      const T = (p - MONTAGE_WIRES_AT) / (1 - MONTAGE_WIRES_AT);
+      const draw = 0.62;
+      const delay = wires.length > 1 ? (1 - draw) / (wires.length - 1) : 0;
+      wires.forEach((w, i) => {
+        const k = Math.min(1, Math.max(0, (T - i * delay) / draw));
+        w.tube.geometry.setDrawRange(0, Math.round(w.indices * (k * k * (3 - 2 * k))));
+      });
     }
     if (p >= 1) {
       for (const part of parts) {
         part.g.position.y = part.y0;
         part.g.scale.setScalar(1);
       }
+      for (const w of wires) w.tube.geometry.setDrawRange(0, w.indices);
       trayGroup.scale.setScalar(1);
       trayGroup.position.set(0, 0, 0);
       const done = montageAnim.resolve;
@@ -989,24 +1038,144 @@ export function createScene3D(
     }
   }
 
-  function playMontage(durationMs: number): Promise<void> {
+  function playMontage(durationMs: number, links?: [string, string][]): Promise<void> {
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
     trayGroup.visible = true;
     const parts = componentGroups.map((g) => ({ g, y0: g.position.y }));
+    // Les fils se routent maintenant, pendant que les pièces sont au repos :
+    // leurs extrémités suivent les broches telles qu'elles seront posées.
+    const wires = links && links.length > 0 ? buildRevealWires(links) : [];
     if (reduce || durationMs <= 0) {
-      montageAnim = { t: 0, dur: 0, parts, resolve: () => {} };
+      showMontageWires(wires);
+      montageAnim = { t: 0, dur: 0, parts, wires: [], wiresShown: true, resolve: () => {} };
       stepMontage(1);
       refreshContentBox();
       ensureRunning();
       return Promise.resolve();
     }
+    // En attente de leur tour : invisibles, la boîte englobante les ignore
+    // (`walk` saute ce qui est caché) — la caméra ne zoome qu'à leur tracé.
+    for (const c of revealGroup.children) c.visible = false;
     const flight = new Promise<void>((resolve) => {
-      montageAnim = { t: 0, dur: Math.max(0.05, durationMs / 1000), parts, resolve };
+      montageAnim = { t: 0, dur: Math.max(0.05, durationMs / 1000), parts, wires, wiresShown: false, resolve };
     });
     stepMontage(0);
     refreshContentBox();
     ensureRunning();
     return flight;
+  }
+
+  /**
+   * Repose d'office les fils du montage (#06) : une sauvegarde reprise en
+   * plein page « circuit électrique » ne doit pas montrer un circuit oublié
+   * de câbler. Idempotent — la pièce est déjà posée si le groupe a des fils.
+   */
+  function showOpeningWires(links: [string, string][]): void {
+    if (revealGroup.children.length > 0 || links.length === 0) return;
+    showMontageWires(buildRevealWires(links));
+    refreshContentBox();
+    ensureRunning();
+  }
+
+  function hasOpeningWires(): boolean {
+    return revealGroup.children.some((c) => c.visible);
+  }
+
+  /** Retire les fils révélés (géométries dispose ; pinces et matériaux sont
+   *  reconstruits à chaque `buildRevealWires`). */
+  function clearRevealWires(): void {
+    for (const child of [...revealGroup.children]) {
+      const mesh = child as THREE.Mesh;
+      if (mesh.isMesh) mesh.geometry.dispose();
+      revealGroup.remove(child);
+    }
+    revealWireMats.clear();
+    refreshContentBox();
+  }
+
+  let cacheAnim: {
+    t: number;
+    dur: number;
+    lid: THREE.Group;
+    y0: number;
+    y1: number;
+    swept: boolean;
+    resolve: () => void;
+  } | null = null;
+
+  /**
+   * Cache #07 : un couvercle sombre descend sur le circuit, les fils de
+   * preview s'évanouissent dessous, puis le couvercle s'estompe — la scène
+   * reprend, sans câblage. Muet et instantané en mouvement réduit.
+   */
+  function closeOpeningWires(durationMs: number): Promise<void> {
+    if (revealGroup.children.length === 0) return Promise.resolve();
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    if (reduce || durationMs <= 0) {
+      clearRevealWires();
+      ensureRunning();
+      return Promise.resolve();
+    }
+    const box = new THREE.Box3().setFromObject(revealGroup);
+    const w = Math.max(0.6, box.max.x - box.min.x) + 0.34;
+    const d = Math.max(0.5, box.max.z - box.min.z) + 0.34;
+    const cx = Math.min(0.95 - w / 2, Math.max(-0.95 + w / 2, (box.min.x + box.max.x) / 2));
+    const cz = Math.min(0.575 - d / 2, Math.max(-0.575 + d / 2, (box.min.z + box.max.z) / 2));
+    const plate = new THREE.MeshStandardMaterial({
+      color: 0x20242c,
+      roughness: 0.55,
+      metalness: 0.45,
+      transparent: true,
+      opacity: 0,
+    });
+    const geo = new THREE.BoxGeometry(w, 0.34, d);
+    const lid = new THREE.Mesh(geo, plate);
+    lid.castShadow = true;
+    const edgeMat = new THREE.LineBasicMaterial({ color: 0x5b6371, transparent: true, opacity: 0 });
+    const lidGroup = new THREE.Group();
+    lidGroup.add(lid, new THREE.LineSegments(new THREE.EdgesGeometry(geo), edgeMat));
+    // Posé direct sur la scène : ni plateau, ni fils — le cadrage ne doit
+    // jamais prendre ce couvercle provisoire pour sujet.
+    const y1 = 0.21;
+    const y0 = 0.95;
+    lidGroup.position.set(cx, y0, cz);
+    scene.add(lidGroup);
+    return new Promise<void>((resolve) => {
+      cacheAnim = { t: 0, dur: durationMs / 1000, lid: lidGroup, y0, y1, swept: false, resolve };
+      ensureRunning();
+    });
+  }
+
+  /** Pose du couvercle à l'instant normalisé `p` (0 → 1). */
+  function stepCache(p: number): void {
+    if (!cacheAnim) return;
+    const { lid } = cacheAnim;
+    const drop = Math.min(1, p / 0.5);
+    const e = 1 - (1 - drop) * (1 - drop) * (1 - drop); // sortie douce
+    lid.position.y = cacheAnim.y0 + (cacheAnim.y1 - cacheAnim.y0) * e;
+    // Descend opaque, balaye les fils à mi-course, puis s'estompe en place.
+    const op = p <= 0.55 ? Math.min(1, p / 0.18) : Math.max(0, 1 - (p - 0.55) / 0.45);
+    for (const child of lid.children) {
+      const m = (child as THREE.Mesh).material as THREE.Material | undefined;
+      if (m) m.opacity = op;
+    }
+    if (p >= 0.5 && !cacheAnim.swept) {
+      cacheAnim.swept = true;
+      clearRevealWires();
+    }
+    if (p >= 1) {
+      scene.remove(lid);
+      for (const child of lid.children) {
+        const mesh = child as THREE.Mesh;
+        if (mesh.isMesh) mesh.geometry.dispose();
+        const m = mesh.material as THREE.Material | THREE.Material[] | undefined;
+        if (Array.isArray(m)) for (const one of m) one.dispose();
+        else if (m) m.dispose();
+      }
+      const done = cacheAnim.resolve;
+      cacheAnim = null;
+      done();
+    }
   }
   const revealWireMats = new Map<string, THREE.MeshStandardMaterial>();
   const wireKey = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`);
@@ -1494,6 +1663,11 @@ export function createScene3D(
       stepMontage(Math.min(1, montageAnim.t / montageAnim.dur));
       animating = true;
     }
+    if (cacheAnim) {
+      cacheAnim.t += dt;
+      stepCache(Math.min(1, cacheAnim.t / cacheAnim.dur));
+      animating = true;
+    }
     opts.render?.(elapsed, dt);
     updateCamera(); // consomme la zone, l'aspect et l'angle courants
     renderer.render(scene, camera);
@@ -1758,6 +1932,9 @@ export function createScene3D(
     setOpeningVoid,
     showOpeningVitrine,
     playMontage,
+    hasOpeningWires,
+    showOpeningWires,
+    closeOpeningWires,
     setViewFocus(x, y, w, h) {
       focus.x = x;
       focus.y = y;

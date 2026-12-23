@@ -930,6 +930,8 @@ if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV) {
     openingFeed(ev);
     return progress.opening;
   };
+  // Fils de preview de l'ouverture en place ? (E2E : montage #05, cache #07)
+  hooks['__openingWires'] = (): boolean => scene?.hasOpeningWires() ?? false;
   hooks['__refresh'] = (): void => refresh();
   hooks['__reveal'] = (durationMs = 0): void => {
     const level = currentLevel();
@@ -2830,18 +2832,22 @@ function maybeAutoOpenTutorial(): void {
 
 // --- script d'ouverture (docs/prise-en-main.md § 4) ---------------------------
 // Machine à étapes pure : src/game/opening.ts. Ici uniquement la mise en
-// scène : plateau vidé (#00), vitrine 3D de l'objet trouvé (#01/#04), pages
-// du tutoriel enchaînées (#02/#03/#05/#07), montage du premier circuit (#06).
-// Chaque étape démarre à la fermeture de la précédente : l'élève ne voit
-// jamais deux pédagogies en même temps.
+// scène : plateau vidé (#00), vitrine 3D de l'objet trouvé (#01/#03), pages
+// du tutoriel enchaînées (#02/#04/#06/#07), montage du premier circuit avec
+// ses fils (#05), puis cache qui recouvre ces fils quand la page « circuit »
+// se ferme (#07). Chaque étape démarre à la fermeture de la précédente :
+// l'élève ne voit jamais deux pédagogies en même temps.
 
 const vitrineEl = $('vitrine');
 const vitrineTitle = $('vitrine-title');
 const vitrineDesc = $('vitrine-desc');
 const vitrineContinueBtn = $('vitrine-continue') as HTMLButtonElement;
 
-/** Durée du montage #06, dictée par le scénario. */
-const MONTAGE_MS = 3000;
+/** Durée du montage #05 (planche, pièces, puis fils), dictée par le scénario. */
+const MONTAGE_MS = 3800;
+
+/** Durée du cache #07 qui recouvre le circuit et emporte les fils de preview. */
+const CACHE_MS = 1100;
 
 const VITRINE_TEXTS: Record<'battery' | 'lamp' | 'lamp2' | 'switch1', { title: string; desc: string }> = {
   battery: {
@@ -2986,8 +2992,14 @@ function applyOpeningStage(opts: { panelReturn?: boolean } = {}): void {
   syncCoachSequence();
   renderCoach();
   // Plateau rangé jusqu'au montage compris ; le circuit monté reste visible
-  // des étapes suivantes (#07 en tutos, #08 en gestes, #09 en fiche).
-  const circuitMounted = step === 'tuto-circuit' || step === 'didac-scene' || step === 'tuto-scene3d';
+  // des étapes qui suivent (#05 en animation, #06 en tuto, #07 sous le cache
+  // qui recouvre les fils, #08 en gestes, #09 en fiche).
+  const circuitMounted =
+    step === 'montage' ||
+    step === 'tuto-circuit' ||
+    step === 'tuto-objectif' ||
+    step === 'didac-scene' ||
+    step === 'tuto-scene3d';
   scene?.setOpeningVoid(active && !circuitMounted);
   scene?.showOpeningVitrine(null);
   vitrineEl.hidden = true;
@@ -3003,8 +3015,21 @@ function applyOpeningStage(opts: { panelReturn?: boolean } = {}): void {
   }
   const page = active ? openingTutorialPage(step) : null;
   if (page) openTutorial(page, true);
+  const links = currentLevel().links.map(([a, b]) => [a, b] as [string, string]);
   if (active && step === 'montage') {
-    scene?.playMontage(MONTAGE_MS).then(() => openingFeed('montage-done'));
+    // #05 : le montage assemble planche et pièces, puis trace les fils — le
+    // circuit se découvre déjà câblé.
+    scene?.playMontage(MONTAGE_MS, links).then(() => openingFeed('montage-done'));
+  }
+  if (active && step === 'tuto-circuit') {
+    // Reprise de sauvegarde en plein #06 : la page se rouvre sur un circuit
+    // qui ne doit pas avoir perdu ses fils (idempotent en parcours normal).
+    scene?.showOpeningWires(links);
+  }
+  if (active && step === 'tuto-objectif') {
+    // #07 : le cache descend sur le circuit et dérobe les fils aux regards —
+    // le câblage était un spectacle, le schéma reste à tracer.
+    void scene?.closeOpeningWires(CACHE_MS);
   }
   // #13 : pas d'indices tant que le guide pas à pas tient la main (un joueur
   // qui rejoue l1, script terminé, les retrouve).

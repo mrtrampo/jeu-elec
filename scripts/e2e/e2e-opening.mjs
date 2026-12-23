@@ -2,13 +2,14 @@
 // B–D) : (1) à la première ouverture, la machine démarre à #01 (vitrine de la
 // pile, plateau rangé, panneau replié, indices remisés, ancien coach
 // neutralisé) ; (2) chaque étape ne démarre qu'à la fermeture de la précédente
-// — vitrines #01/#04 après une demi-seconde, montage #06 (immédiat en
-// mouvement réduit) ; (3) #09 fermé, le relais est passé au #10 (languette
-// comprise) et une sauvegarde « done » ne rejoue rien, indices et plan
-// revenant au joueur ; (4) une sauvegarde née avant le script est « off »
-// (indices intacts). La fin vécue du script (réussite → done) se teste dans
-// e2e-opening-success.mjs, le didacticiel schéma #10-#13 dans
-// e2e-didac-schema.mjs.
+// — vitrines #01/#03 après une demi-seconde, montage #05 avec ses fils
+// (immédiat en mouvement réduit), puis cache #07 qui dérobe les fils quand la
+// page « circuit » se ferme et débloque la fiche « But du jeu » ; (3) #09
+// fermé, le relais est passé au #10 (languette comprise) et une sauvegarde
+// « done » ne rejoue rien, indices et plan revenant au joueur ; (4) une
+// sauvegarde née avant le script est « off » (indices intacts). La fin vécue
+// du script (réussite → done) se teste dans e2e-opening-success.mjs, le
+// didacticiel schéma #10-#13 dans e2e-didac-schema.mjs.
 const { chromium } = await import(process.env.PLAYWRIGHT_CORE_URL ?? 'playwright-core').then((m) => (m.chromium ? m : m.default));
 
 const APP = process.env.APP_URL ?? 'http://localhost:5199/';
@@ -48,8 +49,8 @@ const panelOnScreen = (page) =>
 const coachHidden = (page) => page.evaluate(() => document.getElementById('coach').hidden);
 const coachText = (page) => page.evaluate(() => document.querySelector('#coach .coach-text')?.textContent ?? '');
 // Fermer la fenêtre : soit elle reste fermée (étape vitrine), soit elle passe
-// immédiatement à la page suivante (mouvement réduit : le montage #06 se pose
-// dans la même tâche JS que la fermeture → #07 s'ouvre sans temps mort).
+// immédiatement à la page suivante (mouvement réduit : le montage #05 se pose
+// dans la même tâche JS que la fermeture → #06 s'ouvre sans temps mort).
 const closeTuto = async (page) => {
   const before = await page.evaluate(() => window.__opening());
   await page.click('#tutorial-close');
@@ -77,31 +78,40 @@ const closeTuto = async (page) => {
   ok((await vitrineTitle(page)).includes('pile'), '#01 : titre « Vous avez trouvé une pile »');
   ok(!(await tutoOpen(page)), 'jamais deux pédagogies : pas de fenêtre tuto sur la vitrine');
 
-  // --- 2) #02 : page « But du jeu », à la fermeture de la vitrine ----------------
+  // --- 2) #02 : page « La pile », à la fermeture de la vitrine ------------------
+  const openingWires = (p) => p.evaluate(() => window.__openingWires());
   await page.click('#vitrine-continue');
+  await page.waitForFunction(
+    () => window.__opening() === 'tuto-pile' && document.getElementById('tutorial-modal').classList.contains('open'),
+    null,
+    { timeout: 8000 },
+  );
+  ok((await notion(page)) === 'La pile', '#02 : page « La pile » ouverte');
+
+  // --- 3) #03 → #04 → #05 → #06 → #07 ---------------------------------------
+  await closeTuto(page);
+  ok((await step(page)) === 'vitrine-ampoule', 'fermeture #02 → étape #03 (vitrine-ampoule)');
+  await page.waitForTimeout(700);
+  ok(await vitrineVisible(page) && (await vitrineTitle(page)).includes('ampoule'), '#03 : vitrine « ampoule »');
+  await page.click('#vitrine-continue');
+  ok((await step(page)) === 'tuto-ampoule', 'fermeture #03 → étape #04 (tuto-ampoule)');
+  ok(await notion(page) === 'L’ampoule', '#04 : page « L’ampoule » ouverte');
+  await closeTuto(page);
+  // Mouvement réduit : le montage #05 se pose immédiatement → #06 enchaîné.
+  await page.waitForFunction(() => window.__opening() !== 'montage', null, { timeout: 8000 });
+  ok((await step(page)) === 'tuto-circuit', '#05 (mouvement réduit) → étape #06 (tuto-circuit)');
+  ok(await notion(page) === 'Le circuit électrique', '#06 : page « Le circuit électrique » ouverte');
+  ok(await openingWires(page), '#05-#06 : le montage a posé les fils, visibles sous la page');
+  await closeTuto(page);
+  // #07 : le cache descend sur le circuit (muet en mouvement réduit : les
+  // fils sont déjà dérobés) et la fiche « But du jeu » s’ouvre.
   await page.waitForFunction(
     () => window.__opening() === 'tuto-objectif' && document.getElementById('tutorial-modal').classList.contains('open'),
     null,
     { timeout: 8000 },
   );
-  ok((await notion(page)) === 'Le but du jeu', '#02 : page « Le but du jeu » ouverte');
-
-  // --- 3) #03 → #04 → #05 → #06 → #07 ---------------------------------------
-  await closeTuto(page);
-  ok((await step(page)) === 'tuto-pile', 'fermeture #02 → étape #03 (tuto-pile)');
-  ok(await tutoOpen(page) && (await notion(page)) === 'La pile', '#03 : page « La pile » ouverte');
-  await closeTuto(page);
-  ok((await step(page)) === 'vitrine-ampoule', 'fermeture #03 → étape #04 (vitrine-ampoule)');
-  await page.waitForTimeout(700);
-  ok(await vitrineVisible(page) && (await vitrineTitle(page)).includes('ampoule'), '#04 : vitrine « ampoule »');
-  await page.click('#vitrine-continue');
-  ok((await step(page)) === 'tuto-ampoule', 'fermeture #04 → étape #05 (tuto-ampoule)');
-  ok(await notion(page) === 'L’ampoule', '#05 : page « L’ampoule » ouverte');
-  await closeTuto(page);
-  // Mouvement réduit : le montage #06 se pose immédiatement → #07 enchaîné.
-  await page.waitForFunction(() => window.__opening() !== 'montage', null, { timeout: 8000 });
-  ok((await step(page)) === 'tuto-circuit', '#06 (mouvement réduit) → étape #07 (tuto-circuit)');
-  ok(await notion(page) === 'Le circuit électrique', '#07 : page « Le circuit électrique » ouverte');
+  ok((await notion(page)) === 'Le but du jeu', '#07 : page « Le but du jeu » ouverte sur le circuit recouvert');
+  ok(!(await openingWires(page)), '#07 : le cache a emporté les fils de preview');
 
   // --- 4) #08 didacticiel guidé scène 3D, joué par de vrais gestes -----------
   await closeTuto(page);
@@ -171,9 +181,9 @@ const closeTuto = async (page) => {
     (await page.evaluate(() => window.__openingFeed('tutorial-closed'))) === 'vitrine-pile',
     'tutorial-closed hors étape : rien ne se passe',
   );
-  ok((await page.evaluate(() => window.__openingFeed('vitrine-closed'))) === 'tuto-objectif', 'événement attendu : on avance');
+  ok((await page.evaluate(() => window.__openingFeed('vitrine-closed'))) === 'tuto-pile', 'événement attendu : on avance');
   ok(
-    (await page.evaluate(() => window.__openingFeed('montage-done'))) === 'tuto-objectif',
+    (await page.evaluate(() => window.__openingFeed('montage-done'))) === 'tuto-pile',
     'montage-done hors étape : rien ne se passe',
   );
   await page.close();
