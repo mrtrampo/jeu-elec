@@ -2558,11 +2558,11 @@ function levelNumber(id: string): number {
  *  inédite, qui se retrouve donc lisible. */
 function tutorialViewable(i: number): boolean {
   const p = TUTORIAL_PAGES[i]!;
-  // En découverte (ouverture automatique), les pages se déverrouillent **une
-  // à la fois** (docs/prise-en-main.md § 4.2) : seule la page ouverte est
-  // neuve, les précédentes restent feuilletées puisque chacune a été tenue
-  // pour « vue » à son ouverture. Les suivantes ne s'ouvrent qu'à leur tour.
-  if (tutorialIntro) return i === tutorialIdx || progress.tutorial.includes(p.id);
+  // En découverte (ouverture automatique), **seule la page neuve est
+  // accessible** : la fenêtre d'acquisition se lit comme une carte unique.
+  // Les pages déjà présentées (et celles qui viendront) se retrouvent en
+  // consultation, par le bouton « Tutoriel » de l'espace de jeu.
+  if (tutorialIntro) return i === tutorialIdx;
   // Consultation : les pages eues, rien de plus. (`i === tutorialIdx` ne fait
   // que déverrouiller la page d'atterrissage quand aucune notion n'est encore
   // eue — le joueur démarre et « But du jeu » s'affiche sans clic préalable.)
@@ -2704,27 +2704,53 @@ function renderTutorial(): void {
       : `Page ${tutorialIdx + 1} sur ${TUTORIAL_PAGES.length}.`;
 }
 
+/** Écran d'acquisition d'une notion : la page est rendue sous une carte de
+ *  fanfare « Nouvelle page de tutoriel » qui s'efface une fois passée
+ *  (~1,5 s) — la page elle-même n'est jamais loin derrière, seule la sortie
+ *  (Fermer/Échap) presse le joueur. */
+let tutorialSplashTimer = 0;
+function clearTutorialSplash(): void {
+  window.clearTimeout(tutorialSplashTimer);
+  tutorialSplashTimer = 0;
+  tutorialModal.querySelector('.tutorial-splash')?.remove();
+}
+function playTutorialSplash(): void {
+  clearTutorialSplash();
+  const splash = document.createElement('div');
+  splash.className = 'tutorial-splash';
+  splash.setAttribute('aria-hidden', 'true');
+  const badge = document.createElement('span');
+  badge.className = 'tutorial-splash-badge';
+  badge.textContent = '📖';
+  const line = document.createElement('strong');
+  line.textContent = 'Nouvelle page de tutoriel';
+  splash.append(badge, line);
+  tutorialModal.querySelector('.modal-tutorial')?.appendChild(splash);
+  tutorialSplashTimer = window.setTimeout(clearTutorialSplash, 1500);
+}
+
 /**
  * Ouvre la fenêtre du tutoriel. En mode consultation (défaut, bouton
  * « Tutoriel »), seules les pages **présentées** sont parcourables : celles
  * tenues pour vues à leur ouverture en découverte, plus celles poussées par
  * la réussite d'un niveau pourvoyeur. En mode découverte (`intro`,
- * auto-ouverture au premier passage sur un niveau pourvoyeur), la page neuve
- * s'ouvre seule, les précédentes restent relisibles, les suivantes derrière
- * leur cadenas jusqu'à leur tour.
+ * auto-ouverture au premier passage sur un niveau pourvoyeur), **seule la
+ * page neuve est accessible** : elle est annoncée par l'écran d'acquisition
+ * (cf. playTutorialSplash), tout le reste derrière son cadenas.
  */
 function openTutorial(pageId?: string, intro = false): void {
   tutorialIntro = intro;
   tutorialAlt = false;
+  let isNew = false;
   const wanted = pageId ? TUTORIAL_PAGES.findIndex((p) => p.id === pageId) : -1;
   if (wanted >= 0) {
     tutorialIdx = wanted;
     // Les pages se déverrouillent au fil de l'eau (§ 4.2) : ouvrir une page
-    // neuve en découverte la tient pour « vue » — « Précédent » peut donc
-    // revenir dessus et la consultation la retrouve, sans attendre que le
-    // niveau soit gagné.
+    // neuve en découverte la tient pour « vue » — la consultation la
+    // retrouve sans attendre que le niveau soit gagné.
     const opened = TUTORIAL_PAGES[tutorialIdx]!;
-    if (intro && !progress.tutorial.includes(opened.id)) {
+    isNew = intro && !progress.tutorial.includes(opened.id);
+    if (isNew) {
       progress.tutorial.push(opened.id);
       saveProgress();
     }
@@ -2739,11 +2765,19 @@ function openTutorial(pageId?: string, intro = false): void {
   renderTutorial();
   tutorialModal.classList.add('open');
   tutorialModal.setAttribute('aria-hidden', 'false');
+  // Acquisition d'une notion : un écran de fanfare l'annonce avant la page.
+  // « prefers-reduced-motion » : pas de fanfare, la page arrive directement.
+  if (isNew && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    playTutorialSplash();
+  } else {
+    clearTutorialSplash();
+  }
   ($('tutorial-close') as HTMLButtonElement).focus();
 }
 
 function closeTutorial(): void {
   if (!tutorialModal.classList.contains('open')) return;
+  clearTutorialSplash(); // une fanfare non jouée ne suit pas la fenêtre fermée
   tutorialModal.classList.remove('open');
   tutorialModal.setAttribute('aria-hidden', 'true');
   disposeTutorial3D(); // le canvas est masqué : inutile de continuer à rendre

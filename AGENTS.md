@@ -114,16 +114,17 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   cohérents avec l'ordre canonique si les niveaux bougent.
   Deux modes d'ouverture
   (`openTutorial(pageId?, intro)`, `src/main.ts`) : **découverte** (auto-ouverture
-  au début d'un niveau pourvoyeur jamais achevé — les pages se déverrouillent
-  **une à la fois** : seule la page ouverte est neuve, et son ouverture la pousse
-  dans `progress.tutorial` (§ 4.2 « au fil de l'eau » — « Précédent » et les chips
-  retrouvent donc les pages déjà présentées, les suivantes restent verrouillées
-  jusqu'à leur tour ; le bouton de droite devient « Fermer » quand la suite est
-  verrouillée) et **consultation** (bouton « Tutoriel » — seules les pages
-  **présentées** sont parcourables : tenues pour vues à leur ouverture en
-  découverte, plus celles poussées par la réussite du pourvoyeur ; plus de
-  dérogation « niveau courant » — l'auto-ouverture à l'entrée du pourvoyeur
-  rend déjà sa première page inédite lisible). **Pendant la découverte, le
+  au premier passage sur un niveau pourvoyeur — **seule la page neuve est
+  accessible** (chips cadenas, « Précédent » grisé, bouton de droite « Fermer ») ;
+  son acquisition est **annoncée par un écran de fanfare** « Nouvelle page de
+  tutoriel » (`playTutorialSplash`, 1,5 s, posé sur la page déjà rendue, hors
+  `prefers-reduced-motion`) ; l'ouverture la pousse dans `progress.tutorial` —
+  garantie tous chemins au solve-ok) et **consultation** (bouton « Tutoriel » —
+  toutes les pages **présentées** sont parcourables : tenues pour vues à leur
+  ouverture en découverte, plus celles poussées par la réussite du pourvoyeur ;
+  plus de dérogation « niveau courant » — l'auto-ouverture à l'entrée du
+  pourvoyeur rend déjà sa première page inédite lisible). **Pendant la
+  découverte, le
   clic dehors ne ferme pas** la fenêtre
   (Fermer/Suivant/Échap seules sorties) ; la fermeture par réussite du niveau
   pourvoyeur (`main.ts`, push des pages au solve-ok) reste la garantie tous
