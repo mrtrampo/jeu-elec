@@ -223,7 +223,8 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   (`schedulePrizeFlush` muet), **filet § 5 muet** (`setCheckState` force
   `silent` tant qu'`openingRunning()`, la pastille d'état reste véridique),
   ancien coach neutralisé (`progress.coach = true`). À `didac-schema`, le
-  panneau ne se range plus hors écran : il se présente **replié en bandeau**
+  panneau ne se range plus hors écran : il se présente **replié contre le bord**
+  — bande verticale à droite en paysage, ligne en bas en portrait —
   (`remove('tucked')` + `setCollapsed(true)` au 1ᵉʳ chargement seulement,
   drapeau `didacSchemaPrimed`) et l'étape 1 du didacticiel pointe son **bouton
   de repli** `#schema-toggle` — le même qu'en jeu normal (la vieille languette
@@ -455,11 +456,17 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   contrôleur `setCollapsed`). **Le chevron `#schema-toggle` replie/déplie le
   panneau sur toutes les dimensions d'écran** (pas seulement téléphone,
   contrairement au bandeau et à l'ambiance), état persisté dans
-  `progress.ui.schemaCollapsed` ; replié, il ne reste que `.schema-head` — en
-  colonnes la barre se pose en haut (`bottom: auto` libère la hauteur que
-  top+bottom verrouillaient), en empilé elle reste ancrée en bas
-  (`height: auto`). Un repli ne doit **jamais planquer une cible du coach** :
-  `coachResolveTarget` déplie le panneau comme pour l'ambiance, et le clic de
+  `progress.ui.schemaCollapsed` ; replié, il ne reste que `.schema-head` et
+  **le repli prend la forme du bord qu'il occupe** : en empilé (portrait),
+  `height: auto` réduit le panneau à sa barre ancrée en bas → une **ligne en
+  bas** qui garde la pastille d'état et « Indices » ; en colonnes (paysage), il
+  devient une **bande verticale collée au bord droit** — large comme son
+  chevron, titre lu à la verticale (`writing-mode: vertical-rl`),
+  `#validate-row` caché faute de place — et la 3D reprend toute la largeur. Le
+  chevron indique toujours le sens où l'atelier se rouvre (vers le haut en
+  empilé, vers la gauche sur la bande, vers la droite une fois déplié). Un
+  repli ne doit **jamais planquer une cible** : `coachResolveTarget` **comme
+  `filetHighlight`** déplient le panneau comme pour l'ambiance, et le clic de
   repliage re-rend la bannière (`renderCoach`) pour que ce rebond soit
   immédiat.
 - Conventions physiques : pile 6 V **réelle** (résistance interne 0,5 Ω ; en court-circuit la

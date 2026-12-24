@@ -953,10 +953,13 @@ html[data-flow='stack'] .hud-schema {
 /* Panneau de dessin : repliable/dépliable à TOUTES les dimensions d'écran —
    le chevron de sa barre de titre reste atteignable sur desktop (le bandeau
    et le panneau d'ambiance restent des pastillons téléphone). Replié, il ne
-   garde que sa barre de titre : en empilé, height: auto réduit le panneau à
-   la barre (ancrée en bas, la 3D reprend la hauteur) ; en colonnes, où
-   top+bottom verrouillaient la hauteur, bottom: auto la libère et la barre
-   se pose en haut de la colonne. */
+   garde que sa barre de titre et **prend la forme du bord qu'il occupe** :
+   - empilé (portrait) : height: auto réduit le panneau à la barre, toujours
+     ancrée en bas → une **ligne en bas**, la 3D reprend toute la hauteur ;
+   - colonnes (paysage) : le panneau devient une **bande verticale collée au
+     bord droit** (top+bottom gardés, largeur réduite au strict nécessaire du
+     chevron, titre lu à la verticale) → la 3D reprend toute la largeur.
+   Le chevron, lui, indique toujours le sens où l'atelier se rouvre. */
 #schema-toggle {
   display: inline-flex; /* .hud-toggle s'efface sous le breakpoint : le repli du panneau de dessin est l'exception */
   position: absolute;
@@ -966,14 +969,45 @@ html[data-flow='stack'] .hud-schema {
 #schema-panel.collapsed {
   height: auto;
 }
-html[data-flow='columns'] #schema-panel.collapsed {
-  bottom: auto;
-}
 #schema-panel.collapsed > :not(.schema-head) {
   display: none;
 }
+/* Empilé : la barre est en bas du bord, déplier vers le haut. */
 #schema-panel.collapsed #schema-toggle .ic {
   transform: rotate(180deg);
+}
+/* La bande de droite (colonnes) : largeur = le chevron, hauteur = toute la
+   colonne (height: auto avec top et bottom posés étire la boîte fixe). */
+html[data-flow='columns'] #schema-panel.collapsed {
+  width: auto;
+  bottom: 12px;
+  padding: 8px 5px;
+}
+html[data-flow='columns'] #schema-panel.collapsed .schema-head {
+  writing-mode: vertical-rl; /* le titre se lit à la verticale, sous le chevron */
+  flex: 1 1 auto;
+  width: 34px; /* la largeur du chevron : la bande ne prend pas plus de place */
+  justify-content: flex-start;
+  padding: 44px 0 0; /* réserve du chevron, posé en haut de la bande */
+}
+html[data-flow='columns'] #schema-panel.collapsed .schema-head h2 {
+  font-size: 13px;
+  letter-spacing: 0.02em;
+}
+/* La bande est étroite : la pastille d'état et le bouton « Indices » tiennent
+   dans la ligne en bas (empilé), pas dans un rail de 46 px. Ils attendent
+   l'atelier ouvert — et un filet ou un coach qui en aurait besoin déplie
+   d'office la porte (filetHighlight, coachResolveTarget). */
+html[data-flow='columns'] #schema-panel.collapsed #validate-row {
+  display: none;
+}
+/* Sur la bande verticale, le chevron pointe vers la gauche : c'est là que
+   l'atelier se rouvre ; déplié, il promet le retour contre le bord droit. */
+html[data-flow='columns'] #schema-panel.collapsed #schema-toggle .ic {
+  transform: rotate(90deg);
+}
+html[data-flow='columns'] .hud-schema:not(.collapsed) #schema-toggle .ic {
+  transform: rotate(-90deg);
 }
 /* Téléphone empilé : la priorité est la zone à dessiner — le plan est
    dimensionné d'abord, outils et réserve se répartissent ensuite autour de

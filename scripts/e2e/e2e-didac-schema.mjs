@@ -92,10 +92,10 @@ const hintHidden = () => page.evaluate(() => document.getElementById('hint-btn')
 const bannerClass = () => page.evaluate(() => document.getElementById('coach').className);
 const goldCount = () => page.evaluate(() => document.querySelectorAll('#board .gold-trace, #board .gold-trace-wire').length);
 
-// --- reprise de sauvegarde : le plan se présente replié en bandeau ------------
+// --- reprise de sauvegarde : le plan se présente replié contre le bord --------
 ok((await step()) === 'didac-schema', 'sauvegarde reprise à l’entrée de #10');
 ok(!(await panelTucked()), 'reprise de #10 : plus de plan hors écran — rien ne se cache');
-ok(await panelCollapsed(), 'le plan se replie d’office en bandeau (l’étape 1 est de le déplier)');
+ok(await panelCollapsed(), 'le plan se replie d’office contre le bord (l’étape 1 est de le déplier)');
 ok(await page.isVisible('#schema-toggle'), 'le bouton de repli, seul et vrai bouton, est la porte');
 ok((await coachTargetId()) === 'schema-toggle', 'étape 1 : la surbrillance entoure le bouton de repli');
 ok((await coachText()).includes('replié'), 'étape 1 : la consigne parle du bandeau à déplier');

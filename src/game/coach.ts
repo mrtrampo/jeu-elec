@@ -283,7 +283,7 @@ export function schemaCoachSteps(): CoachStep[] {
   const d = SCHEMA_DRILL;
   return [
     {
-      text: 'Le panneau « Mon schéma » est replié en bandeau : clique son bouton pour le déplier.',
+      text: 'Le panneau « Mon schéma » est replié contre le bord : clique son chevron pour le déplier.',
       target: 'toggle',
       lock: true,
       accepts: (e) => e.kind === 'panel',

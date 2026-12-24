@@ -1964,6 +1964,11 @@ function screenBusy(): boolean {
  */
 function filetHighlight(el: Element | null, kind: 'idle' | 'choice' = 'idle'): void {
   if (el instanceof HTMLElement && el.hidden) el = null;
+  // Un panneau replié ne doit jamais planquer une cible du filet : le halo
+  // pointe une porte, pas un fantôme (même règle que coachResolveTarget —
+  // « Indices » et « Tout effacer » logent dans le panneau de dessin).
+  if (el?.closest?.('#schema-panel.collapsed') && el.id !== 'schema-toggle')
+    schemaCollapse.setCollapsed(false);
   if (filetFocusEl === el) {
     if (el) filetFocusKind = kind;
     return;
@@ -3109,15 +3114,17 @@ function applyOpeningStage(opts: { panelReturn?: boolean } = {}): void {
   // (glissement hors écran, desktop y compris), sans toucher au réglage
   // persisté de repliage. Trois régimes selon l'étape :
   // - avant #10 : plan rangé, personne ne dessine ;
-  // - #10 : le plan se présente **replié en bandeau** — la tête « Mon schéma »
-  //   et son bouton, l'état que le joueur retrouve en jeu normal — car
-  //   l'étape 1 du didacticiel est justement de le déplier avec ce bouton ;
+  // - #10 : le plan se présente **replié contre le bord** — bande verticale à
+  //   droite en paysage, ligne ancrée en bas en portrait — avec sa tête
+  //   « Mon schéma » et son bouton, l'état que le joueur retrouve en jeu
+  //   normal ; l'étape 1 du didacticiel est justement de le déplier avec ce
+  //   bouton ;
   // - à partir de #11 : le panneau est chez lui et ne se replie plus, sinon
   //   un « Passer » fait pendant le #10 laisserait le joueur sans atelier.
   if (active && step === 'didac-schema') {
     // Premier passage après un chargement (reprise de sauvegarde en plein
     // #10) : le plan se replie d'office (l'étape 1 est de le déplier), mais
-    // reste visible en bandeau — une consigne ne pointe jamais le vide.
+    // reste visible, replié contre le bord — une consigne ne pointe jamais le vide.
     if (!didacSchemaPrimed) {
       schemaPanel.classList.remove('tucked');
       schemaCollapse.setCollapsed(true);
@@ -3168,10 +3175,11 @@ function openingFeed(ev: OpeningEvent): void {
 }
 
 // La porte d'entrée de l'atelier à #10 est le **bouton de repli du panneau**
-// (`#schema-toggle`, le même qu'en jeu normal) : le panneau s'y présente
-// replié en bandeau, visible, et l'étape 1 du didacticiel est de le déplier
-// en cliquant dessus. Le geste est signalé par l'écouteur branché sous
-// `wireCollapse` — plus de languette flottante, qui ressemblait à du texte.
+// (`#schema-toggle`, le même qu'en jeu normal) : le panneau s'y présente replié
+// contre le bord — bande à droite en paysage, ligne en bas en portrait — et
+// l'étape 1 du didacticiel est de le déplier en cliquant dessus. Le geste est
+// signalé par l'écouteur branché sous `wireCollapse` — plus de languette
+// flottante, qui ressemblait à du texte.
 
 let openingVitrineTimer = 0;
 
@@ -3994,7 +4002,7 @@ const schemaCollapse = wireCollapse({
   label: 'le panneau de dessin',
 });
 /** #10, étape 1 : le clic sur le bouton de repli **est** le geste attendu —
- *  déplier le panneau en bandeau. Branché après `wireCollapse`, il court
+ *  déplier le panneau replié contre le bord. Branché après `wireCollapse`, il court
  *  donc une fois le panneau déplié et la bannière re-rendue : le flash de
  *  validation termine la séquence. Sans condition d'étape : le geste compte
  *  aussi pour la ligne d'objectif laissée par un « Passer » (coachFeed est

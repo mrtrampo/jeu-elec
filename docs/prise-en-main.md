@@ -147,8 +147,10 @@ sauver l'élève seul.
   lorsqu'il s'agit de placer des éléments sur le schéma, **leur empreinte
   apparaît en trace dorée**. Le didacticiel invite à :
   1. déployer le panneau de tracé du schéma *(le panneau se présente replié
-     en bandeau, visible, et se déplie par son bouton de repli — le même
-     qu'en jeu normal ; aucune languette flottante)* ;
+     contre le bord de l'écran, visible, et se déplie par son bouton de repli —
+     le même qu'en jeu normal ; aucune languette flottante. Le repli prend la
+     forme du bord qu'il occupe : **bande verticale collée à droite** en
+     paysage, **ligne ancrée en bas** en portrait)* ;
   2. redimensionner le panneau ;
   3. placer la pile sur le tracé ;
   4. placer l'ampoule sur le tracé (à un endroit éloigné de la pile) ;

@@ -165,7 +165,7 @@ const closeTuto = async (page) => {
   ok((await step(page)) === 'didac-schema', 'fermeture #09 → étape #10 (didac-schema)');
   ok(await hintHidden(page), '#13 toujours levé : le script continue après #09');
   ok(!(await vitrineVisible(page)), 'vitrine rangée');
-  ok(await page.evaluate(() => !document.getElementById('schema-panel').classList.contains('tucked') && document.getElementById('schema-panel').classList.contains('collapsed')), '#10 : le plan se présente replié en bandeau, visible');
+  ok(await page.evaluate(() => !document.getElementById('schema-panel').classList.contains('tucked') && document.getElementById('schema-panel').classList.contains('collapsed')), '#10 : le plan se présente replié contre le bord, visible');
   ok(await page.isVisible('#schema-toggle'), '#10 : le bouton de repli est la porte');
   ok((await coachText(page)).includes('Mon schéma'), '#10 : la consigne demande de déplier le panneau');
   // La fin du script est la réussite du niveau (e2e-opening-success.mjs) ;

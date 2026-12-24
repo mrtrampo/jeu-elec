@@ -1,10 +1,10 @@
 // Suite E2E du repli du panneau de dessin : le chevron #schema-toggle doit
-// fonctionner à TOUTES les dimensions d'écran (plus seulement téléphone) et
-// dans les deux organisations — en colonnes, replié, la barre de titre se
-// pose en haut de la colonne (le `bottom: auto` libère la hauteur que
-// top+bottom verrouillaient : c'était aussi le bug du téléphone paysage) ; en
-// empilé, elle reste ancrée en bas. L'état est persisté (rechargement) et le
-// dépli rend sa taille au panneau.
+// fonctionner à TOUTES les dimensions d'écran (plus seulement téléphone) et le
+// repli prend **la forme du bord qu'il occupe** — en colonnes (paysage), une
+// bande verticale collée au bord droit, haute comme la colonne et large comme
+// son chevron ; en empilé (portrait), une ligne ancrée en bas, réduite à sa
+// barre de titre. L'état est persisté (rechargement) et le dépli rend sa taille
+// au panneau.
 //
 // Lancement : node scripts/e2e/e2e-panel.mjs (voir en-tête des autres suites :
 // serveur dev sur 5199 + chromium Playwright hors dépôt, CHROME_BIN).
@@ -74,10 +74,18 @@ const geom = (page) =>
       collapsed: p.classList.contains('collapsed'),
       aria: document.getElementById('schema-toggle').getAttribute('aria-expanded'),
       toggleVisible: document.getElementById('schema-toggle').getBoundingClientRect().width > 0,
+      toggleInside: (() => {
+        const t = document.getElementById('schema-toggle').getBoundingClientRect();
+        return t.left >= 0 && t.right <= window.innerWidth && t.top >= 0 && t.bottom <= window.innerHeight;
+      })(),
       boardShown: document.getElementById('board-outer').getBoundingClientRect().height > 0,
+      validateShown: document.getElementById('validate-row').getBoundingClientRect().width > 0,
       h: r.height,
+      w: r.width,
+      right: r.right,
       bottom: r.bottom,
       vh: window.innerHeight,
+      vw: window.innerWidth,
       flow: document.documentElement.dataset.flow,
       ui: document.documentElement.dataset.ui,
     };
@@ -102,7 +110,11 @@ const setViewport = async (page, w, h) => {
   g = await geom(page);
   ok(g.collapsed, 'clic sur le chevron → panneau replié');
   ok(g.aria === 'false' && !g.boardShown, 'replié : aria-expanded=false, plan et outils effacés');
-  ok(g.h < 140, `replié en colonnes : il ne reste que la barre de titre (h = ${Math.round(g.h)})`);
+  ok(
+    g.w < 70 && g.h > 400 && g.right >= g.vw - 14 && g.toggleInside,
+    `replié en colonnes : une bande verticale collée au bord droit (large = ${Math.round(g.w)}, haute = ${Math.round(g.h)}, chevron dans l'écran)`,
+  );
+  ok(!g.validateShown, 'dans la bande de droite : pastille d’état et Indices attendront l’atelier ouvert');
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('jeu-elec.v1')).ui?.schemaCollapsed);
   ok(stored === true, 'repli persisté dans progress.ui.schemaCollapsed');
 
@@ -134,6 +146,10 @@ const setViewport = async (page, w, h) => {
   g = await geom(page);
   ok(g.collapsed && g.h < 140, `replié en empilé : hauteur réduite à la barre (h = ${Math.round(g.h)})`);
   ok(Math.abs(g.bottom - (g.vh - 12)) < 2, `la barre reste ancrée en bas (bottom = ${Math.round(g.bottom)})`);
+  ok(
+    g.w > 400 && g.validateShown && g.toggleInside,
+    'en empilé, le repli reste une ligne en bas qui garde ses commandes',
+  );
 
   await page.click('#schema-toggle');
   await page.waitForTimeout(150);
@@ -153,17 +169,22 @@ const setViewport = async (page, w, h) => {
   await page.waitForTimeout(150);
   g = await geom(page);
   ok(g.collapsed && g.h < 140, 'régression téléphone empilé : le repli fonctionne toujours');
+  ok(g.validateShown, 'la ligne en bas du téléphone garde la pastille d’état et les indices');
   await page.click('#schema-toggle');
 
-  // Téléphone paysage (colonnes) : avant la correction, top+bottom verrouillaient
-  // la hauteur et le « repli » laissait un grand panneau vide.
+  // Téléphone paysage (colonnes) : le repli devient une bande verticale à droite
+  // (avant la correction, top+bottom verrouillaient la hauteur et le « repli »
+  // laissait un grand panneau vide).
   await setViewport(page, 740, 420);
   g = await geom(page);
   ok(g.ui === 'phone' && g.flow === 'columns', `téléphone 740×420 = phone/colonnes (${g.ui}/${g.flow})`);
   await page.click('#schema-toggle');
   await page.waitForTimeout(150);
   g = await geom(page);
-  ok(g.collapsed && g.h < 140, `téléphone paysage : le repli se réduit enfin à la barre (h = ${Math.round(g.h)})`);
+  ok(
+    g.collapsed && g.w < 70 && g.h > 200 && g.right >= g.vw - 14 && g.toggleInside,
+    `téléphone paysage : bande verticale à droite, large comme son chevron (large = ${Math.round(g.w)}, haute = ${Math.round(g.h)})`,
+  );
   await page.close();
 }
 
