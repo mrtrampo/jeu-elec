@@ -222,11 +222,19 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   `runCheck`), bouton Indices masqué (#13), aucune carte de récompense
   (`schedulePrizeFlush` muet), **filet § 5 muet** (`setCheckState` force
   `silent` tant qu'`openingRunning()`, la pastille d'état reste véridique),
-  ancien coach neutralisé (`progress.coach = true`). Le panneau se déplie à
-  `didac-schema` par la **languette** `#panel-deploy` (clic = retirer `tucked`
-  + déplier + `followPanelReturn` — `tucked` ≠ `collapsed`) ; au 1ᵉʳ
-  chargement seulement, `didacSchemaPrimed` range le plan d'office (l'étape 1
-  du didacticiel est de le déplier) ; dès `tuto-schema` il est déplié
+  ancien coach neutralisé (`progress.coach = true`). À `didac-schema`, le
+  panneau ne se range plus hors écran : il se présente **replié en bandeau**
+  (`remove('tucked')` + `setCollapsed(true)` au 1ᵉʳ chargement seulement,
+  drapeau `didacSchemaPrimed`) et l'étape 1 du didacticiel pointe son **bouton
+  de repli** `#schema-toggle` — le même qu'en jeu normal (la vieille languette
+  flottante `#panel-deploy`, qui ressemblait à du texte cliquable, a été
+  supprimée). Le clic sur ce bouton envoie `coachFeed({ kind: 'panel' })`
+  (écouteur branché après `wireCollapse`, donc le flash de validation termine
+  la séquence, et la ligne d'objectif d'un « Passer » se range au même
+  geste — écouteur non conditionné) ; **garde** : `coachResolveTarget` ne
+  déplie jamais un panneau replié quand la cible est `#schema-toggle`
+  lui-même, sinon l'étape se volerait son propre geste. Dès `tuto-schema` le
+  panneau est déplié
   d'office. À #08 la bannière s'épingle dans la **zone réservée du panneau**
   (desktop +
   colonnes seulement, `panelDockRect` : rect du panneau `tucked` dont on annule

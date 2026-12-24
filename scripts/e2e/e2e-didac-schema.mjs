@@ -1,7 +1,7 @@
 // Contrôle E2E du didacticiel schéma #10–#13 du script d'ouverture
 // (docs/prise-en-main.md § 4, tronçon D). Posée directement à l'entrée de
-// #10 (didac-schema), la suite joue les treize gestes réels — languette,
-// poignée, poses, sélection, déplacement, rotation, fil, gomme, Tout
+// #10 (didac-schema), la suite joue les treize gestes réels — bouton de
+// repli, poignée, poses, sélection, déplacement, rotation, fil, gomme, Tout
 // effacer — puis la fiche #11 (« Tracer le schéma ») et l'invitation dorée
 // #13 : la trace dorée montre le but, s'efface au premier coup de crayon,
 // aucune carte du filet ne passe, et c'est la réussite du niveau qui clôt le
@@ -86,25 +86,27 @@ const coachText = () => page.evaluate(() => document.querySelector('#coach .coac
 const waitCoachText = (frag, timeout = 8000) =>
   page.waitForFunction(([f]) => document.querySelector('#coach .coach-text')?.textContent?.includes(f) ?? false, [frag], { timeout });
 const panelTucked = () => page.evaluate(() => document.getElementById('schema-panel').classList.contains('tucked'));
-const tabVisible = () => page.evaluate(() => !document.getElementById('panel-deploy').hidden);
+const panelCollapsed = () => page.evaluate(() => document.getElementById('schema-panel').classList.contains('collapsed'));
+const coachTargetId = () => page.evaluate(() => document.querySelector('.coach-target')?.id ?? '');
 const hintHidden = () => page.evaluate(() => document.getElementById('hint-btn').hidden);
 const bannerClass = () => page.evaluate(() => document.getElementById('coach').className);
 const goldCount = () => page.evaluate(() => document.querySelectorAll('#board .gold-trace, #board .gold-trace-wire').length);
 
-// --- reprise de sauvegarde : le plan est bien rangé à l'entrée de #10 ---------
+// --- reprise de sauvegarde : le plan se présente replié en bandeau ------------
 ok((await step()) === 'didac-schema', 'sauvegarde reprise à l’entrée de #10');
-ok(await panelTucked(), 'reprise de #10 : le plan est rangé d’office (l’étape 1 est de le déplier)');
-ok(await tabVisible(), 'la languette « Déployer » est la seule porte');
-ok((await coachText()).includes('Déplie'), 'étape 1 : la consigne demande de déplier le panneau');
+ok(!(await panelTucked()), 'reprise de #10 : plus de plan hors écran — rien ne se cache');
+ok(await panelCollapsed(), 'le plan se replie d’office en bandeau (l’étape 1 est de le déplier)');
+ok(await page.isVisible('#schema-toggle'), 'le bouton de repli, seul et vrai bouton, est la porte');
+ok((await coachTargetId()) === 'schema-toggle', 'étape 1 : la surbrillance entoure le bouton de repli');
+ok((await coachText()).includes('replié'), 'étape 1 : la consigne parle du bandeau à déplier');
 ok((await bannerClass()).includes('coach--view-center'), 'desktop : consigne centrée sur la vue 3D');
 ok(await hintHidden(), 'indices toujours remisés pendant le didacticiel schéma');
 
-// --- étapes 1-2 : la languette, puis la poignée --------------------------------
-await page.click('#panel-deploy');
+// --- étapes 1-2 : le bouton de repli, puis la poignée --------------------------
+await page.click('#schema-toggle');
 await waitCoachText('Attrape le bord');
 await page.waitForTimeout(600); // le glissement de retour doit être posé avant de saisir la poignée
-ok(!(await panelTucked()), 'étape 1 : la languette a déplié le panneau');
-ok(!(await tabVisible()), 'la languette meurt une fois le panneau déplié');
+ok(!(await panelCollapsed()), 'étape 1 : le bouton a déplié le panneau');
 const grip = await page.locator('#panel-grip').boundingBox();
 await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
 await page.mouse.down();

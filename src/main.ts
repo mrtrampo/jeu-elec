@@ -406,7 +406,7 @@ const COACH_TARGETS: Partial<Record<Exclude<CoachTarget, null>, Element>> = {
   edit: $('tools-edit'),
   reset: $('reset-view-btn'),
   backdrop: $('backdrop-select'),
-  toggle: $('panel-deploy'),
+  toggle: $('schema-toggle'),
   grip: $('panel-grip'),
   photo: resultPhoto,
   view: resultViewToggle,
@@ -439,8 +439,11 @@ function coachResolveTarget(t: CoachTarget): Element | null {
   if (el?.closest?.('#scene-tools.collapsed')) sceneToolsCollapse.setCollapsed(false);
   // Pareil pour le panneau de dessin, repliable sur toutes les tailles
   // d'écran : les cibles du didacticiel (outils, poignée, plan) ne doivent
-  // jamais disparaître derrière un repli.
-  if (el?.closest?.('#schema-panel.collapsed')) schemaCollapse.setCollapsed(false);
+  // jamais disparaître derrière un repli. Exception : le bouton de repli
+  // lui-même — à #10 étape 1, le geste attendu est justement de cliquer ce
+  // bouton sur le panneau replié ; le déplier d'office lui volerait son geste.
+  if (el?.closest?.('#schema-panel.collapsed') && el.id !== 'schema-toggle')
+    schemaCollapse.setCollapsed(false);
   return el;
 }
 
@@ -804,8 +807,9 @@ function renderCoach(opts: { animate?: boolean } = {}): void {
     coachTargetEl = coachResolveTarget(step.target);
     coachTargetEl?.classList.add('coach-target');
     if (coachTargetEl) {
-      // Menu contenant (rangée d'outils, panneau caméra) : surbrillance douce.
-      const menu = coachTargetEl.closest('.toolbar, #scene-tools');
+      // Menu contenant (rangées d'outils, panneau caméra, tête du panneau de
+      // dessin) : surbrillance douce.
+      const menu = coachTargetEl.closest('.toolbar, #scene-tools, .schema-head');
       if (menu && menu !== coachTargetEl) {
         menu.classList.add('coach-target-menu');
         coachTargetMenuEl = menu;
@@ -2912,7 +2916,7 @@ function openingRunning(): boolean {
 
 /** Le script tenait-il la scène à la dernière mise à jour ? (détecte le rendu de main) */
 let openingWasActive = false;
-// Le rangé d'office du plan à l'entrée de #10 ne se joue qu'une fois par
+// Le repli d'office du plan à l'entrée de #10 ne se joue qu'une fois par
 // chargement : le reste du didacticiel est justement de le déplier.
 let didacSchemaPrimed = false;
 
@@ -3103,18 +3107,20 @@ function applyOpeningStage(opts: { panelReturn?: boolean } = {}): void {
   hintBtn.hidden = active;
   // #00 : le panneau de tracé s'efface — même mécanisme que la célébration
   // (glissement hors écran, desktop y compris), sans toucher au réglage
-  // persisté de repliage téléphone. Trois régimes selon l'étape :
+  // persisté de repliage. Trois régimes selon l'étape :
   // - avant #10 : plan rangé, personne ne dessine ;
-  // - #10 : on ne touche plus à rien — le didacticiel est justement en train
-  //   d'apprendre à déplier ce panneau (languette) puis à lui donner sa taille ;
+  // - #10 : le plan se présente **replié en bandeau** — la tête « Mon schéma »
+  //   et son bouton, l'état que le joueur retrouve en jeu normal — car
+  //   l'étape 1 du didacticiel est justement de le déplier avec ce bouton ;
   // - à partir de #11 : le panneau est chez lui et ne se replie plus, sinon
   //   un « Passer » fait pendant le #10 laisserait le joueur sans atelier.
   if (active && step === 'didac-schema') {
     // Premier passage après un chargement (reprise de sauvegarde en plein
-    // #10) : le plan est rangé d'office, car l'étape 1 du didacticiel est
-    // justement de le déplier. Ensuite, on ne touche plus à rien.
+    // #10) : le plan se replie d'office (l'étape 1 est de le déplier), mais
+    // reste visible en bandeau — une consigne ne pointe jamais le vide.
     if (!didacSchemaPrimed) {
-      schemaPanel.classList.add('tucked');
+      schemaPanel.classList.remove('tucked');
+      schemaCollapse.setCollapsed(true);
       didacSchemaPrimed = true;
     }
   } else if (active && openingAtOrAfter(step, 'tuto-schema')) {
@@ -3147,8 +3153,6 @@ function applyOpeningStage(opts: { panelReturn?: boolean } = {}): void {
       schedulePrizeFlush(600, true);
     }
   }
-  // La languette qui déplie le panneau ne vit que pour l'étape 1 du #10.
-  syncPanelTab();
   openingWasActive = active;
   // La zone réservée (focus 3D, texte épinglé) suit l'étape, pas que le panneau.
   relayoutView();
@@ -3163,32 +3167,11 @@ function openingFeed(ev: OpeningEvent): void {
   applyOpeningStage();
 }
 
-/**
- * #10, étape 1 : la languette flottante qui rend le panneau de tracé. Elle ne
- * vit que pour cette étape — avant, le plan est rangé et personne ne doit le
- * toucher ; après, le panneau est déplié d'office et n'a plus de languette.
- */
-const panelDeployBtn = $('panel-deploy') as HTMLButtonElement;
-
-function syncPanelTab(): void {
-  panelDeployBtn.hidden = !(
-    progress.opening === 'didac-schema' &&
-    currentLevel().id === 'l1' &&
-    schemaPanel.classList.contains('tucked')
-  );
-}
-
-panelDeployBtn.addEventListener('click', () => {
-  // « tucked » est la glace du script (le panneau est poussé hors écran,
-  // desktop compris), pas le repli persisté de la rangée d'outils : on le
-  // retire comme à la fin du script, puis le glissement de retour le joue.
-  schemaPanel.classList.remove('tucked');
-  schemaCollapse.setCollapsed(false); // ne pas laisser un repli qui masque l'atelier
-  followPanelReturn();
-  syncPanelTab();
-  relayoutView();
-  coachFeed({ kind: 'panel' });
-});
+// La porte d'entrée de l'atelier à #10 est le **bouton de repli du panneau**
+// (`#schema-toggle`, le même qu'en jeu normal) : le panneau s'y présente
+// replié en bandeau, visible, et l'étape 1 du didacticiel est de le déplier
+// en cliquant dessus. Le geste est signalé par l'écouteur branché sous
+// `wireCollapse` — plus de languette flottante, qui ressemblait à du texte.
 
 let openingVitrineTimer = 0;
 
@@ -4010,6 +3993,13 @@ const schemaCollapse = wireCollapse({
   key: 'schemaCollapsed',
   label: 'le panneau de dessin',
 });
+/** #10, étape 1 : le clic sur le bouton de repli **est** le geste attendu —
+ *  déplier le panneau en bandeau. Branché après `wireCollapse`, il court
+ *  donc une fois le panneau déplié et la bannière re-rendue : le flash de
+ *  validation termine la séquence. Sans condition d'étape : le geste compte
+ *  aussi pour la ligne d'objectif laissée par un « Passer » (coachFeed est
+ *  inerte hors parcours — une consigne ne peut pas être volée deux fois). */
+$('schema-toggle').addEventListener('click', () => coachFeed({ kind: 'panel' }));
 /** Ambiance + vue initiale : masqués sur téléphone, ils deviennent un
  *  pastillon repliable (caché déplié, seul replié) pour rester atteignables
  *  sans manger la scène 3D. */

@@ -7,7 +7,8 @@
 // #07 qui dérobe les fils quand la page « circuit » se ferme : la fiche
 // « But du jeu » n'arrive qu'après le cache posé + 1 s de tempo ; la fiche
 // #09 s'ouvre 1 s après le geste d'ambiance qui clôt #08 ; (3) #09
-// fermé, le relais est passé au #10 (languette comprise) et une sauvegarde
+// fermé, le relais est passé au #10 (bandeau replié + bouton de repli
+// surlignés) et une sauvegarde
 // « done » ne rejoue rien, indices et plan revenant au joueur ; (4) une
 // sauvegarde née avant le script est « off » (indices intacts). La fin vécue
 // du script (réussite → done) se teste dans e2e-opening-success.mjs, le
@@ -164,8 +165,8 @@ const closeTuto = async (page) => {
   ok((await step(page)) === 'didac-schema', 'fermeture #09 → étape #10 (didac-schema)');
   ok(await hintHidden(page), '#13 toujours levé : le script continue après #09');
   ok(!(await vitrineVisible(page)), 'vitrine rangée');
-  ok(await panelTucked(page), '#00 tient : le plan reste rangé à l’entrée de #10');
-  ok(await page.isVisible('#panel-deploy'), '#10 : la languette « Déployer » est la seule porte');
+  ok(await page.evaluate(() => !document.getElementById('schema-panel').classList.contains('tucked') && document.getElementById('schema-panel').classList.contains('collapsed')), '#10 : le plan se présente replié en bandeau, visible');
+  ok(await page.isVisible('#schema-toggle'), '#10 : le bouton de repli est la porte');
   ok((await coachText(page)).includes('Mon schéma'), '#10 : la consigne demande de déplier le panneau');
   // La fin du script est la réussite du niveau (e2e-opening-success.mjs) ;
   // ici une sauvegarde « done » vérifie qu'aucun redémarrage ne rejoue rien
@@ -180,7 +181,6 @@ const closeTuto = async (page) => {
   ok((await step(page)) === 'done', 'une sauvegarde « done » ne rejoue pas le script');
   ok(!(await hintHidden(page)), '#13 levé : bouton « Indices » revenu');
   ok(!(await panelTucked(page)), '#00 levé : le panneau de tracé revient');
-  ok(!(await page.isVisible('#panel-deploy')), '#10 mort : la languette ne survit pas au script');
   // La vitrine a rendu le plateau : le plan revient à l'écran et redevient utilisable.
   await page.waitForFunction(
     () => {

@@ -21,7 +21,7 @@ export type CoachEventKind =
   | 'place'
   | 'erase'
   | 'tool'
-  /** Panneau de tracé déplié par la languette (#10, étape 1). */
+  /** Panneau de tracé déplié par son bouton de repli (#10, étape 1). */
   | 'panel'
   /** Panneau redimensionné à la poignée ou au clavier (#10, étape 2). */
   | 'resize'
@@ -283,7 +283,7 @@ export function schemaCoachSteps(): CoachStep[] {
   const d = SCHEMA_DRILL;
   return [
     {
-      text: 'Déplie le panneau « Mon schéma » avec la languette sur son bord.',
+      text: 'Le panneau « Mon schéma » est replié en bandeau : clique son bouton pour le déplier.',
       target: 'toggle',
       lock: true,
       accepts: (e) => e.kind === 'panel',

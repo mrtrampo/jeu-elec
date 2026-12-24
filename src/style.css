@@ -225,36 +225,6 @@ select {
   z-index: 50;
 }
 
-/* Languette du didacticiel schéma (#10) : seule porte de l'atelier pendant
-   l'étape « déplie le panneau ». Elle clignote comme une cible du coach. */
-#panel-deploy {
-  position: fixed;
-  z-index: 12;
-  right: 14px;
-  top: 50%;
-  transform: translateY(-50%);
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 16px;
-  border: 1px solid rgba(240, 168, 48, 0.75);
-  border-radius: 14px 4px 4px 14px;
-  background: rgba(30, 24, 16, 0.92);
-  color: #ffd98a;
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.45);
-}
-
-#panel-deploy[hidden] {
-  display: none;
-}
-
-#panel-deploy .ic {
-  transform: rotate(180deg);
-}
-
 /* ——— Invitation dorée du didacticiel schéma (#10, #13) ——— */
 /* Symbole en fantôme : nettement plus estompé que le trait du joueur — on
    lit une invitation à poser, pas un dessin déjà fait. */
