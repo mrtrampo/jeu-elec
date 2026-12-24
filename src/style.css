@@ -371,23 +371,27 @@ select {
 }
 
 /* Le fil doré « façon jeu vidéo » (invitation #13, fil suggéré du drill) :
-   pastilles rondes bien nourries qui marchent lentement, respiration douce.
-   Nourries = visibles de loin, même à travers une fenêtre de récompense ;
-   dorées = l'invitation, jamais l'à-peu-près. La règle suit .suggested-wire
-   (même élément, même spécificité) : c'est elle qui habille le fil doré. */
+   un **vrai pointillé** de pastilles rondes qui marchent lentement,
+   respiration douce. Les pastilles doivent rester des pastilles : à 7 de
+   trait et 13 d'écart, le halo de 5 fondait tout en fil continu — un tracé
+   « réel », ce que l'invitation ne doit jamais mimer. Dots resserrés à 5,5,
+   écart élargi à 15, halo réduit à 3 : le vide entre pastilles reste net.
+   La règle suit .suggested-wire (même élément, même spécificité) : c'est
+   elle qui habille le fil doré. */
 .gold-trace-wire {
   stroke: var(--gold, #ffcd5c);
-  stroke-width: 7;
-  stroke-dasharray: 0.1 13;
-  filter: drop-shadow(0 0 5px rgba(255, 205, 92, 0.8));
+  stroke-width: 5.5;
+  stroke-dasharray: 0.1 15;
+  filter: drop-shadow(0 0 3px rgba(255, 205, 92, 0.65));
   animation:
     gold-dots 1.5s linear infinite,
     gold-breathe 2.6s ease-in-out infinite;
 }
 
+/* Deux périodes pile (2 × 15,1) pour une marche sans saut. */
 @keyframes gold-dots {
   to {
-    stroke-dashoffset: -26.2;
+    stroke-dashoffset: -30.2;
   }
 }
 
