@@ -2833,6 +2833,33 @@ html[data-mini='pocket'] #tools-palette .tool-icon {
   animation: splash-line 1.5s ease-out;
 }
 
+/* Le nom de la notion gagnée : arrivé après le titre, en stars du trio
+   badge → titre → nom (la fanfare dit ce qu'on vient d'acquérir). */
+.tutorial-splash-page {
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--ink);
+  text-shadow: 0 2px 14px rgb(0 0 0 / 0.5);
+  animation: splash-name 1.5s ease-out;
+}
+
+@keyframes splash-name {
+  0%,
+  32% {
+    opacity: 0;
+    scale: 0.86;
+  }
+
+  58% {
+    opacity: 1;
+    scale: 1.04;
+  }
+
+  72% {
+    scale: 1;
+  }
+}
+
 @keyframes splash-badge {
   0% {
     scale: 0.2;

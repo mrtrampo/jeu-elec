@@ -23,7 +23,7 @@ import {
   type CoachStep,
   type CoachTarget,
 } from './game/coach';
-import { TUTORIAL_PAGES } from './tutorial/pages';
+import { TUTORIAL_PAGES, type TutorialPage } from './tutorial/pages';
 import { disposeTutorial3D, mountTutorial3D } from './tutorial/view3d';
 import { burstConfetti } from './game/confetti';
 import {
@@ -2744,16 +2744,16 @@ function renderTutorial(): void {
 }
 
 /** Écran d'acquisition d'une notion : la page est rendue sous une carte de
- *  fanfare « Nouvelle page de tutoriel » qui s'efface une fois passée
- *  (~1,5 s) — la page elle-même n'est jamais loin derrière, seule la sortie
- *  (Fermer/Échap) presse le joueur. */
+ *  fanfare « Nouvelle page de tutoriel — « La pile » » qui s'efface une fois
+ *  passée (~1,5 s) — la page elle-même n'est jamais loin derrière, seule la
+ *  sortie (Fermer/Échap) presse le joueur. */
 let tutorialSplashTimer = 0;
 function clearTutorialSplash(): void {
   window.clearTimeout(tutorialSplashTimer);
   tutorialSplashTimer = 0;
   tutorialModal.querySelector('.tutorial-splash')?.remove();
 }
-function playTutorialSplash(): void {
+function playTutorialSplash(page: TutorialPage): void {
   clearTutorialSplash();
   const splash = document.createElement('div');
   splash.className = 'tutorial-splash';
@@ -2763,7 +2763,11 @@ function playTutorialSplash(): void {
   badge.textContent = '📖';
   const line = document.createElement('strong');
   line.textContent = 'Nouvelle page de tutoriel';
-  splash.append(badge, line);
+  // Le nom de la notion gagnée : la fanfare dit ce qu'on vient d'avoir.
+  const name = document.createElement('span');
+  name.className = 'tutorial-splash-page';
+  name.textContent = `« ${page.notion} »`;
+  splash.append(badge, line, name);
   tutorialModal.querySelector('.modal-tutorial')?.appendChild(splash);
   tutorialSplashTimer = window.setTimeout(clearTutorialSplash, 1500);
 }
@@ -2807,7 +2811,7 @@ function openTutorial(pageId?: string, intro = false): void {
   // Acquisition d'une notion : un écran de fanfare l'annonce avant la page.
   // « prefers-reduced-motion » : pas de fanfare, la page arrive directement.
   if (isNew && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    playTutorialSplash();
+    playTutorialSplash(TUTORIAL_PAGES[tutorialIdx]!);
   } else {
     clearTutorialSplash();
   }
