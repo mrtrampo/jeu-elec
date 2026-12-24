@@ -437,6 +437,10 @@ function coachResolveTarget(t: CoachTarget): Element | null {
   // l'étape #08 (Vue initiale, ambiance) planquée derrière le pliage serait
   // introuvable — on déplie d'office.
   if (el?.closest?.('#scene-tools.collapsed')) sceneToolsCollapse.setCollapsed(false);
+  // Pareil pour le panneau de dessin, repliable sur toutes les tailles
+  // d'écran : les cibles du didacticiel (outils, poignée, plan) ne doivent
+  // jamais disparaître derrière un repli.
+  if (el?.closest?.('#schema-panel.collapsed')) schemaCollapse.setCollapsed(false);
   return el;
 }
 
@@ -3179,7 +3183,7 @@ panelDeployBtn.addEventListener('click', () => {
   // desktop compris), pas le repli persisté de la rangée d'outils : on le
   // retire comme à la fin du script, puis le glissement de retour le joue.
   schemaPanel.classList.remove('tucked');
-  schemaCollapse.setCollapsed(false); // ne pas laisser un repli téléphone qui masque
+  schemaCollapse.setCollapsed(false); // ne pas laisser un repli qui masque l'atelier
   followPanelReturn();
   syncPanelTab();
   relayoutView();
@@ -3959,11 +3963,14 @@ $('reset-view-btn').addEventListener('click', () => {
   scene?.resetView();
 });
 
-// --- repliage téléphone -------------------------------------------------------
+// --- Panneaux repliables --------------------------------------------------------
 
 /**
- * Bouton qui replie/déplie un panneau (bandeau ou schéma). L'état est persisté
- * comme le reste de la progression, et la 3D se recentre dans la zone libérée.
+ * Bouton qui replie/déplie un panneau (bandeau du haut, panneau de dessin,
+ * ambiance). L'état est persisté comme le reste de la progression, et la 3D
+ * se recentre dans la zone libérée. Le panneau de dessin se replie sur
+ * toutes les dimensions d'écran ; bandeau et ambiance restent des réglages
+ * de téléphone.
  */
 /** Panneaux repliables (les tailles réglées, panelH/panelW, ne le sont pas). */
 type CollapsibleKey = 'topCollapsed' | 'schemaCollapsed' | 'sceneCollapsed';
@@ -3989,6 +3996,10 @@ function wireCollapse(opts: { toggleId: string; panel: HTMLElement; key: Collaps
     updateViewFocus();
   };
   btn.addEventListener('click', () => setCollapsed(!progress.ui[opts.key]));
+  // Rebond immédiat sous le didacticiel : re-rendre la bannière re-résout la
+  // cible de l'étape (coachResolveTarget), qui déplie d'office un panneau
+  // replié devant elle — un parcours guidé ne laisse jamais sans atelier.
+  btn.addEventListener('click', () => renderCoach());
   return { setCollapsed };
 }
 

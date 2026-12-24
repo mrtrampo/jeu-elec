@@ -10,7 +10,7 @@ export LD_LIBRARY_PATH="$HOME/.local/lib/extra:$LD_LIBRARY_PATH"
 cd "$(dirname "$0")"
 fails=0
 for s in e2e-smoke e2e-opening e2e-opening-success e2e-didac e2e-didac-schema \
-         e2e-result-didac e2e-vitrines e2e-discovery e2e-prize e2e-album \
+         e2e-result-didac e2e-vitrines e2e-discovery e2e-prize e2e-panel e2e-album \
          e2e-tally e2e-fire e2e-lampecc e2e-filet e2e-accompaniment e2e-normal; do
   if [ "$s" = e2e-smoke ]; then
     timeout 900 node ../e2e-smoke.mjs >"/tmp/opencode/e2e-$s.log" 2>&1

@@ -34,8 +34,8 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
 - `node scripts/e2e-smoke.mjs` — test fumée navigateur headless (histogramme,
   badges, bascule de la modale) ; présuppose `npx vite --port 5199` et un
   chromium Playwright hors dépôt — en-tête du script pour la configuration
-- Les suites E2E de phase (découverte, primes, album, usure, incendie, lampe
-  court-circuitée, accompagnement, filet § 5, parcours normal, script
+- Les suites E2E de phase (découverte, primes, repli du panneau, album, usure,
+  incendie, lampe court-circuitée, accompagnement, filet § 5, parcours normal, script
   d'ouverture, vitrines, audit de révélation des 788 niveaux) vivent dans
   **`scripts/e2e/`** — `playwright-core` est devDependency, mais le binaire
   chromium reste hors dépôt (`CHROME_BIN`) : lancement, seed du localStorage
@@ -429,21 +429,31 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   la réserve se compacte (vignette 42 px, carte ≥ 64 px) et bandeau de
   récompenses + titre « Mon schéma » s'effacent — le plan est dimensionné
   d'abord, les outils se répartissent autour. Le panneau « Ambiance et caméra »
-  (`#scene-tools`) n'est **plus masqué** sur téléphone : comme le bandeau et le
-  panneau de dessin, il se replie en pastillon (bouton `.hud-toggle` d'angle,
+  (`#scene-tools`) n'est **plus masqué** sur téléphone : comme le bandeau, il se
+  replie en pastillon (bouton `.hud-toggle` d'angle,
   état persisté dans `progress.ui.sceneCollapsed` via `wireCollapse`) ; le
   coach **déplie d'office** ce panneau quand une cible d'étape s'y trouve
   (`coachResolveTarget` — les gestes #08 « Vue initiale » et ambiance restent
   faisables sur téléphone).
-- **Panneau de dessin ajustable** (`#panel-grip` dans `index.html`, logique dans
-  `main.ts`) : le bord libre du panneau (bord du haut en empilé, bord gauche en
-  colonnes) se saisit à la souris, au doigt ou au clavier (flèches) ; double-clic
-  = taille par défaut. La taille réglée est bornée (h ∈ [170, vh−80],
+- **Panneau de dessin ajustable et repliable** (`#panel-grip` dans `index.html`,
+  logique dans `main.ts`) : le bord libre du panneau (bord du haut en empilé,
+  bord gauche en colonnes) se saisit à la souris, au doigt ou au clavier
+  (flèches) ; double-clic = taille par défaut. La taille réglée est bornée
+  (h ∈ [170, vh−80],
   w ∈ [240, vw−120]), posée en style interne sur `<html>` (`--panel-h`/`--panel-w`)
   et persistée dans `progress.ui.panelH/panelW` (`sanitizeUi` filtre les valeurs
   farfelues ; `applyPanelSize` les rejoue avant le premier rendu). Saisir la
   poignée déplie le panneau s'il était replié (`wireCollapse` renvoie un
-  contrôleur `setCollapsed`).
+  contrôleur `setCollapsed`). **Le chevron `#schema-toggle` replie/déplie le
+  panneau sur toutes les dimensions d'écran** (pas seulement téléphone,
+  contrairement au bandeau et à l'ambiance), état persisté dans
+  `progress.ui.schemaCollapsed` ; replié, il ne reste que `.schema-head` — en
+  colonnes la barre se pose en haut (`bottom: auto` libère la hauteur que
+  top+bottom verrouillaient), en empilé elle reste ancrée en bas
+  (`height: auto`). Un repli ne doit **jamais planquer une cible du coach** :
+  `coachResolveTarget` déplie le panneau comme pour l'ambiance, et le clic de
+  repliage re-rend la bannière (`renderCoach`) pour que ce rebond soit
+  immédiat.
 - Conventions physiques : pile 6 V **réelle** (résistance interne 0,5 Ω ; en court-circuit la
   tension aux bornes s'effondre et les lampes s'éteignent), lampe 60 Ω (0,1 A nominal),
   luminosité ∝ (I/I_nom)², interrupteur fermé 0,01 Ω, court-circuit si I(pile) > 1 A.

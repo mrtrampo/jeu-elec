@@ -818,8 +818,10 @@ option {
   padding: 10px 12px;
 }
 
-/* Boutons de repliage (bandeau haut, panneau schéma) : dédiés aux petits
-   écrans, donc cachés tant qu'on est au-dessus du breakpoint. */
+/* Boutons de repliage (bandeau du haut, panneau ambiance) : dédiés aux petits
+   écrans, donc cachés tant qu'on est au-dessus du breakpoint. Le chevron du
+   panneau de dessin fait exception — `#schema-toggle` reste visible partout
+   (voir le bloc « Panneau de dessin » plus bas). */
 .hud-toggle {
   display: none;
   width: 34px;
@@ -961,26 +963,6 @@ html[data-ui='phone'] #hud-top.collapsed #hud-top-toggle .ic {
   transform: none;
 }
 
-/* Panneau schéma : replié, il ne garde que sa barre de titre. */
-html[data-ui='phone'] .schema-head {
-  position: relative;
-  padding-right: 44px;
-}
-html[data-ui='phone'] #schema-toggle {
-  position: absolute;
-  top: 0;
-  right: 0;
-}
-html[data-ui='phone'] #schema-panel.collapsed {
-  height: auto;
-}
-html[data-ui='phone'] #schema-panel.collapsed > :not(.schema-head) {
-  display: none;
-}
-html[data-ui='phone'] #schema-panel.collapsed #schema-toggle .ic {
-  transform: rotate(180deg);
-}
-
 /* Organisation empilée (scène en haut, panneau ancré en bas) : décidée par la
    forme de la zone restante sous le bandeau, en JS (data-flow). Le format
    paysage garde la disposition côte à côte, quelle que soit sa largeur. */
@@ -997,6 +979,31 @@ html[data-flow='stack'] .hud-schema {
   bottom: 12px;
   height: var(--panel-h);
   width: auto;
+}
+/* Panneau de dessin : repliable/dépliable à TOUTES les dimensions d'écran —
+   le chevron de sa barre de titre reste atteignable sur desktop (le bandeau
+   et le panneau d'ambiance restent des pastillons téléphone). Replié, il ne
+   garde que sa barre de titre : en empilé, height: auto réduit le panneau à
+   la barre (ancrée en bas, la 3D reprend la hauteur) ; en colonnes, où
+   top+bottom verrouillaient la hauteur, bottom: auto la libère et la barre
+   se pose en haut de la colonne. */
+#schema-toggle {
+  display: inline-flex; /* .hud-toggle s'efface sous le breakpoint : le repli du panneau de dessin est l'exception */
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+#schema-panel.collapsed {
+  height: auto;
+}
+html[data-flow='columns'] #schema-panel.collapsed {
+  bottom: auto;
+}
+#schema-panel.collapsed > :not(.schema-head) {
+  display: none;
+}
+#schema-panel.collapsed #schema-toggle .ic {
+  transform: rotate(180deg);
 }
 /* Téléphone empilé : la priorité est la zone à dessiner — le plan est
    dimensionné d'abord, outils et réserve se répartissent ensuite autour de
@@ -1020,11 +1027,14 @@ html[data-ui='phone'][data-flow='columns'] #prompt {
 }
 
 .schema-head {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
   flex-wrap: wrap;
+  /* place réservée au chevron de repli (atteignable partout) */
+  padding-right: 44px;
 }
 
 .schema-head h2 {
