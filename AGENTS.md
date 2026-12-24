@@ -223,10 +223,13 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   (`schedulePrizeFlush` muet), **filet § 5 muet** (`setCheckState` force
   `silent` tant qu'`openingRunning()`, la pastille d'état reste véridique),
   ancien coach neutralisé (`progress.coach = true`). À `didac-schema`, le
-  panneau ne se range plus hors écran : il se présente **replié contre le bord**
-  — bande verticale à droite en paysage, ligne en bas en portrait —
-  (`remove('tucked')` + `setCollapsed(true)` au 1ᵉʳ chargement seulement,
-  drapeau `didacSchemaPrimed`) et l'étape 1 du didacticiel pointe son **bouton
+  panneau ne se range plus hors écran : la règle « **non rangé + replié** » est
+  tenue à **chaque** `applyOpeningStage` (une consigne ne pointe jamais un
+  élément sorti de l'écran, quelle que soit la route qui l'y avait mis), le pli
+  d'office ne se décidant qu'une fois par chargement (drapeau
+  `didacSchemaPrimed`) pour ne pas remettre dans son pli le joueur qui l'a déjà
+  déplié. Le repli prend la forme du bord : bande verticale à droite en paysage,
+  ligne en bas en portrait — et l'étape 1 du didacticiel pointe son **bouton
   de repli** `#schema-toggle` — le même qu'en jeu normal (la vieille languette
   flottante `#panel-deploy`, qui ressemblait à du texte cliquable, a été
   supprimée). Le clic sur ce bouton envoie `coachFeed({ kind: 'panel' })`
@@ -234,7 +237,14 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   la séquence, et la ligne d'objectif d'un « Passer » se range au même
   geste — écouteur non conditionné) ; **garde** : `coachResolveTarget` ne
   déplie jamais un panneau replié quand la cible est `#schema-toggle`
-  lui-même, sinon l'étape se volerait son propre geste. Dès `tuto-schema` le
+  lui-même, sinon l'étape se volerait son propre geste — mais il **ramène
+  toujours un panneau rangé hors écran** (`remove('tucked')` sans toucher au
+  pli), faute de quoi l'étape 1 demanderait un clic sur une porte invisible.
+  Les E2E mesurent ces deux
+  vérités (« pas un pixel du panneau » avant #10, « chevron à l'écran **et sous
+  le pointeur** » à #10, repli venu de la sauvegarde compris) : `isVisible` ne
+  voyait pas la lamelle, un panneau rangé hors écran garde des rectangles
+  non nuls. Dès `tuto-schema` le
   panneau est déplié
   d'office. À #08 la bannière s'épingle dans la **zone réservée du panneau**
   (desktop +
@@ -468,7 +478,13 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   repli ne doit **jamais planquer une cible** : `coachResolveTarget` **comme
   `filetHighlight`** déplient le panneau comme pour l'ambiance, et le clic de
   repliage re-rend la bannière (`renderCoach`) pour que ce rebond soit
-  immédiat.
+  immédiat. **Rangé (`tucked`) = rien à voir, quel que soit le pli** : le
+  glissement se mesure à la largeur *propre* du panneau, donc un rail de 46 px
+  poussé de `translateX(115 %)` ne sortait que de 53 px et **laissait une
+  lamelle de 5 px au bord de l'écran** ; `tucked` pose donc aussi
+  `visibility: hidden` (transition `visibility 0s 2s` : la lamelle s'éteint à la
+  fin de la glissade de 2 s, le retour est immédiat puisque la règle de base ne
+  transitionne pas cette propriété).
 - Conventions physiques : pile 6 V **réelle** (résistance interne 0,5 Ω ; en court-circuit la
   tension aux bornes s'effondre et les lampes s'éteignent), lampe 60 Ω (0,1 A nominal),
   luminosité ∝ (I/I_nom)², interrupteur fermé 0,01 Ω, court-circuit si I(pile) > 1 A.

@@ -444,6 +444,11 @@ function coachResolveTarget(t: CoachTarget): Element | null {
   // bouton sur le panneau replié ; le déplier d'office lui volerait son geste.
   if (el?.closest?.('#schema-panel.collapsed') && el.id !== 'schema-toggle')
     schemaCollapse.setCollapsed(false);
+  // Reste le cas du panneau **rangé hors écran** (le régime du script avant #10) :
+  // une consigne ne demande jamais de cliquer un élément sorti de l'écran. On le
+  // ramène sans toucher au pli — à #10 étape 1, le geste attendu est justement
+  // le chevron sur le panneau replié.
+  if (el?.closest?.('#schema-panel.tucked')) schemaPanel.classList.remove('tucked');
   return el;
 }
 
@@ -3122,11 +3127,13 @@ function applyOpeningStage(opts: { panelReturn?: boolean } = {}): void {
   // - à partir de #11 : le panneau est chez lui et ne se replie plus, sinon
   //   un « Passer » fait pendant le #10 laisserait le joueur sans atelier.
   if (active && step === 'didac-schema') {
-    // Premier passage après un chargement (reprise de sauvegarde en plein
-    // #10) : le plan se replie d'office (l'étape 1 est de le déplier), mais
-    // reste visible, replié contre le bord — une consigne ne pointe jamais le vide.
+    // Règle tenue à **chaque** appel : à #10 le plan est à l'écran (une consigne
+    // ne pointe jamais un élément rangé hors écran, quelle que soit la route qui
+    // l'y avait mis) et replié contre le bord. Le pli d'office, lui, ne se
+    // décide qu'une fois par chargement (reprise de sauvegarde en plein #10) :
+    // le joueur qui l'a déjà déplié ne se le fait pas remettre.
+    schemaPanel.classList.remove('tucked');
     if (!didacSchemaPrimed) {
-      schemaPanel.classList.remove('tucked');
       schemaCollapse.setCollapsed(true);
       didacSchemaPrimed = true;
     }

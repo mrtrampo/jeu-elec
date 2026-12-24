@@ -1844,8 +1844,15 @@ select:focus-visible {
 }
 
 #schema-panel.tucked {
-  transition: transform 2s ease-in-out;
+  /* Le glissement se mesure sur la largeur *propre* du panneau : replié à
+     46 px (rail de droite), translateX(115 %) ne le dégageait que de 53 px et
+     une lamelle restait visible au bord de l'écran. `visibility` arrive donc
+     à la fin de la glissade (0 s avec un délai de 2 s) : **rangé = rien à
+     voir, quel que soit son pli**. Retirée, la classe rend la visibilité
+     aussitôt (la règle de base ne transitionne pas cette propriété). */
+  transition: transform 2s ease-in-out, visibility 0s 2s;
   transform: translateX(115%);
+  visibility: hidden;
 }
 
 /* En organisation empilée, le panneau est ancré en bas : il s'efface vers le bas. */

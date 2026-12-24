@@ -146,11 +146,15 @@ sauver l'élève seul.
   chaque étape, la commande d'interface concernée est mise en surbrillance ;
   lorsqu'il s'agit de placer des éléments sur le schéma, **leur empreinte
   apparaît en trace dorée**. Le didacticiel invite à :
-  1. déployer le panneau de tracé du schéma *(le panneau se présente replié
-     contre le bord de l'écran, visible, et se déplie par son bouton de repli —
-     le même qu'en jeu normal ; aucune languette flottante. Le repli prend la
+  1. déployer le panneau de tracé du schéma *(jusque-là rangé hors écran,
+     **sans un pixel qui dépasse** ; à l'entrée de #10 le panneau revient,
+     visible, **replié contre le bord**, et se déplie par son bouton de repli —
+     le même qu'en jeu normal, aucune languette flottante. Le repli prend la
      forme du bord qu'il occupe : **bande verticale collée à droite** en
-     paysage, **ligne ancrée en bas** en portrait)* ;
+     paysage, **ligne ancrée en bas** en portrait. Le chevron doit être à
+     l'écran **et sous le pointeur** : contrôle E2E à l'appui, une fenêtre
+     ouverte ou un rangé tardif ne doit jamais laisser la consigne pointer
+     le vide)* ;
   2. redimensionner le panneau ;
   3. placer la pile sur le tracé ;
   4. placer l'ampoule sur le tracé (à un endroit éloigné de la pile) ;

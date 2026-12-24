@@ -96,7 +96,18 @@ const goldCount = () => page.evaluate(() => document.querySelectorAll('#board .g
 ok((await step()) === 'didac-schema', 'sauvegarde reprise à l’entrée de #10');
 ok(!(await panelTucked()), 'reprise de #10 : plus de plan hors écran — rien ne se cache');
 ok(await panelCollapsed(), 'le plan se replie d’office contre le bord (l’étape 1 est de le déplier)');
-ok(await page.isVisible('#schema-toggle'), 'le bouton de repli, seul et vrai bouton, est la porte');
+ok(
+  await page.evaluate(() => {
+    const t = document.getElementById('schema-toggle');
+    const r = t.getBoundingClientRect();
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height / 2;
+    if (cx < 0 || cy < 0 || cx > innerWidth || cy > innerHeight) return false;
+    const hit = document.elementFromPoint(cx, cy);
+    return !!hit && (hit === t || t.contains(hit));
+  }),
+  'le bouton de repli, seul et vrai bouton, est la porte : à l’écran et sous le pointeur',
+);
 ok((await coachTargetId()) === 'schema-toggle', 'étape 1 : la surbrillance entoure le bouton de repli');
 ok((await coachText()).includes('replié'), 'étape 1 : la consigne parle du bandeau à déplier');
 ok((await bannerClass()).includes('coach--view-center'), 'desktop : consigne centrée sur la vue 3D');

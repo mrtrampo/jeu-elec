@@ -44,6 +44,49 @@ const vitrineVisible = (page) => page.evaluate(() => !document.getElementById('v
 const vitrineTitle = (page) => page.evaluate(() => document.getElementById('vitrine-title').textContent);
 const hintHidden = (page) => page.evaluate(() => document.getElementById('hint-btn').hidden);
 const panelTucked = (page) => page.evaluate(() => document.getElementById('schema-panel').classList.contains('tucked'));
+// Pixels du panneau encore peints sur l'écran : `tucked` doit donner **zéro**,
+// y compris replié (un rail de 46 px glissé de 115 % de lui-même ne sortait
+// que de 53 px et laissait une lamelle au bord). Fonction côté page, réutilisée
+// par `waitForFunction`.
+const pixelsOnScreen = () => {
+  const p = document.getElementById('schema-panel');
+  const cs = getComputedStyle(p);
+  if (cs.visibility === 'hidden' || cs.display === 'none' || cs.opacity === '0') return 0;
+  const r = p.getBoundingClientRect();
+  const w = Math.min(r.right, innerWidth) - Math.max(r.left, 0);
+  const h = Math.min(r.bottom, innerHeight) - Math.max(r.top, 0);
+  return Math.max(0, Math.round(w)) * Math.max(0, Math.round(h));
+};
+const panelPixels = (page) => page.evaluate(pixelsOnScreen);
+// Le chevron est-il réellement à l'écran ET sous le pointeur ? (pas seulement
+// « existant » : un panneau rangé hors écran garde des rectangles non nuls).
+// Fonction côté page, réutilisée par `waitForFunction`.
+const toggleReachablePage = () => {
+  const t = document.getElementById('schema-toggle');
+  const r = t.getBoundingClientRect();
+  const cx = r.left + r.width / 2;
+  const cy = r.top + r.height / 2;
+  if (cx < 0 || cy < 0 || cx > innerWidth || cy > innerHeight) return false;
+  const hit = document.elementFromPoint(cx, cy);
+  return !!hit && (hit === t || t.contains(hit));
+};
+// Le panneau revient en glissant (0,6 s) : on laisse la glissade se poser avant
+// de jurer que la porte est sous la main. Renvoie ce qui bloquait (diagnostic).
+const waitToggleReachable = async (page, timeout = 5000) => {
+  try {
+    await page.waitForFunction(toggleReachablePage, null, { timeout });
+    return '';
+  } catch {
+    return page.evaluate(() => {
+      const t = document.getElementById('schema-toggle');
+      const r = t.getBoundingClientRect();
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return `chevron ${Math.round(r.left)},${Math.round(r.width)}px sous ${
+        hit ? `${hit.tagName}${hit.id ? '#' + hit.id : ''}` : 'rien'
+      }`;
+    });
+  }
+};
 const panelOnScreen = (page) =>
   page.evaluate(() => {
     const r = document.getElementById('schema-panel').getBoundingClientRect();
@@ -161,12 +204,15 @@ const closeTuto = async (page) => {
   await page.waitForSelector('#tutorial-modal.open', { timeout: 8000 });
   ok((await notion(page)) === 'La scène 3D', '#09 : page « La scène 3D » ouverte');
   ok(await coachHidden(page), '#09 : bannière du didacticiel remisée');
+  ok((await panelPixels(page)) === 0, 'avant #10 : pas un pixel du panneau « Mon schéma »');
   await closeTuto(page);
   ok((await step(page)) === 'didac-schema', 'fermeture #09 → étape #10 (didac-schema)');
   ok(await hintHidden(page), '#13 toujours levé : le script continue après #09');
   ok(!(await vitrineVisible(page)), 'vitrine rangée');
   ok(await page.evaluate(() => !document.getElementById('schema-panel').classList.contains('tucked') && document.getElementById('schema-panel').classList.contains('collapsed')), '#10 : le plan se présente replié contre le bord, visible');
-  ok(await page.isVisible('#schema-toggle'), '#10 : le bouton de repli est la porte');
+  ok((await panelPixels(page)) > 1500, '#10 : le panneau réduit est peint à l’écran');
+  const bloc10 = await waitToggleReachable(page);
+  ok(bloc10 === '', `#10 : le chevron est à l’écran et sous le pointeur (la porte)${bloc10 ? ' — ' + bloc10 : ''}`);
   ok((await coachText(page)).includes('Mon schéma'), '#10 : la consigne demande de déplier le panneau');
   // La fin du script est la réussite du niveau (e2e-opening-success.mjs) ;
   // ici une sauvegarde « done » vérifie qu'aucun redémarrage ne rejoue rien
@@ -191,6 +237,56 @@ const closeTuto = async (page) => {
     { timeout: 5000 },
   );
   ok(await panelOnScreen(page), 'panneau revenu à l’écran après le script');
+  await page.close();
+}
+
+// --- 5 bis) Le repli vient de la sauvegarde : rien avant #10, la porte à #10 --
+{
+  // Un joueur qui a déjà vécu #10 y a laissé `ui.schemaCollapsed = true`. Replié,
+  // le panneau ne fait plus que ~46 px : rangé hors écran, il ne doit PAS laisser
+  // une lamelle de quelques pixels au bord — et arrivé à #10, son chevron doit
+  // être peint ET sous le pointeur (la consigne ne pointe jamais le vide).
+  const page = await freshPage();
+  await page.evaluate(() => {
+    localStorage.setItem(
+      'jeu-elec.v1',
+      JSON.stringify({
+        level: 0,
+        solved: [],
+        schemas: {},
+        migratedIds: true,
+        migrationStamp: 2,
+        backdrop: 'atelier',
+        rewards: {},
+        tutorial: ['scene3d'],
+        coach: true,
+        opening: 'tuto-scene3d',
+        collection: [],
+        collectionSeen: 0,
+        achievements: [],
+        tally: {},
+        ui: { schemaCollapsed: true },
+      }),
+    );
+  });
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForFunction(() => window.__opening?.() === 'tuto-scene3d', null, { timeout: 20000 });
+  await page.waitForSelector('#tutorial-modal.open', { timeout: 8000 });
+  let range = true;
+  try {
+    await page.waitForFunction(pixelsOnScreen, null, { timeout: 5000 }); // la glissade se termine
+  } catch {
+    range = false;
+  }
+  ok(range, 'repli en sauvegarde : avant #10, pas un pixel du panneau ne dépasse');
+  await closeTuto(page);
+  await page.waitForFunction(() => window.__opening?.() === 'didac-schema', null, { timeout: 8000 });
+  ok((await panelPixels(page)) > 1500, '#10 (repli en sauvegarde) : le panneau réduit est peint');
+  const blocBis = await waitToggleReachable(page);
+  ok(
+    blocBis === '',
+    `#10 (repli en sauvegarde) : chevron à l’écran et sous le pointeur${blocBis ? ' — ' + blocBis : ''}`,
+  );
   await page.close();
 }
 
