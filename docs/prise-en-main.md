@@ -102,10 +102,12 @@ sauver l'élève seul.
   ampoule »** : introduction de l'ampoule comme nouvel élément de circuit.
 - **#04 — Tuto « L'ampoule ».** Ouverture de la page tuto sur l'ampoule
   (déjà existante).
-- **#05 — Découverte du premier circuit.** En **4 secondes**, la planche de
-  circuit apparaît dans la scène 3D, la pile et l'ampoule viennent sur la
-  planche pour constituer le 1ᵉʳ circuit du jeu, **puis les fils électriques
-  se tracent sur la planche** : le circuit se découvre déjà câblé. Une fois
+- **#05 — Découverte du premier circuit.** En **4 secondes**, la **planche de
+  bois taillée au circuit** (trou percé par pièce) apparaît dans la scène 3D,
+  la pile et l'ampoule viennent se loger dans leurs trousses pour constituer
+  le 1ᵉʳ circuit du jeu, **puis les fils électriques se tracent à la surface
+  du bois** : le circuit se découvre déjà câblé, **planche ouverte** (le
+  couvercle n'existe pas encore à ce stade du spectacle). Une fois
   l'animation terminée, **1 seconde de plan fixe** laisse voir le circuit né
   avant que la page tuto n'arrive. *(Arbitre auteur du 24/12/2026 : un
   spectacle se regarde, il ne s'écrase pas.)*
@@ -113,14 +115,16 @@ sauver l'élève seul.
   électrique (déjà existante), sur le circuit monté **et câblé** (les fils
   restent visibles sous la page).
 - **#07 — Cache et tuto « But du jeu ».** À la fermeture de la page circuit,
-  un **cache recouvre le circuit** et dérobe les fils aux regards — le
-  câblage était un spectacle, le schéma reste à tracer. La page tuto
-  **« But du jeu »** ne s'ouvre qu'une fois **le cache reposé puis 1 seconde
-  de silence** : la boîte qui se referme doit se voir en entier, sans fenêtre
-  par-dessus. *(Arbitre auteur du 23/12/2026 : la fiche « But du jeu » est
-  décrochée de l'ouverture et recalée ici ; le cache est le geste visuel qui
-  referme le spectacle du circuit. Tempo du 24/12/2026 : le cache se termine
-  avant la fiche, puis 1 s.)*
+  le **couvercle de bois descend sur la planche** et dérobe le câblage aux
+  regards — il ne reste que les pièces dépassant par leurs trous ; les fils
+  de preview s'évanouissent à l'atterrissage. Le couvercle, lui, **reste
+  posé** : c'est la boîte fermée du jeu, pas un artifice de mise en scène.
+  La page tuto **« But du jeu »** ne s'ouvre qu'une fois **le couvercle
+  reposé puis 1 seconde de silence** : la boîte qui se referme doit se voir
+  en entier, sans fenêtre par-dessus. *(Arbitre auteur du 23/12/2026 : la
+  fiche « But du jeu » est décrochée de l'ouverture et recalée ici ; le
+  couvercle est le geste visuel qui referme le spectacle du circuit. Tempo
+  du 24/12/2026 : le cache se termine avant la fiche, puis 1 s.)*
 - **#08 — Didacticiel scène 3D.** La scène 3D reste plein écran mais se
   centre comme quand le panneau est déployé (sans le déployer) ; le texte du
   didacticiel s'affiche dans la zone habituellement occupée par le panneau.
@@ -191,7 +195,13 @@ sauver l'élève seul.
   vaut **pendant le script d'ouverture** : bouton « Indices » masqué et filet
   § 5 désactivé au niveau 1 tant que le script tourne ; un joueur qui rejoue
   l1 (ou un ancien joueur qui n'a pas vu le script) retrouve indices et filet.
-- **#14 — Réussite « Niveau 1 terminé ».** Animation de la réussite.
+- **#14 — Réussite « Niveau 1 terminé ».** Animation de la réussite, puis la
+  boîte s'ouvre **vraiment** : les **deux vis de laiton tournent** (~0,8 s),
+  le **couvercle se lève droit et sort du champ** (~0,8 s), et seulement
+  alors les **fils cachés se tracent à plat sur la planche**. La modale de
+  résultat garde le cliché « boîte fermée » (couvercle encore posé) et le
+  cliché « câblage révélé » pour la bascule au clic. *(Même chorégraphie à
+  l'indice « tout révéler » et à la visite guidée du filet.)*
 - **#15 — Modale du niveau 1 terminé.** Animation des badges.
 - **#16 — Didacticiel de fin de niveau.** Fenêtre de résultat ouverte, le
   didacticiel invite successivement à :
@@ -233,15 +243,15 @@ sauver l'élève seul.
 | #00 | Scène sans planche, panneau replié au 1ᵉʳ lancement | **à créer** (`buildScene`, `wireCollapse`) |
 | #01 #03 #17 #22 | Vitrine interactive 3D d'un objet (« Vous avez trouvé… ») | **à créer** — esprit `#prize-overlay`, réplique `models.ts` manipulable ; remplace la planche clouée + vol caméra pour les débuts de partie |
 | #02 #04 #06 #18 #20 #23 | Pages `pile`, `lampe`, `circuit`, `serie`, `derivation`, `interrupteur` | **existantes** |
-| #05 | Animation de montage ~4 s (planche, puis pile + ampoule, **puis les fils**) | **à créer** (`scene3d.ts`) |
-| #07 | Page tuto « But du jeu » + **cache** qui recouvre le circuit (les fils de preview disparaissent) | page **à créer** (`pages.ts`) ; cache **à créer** (`scene3d.ts`) |
+| #05 | Animation de montage ~4 s sur **planche taillée au circuit** (trou par pièce), puis pile + ampoule dans leurs trousses, **puis les fils** tracés sur le bois | **existante** (`scene3d.playMontage`, `sealLayout`) |
+| #07 | Page tuto « But du jeu » + **couvercle de bois descendant sur la planche** (les fils de preview disparaissent, le couvercle reste posé : c'est la boîte du jeu) | page **existante** (`pages.ts`) ; couvercle **existant** (`scene3d.closeOpeningWires` → `placeCover`) |
 | #08 | Didacticiel scène 3D (6 gestes) | **séquence à réécrire** (`coach.ts`) ; cibles existantes : orbite, molette/pincement, clic ampoule, `#reset-view-btn`, `#backdrop-select` ; surbrillance `coach-target` |
 | #09 | Page « commandes de la scène 3D » | **à créer** — isolée de la page « interface » actuelle |
 | #10 | Didacticiel schéma (13 gestes) | **séquence à réécrire** ; cibles existantes : `#schema-toggle`, `#panel-grip`, palette, `#tools-edit` ; **empreintes en trace dorée** (généralisation du ghost `showSuggestedWire`) ; **curseur main** quand Sélection est actif (CSS) |
 | #11 | Page « commandes du schéma » | **à créer** — isolée de la page « interface » actuelle |
 | #12 | Récompense « Didacticiel terminé » | **à créer** (accomplissement + carte de prime) |
 | #13 | Invitation à finir l1 avec solution complète en trace dorée | trace dorée = brique de #10 ; solution et validation de l1 existent |
-| #14 #15 | Animation de réussite, modale de résultat | **existantes** (célébration, `#result-modal`) |
+| #14 #15 | Animation de réussite, **ouverture de la boîte** (vis + couvercle levé, puis tracé des fils), modale de résultat | **existantes** (célébration, `scene3d.removeCover` + `revealWires`, `#result-modal`) |
 | #16 | Didacticiel dans la modale de résultat (6 gestes) | **séquence à créer** ; commandes existantes : clic photo (révélation fils), `#result-view-toggle`, `#reward-slots`, fermeture au clic extérieur, `#next-level-btn` |
 | #19 #21 | Jouer et terminer l2, l3 | **existant** ; l'aide spontanée de #21 est le § 5 |
 

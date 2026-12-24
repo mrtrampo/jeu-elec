@@ -87,20 +87,45 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   reste possible. La **gomme est douce** : effacer un composant n'emporte pas
   ses fils (pendre à une borne disparue est un état normal que la validation
   signale déjà ; le didacticiel #10 gomme ampoule puis fil séparément).
-- **Révélation 3D à plat** : le câblage révélé est **posé sur le plateau**
-  (plus de fils sous le plateau ni d'arcs). Le routeur planaire
+- **Boîtier de bois taillé au circuit** (`src/game/planche.ts`, **logique pure**
+  testée ; géométrie dans `scene3d.ts`) : la **planche** d'un niveau est
+  dimensionnée à l'empreinte de son circuit (`plancherFor`, MARGIN 0,12, planchers
+  minimum 1,0×0,72) et **percée trou par trou** (`trayHole` : chaque pièce a sa
+  trousse arrondie). Par-dessus, un **couvercle plein** (bois opaque, rien ne se
+  devine) est **ajouré d'ouvertures larges** (`coverHole` : douille traversante,
+  bornes et levier accessibles) et **fermé par deux vis de laiton** en diagonale
+  (`screwSpots`). `ComponentDef` **n'a pas de rotation** : les pièces sont posées
+  à rotDeg 0. L'appel **`scene.sealLayout()`** (dans `main.ts`, une fois toutes
+  les pièces inscrites) taille le bois, pose le couvercle et garde la référence
+  du mesh de planche (la planche **entre dans le cadrage de zoom**, jamais dans
+  le centrage ; le couvercle est marqué `userData.cover` et **ne cadre jamais
+  rien**, sinon sa levée déformerait le zoom). Chorégraphie : **`removeCover`**
+  fait tourner les vis (~55 % du temps) puis lève le couvercle **droit hors
+  champ** (~45 %) ; **`placeCover`** le redescend (cache #07 — le couvercle
+  **reste posé**, c'est la boîte du jeu). `closeOpeningWires` = `placeCover` +
+  effacement des fils de preview. Hooks dev : `__plancher` (empreinte),
+  `__cover` (visible/y/animating). **Rappel** : `buildRevealWires` efface
+  d'office un couvercle encore posé (les fils ne se dessinent jamais sous bois),
+  sauf si une levée est déjà en vol.
+- **Révélation 3D à plat** : le câblage révélé est **posé sur le bois de la
+  planche** (plus de fils sous le plateau ni d'arcs). Le routeur planaire
   `src/game/wireplan.ts` (partagé avec les maquettes du tutoriel, logique pure
   testée) trouve pour chaque fil un chemin entre les empreintes des pièces
   (AABB XZ par mesh) et les fils déjà posés ; le blocage des cellules s'évalue
   **au carré de cellule** (garde 0,012 > rayon du câble 0,01) dans **le même
   référentiel** que la franchise des couloirs de sortie (`stub`) — les deux
   référentiels doivent rester assortis, sinon des poches de broche se
-  condamnent et le routage s'effondre. Le câble 3D suit ce chemin en traits
-  droits aux coins rayonnés (`WirePath`) ; un fil que le routeur ne peut poser
-  qu'en enjambant d'autres fils (`relaxCrossing`) est posé sur un plan
-  **surélevé** (`CROSS_LIFT`), le croisement devient physique. Un contrôle par
-  campagne (0 arc aérien, 0 hors-plateau, 0 recouvrement sur toute la campagne)
-  se fait avec `scripts/e2e/reveal-audit-788.mjs` (et les sondes
+  condamnent et le routage s'effondre. Le **rectangle de routage est la
+  planche rentrée du rayon d'un câble** (`routeRect()`, dérivé de `plancher`,
+  plus de constantes `ROUTE_X/Z` en dur) et les broches collées au bord sont
+  rentrées à `plancher ± (hx/hz − 0,005)` — **même référentiel bois partout**.
+  Le câble 3D suit ce chemin en traits droits aux coins rayonnés (`WirePath`) ;
+  un fil que le routeur ne peut poser qu'en enjambant d'autres fils
+  (`relaxCrossing`) est posé sur un plan **surélevé** (`CROSS_LIFT`), le
+  croisement devient physique. Un contrôle par campagne (0 arc aérien,
+  0 hors-planche — les **rives du bois sont lues par niveau** sur
+  `lastReveal().wood`, plus de `TRAY_X/Z` en dur —, 0 recouvrement sur toute la
+  campagne) se fait avec `scripts/e2e/reveal-audit-788.mjs` (et les sondes
   `reveal-check*.mjs`) et les hooks dev `__reveal`/`__lastReveal`.
 - `src/levels/*.json` : niveaux déclaratifs (composants + câblage + consigne + indices) ;
   le câblage est aussi la solution. Les importer dans `src/levels/index.ts`.

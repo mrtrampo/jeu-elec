@@ -1,6 +1,7 @@
 // Audit de la révélation à plat sur TOUTE la campagne (788 niveaux) :
 //   1) 0 arc aérien (routeOk partout, arcs === 0) ;
-//   2) 0 point hors plateau (|x| ≤ 0,95 ; |z| ≤ 0,575) ;
+//   2) 0 point hors planche (les rives du bois sont par niveau, lues sur
+//      le routage : `wood`) ;
 //   3) 0 pénétration d'empreinte de composant (sauf aux pinces, rayon 0,16) ;
 //   4) 0 recouvrement câble/câble à la même altitude (les fils « relaxed »
 //      vivent sur le plan surélevé WIRE_Y + CROSS_LIFT ; les rampes d'accès
@@ -18,7 +19,6 @@ const N = Number(process.argv[2] ?? 788);
 
 const WIRE_Y = 0.065 + 0.01 + 0.001; // TRAY_TOP (0,02 + 0,045) + WIRE_R + marge
 const CROSS_LIFT = 0.024;
-const TRAY_X = 0.95, TRAY_Z = 0.575;
 
 const browser = await chromium.launch({ executablePath: EXE, args: ['--no-sandbox'] });
 const ctx = await browser.newContext({ viewport: { width: 1360, height: 860 }, reducedMotion: 'reduce' });
@@ -46,6 +46,9 @@ for (let lvl = 0; lvl < N; lvl++) {
   });
   await page.waitForTimeout(40);
   if (!r) { fail.push(`L${lvl + 1} : pas de reveal`); continue; }
+  // Le boîtier est taillé au circuit : les rives du bois sont par niveau,
+  // lues sur le routage lui-même (`wood`, empreinte de la planche).
+  const wood = r.wood;
   const near = (rc, p) => Math.hypot((rc.x0 + rc.x1) / 2 - p.x, (rc.z0 + rc.z1) / 2 - p.z) < 0.16;
   // Zone des capots : les fils d'une même pièce sortent décalés de 0,026 et
   // retombent sur leurs pinces (y ≈ 0,132) ; on exclut ce voisinage des
@@ -63,7 +66,8 @@ for (let lvl = 0; lvl < N; lvl++) {
     const altMax = Math.max(e0.y, e1.y) + 0.005;
     for (let i = 0; i < cable.length; i++) {
       const p = cable[i];
-      if (Math.abs(p.x) > TRAY_X || Math.abs(p.z) > TRAY_Z) outTray++;
+      if (p.x < wood.cx - wood.hx - 1e-6 || p.x > wood.cx + wood.hx + 1e-6
+        || p.z < wood.cz - wood.hz - 1e-6 || p.z > wood.cz + wood.hz + 1e-6) outTray++;
       if (p.y < WIRE_Y - 0.002 || p.y > altMax) badAlt++;
       if (i === 0) continue;
       const q = cable[i - 1];

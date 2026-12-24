@@ -22,7 +22,6 @@ await page.evaluate(() => window.__unlockAll());
 const N = await page.evaluate(() => document.querySelectorAll('#level-list button').length || window.__board ? 47 : 47);
 
 const WIRE_Y = 0.065 + 0.01 + 0.001; // TRAY_TOP + WIRE_R + marge
-const TRAY_X = 0.95, TRAY_Z = 0.575;
 const results = [];
 for (let lvl = 0; lvl < 47; lvl++) {
   await page.evaluate((i) => window.__goto(i), lvl);
@@ -34,6 +33,7 @@ for (let lvl = 0; lvl < 47; lvl++) {
   await page.waitForTimeout(80);
   if (!r) { results.push({ lvl, err: 'null' }); continue; }
   const obs = r.obstacles;
+  const wood = r.wood; // rives du bois par niveau (boîtier taillé au circuit)
   const distSegRect = (p, q, rc) => {
     // distance min segment/rectangle (approx : sous-échantillonne le segment).
     let best = Infinity;
@@ -57,7 +57,8 @@ for (let lvl = 0; lvl < 47; lvl++) {
     for (let i = 0; i < cable.length; i++) {
       const p = cable[i];
       maxAlt = Math.max(maxAlt, p.y); minAlt = Math.min(minAlt, p.y);
-      if (Math.abs(p.x) > TRAY_X || Math.abs(p.z) > TRAY_Z) outTray++;
+      if (p.x < wood.cx - wood.hx - 1e-6 || p.x > wood.cx + wood.hx + 1e-6
+        || p.z < wood.cz - wood.hz - 1e-6 || p.z > wood.cz + wood.hz + 1e-6) outTray++;
       if (i === 0) continue;
       const q = cable[i - 1];
       for (const rc of obs) {

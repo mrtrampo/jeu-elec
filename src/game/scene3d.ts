@@ -5,6 +5,8 @@ import { COLORS, BULB_Y_OUT, BULB_Y_REST, makeBattery, makeLamp, makeSwitch } fr
 import type { ComponentParts } from './models';
 import { planWires } from './wireplan';
 import type { PlanPin, PlanPoint, PlanRect } from './wireplan';
+import { coverHole, plancherFor, screwSpots, trayHole } from './planche';
+import type { CoverHole, PlacedPart, Plancher } from './planche';
 
 /** Interface d'affichage 3D : la scène Three.js est pilotée depuis main.ts. */
 export interface Scene3D {
@@ -20,12 +22,36 @@ export interface Scene3D {
   /** Fait clignoter les fils de la liaison révélée, puis met à jour l'état. */
   flashWire(a: string, b: string): void;
   /**
-   * Ouvre la boîte : les fils cachés sont posés SUR le plateau (routage
+   * Ouvre la boîte : les fils cachés sont posés SUR la planche (routage
    * planaire contournant les pièces) et se tracent un à un à sa surface.
    * `onDone` est appelé une fois, quand le dernier fil est posé (utile pour
-   * photographier l'état révélé).
+   * photographier l'état révélé). `startDelayMs` diffère le tracé — c'est le
+   * temps de laisser le couvercle se lever avant que les fils paraissent.
+   * Le couvercle en place est retiré d'office (les fils ne se dessinent
+   * jamais sous bois), sauf si la chorégraphie de levée est déjà lancée.
    */
-  revealWires(links: [string, string][], durationMs?: number, onDone?: () => void): void;
+  revealWires(
+    links: [string, string][],
+    durationMs?: number,
+    onDone?: () => void,
+    startDelayMs?: number,
+  ): void;
+  /**
+   * Taille et perce le bois : à appeler une fois toutes les pièces inscrites
+   * (`register*`). La planche est ajustée au circuit, le couvercle percé des
+   * ouvertures est posé par-dessus, deux vis de laiton ferment l'ensemble.
+   */
+  sealLayout(): void;
+  /**
+   * Dévisse et lève le couvercle droit hors champ : les vis de laiton
+   * tournent d'abord (~55 % du temps), puis tout monte. Résout une fois le
+   * champ dégagé. Déjà levé (ou mouvement réduit) : immédiat.
+   */
+  removeCover(durationMs?: number): Promise<void>;
+  /** État du couvercle (diagnostic/test) : posé, levé, en cours d'animation. */
+  coverState(): { visible: boolean; y: number; animating: 'off' | 'on' | null };
+  /** Empreinte de la planche en place (diagnostic/test). */
+  plancherInfo(): { cx: number; cz: number; hx: number; hz: number };
   /**
    * Photo JPEG (data URL) du plateau prise hors animation : toujours le même
    * point de vue — angle de la vue de jeu, plateau cadré entier — que la vue
@@ -89,11 +115,11 @@ export interface Scene3D {
    */
   showOpeningWires(links: [string, string][]): void;
   /**
-   * Cache de fin d'ouverture (#07) : un couvercle sombre descend sur le
-   * circuit et les fils de preview disparaissent dessous — le câblage était
-   * un spectacle, le joueur va le dessiner lui-même ; le couvercle s'efface
-   * et la scène reprend sans fils. Immédiat et muet en mouvement réduit ou
-   * sans fils.
+   * Cache de fin d'ouverture (#07) : le couvercle de bois descend sur la
+   * planche, par-dessus le circuit monté, et les fils de preview disparaissent
+   * dessous — le câblage était un spectacle, le schéma reste à tracer. Le
+   * couvercle, lui, RESTE posé : c'est la boîte fermée du jeu. Immédiat en
+   * mouvement réduit ou durée nulle (fils effacés, couvercle posé net).
    */
   closeOpeningWires(durationMs: number): Promise<void>;
   /**
@@ -126,6 +152,10 @@ export interface Scene3D {
     pins: Array<{ x: number; z: number; dx: number; dz: number }>;
     routeOk: boolean[];
     relaxed: boolean[];
+    /** Rectangle de routage effectivement utilisé (bords du bois rentrés). */
+    rect: PlanRect;
+    /** Empreinte du bois de la planche à ce routage. */
+    wood: { cx: number; cz: number; hx: number; hz: number };
   };
   dispose(): void;
 }
@@ -326,6 +356,7 @@ export function createScene3D(
     const leaf = new THREE.Box3();
     const walk = (obj: THREE.Object3D, into: THREE.Box3[]): void => {
       if (!obj.visible) return;
+      if (obj.userData['cover']) return; // le couvercle ne cadre jamais rien
       const mesh = obj as THREE.Mesh;
       if (mesh.isMesh && mesh.geometry) {
         const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
@@ -365,6 +396,9 @@ export function createScene3D(
         // Plateau rangé (#00-#05 du script) : rien à cadrer.
         for (const g of componentGroups)
           walk(g, centerBox && !interactiveGroups.includes(g) ? zoomOnly : framed);
+        // La planche est le boîtier : elle entre dans le zoom (jamais dans le
+        // centrage — la vue reste centrée sur les pièces manipulables).
+        if (plancheMesh) walk(plancheMesh, zoomOnly);
         if (revealGroup.children.length > 0) {
           revealGroup.updateWorldMatrix(true, true);
           walk(revealGroup, zoomOnly);
@@ -549,17 +583,271 @@ export function createScene3D(
     ensureRunning();
   }
 
+  // --- la planche ajustée au circuit -----------------------------------------
+  // Le socle n'est plus un plateau fixe : c'est une planche de bois percée à
+  // chaque pièce (douille traversante, trou de pile, fente d'interrupteur),
+  // dimensionnée au ras du câblage par `planche.ts`. Un couvercle de bois
+  // plein, percé des mêmes ouvertures, masque les fils ; deux vis de laiton
+  // le ferment. Rien n'est construit à la création : les pièces s'inscrivent
+  // d'abord (`register*`), puis `sealLayout()` taille et perce le bois.
   const trayGroup = new THREE.Group();
   scene.add(trayGroup);
-  const trayMat = new THREE.MeshStandardMaterial({ color: COLORS.tray, roughness: 0.6 });
-  const tray = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.09, 1.15), trayMat);
-  tray.position.y = 0.02;
-  tray.receiveShadow = true;
-  trayGroup.add(tray);
-  const edgeMat = new THREE.LineBasicMaterial({ color: COLORS.trayEdge });
-  const edge = new THREE.LineSegments(new THREE.EdgesGeometry(tray.geometry), edgeMat);
-  // Enfant du plateau : le liseré suit le plateau (et reste dans sa boîte).
-  tray.add(edge);
+  const partsList: PlacedPart[] = [];
+  /** Le bois, taillé par sealLayout() (tant que vide : planche au repos). */
+  let plancher: Plancher = { cx: 0, cz: 0, hx: 0.5, hz: 0.36 };
+  /** Le mesh du bois (cadrage de jeu : la planche ENTREE dans le zoom). */
+  let plancheMesh: THREE.Mesh | null = null;
+
+  /** Dessus du bois : altitude historique du plateau (pièces et câbles). */
+  const TRAY_TOP = 0.065;
+  /** Dessous et dessus du bois de la planche. */
+  const PLANCHE_Y0 = TRAY_TOP - 0.11;
+  /** Bande du couvercle : au-dessus des câbles (0,086), sous les broches hautes. */
+  const COVER_Y0 = TRAY_TOP + 0.025;
+  const COVER_THICK = 0.02;
+  /** Distance de la sortie de champ (le couvercle monte droit, loin). */
+  const COVER_LIFT = 1.45;
+
+  const plancheMat = new THREE.MeshStandardMaterial({ color: COLORS.tray, roughness: 0.6 });
+  const coverMat = new THREE.MeshStandardMaterial({ color: 0x7a5a3c, roughness: 0.55 });
+  const screwBrassMat = new THREE.MeshStandardMaterial({
+    color: 0xc9a44c,
+    metalness: 0.9,
+    roughness: 0.3,
+  });
+  const screwSteelMat = new THREE.MeshStandardMaterial({
+    color: 0x8b929c,
+    metalness: 0.85,
+    roughness: 0.35,
+  });
+
+  /** Contour de bois `p` (ZX à plat) percé des trous `holes` (monde). */
+  function roundedRectPath(cx: number, cz: number, hx: number, hz: number, r: number): THREE.Path {
+    const path = new THREE.Path();
+    const rr = Math.max(0.002, Math.min(r, hx * 0.98, hz * 0.98));
+    const x0 = cx - hx;
+    const x1 = cx + hx;
+    const y0 = cz - hz;
+    const y1 = cz + hz;
+    path.moveTo(x0 + rr, y0);
+    path.lineTo(x1 - rr, y0);
+    path.absarc(x1 - rr, y0 + rr, rr, -Math.PI / 2, 0, false);
+    path.lineTo(x1, y1 - rr);
+    path.absarc(x1 - rr, y1 - rr, rr, 0, Math.PI / 2, false);
+    path.lineTo(x0 + rr, y1);
+    path.absarc(x0 + rr, y1 - rr, rr, Math.PI / 2, Math.PI, false);
+    path.lineTo(x0, y0 + rr);
+    path.absarc(x0 + rr, y0 + rr, rr, Math.PI, Math.PI * 1.5, false);
+    path.closePath();
+    return path;
+  }
+
+  function woodShape(p: Plancher, holes: readonly CoverHole[]): THREE.Shape {
+    const s = new THREE.Shape();
+    const x0 = p.cx - p.hx;
+    const x1 = p.cx + p.hx;
+    const z0 = p.cz - p.hz;
+    const z1 = p.cz + p.hz;
+    s.moveTo(x0, z0);
+    s.lineTo(x1, z0);
+    s.lineTo(x1, z1);
+    s.lineTo(x0, z1);
+    s.closePath();
+    for (const h of holes) {
+      if (h.kind === 'circle') {
+        const path = new THREE.Path();
+        path.absarc(h.cx, h.cz, h.r, 0, Math.PI * 2, true);
+        s.holes.push(path);
+      } else {
+        s.holes.push(roundedRectPath(h.cx, h.cz, h.hx, h.hz, h.r));
+      }
+    }
+    return s;
+  }
+
+  /** Épaisseur de bois : le contour `holes` extrudé à plat (épaisseur +y). */
+  function extrudeWood(holes: readonly CoverHole[], thickness: number): THREE.ExtrudeGeometry {
+    const geo = new THREE.ExtrudeGeometry(woodShape(plancher, holes), {
+      depth: thickness,
+      bevelEnabled: false,
+      curveSegments: 24,
+    });
+    geo.rotateX(Math.PI / 2); // l'épaisseur +z devient la hauteur +y
+    return geo;
+  }
+
+  /**
+   * Taille et perce le bois : planche percée des évidements de pièces,
+   * couvercle percé des ouvertures de dépassement, deux vis de laiton aux
+   * coins. Idempotent (reconstruit par-dessus l'ancien), appelé une fois
+   * toutes les pièces inscrites.
+   */
+  function sealLayout(): void {
+    plancher = plancherFor(partsList);
+    for (const child of [...trayGroup.children]) {
+      if ((child as THREE.Object3D & { userData?: { wood?: boolean } }).userData?.wood) {
+        trayGroup.remove(child);
+        child.traverse((o) => {
+          const mesh = o as THREE.Mesh;
+          if (mesh.isMesh) mesh.geometry.dispose();
+        });
+      }
+    }
+    const flag = (o: THREE.Object3D): THREE.Object3D => {
+      o.userData['wood'] = true;
+      return o;
+    };
+    const planche = new THREE.Mesh(
+      extrudeWood(partsList.map(trayHole), TRAY_TOP - PLANCHE_Y0),
+      plancheMat,
+    );
+    planche.position.y = PLANCHE_Y0;
+    planche.receiveShadow = true;
+    planche.castShadow = true;
+    plancheMesh = planche;
+    const plancheEdge = new THREE.LineSegments(
+      new THREE.EdgesGeometry(planche.geometry, 40),
+      new THREE.LineBasicMaterial({ color: COLORS.trayEdge }),
+    );
+    plancheEdge.position.y = PLANCHE_Y0;
+    trayGroup.add(flag(planche), flag(plancheEdge));
+    buildCover();
+  }
+
+  /** Le couvercle (avec ses vis) posé sur la planche, par-dessus les pièces. */
+  const coverGroup = new THREE.Group();
+  coverGroup.userData['wood'] = true;
+  // Propositoire : le couvercle ne doit JAMAIS être pris pour sujet du
+  // cadrage — pendant sa levée de révélation, il traverserait la scène et
+  // déformerait le zoom image après image.
+  coverGroup.userData['cover'] = true;
+  function buildCover(): void {
+    for (const child of [...coverGroup.children]) {
+      coverGroup.remove(child);
+      child.traverse((o) => {
+        const mesh = o as THREE.Mesh;
+        if (mesh.isMesh) mesh.geometry.dispose();
+      });
+    }
+    const lid = new THREE.Mesh(extrudeWood(partsList.map(coverHole), COVER_THICK), coverMat);
+    lid.position.y = COVER_Y0;
+    lid.castShadow = true;
+    const lidEdge = new THREE.LineSegments(
+      new THREE.EdgesGeometry(lid.geometry, 40),
+      new THREE.LineBasicMaterial({ color: 0x4a3524 }),
+    );
+    lidEdge.position.y = COVER_Y0;
+    coverGroup.add(lid, lidEdge);
+    // Vis de laiton : tête fendue posée sur le couvercle, tige qui plonge
+    // jusqu'à la planche. Elles appartiennent au couvercle : elles tournent
+    // avec lui et quittent le décor avec lui.
+    for (const s of screwSpots(plancher)) {
+      const screw = new THREE.Group();
+      const head = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.019, 0.012, 18), screwBrassMat);
+      head.position.y = COVER_Y0 + COVER_THICK + 0.006;
+      const slot = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.004, 0.006), screwSteelMat);
+      slot.position.y = COVER_Y0 + COVER_THICK + 0.0125;
+      const shank = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.008, 0.008, COVER_Y0 - PLANCHE_Y0 + COVER_THICK, 10),
+        screwSteelMat,
+      );
+      shank.position.y = (COVER_Y0 + COVER_THICK + PLANCHE_Y0) / 2;
+      screw.add(head, slot, shank);
+      screw.position.set(s.x, 0, s.z);
+      screw.userData['screw'] = true;
+      coverGroup.add(screw);
+    }
+    coverGroup.position.y = 0;
+    coverGroup.visible = true;
+    trayGroup.add(coverGroup);
+  }
+
+  // --- chorégraphie du couvercle ---------------------------------------------
+  // Deux temps au dévissage : les vis de laiton tournent sur place (~55 % du
+  // temps), puis le couvercle monte droit, hors champ. Le vissage (cache du
+  // script d'ouverture) est la descente symétrique. Le câblage n'existe à
+  // voir qu'entre les deux.
+  type CoverAnim = {
+    t: number;
+    dur: number;
+    mode: 'off' | 'on';
+    resolve: () => void;
+  };
+  let coverAnim: CoverAnim | null = null;
+
+  function driveCover(p: number): void {
+    if (!coverAnim) return;
+    const turn = Math.min(1, p / 0.55); // les vis tournent d'abord…
+    const lift = Math.max(0, (p - 0.55) / 0.45); // …puis tout monte
+    const spin = (1 - Math.pow(1 - turn, 2)) * Math.PI * 4; // deux tours
+    for (const child of coverGroup.children) {
+      if (child.userData['screw']) child.rotation.y = coverAnim.mode === 'off' ? -spin : spin;
+    }
+    const e = 1 - (1 - lift) * (1 - lift);
+    coverGroup.position.y = coverAnim.mode === 'off' ? e * COVER_LIFT : (1 - e) * COVER_LIFT;
+  }
+
+  function stepCover(dt: number): void {
+    if (!coverAnim) return;
+    coverAnim.t += dt;
+    const p = Math.min(1, coverAnim.t / coverAnim.dur);
+    driveCover(p);
+    if (p >= 1) {
+      const { mode, resolve } = coverAnim;
+      if (mode === 'off') coverGroup.visible = false;
+      coverGroup.position.y = 0;
+      coverAnim = null;
+      refreshContentBox();
+      resolve();
+    }
+  }
+
+  /** Dévisser + lever le couvercle (résout une fois le champ dégagé). */
+  function removeCover(durationMs = 1600): Promise<void> {
+    if (!coverGroup.visible) return Promise.resolve();
+    if (coverAnim && coverAnim.mode === 'off') return Promise.resolve();
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    if (reduce || durationMs <= 0) {
+      coverGroup.visible = false;
+      coverGroup.position.y = 0;
+      return Promise.resolve();
+    }
+    coverGroup.visible = true;
+    return new Promise<void>((resolve) => {
+      coverAnim = { t: 0, dur: Math.max(0.05, durationMs / 1000), mode: 'off', resolve };
+      ensureRunning();
+    });
+  }
+
+  /** Poser le couvercle par-dessus le circuit (cache du script, #07). */
+  function placeCover(durationMs = 1600): Promise<void> {
+    if (coverGroup.visible && coverGroup.position.y < 0.01) {
+      coverGroup.position.y = 0;
+      return Promise.resolve();
+    }
+    if (coverAnim && coverAnim.mode === 'on') return Promise.resolve();
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    if (reduce || durationMs <= 0) {
+      coverGroup.visible = true;
+      coverGroup.position.y = 0;
+      return Promise.resolve();
+    }
+    return new Promise<void>((resolve) => {
+      coverGroup.visible = true;
+      coverAnim = { t: 0, dur: Math.max(0.05, durationMs / 1000), mode: 'on', resolve };
+      driveCover(0);
+      ensureRunning();
+    });
+  }
+
+  function clearCoverAnim(): void {
+    if (!coverAnim) return;
+    const { mode, resolve } = coverAnim;
+    coverGroup.position.y = mode === 'off' ? 0 : 0;
+    coverGroup.visible = mode === 'on';
+    coverAnim = null;
+    resolve();
+  }
 
   // --- table en bois sur laquelle repose la boîte noire -----------------------
   // --- support sous la boîte ------------------------------------------------
@@ -759,6 +1047,7 @@ export function createScene3D(
     parts.onAction = onAction;
     castShadows(group);
     trayGroup.add(group);
+    partsList.push({ kind: 'lamp', x: pos[0], z: pos[2], rotDeg: 0 });
     push(pickables, group, true);
     components.set(def.id, parts);
     componentGroups.push(group); // le cadrage serré ne compte que ces groupes
@@ -772,6 +1061,7 @@ export function createScene3D(
     parts.onAction = onAction;
     castShadows(group);
     trayGroup.add(group);
+    partsList.push({ kind: 'switch', x: pos[0], z: pos[2], rotDeg: 0 });
     push(pickables, group, true);
     components.set(def.id, parts);
     componentGroups.push(group); // le cadrage serré ne compte que ces groupes
@@ -788,6 +1078,7 @@ export function createScene3D(
     group.position.set(...pos);
     castShadows(group);
     trayGroup.add(group);
+    partsList.push({ kind: 'battery', x: pos[0], z: pos[2], rotDeg: 0 });
     push(pickables, group, true);
     components.set(def.id, parts);
     componentGroups.push(group); // la pile entre dans le zoom…
@@ -806,11 +1097,13 @@ export function createScene3D(
   // : elle ne changera jamais le cadrage ni la photo souvenir. Le vol caméra
   // (déclenché par « Niveau suivant » depuis main.ts) vient la chercher.
   const DISCOVERY = {
-    look: new THREE.Vector3(1.14, 0.1, -0.3),
     theta: -0.72, // caméra au-delà de l'angle droit du plateau
     phi: 0.78,
     radius: 0.78,
   };
+  /** Regard du vol : posé sur l'étagère, que `stageDiscovery` cloue au bord
+   *  réel de la planche (le boîtier étant taillé au circuit, ce bord bouge). */
+  const discoveryLook = new THREE.Vector3(1.14, 0.1, -0.3);
   let discoveryGroup: THREE.Group | null = null;
   let discoveryLamp: THREE.PointLight | null = null;
   /** Vol en cours, ou pose finale tenue : le cadrage de jeu est suspendu. */
@@ -826,41 +1119,48 @@ export function createScene3D(
 
   function stageDiscovery(items: Array<{ kind: 'lamp' | 'switch'; variant: number }>): void {
     if (!discoveryGroup) {
+      // L'étagère se cloue sur le bord réel de la planche (le boîtier est
+      // taillé au circuit : ce bord change à chaque niveau). Elle reste hors
+      // de portée du circuit, à droite.
+      const ex = plancher.cx + plancher.hx;
+      const cz = plancher.cz;
+      discoveryLook.set(ex + 0.19, 0.1, cz);
       discoveryGroup = new THREE.Group();
       const wood = new THREE.MeshStandardMaterial({ color: 0x4a3324, roughness: 0.82 });
       const brass = new THREE.MeshStandardMaterial({ color: COLORS.brass, metalness: 0.85, roughness: 0.3 });
       const shelf = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.03, 0.34), wood);
-      shelf.position.set(1.13, 0.03, -0.3);
+      shelf.position.set(ex + 0.18, 0.03, cz);
       shelf.castShadow = true;
       shelf.receiveShadow = true;
       discoveryGroup.add(shelf);
-      // clous : la planche tient au plateau, elle ne flotte pas
+      // clous : la planche tient au boîtier, elle ne flotte pas
       for (const z of [-0.13, 0.13]) {
         const hook = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.022, 0.045), brass);
-        hook.position.set(0.945, 0.05, -0.3 + z);
+        hook.position.set(ex - 0.005, 0.05, cz + z);
         discoveryGroup.add(hook);
       }
       // lanterne : cage de laiton et veilleuse, allumée par le vol
       const body = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.034, 0.06, 10), brass);
-      body.position.set(1.27, 0.085, -0.43);
+      body.position.set(ex + 0.32, 0.085, cz - 0.13);
       discoveryGroup.add(body);
       const glow = new THREE.Mesh(
         new THREE.SphereGeometry(0.018, 10, 8),
         new THREE.MeshBasicMaterial({ color: 0xffc069 }),
       );
-      glow.position.set(1.27, 0.095, -0.43);
+      glow.position.set(ex + 0.32, 0.095, cz - 0.13);
       discoveryGroup.add(glow);
       discoveryLamp = new THREE.PointLight(0xffb45a, 0, 0.9, 2);
-      discoveryLamp.position.set(1.27, 0.12, -0.43);
+      discoveryLamp.position.set(ex + 0.32, 0.12, cz - 0.13);
       discoveryGroup.add(discoveryLamp);
       scene.add(discoveryGroup);
     }
     // répliques des objets trouvés, posées sur la planche : mêmes variantes
     // visuelles que les pièces vissées dans la boîte (lien carte ↔ objet)
+    const ex = plancher.cx + plancher.hx;
     items.forEach((item, i) => {
       const fake: ComponentDef = { id: `trouvaille-${i}`, kind: item.kind, terms: ['t1', 't2'] };
       const built = item.kind === 'lamp' ? makeLamp(fake, item.variant) : makeSwitch(fake, item.variant);
-      built.group.position.set(1.02 + i * 0.11, 0.046, -0.28);
+      built.group.position.set(ex + 0.07 + i * 0.11, 0.046, plancher.cz + 0.02);
       discoveryGroup!.add(built.group);
     });
   }
@@ -873,7 +1173,7 @@ export function createScene3D(
     orbit.theta = from.theta + dTheta * e;
     orbit.phi = from.phi + (DISCOVERY.phi - from.phi) * e;
     discRadius = from.radius + (DISCOVERY.radius - from.radius) * e;
-    target.lerpVectors(from.t, DISCOVERY.look, e);
+    target.lerpVectors(from.t, discoveryLook, e);
     if (discoveryLamp) discoveryLamp.intensity = 2.6 * e;
     if (p >= 1) {
       const done = flyAnim.resolve;
@@ -1041,6 +1341,9 @@ export function createScene3D(
   function playMontage(durationMs: number, links?: [string, string][]): Promise<void> {
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
     trayGroup.visible = true;
+    // Le montage se joue planche ouverte : le couvercle attendra #07.
+    clearCoverAnim();
+    coverGroup.visible = false;
     const parts = componentGroups.map((g) => ({ g, y0: g.position.y }));
     // Les fils se routent maintenant, pendant que les pièces sont au repos :
     // leurs extrémités suivent les broches telles qu'elles seront posées.
@@ -1072,6 +1375,7 @@ export function createScene3D(
    */
   function showOpeningWires(links: [string, string][]): void {
     if (revealGroup.children.length > 0 || links.length === 0) return;
+    coverGroup.visible = false; // reprise de sauvegarde : le spectacle est ouvert
     showMontageWires(buildRevealWires(links));
     refreshContentBox();
     ensureRunning();
@@ -1093,89 +1397,18 @@ export function createScene3D(
     refreshContentBox();
   }
 
-  let cacheAnim: {
-    t: number;
-    dur: number;
-    lid: THREE.Group;
-    y0: number;
-    y1: number;
-    swept: boolean;
-    resolve: () => void;
-  } | null = null;
-
   /**
-   * Cache #07 : un couvercle sombre descend sur le circuit, les fils de
-   * preview s'évanouissent dessous, puis le couvercle s'estompe — la scène
-   * reprend, sans câblage. Muet et instantané en mouvement réduit.
+   * Cache #07 : le couvercle de bois descend sur la planche — le circuit
+   * monté (pièces et fils de preview) disparaît sous le bois plein, ne
+   * laissant voir que les pièces qui dépassent par leurs trous. Les fils
+   * s'évanouissent à l'atterrissage et le couvercle RESTE posé : la boîte
+   * fermée est celle du jeu. Muet et instantané en mouvement réduit.
    */
   function closeOpeningWires(durationMs: number): Promise<void> {
-    if (revealGroup.children.length === 0) return Promise.resolve();
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-    if (reduce || durationMs <= 0) {
+    return placeCover(durationMs).then(() => {
       clearRevealWires();
       ensureRunning();
-      return Promise.resolve();
-    }
-    const box = new THREE.Box3().setFromObject(revealGroup);
-    const w = Math.max(0.6, box.max.x - box.min.x) + 0.34;
-    const d = Math.max(0.5, box.max.z - box.min.z) + 0.34;
-    const cx = Math.min(0.95 - w / 2, Math.max(-0.95 + w / 2, (box.min.x + box.max.x) / 2));
-    const cz = Math.min(0.575 - d / 2, Math.max(-0.575 + d / 2, (box.min.z + box.max.z) / 2));
-    const plate = new THREE.MeshStandardMaterial({
-      color: 0x20242c,
-      roughness: 0.55,
-      metalness: 0.45,
-      transparent: true,
-      opacity: 0,
     });
-    const geo = new THREE.BoxGeometry(w, 0.34, d);
-    const lid = new THREE.Mesh(geo, plate);
-    lid.castShadow = true;
-    const edgeMat = new THREE.LineBasicMaterial({ color: 0x5b6371, transparent: true, opacity: 0 });
-    const lidGroup = new THREE.Group();
-    lidGroup.add(lid, new THREE.LineSegments(new THREE.EdgesGeometry(geo), edgeMat));
-    // Posé direct sur la scène : ni plateau, ni fils — le cadrage ne doit
-    // jamais prendre ce couvercle provisoire pour sujet.
-    const y1 = 0.21;
-    const y0 = 0.95;
-    lidGroup.position.set(cx, y0, cz);
-    scene.add(lidGroup);
-    return new Promise<void>((resolve) => {
-      cacheAnim = { t: 0, dur: durationMs / 1000, lid: lidGroup, y0, y1, swept: false, resolve };
-      ensureRunning();
-    });
-  }
-
-  /** Pose du couvercle à l'instant normalisé `p` (0 → 1). */
-  function stepCache(p: number): void {
-    if (!cacheAnim) return;
-    const { lid } = cacheAnim;
-    const drop = Math.min(1, p / 0.5);
-    const e = 1 - (1 - drop) * (1 - drop) * (1 - drop); // sortie douce
-    lid.position.y = cacheAnim.y0 + (cacheAnim.y1 - cacheAnim.y0) * e;
-    // Descend opaque, balaye les fils à mi-course, puis s'estompe en place.
-    const op = p <= 0.55 ? Math.min(1, p / 0.18) : Math.max(0, 1 - (p - 0.55) / 0.45);
-    for (const child of lid.children) {
-      const m = (child as THREE.Mesh).material as THREE.Material | undefined;
-      if (m) m.opacity = op;
-    }
-    if (p >= 0.5 && !cacheAnim.swept) {
-      cacheAnim.swept = true;
-      clearRevealWires();
-    }
-    if (p >= 1) {
-      scene.remove(lid);
-      for (const child of lid.children) {
-        const mesh = child as THREE.Mesh;
-        if (mesh.isMesh) mesh.geometry.dispose();
-        const m = mesh.material as THREE.Material | THREE.Material[] | undefined;
-        if (Array.isArray(m)) for (const one of m) one.dispose();
-        else if (m) m.dispose();
-      }
-      const done = cacheAnim.resolve;
-      cacheAnim = null;
-      done();
-    }
   }
   const revealWireMats = new Map<string, THREE.MeshStandardMaterial>();
   const wireKey = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`);
@@ -1192,7 +1425,6 @@ export function createScene3D(
   // par-dessus tout — visible et nette plutôt qu'un câble traversant les
   // pièces.
   const WIRE_R = 0.01; // rayon des tubes
-  const TRAY_TOP = tray.position.y + 0.045; // dessus du plateau (box de 0,09)
   const WIRE_Y = TRAY_TOP + WIRE_R + 0.001; // altitude de l'axe des câbles
   // Câbles que le routeur n'a pas pu poser sans chevaucher un fil déjà tracé
   // (repli `relaxCrossing`) : on les pose sur un plan surélevé — garde
@@ -1203,14 +1435,19 @@ export function createScene3D(
   // Marge de sécurité à peine supérieure au rayon du fil : les couloirs entre
   // pièces serrées (lampes espacées de 0,42) doivent rester franchissables.
   const ROUTE_CLEAR = 0.012;
-  // Le câblage reste sur le bois : le rectangle de routage est le plateau
-  // rentré du rayon d'un câble (0,01) — l'axe d'un câble posé contre un bord
-  // tangent exactement la planche. Rentrer davantage (0,02 à une époque)
-  // supprimait le seul couloir entre la base d'une pile collée au bord et la
-  // rive : le blocage « au carré de cellule » (garde 0,012) ne laissait
-  // aucune cellule libre le long de la pile.
-  const ROUTE_X = 0.94;
-  const ROUTE_Z = 0.565;
+  // Le câblage reste sur le bois : le rectangle de routage est la planche
+  // rentrée du rayon d'un câble (0,01) — l'axe d'un câble posé contre un bord
+  // tangent exactement la planche. Rentrer davantage supprimait le seul
+  // couloir entre la base d'une pile collée au bord et la rive : le blocage
+  // « au carré de cellule » (garde 0,012) ne laissait aucune cellule libre le
+  // long de la pile. La planche étant taillée au circuit, le cadre suit le
+  // bois — même référentiel que le blocage des broches (`stubRect`).
+  const routeRect = (): PlanRect => ({
+    x0: plancher.cx - plancher.hx + WIRE_R,
+    x1: plancher.cx + plancher.hx - WIRE_R,
+    z0: plancher.cz - plancher.hz + WIRE_R,
+    z1: plancher.cz + plancher.hz - WIRE_R,
+  });
 
   /**
    * Point de l'espace local d'une borne (défaut : l'ancre d'attache du fil)
@@ -1354,7 +1591,18 @@ export function createScene3D(
     pins: Array<{ x: number; z: number; dx: number; dz: number }>;
     routeOk: boolean[];
     relaxed: boolean[];
-  } = { cables: [], obstacles: [], arcs: 0, pins: [], routeOk: [], relaxed: [] };
+    rect: PlanRect;
+    wood: Plancher;
+  } = {
+    cables: [],
+    obstacles: [],
+    arcs: 0,
+    pins: [],
+    routeOk: [],
+    relaxed: [],
+    rect: { x0: -0.51, z0: -0.37, x1: 0.51, z1: 0.37 },
+    wood: { cx: 0, cz: 0, hx: 0.5, hz: 0.36 },
+  };
   let lastRevealOk = true;
   let lastRevealNulls = 0;
 
@@ -1364,6 +1612,10 @@ export function createScene3D(
    * plateau ne bouge pas : les câbles naissent posés dessus.
    */
   function buildRevealWires(links: [string, string][]): RevealWire[] {
+    // Les fils ne se dessinent jamais sous le bois : si le couvercle est
+    // encore posé (et qu'on ne lève pas déjà), il s'efface sans façon.
+    if (coverAnim && coverAnim.mode === 'on') clearCoverAnim();
+    if (!(coverAnim && coverAnim.mode === 'off')) coverGroup.visible = false;
     // Reconstruction (indice « tout révéler » après une révélation) : on
     // repart de zéro pour ne pas doubner les tubes ni les pinces.
     for (const child of [...revealGroup.children]) {
@@ -1424,12 +1676,14 @@ export function createScene3D(
     }
     // Broche collée au bord (borne extérieure de la pile) : le talon de la
     // pince, calculé plein axe, dépasserait du bois. On le rentre à
-    // l'intérieur du plateau — le câble démarre alors un peu plus près du
+    // l'intérieur de la planche — le câble démarre alors un peu plus près du
     // capot, la pince reste dessus.
+    const inX = plancher.hx - 0.005;
+    const inZ = plancher.hz - 0.005;
     for (const p of pairs) {
       for (const e of [p.a, p.b]) {
-        e.start.x = Math.min(0.945, Math.max(-0.945, e.start.x));
-        e.start.z = Math.min(0.565, Math.max(-0.565, e.start.z));
+        e.start.x = Math.min(plancher.cx + inX, Math.max(plancher.cx - inX, e.start.x));
+        e.start.z = Math.min(plancher.cz + inZ, Math.max(plancher.cz - inZ, e.start.z));
       }
     }
     // 2) routage planaire de l'ensemble, dans le rectangle du plateau : les
@@ -1449,9 +1703,10 @@ export function createScene3D(
     let routes: Array<PlanPoint[] | null> = connections.map(() => null);
     let crossed: boolean[] = connections.map(() => false);
     const obstacles = partFootprints();
+    const rect = routeRect();
     if (connections.length > 0) {
       const res = planWires({
-        rect: { x0: -ROUTE_X, z0: -ROUTE_Z, x1: ROUTE_X, z1: ROUTE_Z },
+        rect,
         pins,
         obstacles,
         connections,
@@ -1506,6 +1761,8 @@ export function createScene3D(
       pins: pins.map((p) => ({ x: p.x, z: p.z, dx: p.dir[0], dz: p.dir[1] })),
       routeOk: routes.map((r) => r !== null),
       relaxed: crossed,
+      rect,
+      wood: { ...plancher },
     };
     return built;
   }
@@ -1530,13 +1787,18 @@ export function createScene3D(
    * un à un à sa surface (chaque tube se dessine par l'avant, les fils
    * récents se chevauchant un peu pour donner l'œil du traçage).
    */
-  function revealWires(links: [string, string][], durationMs = 1500, onDone?: () => void): void {
+  function revealWires(
+    links: [string, string][],
+    durationMs = 1500,
+    onDone?: () => void,
+    startDelayMs = 0,
+  ): void {
     const built = buildRevealWires(links);
     if (built.length === 0) {
       onDone?.();
       return;
     }
-    const t0 = performance.now();
+    const t0 = performance.now() + startDelayMs;
     // Chaque fil se dessine pendant 60 % de la durée totale ; les départs
     // s'échelonnent sur les 40 % restants.
     const draw = durationMs * 0.6;
@@ -1663,9 +1925,8 @@ export function createScene3D(
       stepMontage(Math.min(1, montageAnim.t / montageAnim.dur));
       animating = true;
     }
-    if (cacheAnim) {
-      cacheAnim.t += dt;
-      stepCache(Math.min(1, cacheAnim.t / cacheAnim.dur));
+    if (coverAnim) {
+      stepCover(dt);
       animating = true;
     }
     opts.render?.(elapsed, dt);
@@ -1935,6 +2196,14 @@ export function createScene3D(
     hasOpeningWires,
     showOpeningWires,
     closeOpeningWires,
+    sealLayout,
+    removeCover,
+    coverState: (): { visible: boolean; y: number; animating: 'off' | 'on' | null } => ({
+      visible: coverGroup.visible,
+      y: coverGroup.position.y,
+      animating: coverAnim?.mode ?? null,
+    }),
+    plancherInfo: (): { cx: number; cz: number; hx: number; hz: number } => ({ ...plancher }),
     setViewFocus(x, y, w, h) {
       focus.x = x;
       focus.y = y;

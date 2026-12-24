@@ -940,6 +940,10 @@ if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV) {
   hooks['__entryVitrine'] = (): string | null => pendingEntryVitrine?.key ?? null;
   hooks['__hasProp'] = (): boolean => scene?.hasDiscoveryProp() ?? false;
   hooks['__nextLevel'] = (): void => gotoNextLevel();
+  // Boîtier à la taille du circuit : empreinte du bois, état du couvercle
+  // (E2E du script d'ouverture et de la révélation).
+  hooks['__plancher'] = () => scene?.plancherInfo() ?? null;
+  hooks['__cover'] = () => scene?.coverState() ?? null;
   // Script d'ouverture : étape courante et horloge à événements (E2E).
   hooks['__opening'] = (): OpeningStep => progress.opening;
   hooks['__openingFeed'] = (ev: OpeningEvent): OpeningStep => {
@@ -1439,6 +1443,9 @@ function buildScene(): void {
     else if (c.kind === 'switch') scene.registerSwitch(c, pos, () => {}, i + 1);
     else scene.registerBattery(c, pos, [1, 0, 0]);
   }
+  // Toutes les pièces sont vissées : le bois se taille au ras du circuit, se
+  // perce trou par trou, et le couvercle vient fermer la boîte par-dessus.
+  scene.sealLayout();
   if (solved) scene.revealWires(level.links.map(([a, b]) => [a, b] as [string, string]));
   refresh();
   updateViewFocus(); // la nouvelle scène doit connaître la zone libre de l'écran
@@ -2063,7 +2070,10 @@ function runGuidedVisit(): void {
   board.showSuggestedWire(null);
   aidUsed = true; // une boîte ouverte est l'aide suprême : « Sans aide » s'envole
   filetGuideOn = true;
-  scene?.revealWires(level.links.map(([a, b]) => [a, b] as [string, string]));
+  // La boîte s'ouvre vraiment : deux tours de vis, le couvercle sort du
+  // champ, et seulement alors les fils se tracent sous les yeux.
+  void scene?.removeCover();
+  scene?.revealWires(level.links.map(([a, b]) => [a, b] as [string, string]), 1500, undefined, 1600);
   setStatus('La boîte est ouverte : reproduis sur le plan les fils qui brillent, un par un.', '');
   void wireTargets().then((all) => {
     const first = all[level.id]?.solution.wires[0];
@@ -2267,11 +2277,15 @@ function runCheck(schematic: Schematic, silent = false): void {
     const away = computeViewFocus(true);
     focusNow = away;
     scene?.setViewFocus(away.x, away.y, away.w, away.h);
+    // La choreographie d'ouverture : le premier geste est celui des vis.
+    // Le cliché « boîte fermée » ci-dessous est tiré à la frame 0 — le
+    // couvercle est encore posé, les fils encore cachés (portée de tracé 0).
+    void scene?.removeCover(1600);
     // Le câblage est d'abord posé, encore caché (portée de tracé 0) : la
     // photo « boîte fermée » ci-dessous encadre ainsi exactement la même
     // boîte englobante que la photo « câblage révélé », cadrage identique à
-    // la bascule de la modale. L'animation de révélation démarre à la frame
-    // suivante, le temps de tirer le cliché.
+    // la bascule de la modale. Le tracé ne démarre qu'une fois le couvercle
+    // dehors (1,6 s) : le bois d'abord, les fils ensuite.
     scene?.revealWires(
       level.links.map(([a, b]) => [a, b] as [string, string]),
       2000,
@@ -2280,6 +2294,7 @@ function runCheck(schematic: Schematic, silent = false): void {
       () => {
         resultRevealedPhoto = scene?.capturePhoto() ?? '';
       },
+      1600,
     );
     // Photo du plateau TEL QU'IL ÉTAIT (boîte encore fermée) : la modale de
     // résultat la montrera pendant que le câblage se révèle en 3D.
@@ -2377,7 +2392,8 @@ function showHint(): void {
     });
   } else if (hint.reveal === 'all' && !solved) {
     setStatus('Indice : la boîte souvre et montre tout le câblage. Reproduis-le sur le plan.', '');
-    scene?.revealWires(level.links.map(([a, b]) => [a, b] as [string, string]));
+    void scene?.removeCover();
+    scene?.revealWires(level.links.map(([a, b]) => [a, b] as [string, string]), 1500, undefined, 1600);
   }
   if (hintsShown >= level.hints.length) hintBtn.hidden = true;
 }
