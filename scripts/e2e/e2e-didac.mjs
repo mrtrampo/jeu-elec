@@ -119,6 +119,10 @@ const orbit = async (page) => {
   await page.selectOption('#backdrop-select', 'piscine');
   // Sixième geste : la machine rend la main et le script enchaîne sur #09.
   ok((await step(page)) === 'tuto-scene3d', 'geste 6 (ambiance) → étape #09 (tuto-scene3d)');
+  // Achevé par le geste, #08 s'ouvre sur un spectacle : la fiche attend 1 s que
+  // la nouvelle ambiance se regarde (arbitre auteur du 24/12/2026).
+  ok(!(await tutoOpen(page)), '#09 : tempo — la fiche attend que l’ambiance se regarde');
+  await page.waitForSelector('#tutorial-modal.open', { timeout: 8000 });
   ok(await tutoOpen(page) && (await notion(page)) === 'La scène 3D', '#09 : fiche « La scène 3D » ouverte');
   ok(!(await inPanelZone(page)), '#09 : la bannière quitte la zone panneau');
   ok(await coachHidden(page), '#09 : bannière remisée (séquence achevée)');

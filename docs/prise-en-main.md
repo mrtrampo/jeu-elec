@@ -135,7 +135,11 @@ sauver l'élève seul.
 - **#09 — Tuto « Scène 3D ».** À la fin du didacticiel, recentrage normal de
   la vue 3D et affichage de la page tuto qui reprend les commandes vues dans
   le didacticiel (existe en morceaux dans la page « interface » ; **à créer
-  de façon isolée**).
+  de façon isolée**). Lorsque le didacticiel s'achève sur le **changement
+  d'ambiance** (geste 6), **1 seconde** s'écoule avant l'ouverture de la
+  page : le nouvel atelier allumé doit être vu. *(Arbitre auteur du
+  24/12/2026 ; « Passer » et la reprise de sauvegarde ouvrent la page sans
+  attendre — aucun spectacle à montrer.)*
 - **#10 — Didacticiel schéma.** À la fermeture du tuto, la scène 3D est
   toujours plein écran ; le texte du didacticiel s'affiche **au centre de la
   vue** (et doit s'y maintenir quand le panneau schéma sera déployé). À

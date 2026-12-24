@@ -183,7 +183,12 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   `openingTempo()` gardées (l'étape et le niveau sont revalidés à l'échéance,
   un changement d'étape ou de niveau éteint le tempo), didacticiel
   guidé scène 3D (#08, `didac-scene`, les six commandes vécues — le circuit
-  monté reste visible de #05 à #09, flag `circuitMounted`), **didacticiel du
+  monté reste visible de #05 à #09, flag `circuitMounted` ; achevé **par le
+  geste** de l'ambiance, la fiche #09 attend 1 s avant de s'ouvrir — le
+  nouvel atelier allumé doit être vu : `AMBIANCE_TEMPO_MS`, drapeau
+  `ambianceJustShown` posé par `coachFeed` et consommé par
+  `applyOpeningStage` ; « Passer » et la reprise de sauvegarde ouvrent la
+  page sans attendre), **didacticiel du
   schéma** (#10, `didac-schema` : 13 gestes réels sur le plan — déplier le
   panneau, poignée, poser pile et lampe, sélectionner puis déplacer, tourner,
   tracer un fil, gommer l'ampoule puis un fil, « Tout effacer »), fiche

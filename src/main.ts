@@ -630,6 +630,9 @@ function coachFeed(e: CoachEvent): void {
     // Didacticiel terminé par le geste : place au tutoriel qui le suit
     // (#09 après la scène, #11 après le schéma).
     if (progress.opening === 'didac-scene' || progress.opening === 'didac-schema') {
+      // Le dernier geste de la scène est le changement d'ambiance : la fiche
+      // #09 attendra 1 s que le nouvel atelier s'installe à l'écran.
+      if (coachSeqKind === 'scene') ambianceJustShown = true;
       openingFeed('didac-done');
     }
   }
@@ -2859,6 +2862,17 @@ const CACHE_MS = 1100;
 const MONTAGE_TEMPO_MS = 1000;
 const CACHE_TEMPO_MS = 1000;
 
+/**
+ * Tempo de l'ambiance (arbitre auteur du 24/12/2026) : quand le #08 s'achève
+ * sur le changement d'ambiance, le nouvel atelier vient de s'allumer dans la
+ * scène — 1 s pour en profiter avant que la fenêtre du tutoriel #09 ne la
+ * recouvre. Ne se joue que sur l'achèvement **par le geste** (le nouveau
+ * spectacle existe) ; « Passer » et la reprise de sauvegarde ouvrent la page
+ * sans attendre.
+ */
+const AMBIANCE_TEMPO_MS = 1000;
+let ambianceJustShown = false;
+
 /** Temporisation du script : une nouvelle chorégraphie annule la précédente. */
 let openingTempoTimer = 0;
 function openingTempo(ms: number): Promise<void> {
@@ -3033,7 +3047,7 @@ function applyOpeningStage(opts: { panelReturn?: boolean } = {}): void {
     }, 500);
   }
   const page = active ? openingTutorialPage(step) : null;
-  if (page && step !== 'tuto-objectif') openTutorial(page, true);
+  if (page && step !== 'tuto-objectif' && step !== 'tuto-scene3d') openTutorial(page, true);
   const links = currentLevel().links.map(([a, b]) => [a, b] as [string, string]);
   if (active && step === 'montage') {
     // #05 : le montage assemble planche et pièces, puis trace les fils — le
@@ -3064,6 +3078,21 @@ function applyOpeningStage(opts: { panelReturn?: boolean } = {}): void {
         if (progress.opening !== 'tuto-objectif' || !openingRunning()) return;
         openTutorial('objectif', true);
       });
+  }
+  if (active && step === 'tuto-scene3d' && page) {
+    // #09 : achevé **par le geste**, le didacticiel de la scène rend la main
+    // sur un changement d'ambiance — 1 s pour regarder le nouvel atelier
+    // s'allumer avant que la fenêtre ne recouvre la scène. « Passer » et la
+    // reprise de sauvegarde n'ont aucun spectacle à montrer : page directe.
+    if (ambianceJustShown) {
+      ambianceJustShown = false;
+      void openingTempo(AMBIANCE_TEMPO_MS).then(() => {
+        if (progress.opening !== 'tuto-scene3d' || !openingRunning()) return;
+        openTutorial(page, true);
+      });
+    } else {
+      openTutorial(page, true);
+    }
   }
   // #13 : pas d'indices tant que le guide pas à pas tient la main (un joueur
   // qui rejoue l1, script terminé, les retrouve).

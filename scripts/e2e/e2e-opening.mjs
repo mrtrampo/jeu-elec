@@ -5,7 +5,8 @@
 // — vitrines #01/#03 après une demi-seconde, montage #05 avec ses fils
 // (immédiat en mouvement réduit) tenu 1 s avant la page circuit, puis cache
 // #07 qui dérobe les fils quand la page « circuit » se ferme : la fiche
-// « But du jeu » n'arrive qu'après le cache posé + 1 s de tempo ; (3) #09
+// « But du jeu » n'arrive qu'après le cache posé + 1 s de tempo ; la fiche
+// #09 s'ouvre 1 s après le geste d'ambiance qui clôt #08 ; (3) #09
 // fermé, le relais est passé au #10 (languette comprise) et une sauvegarde
 // « done » ne rejoue rien, indices et plan revenant au joueur ; (4) une
 // sauvegarde née avant le script est « off » (indices intacts). La fin vécue
@@ -149,10 +150,14 @@ const closeTuto = async (page) => {
   await page.click('#reset-view-btn');
   ok((await coachText(page)).includes('ambiance'), '#08 geste 5 : recentré → consigne ambiance');
   await page.selectOption('#backdrop-select', 'espace');
-  // Sixième geste fait : la machine rend la main au script (#09).
+  // Sixième geste fait : la machine rend la main au script (#09). Mais la
+  // fiche attend son tour — 1 s de nouvel atelier à l'écran avant la fenêtre
+  // (arbitre auteur du 24/12/2026).
   ok((await step(page)) === 'tuto-scene3d', '#08 achevé par le geste → étape #09 (tuto-scene3d)');
+  ok(!(await tutoOpen(page)), '#09 : tempo — la fiche attend que la nouvelle ambiance se regarde');
 
   // --- 5) #09 fiche « Scène 3D » : la fermeture passe le relais au #10 -------
+  await page.waitForSelector('#tutorial-modal.open', { timeout: 8000 });
   ok((await notion(page)) === 'La scène 3D', '#09 : page « La scène 3D » ouverte');
   ok(await coachHidden(page), '#09 : bannière du didacticiel remisée');
   await closeTuto(page);
