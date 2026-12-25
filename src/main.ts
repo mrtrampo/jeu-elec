@@ -50,6 +50,7 @@ import { ACHIEVEMENTS, evaluateAchievements, normalizeEarned } from './game/achi
 import type { AchievementContext } from './game/achievements';
 import {
   OPENING_FIRST,
+  OPENING_TUTO_PAGES,
   normalizeOpening,
   openingActive,
   openingAtOrAfter,
@@ -2594,6 +2595,13 @@ let tutorialAlt = false;
  * bouton « Tutoriel » rend la bibliothèque complète (mode consultation).
  */
 let tutorialIntro = false;
+/**
+ * Pages accessibles pendant la découverte de la fanfare #06 : la trouvaille
+ * d'un seul geste vaut trois notions (« La pile », « L'ampoule », « Le
+ * circuit électrique ») — la fenêtre les parcourt toutes les trois, les
+ * autres pages restent au cadenas comme en découverte ordinaire.
+ */
+let tutorialIntroPages: ReadonlySet<string> | null = null;
 /** Auto-ouverture unique par session : réouvrir à chaque « Recommencer » serait lourd. */
 const tutorialAutoShown = new Set<string>();
 
@@ -2609,11 +2617,12 @@ function levelNumber(id: string): number {
  *  inédite, qui se retrouve donc lisible. */
 function tutorialViewable(i: number): boolean {
   const p = TUTORIAL_PAGES[i]!;
-  // En découverte (ouverture automatique), **seule la page neuve est
-  // accessible** : la fenêtre d'acquisition se lit comme une carte unique.
+  // En découverte (ouverture automatique), **seules les pages neuves sont
+  // accessibles** : la fenêtre d'acquisition se lit comme une carte unique
+  // (ou comme le trio annoncé par la fanfare #06, cf. `tutorialIntroPages`).
   // Les pages déjà présentées (et celles qui viendront) se retrouvent en
   // consultation, par le bouton « Tutoriel » de l'espace de jeu.
-  if (tutorialIntro) return i === tutorialIdx;
+  if (tutorialIntro) return tutorialIntroPages ? tutorialIntroPages.has(p.id) : i === tutorialIdx;
   // Consultation : les pages eues, rien de plus. (`i === tutorialIdx` ne fait
   // que déverrouiller la page d'atterrissage quand aucune notion n'est encore
   // eue — le joueur démarre et « But du jeu » s'affiche sans clic préalable.)
@@ -2646,7 +2655,9 @@ function renderTutorial(): void {
     chip.title = viewable
       ? p.notion
       : tutorialIntro
-        ? 'Une notion à la fois : tu retrouveras toutes tes pages avec le bouton « Tutoriel ».'
+        ? tutorialIntroPages
+          ? 'Les pages de ta découverte sont dans cette fenêtre ; la suite arrive en jouant. Tu les retrouveras toutes avec le bouton « Tutoriel ».'
+          : 'Une notion à la fois : tu retrouveras toutes tes pages avec le bouton « Tutoriel ».'
         : `Tu la découvriras en jouant le niveau ${levelNumber(p.levelId)}.`;
     chip.addEventListener('click', () => {
       tutorialIdx = i;
@@ -2749,14 +2760,16 @@ function renderTutorial(): void {
   }
   const lockedAhead = next < 0 && tutorialIdx < TUTORIAL_PAGES.length - 1;
   tutorialNote.textContent = tutorialIntro
-    ? `Nouvelle notion — page ${tutorialIdx + 1}/${TUTORIAL_PAGES.length}. Une fois cette fenêtre fermée, le bouton « Tutoriel » parcourt toutes tes pages débloquées.`
+    ? `${tutorialIntroPages ? 'Nouvelles notions' : 'Nouvelle notion'} — page ${tutorialIdx + 1}/${TUTORIAL_PAGES.length}. Une fois cette fenêtre fermée, le bouton « Tutoriel » parcourt toutes tes pages débloquées.`
     : lockedAhead
       ? `Page ${tutorialIdx + 1}/${TUTORIAL_PAGES.length} — la suite se découvre en jouant le niveau ${levelNumber(TUTORIAL_PAGES[tutorialIdx + 1]!.levelId)}.`
       : `Page ${tutorialIdx + 1} sur ${TUTORIAL_PAGES.length}.`;
 }
 
-/** Écran d'acquisition d'une notion : la page est rendue sous une carte de
- *  fanfare « Nouvelle page de tutoriel — « La pile » », avec **deux boutons,
+/** Écran d'acquisition d'une ou plusieurs notions : la page est rendue sous
+ *  une carte de fanfare « Nouvelle page de tutoriel — « La pile » » (ou
+ *  « Nouvelles pages de tutoriel » suivie de la **liste en colonne** quand
+ *  la fanfare #06 annonce trois pages d'un coup), avec **deux boutons,
  *  « Voir » et « Fermer »** : « Voir » lève le voile et laisse lire la page ;
  *  « Fermer » éteint aussi la fenêtre — la page est déjà tenue pour gagnée
  *  (poussée à l'ouverture, cf. openTutorial), le joueur repart jouer sans
@@ -2808,8 +2821,9 @@ function dismissTutorialSplash(): void {
   splash.classList.add('tutorial-splash--out');
   tutorialSplashTimer = window.setTimeout(clearTutorialSplash, 240);
 }
-function playTutorialSplash(page: TutorialPage): void {
+function playTutorialSplash(pages: TutorialPage[]): void {
   clearTutorialSplash();
+  const multi = pages.length > 1;
   const splash = document.createElement('div');
   splash.className = 'tutorial-splash';
   splash.setAttribute('aria-hidden', 'true');
@@ -2817,11 +2831,26 @@ function playTutorialSplash(page: TutorialPage): void {
   badge.className = 'tutorial-splash-badge';
   badge.textContent = '📖';
   const line = document.createElement('strong');
-  line.textContent = 'Nouvelle page de tutoriel';
-  // Le nom de la notion gagnée : la fanfare dit ce qu'on vient d'avoir.
-  const name = document.createElement('span');
-  name.className = 'tutorial-splash-page';
-  name.textContent = `« ${page.notion} »`;
+  line.textContent = multi ? 'Nouvelles pages de tutoriel' : 'Nouvelle page de tutoriel';
+  // Le ou les noms des notions gagnées : la fanfare dit ce qu'on vient d'avoir.
+  // En multi (#06), la liste s'empile en colonne, dans l'ordre de lecture.
+  let nameBlock: HTMLElement;
+  if (multi) {
+    const list = document.createElement('div');
+    list.className = 'tutorial-splash-list';
+    for (const p of pages) {
+      const item = document.createElement('span');
+      item.className = 'tutorial-splash-page';
+      item.textContent = `« ${p.notion} »`;
+      list.appendChild(item);
+    }
+    nameBlock = list;
+  } else {
+    const name = document.createElement('span');
+    name.className = 'tutorial-splash-page';
+    name.textContent = `« ${pages[0]!.notion} »`;
+    nameBlock = name;
+  }
   // Deux sorties explicites : lire maintenant, ou repartir sans lire — la
   // page est déjà gagnée, « Fermer » ne punit personne.
   const actions = document.createElement('div');
@@ -2839,8 +2868,10 @@ function playTutorialSplash(page: TutorialPage): void {
   actions.append(voir, fermer);
   const hint = document.createElement('span');
   hint.className = 'tutorial-splash-hint';
-  hint.textContent = 'tu la retrouveras quand tu veux dans le tutoriel';
-  splash.append(badge, line, name, actions, hint);
+  hint.textContent = multi
+    ? 'tu les retrouveras quand tu veux dans le tutoriel'
+    : 'tu la retrouveras quand tu veux dans le tutoriel';
+  splash.append(badge, line, nameBlock, actions, hint);
   splash.addEventListener('click', splashCardClick);
   // « Voir » vaut aussi sur le fond sombre, hors de la fenêtre : un clic
   // (de confiance) hors de la carte lève le voile sans rien d'autre.
@@ -2856,12 +2887,15 @@ function playTutorialSplash(page: TutorialPage): void {
  * la réussite d'un niveau pourvoyeur. En mode découverte (`intro`,
  * auto-ouverture au premier passage sur un niveau pourvoyeur), **seule la
  * page neuve est accessible** : elle est annoncée par l'écran d'acquisition
- * (cf. playTutorialSplash), tout le reste derrière son cadenas.
+ * (cf. playTutorialSplash), tout le reste derrière son cadenas. Exception :
+ * la fanfare #06 passe `introPages` — trois notions gagnées d'un coup, la
+ * fenêtre les parcourt toutes les trois et la fanfare en donne la liste.
  */
-function openTutorial(pageId?: string, intro = false): void {
+function openTutorial(pageId?: string, intro = false, introPages?: readonly string[]): void {
   tutorialIntro = intro;
+  tutorialIntroPages = intro && introPages ? new Set(introPages) : null;
   tutorialAlt = false;
-  let isNew = false;
+  let splashPages: TutorialPage[] | null = null;
   const wanted = pageId ? TUTORIAL_PAGES.findIndex((p) => p.id === pageId) : -1;
   if (wanted >= 0) {
     tutorialIdx = wanted;
@@ -2869,10 +2903,15 @@ function openTutorial(pageId?: string, intro = false): void {
     // neuve en découverte la tient pour « vue » — la consultation la
     // retrouve sans attendre que le niveau soit gagné.
     const opened = TUTORIAL_PAGES[tutorialIdx]!;
-    isNew = intro && !progress.tutorial.includes(opened.id);
-    if (isNew) {
-      progress.tutorial.push(opened.id);
+    const freshIds = intro
+      ? (introPages ?? [opened.id]).filter((id) => !progress.tutorial.includes(id))
+      : [];
+    if (freshIds.length) {
+      for (const id of freshIds) progress.tutorial.push(id);
       saveProgress();
+      splashPages = (introPages ?? [opened.id])
+        .map((id) => TUTORIAL_PAGES.find((p) => p.id === id))
+        .filter((p): p is TutorialPage => !!p);
     }
   } else {
     // Par défaut : la dernière page débloquée (la plus récente des notions vues).
@@ -2885,10 +2924,11 @@ function openTutorial(pageId?: string, intro = false): void {
   renderTutorial();
   tutorialModal.classList.add('open');
   tutorialModal.setAttribute('aria-hidden', 'false');
-  // Acquisition d'une notion : un écran de fanfare l'annonce avant la page.
-  // « prefers-reduced-motion » : pas de fanfare, la page arrive directement.
-  if (isNew && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    playTutorialSplash(TUTORIAL_PAGES[tutorialIdx]!);
+  // Acquisition d'une ou plusieurs notions : un écran de fanfare l'annonce
+  // avant la page. « prefers-reduced-motion » : pas de fanfare, la page
+  // arrive directement.
+  if (splashPages && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    playTutorialSplash(splashPages);
   } else {
     clearTutorialSplash();
   }
@@ -3159,12 +3199,18 @@ function applyOpeningStage(opts: { panelReturn?: boolean } = {}): void {
     }, 500);
   }
   const page = active ? openingTutorialPage(step) : null;
-  if (page && step !== 'tuto-objectif' && step !== 'tuto-scene3d') openTutorial(page, true);
+  if (page && step !== 'tuto-objectif' && step !== 'tuto-scene3d') {
+    // #06 : la fanfare annonce trois notions d'un coup et la fenêtre les
+    // parcourt — les autres pages restent au cadenas pendant la découverte.
+    if (step === 'tuto-pages') openTutorial(page, true, OPENING_TUTO_PAGES);
+    else openTutorial(page, true);
+  }
   const links = currentLevel().links.map(([a, b]) => [a, b] as [string, string]);
   if (active && step === 'montage') {
-    // #05 : le montage assemble planche et pièces, puis trace les fils — le
-    // circuit se découvre déjà câblé. Puis **1 s de plan fixe** avant la page
-    // « circuit » : le temps de voir le circuit né avant qu'on ne le lise.
+    // #05 : le montage assemble planche et pièces, puis trace les fils — les
+    // deux trouvailles ne font plus qu'un circuit, déjà câblé. Puis **1 s de
+    // plan fixe** avant la fanfare #06 : le temps de voir le circuit né avant
+    // qu'on ne le lise.
     void scene
       ?.playMontage(MONTAGE_MS, links)
       .then(() => openingTempo(MONTAGE_TEMPO_MS))
@@ -3174,9 +3220,10 @@ function applyOpeningStage(opts: { panelReturn?: boolean } = {}): void {
         openingFeed('montage-done');
       });
   }
-  if (active && step === 'tuto-circuit') {
-    // Reprise de sauvegarde en plein #06 : la page se rouvre sur un circuit
-    // qui ne doit pas avoir perdu ses fils (idempotent en parcours normal).
+  if (active && step === 'tuto-pages') {
+    // Reprise de sauvegarde en plein #06 : la fanfare et ses pages se rouvrent
+    // sur un circuit qui ne doit pas avoir perdu ses fils (idempotent en
+    // parcours normal).
     scene?.showOpeningWires(links);
   }
   if (active && step === 'tuto-objectif') {

@@ -2,9 +2,11 @@
 // B–D) : (1) à la première ouverture, la machine démarre à #01 (vitrine de la
 // pile, plateau rangé, panneau replié, indices remisés, ancien coach
 // neutralisé) ; (2) chaque étape ne démarre qu'à la fermeture de la précédente
-// — vitrines #01/#03 après une demi-seconde, montage #05 avec ses fils
-// (immédiat en mouvement réduit) tenu 1 s avant la page circuit, puis cache
-// #07 qui dérobe les fils quand la page « circuit » se ferme : la fiche
+// — les deux vitrines #01/#03 se suivent sans page lue interposée (arbitre du
+// 25/12/2026), le montage #05 assemble les deux trouvailles en un circuit câblé
+// (immédiat en mouvement réduit) tenu 1 s, puis la fanfare #06 ouvre la fenêtre
+// sur les trois pages parcourables (« La pile », « L'ampoule », « Le circuit
+// électrique ») ; à sa fermeture, le cache #07 dérobe les fils : la fiche
 // « But du jeu » n'arrive qu'après le cache posé + 1 s de tempo ; la fiche
 // #09 s'ouvre 1 s après le geste d'ambiance qui clôt #08 ; (3) #09
 // fermé, le relais est passé au #10 (bandeau replié + bouton de repli
@@ -101,7 +103,7 @@ const trayVisible = (page) =>
   page.evaluate(() => !!window.__scene?.children.find((o) => o.name === 'tray')?.visible);
 // Fermer la fenêtre : soit elle reste fermée (étape vitrine), soit la machine
 // enchaîne (mouvement réduit : le montage #05 se pose dans la même tâche JS
-// que la fermeture, puis 1 s de tempo avant que la page #06 n'arrive).
+// que la fermeture des vitrines, puis 1 s de tempo avant la fanfare #06).
 const closeTuto = async (page) => {
   const before = await page.evaluate(() => window.__opening());
   await page.click('#tutorial-close');
@@ -130,39 +132,42 @@ const closeTuto = async (page) => {
   ok((await vitrineTitle(page)).includes('pile'), '#01 : titre « Vous avez trouvé une pile »');
   ok(!(await tutoOpen(page)), 'jamais deux pédagogies : pas de fenêtre tuto sur la vitrine');
 
-  // --- 2) #02 : page « La pile », à la fermeture de la vitrine ------------------
+// --- 2) #03 : vitrine « ampoule », la 2ᵉ trouvaille suit la 1ʳᵉ sans lire ----
   const openingWires = (p) => p.evaluate(() => window.__openingWires());
   await page.click('#vitrine-continue');
-  await page.waitForFunction(
-    () => window.__opening() === 'tuto-pile' && document.getElementById('tutorial-modal').classList.contains('open'),
-    null,
-    { timeout: 8000 },
-  );
-  ok((await notion(page)) === 'La pile', '#02 : page « La pile » ouverte');
-
-  // --- 3) #03 → #04 → #05 → #06 → #07 ---------------------------------------
-  await closeTuto(page);
-  ok((await step(page)) === 'vitrine-ampoule', 'fermeture #02 → étape #03 (vitrine-ampoule)');
+  await page.waitForFunction(() => window.__opening() === 'vitrine-ampoule', null, { timeout: 8000 });
   await page.waitForTimeout(700);
   ok(await vitrineVisible(page) && (await vitrineTitle(page)).includes('ampoule'), '#03 : vitrine « ampoule »');
+  ok(!(await tutoOpen(page)), '#03 : aucune page lue entre les deux trouvailles');
+  ok(!(await trayVisible(page)), '#03 : plateau toujours rangé — la table ne porte que la vitrine');
+
+  // --- 3) #05 assemblage → #06 fanfare (trois pages) → #07 -------------------
   await page.click('#vitrine-continue');
-  ok((await step(page)) === 'tuto-ampoule', 'fermeture #03 → étape #04 (tuto-ampoule)');
-  ok(await notion(page) === 'L’ampoule', '#04 : page « L’ampoule » ouverte');
-  await closeTuto(page);
   // Tempo #05 (1 s d'arbitre du 24/12/2026) : en mouvement réduit le montage
-  // est déjà posé, mais la page #06 doit attendre — le circuit fraîchement
+  // est déjà posé, mais la fanfare #06 doit attendre — le circuit fraîchement
   // câblé se regarde avant de se lire.
   const montageHold = await page.evaluate(() => ({
     step: window.__opening(),
     modal: document.getElementById('tutorial-modal').classList.contains('open'),
     wires: window.__openingWires(),
   }));
-  ok(montageHold.step === 'montage' && !montageHold.modal, '#05 : tempo — la page circuit n’écrase pas le montage');
+  ok(montageHold.step === 'montage' && !montageHold.modal, '#05 : tempo — la fanfare n’écrase pas le montage');
   ok(montageHold.wires, '#05 : tempo sur le circuit câblé, fils en place');
-  await page.waitForFunction(() => window.__opening() === 'tuto-circuit', null, { timeout: 8000 });
-  ok(await notion(page) === 'Le circuit électrique', '#06 : page « Le circuit électrique » ouverte');
+  await page.waitForFunction(() => window.__opening() === 'tuto-pages', null, { timeout: 8000 });
+  ok((await notion(page)) === 'La pile', '#06 : la fenêtre s’ouvre sur « La pile », première de la liste');
   ok(await openingWires(page), '#05-#06 : le montage a posé les fils, visibles sous la page');
   ok(await trayVisible(page), '#06 : le boîtier monté est bien en scène');
+  // La fanfare annonce trois notions : la fenêtre les parcourt toutes les
+  // trois (« Suivant » emporte le joueur de page en page, plus de cadenas).
+  await page.click('#tutorial-next');
+  ok((await notion(page)) === 'L’ampoule', '#06 : « Suivant » → « L’ampoule »');
+  await page.click('#tutorial-next');
+  ok((await notion(page)) === 'Le circuit électrique', '#06 : « Suivant » → « Le circuit électrique »');
+  // Les trois notions sont gagnées dès l'ouverture de la fenêtre (fermer ne
+  // punit personne : la consultation les retrouvera toutes).
+  const storedTuto = await page.evaluate(() => JSON.parse(localStorage.getItem('jeu-elec.v1')).tutorial);
+  ok(['pile', 'lampe', 'circuit'].every((id) => storedTuto.includes(id)),
+    '#06 : les trois pages sont tenues pour vues dès l’ouverture');
   await closeTuto(page);
   // #07 : la machine prend l'étape et pose le cache (muet en mouvement
   // réduit) — mais la fiche « But du jeu » attend son tour : rien ne doit
@@ -306,9 +311,9 @@ const closeTuto = async (page) => {
     (await page.evaluate(() => window.__openingFeed('tutorial-closed'))) === 'vitrine-pile',
     'tutorial-closed hors étape : rien ne se passe',
   );
-  ok((await page.evaluate(() => window.__openingFeed('vitrine-closed'))) === 'tuto-pile', 'événement attendu : on avance');
+  ok((await page.evaluate(() => window.__openingFeed('vitrine-closed'))) === 'vitrine-ampoule', 'événement attendu : on avance');
   ok(
-    (await page.evaluate(() => window.__openingFeed('montage-done'))) === 'tuto-pile',
+    (await page.evaluate(() => window.__openingFeed('montage-done'))) === 'vitrine-ampoule',
     'montage-done hors étape : rien ne se passe',
   );
   await page.close();

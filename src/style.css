@@ -2869,6 +2869,19 @@ html[data-mini='pocket'] #tools-palette .tool-icon {
   animation: splash-name 1.5s ease-out;
 }
 
+/* Fanfare #06 : trois notions gagnées d'un coup, la liste s'empile en
+   colonne (lisibilité d'abord : chaque page reste un cran du titre). */
+.tutorial-splash-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: center;
+}
+
+.tutorial-splash-list .tutorial-splash-page {
+  font-size: 21px;
+}
+
 @keyframes splash-name {
   0%,
   32% {

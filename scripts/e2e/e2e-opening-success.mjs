@@ -20,12 +20,12 @@ await page.waitForFunction(() => typeof window.__opening === 'function', null, {
 await page.evaluate(() => localStorage.clear());
 await page.reload({ waitUntil: 'load' });
 await page.waitForFunction(() => typeof window.__opening === 'function', null, { timeout: 20000 });
-// Le joueur ferme vitrine, tuto, vitrine, tuto → arrive au montage, qu'il
-// laisse se poser (mouvement réduit) → page circuit #06.
-for (const ev of ['vitrine-closed', 'tutorial-closed', 'vitrine-closed', 'tutorial-closed', 'montage-done']) {
+// Le joueur ferme les deux vitrines d'affilée → arrive au montage, qu'il
+// laisse se poser (mouvement réduit) → fanfare #06 (les trois pages).
+for (const ev of ['vitrine-closed', 'vitrine-closed', 'montage-done']) {
   await page.evaluate((e) => window.__openingFeed(e), ev);
 }
-ok((await page.evaluate(() => window.__opening())) === 'tuto-circuit', 'script avancé jusqu’à #06 (fenêtre ouverte, étapes actives)');
+ok((await page.evaluate(() => window.__opening())) === 'tuto-pages', 'script avancé jusqu’à #06 (fenêtre ouverte, étapes actives)');
 // Il ne ferme PAS la fenêtre : il trace et valide le bon schéma par-dessus.
 const sol = await page.evaluate(async () => (await fetch('/tests/fixtures/wire-targets.json').then((r) => r.json()))['l1'].solution);
 await page.evaluate((b) => window.__setBoard(b), sol);

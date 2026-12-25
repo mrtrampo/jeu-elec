@@ -209,11 +209,18 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   plateau rangé (#00), vitrines 3D « objet trouvé » (#01/#03, socle
   de laiton au centre, `showOpeningVitrine`, seul sujet du cadrage ; la vitrine
   de la pile **ouvre** le script, ½ s après le plateau rangé — arbitre auteur
-  du 23/12/2026, la trouvaille avant la page lue), pages du tutoriel
-  enchaînées (#02/#04/#06/#07/#09, ouverture en mode découverte), montage du
-  premier circuit **avec ses fils** (#05, `playMontage(MONTAGE_MS, links)` :
+  du 23/12/2026, la trouvaille avant la page lue ; les **deux vitrines se
+  suivent sans page lue interposée** — arbitre du 25/12/2026), montage du
+  premier circuit **avec ses fils** (#05, les deux trouvailles s'assemblent,
+  `playMontage(MONTAGE_MS, links)` :
   planche, pièces, puis tracé des fils dans le dernier tiers), **tenu 1 s de
-  plan fixe** (`MONTAGE_TEMPO_MS`) avant la page « circuit » ; à la fermeture
+  plan fixe** (`MONTAGE_TEMPO_MS`) avant la **fanfare #06** — les anciennes
+  pages #02/#04/#06 sont fondues dans ce moment : `playTutorialSplash` en
+  variante **multi-pages** (liste en colonne des trois notions, étape
+  `tuto-pages`) et `openTutorial(page, true, OPENING_TUTO_PAGES)` fait
+  parcourir les trois pages (`pile`, `lampe`, `circuit`) dans la fenêtre,
+  toutes trois poussées à `progress.tutorial` dès l'ouverture
+  (`tutorialIntroPages` tient le cadenas en dehors du trio) ; à la fermeture
   de celle-ci, **cache** qui recouvre le circuit et dérobe les fils de
   preview (`closeOpeningWires`, `CACHE_MS`), **posé + 1 s de silence**
   (`CACHE_TEMPO_MS`) avant que la fiche « But du jeu » (#07) se débloque —

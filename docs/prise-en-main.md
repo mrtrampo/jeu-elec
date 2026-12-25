@@ -87,6 +87,11 @@ sauver l'élève seul.
 > Les didacticiels guidés (#08, #10, #16) gardent un bouton **« Passer »** :
 > après un skip, une **ligne d'objectif** reste affichée tant que l'étape
 > n'est pas faite, et le filet § 5 peut prendre le relais.
+>
+> **Réorganisation du 25/12/2026 (numérotation stable)** : les deux trouvailles
+> (#01, #03) se suivent **sans page lue interposée** ; les pages « La pile »
+> et « L'ampoule » (#02, #04) sont **fondues dans la fanfare #06**, qui
+> annonce les trois notions d'un coup et les fait parcourir dans la fenêtre.
 
 - **#00 — Ouverture à vide.** La scène 3D est vide, le panneau de tracé est
   replié.
@@ -96,25 +101,31 @@ sauver l'élève seul.
   peut la faire bouger ; mise en valeur dans le même esprit que les badges de
   réussite. *(Arbitre auteur du 23/12/2026 : le jeu s'ouvre sur la trouvaille,
   pas sur une page lue — la fiche « But du jeu » ne vient qu'après.)*
-- **#02 — Tuto « La pile ».** À la fermeture de la vitrine, ouverture de la
-  page tuto sur la pile (déjà existante).
+- **#02 — (fondu le 25/12/2026)** La page « La pile » ne s'ouvre plus seule :
+  elle est la première des trois pages annoncées par la fanfare #06.
 - **#03 — Découverte de l'ampoule 1.** Animation **« Vous avez trouvé une
   ampoule »** : introduction de l'ampoule comme nouvel élément de circuit.
-- **#04 — Tuto « L'ampoule ».** Ouverture de la page tuto sur l'ampoule
-  (déjà existante).
+  La 2ᵉ trouvaille **suit la 1ʳᵉ immédiatement**, sans page lue entre les
+  deux (arbitre du 25/12/2026).
+- **#04 — (fondu le 25/12/2026)** La page « L'ampoule » rejoint la fanfare #06.
 - **#05 — Découverte du premier circuit.** En **4 secondes**, la **planche de
   bois taillée au circuit** (trou percé par pièce) apparaît dans la scène 3D,
   la pile et l'ampoule viennent se loger dans leurs trousses pour constituer
   le 1ᵉʳ circuit du jeu, **puis les fils électriques se tracent à la surface
-  du bois** : le circuit se découvre déjà câblé, **planche ouverte** (le
-  couvercle n'existe pas encore à ce stade du spectacle). Une fois
-  l'animation terminée, **1 seconde de plan fixe** laisse voir le circuit né
-  avant que la page tuto n'arrive. *(Arbitre auteur du 24/12/2026 : un
-  spectacle se regarde, il ne s'écrase pas.)*
-- **#06 — Tuto « Circuit électrique ».** Affichage de la page tuto du circuit
-  électrique (déjà existante), sur le circuit monté **et câblé** (les fils
-  restent visibles sous la page).
-- **#07 — Cache et tuto « But du jeu ».** À la fermeture de la page circuit,
+  du bois** : les deux trouvailles ne font plus qu'un circuit, **planche
+  ouverte** (le couvercle n'existe pas encore à ce stade du spectacle). Une
+  fois l'animation terminée, **1 seconde de plan fixe** laisse voir le
+  circuit né avant que la fanfare n'arrive. *(Arbitre auteur du 24/12/2026 :
+  un spectacle se regarde, il ne s'écrase pas.)*
+- **#06 — Fanfare « Nouvelles pages de tutoriel ».** L'écran d'acquisition
+  annonce les **trois notions gagnées d'un coup**, listées **en colonne**
+  (« La pile », « L'ampoule », « Le circuit électrique »), sur le circuit
+  monté **et câblé** (les fils restent visibles sous la fenêtre). « Voir »
+  lève le voile et la fenêtre les **parcourt toutes les trois** ; les trois
+  pages sont tenues pour vues dès l'ouverture. *(Arbitre du 25/12/2026 : la
+  trouvaille d'un seul geste vaut trois notions — lecture groupée après le
+  spectacle, pas trois allers-retours page ↔ vitrine.)*
+- **#07 — Cache et tuto « But du jeu ».** À la fermeture des pages lues,
   le **couvercle de bois descend sur la planche** et dérobe le câblage aux
   regards — il ne reste que les pièces dépassant par leurs trous ; les fils
   de preview s'évanouissent à l'atterrissage. Le couvercle, lui, **reste
@@ -242,7 +253,8 @@ sauver l'élève seul.
 |---|---|---|
 | #00 | Scène sans planche, panneau replié au 1ᵉʳ lancement | **à créer** (`buildScene`, `wireCollapse`) |
 | #01 #03 #17 #22 | Vitrine interactive 3D d'un objet (« Vous avez trouvé… ») | **à créer** — esprit `#prize-overlay`, réplique `models.ts` manipulable ; remplace la planche clouée + vol caméra pour les débuts de partie |
-| #02 #04 #06 #18 #20 #23 | Pages `pile`, `lampe`, `circuit`, `serie`, `derivation`, `interrupteur` | **existantes** |
+| #06 | Fanfare « Nouvelles pages de tutoriel » : liste en colonne de `pile`, `lampe`, `circuit`, parcourables dans la fenêtre (fonction de #02/#04, fondus le 25/12/2026) | **existante** (`playTutorialSplash`, variante multi-pages) |
+| #18 #20 #23 | Pages `serie`, `derivation`, `interrupteur` | **existantes** |
 | #05 | Animation de montage ~4 s sur **planche taillée au circuit** (trou par pièce), puis pile + ampoule dans leurs trousses, **puis les fils** tracés sur le bois | **existante** (`scene3d.playMontage`, `sealLayout`) |
 | #07 | Page tuto « But du jeu » + **couvercle de bois descendant sur la planche** (les fils de preview disparaissent, le couvercle reste posé : c'est la boîte du jeu) | page **existante** (`pages.ts`) ; couvercle **existant** (`scene3d.closeOpeningWires` → `placeCover`) |
 | #08 | Didacticiel scène 3D (6 gestes) | **séquence à réécrire** (`coach.ts`) ; cibles existantes : orbite, molette/pincement, clic ampoule, `#reset-view-btn`, `#backdrop-select` ; surbrillance `coach-target` |

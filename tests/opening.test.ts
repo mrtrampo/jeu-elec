@@ -1,10 +1,13 @@
 // Machine à étapes du script d'ouverture (docs/prise-en-main.md § 4) : le
 // parcours canonique #01→#13 se joue dans l'ordre, un événement mal placé ne
 // fait jamais avancer le script, et les pages/objets que chaque étape réclame
-// existent réellement (pages du tutoriel, kinds de vitrine).
+// existent réellement (pages du tutoriel, kinds de vitrine). Ordre de l'arbitre
+// du 25/12/2026 : les deux trouvailles d'affilée, l'assemblage, puis la
+// fanfare #06 qui annonce les trois pages en colonne.
 import { describe, expect, it } from 'vitest';
 import {
   OPENING_FIRST,
+  OPENING_TUTO_PAGES,
   normalizeOpening,
   openingActive,
   openingAtOrAfter,
@@ -20,11 +23,9 @@ import { TUTORIAL_PAGES } from '../src/tutorial/pages';
 /** Ordre canonique du scénario, du premier écran jusqu'à la fin du script. */
 const PATH: readonly OpeningStep[] = [
   'vitrine-pile',
-  'tuto-pile',
   'vitrine-ampoule',
-  'tuto-ampoule',
   'montage',
-  'tuto-circuit',
+  'tuto-pages',
   'tuto-objectif',
   'didac-scene',
   'tuto-scene3d',
@@ -41,12 +42,10 @@ describe('script d’ouverture : machine à étapes', () => {
 
   it('le parcours canonique complet se joue étape par étape', () => {
     const script: Array<[OpeningStep, OpeningEvent]> = [
-      ['vitrine-pile', 'vitrine-closed'], // #01 fermée → page « La pile »
-      ['tuto-pile', 'tutorial-closed'], // #02 fermée → vitrine ampoule
-      ['vitrine-ampoule', 'vitrine-closed'], // #03 fermée → page « L'ampoule »
-      ['tuto-ampoule', 'tutorial-closed'], // #04 fermée → montage (avec fils)
-      ['montage', 'montage-done'], // #05 joué → tuto circuit, circuit câblé
-      ['tuto-circuit', 'tutorial-closed'], // #06 fermée → cache + but du jeu
+      ['vitrine-pile', 'vitrine-closed'], // #01 fermée → vitrine ampoule (trouvailles d'affilée)
+      ['vitrine-ampoule', 'vitrine-closed'], // #03 fermée → montage (les deux s'assemblent)
+      ['montage', 'montage-done'], // #05 joué → fanfare #06, circuit câblé en scène
+      ['tuto-pages', 'tutorial-closed'], // #06 fermée → cache + but du jeu
       ['tuto-objectif', 'tutorial-closed'], // #07 fermée → didacticiel scène
       ['didac-scene', 'didac-done'], // #08 fini (gestes ou passe) → tuto scène 3D
       ['tuto-scene3d', 'tutorial-closed'], // #09 fermée → didacticiel schéma
@@ -73,14 +72,16 @@ describe('script d’ouverture : machine à étapes', () => {
     expect(openingNext('tuto-objectif', 'vitrine-closed')).toBe('tuto-objectif');
     expect(openingNext('tuto-objectif', 'montage-done')).toBe('tuto-objectif');
     expect(openingNext('vitrine-pile', 'tutorial-closed')).toBe('vitrine-pile');
+    expect(openingNext('vitrine-ampoule', 'tutorial-closed')).toBe('vitrine-ampoule');
     expect(openingNext('montage', 'tutorial-closed')).toBe('montage');
-    expect(openingNext('tuto-circuit', 'vitrine-closed')).toBe('tuto-circuit');
+    expect(openingNext('montage', 'vitrine-closed')).toBe('montage');
+    expect(openingNext('tuto-pages', 'vitrine-closed')).toBe('tuto-pages');
     // #08 et #10 n'écoutent que la fin (ou le passe) de leur didacticiel
-    // guidé, jamais une fermeture de fenêtre parasite ; #09 et #11 n'écoutent
-    // que cette fermeture ; #13 (golden) n'écoute aucun événement — seule la
-    // réussite du niveau clôt le script.
+    // guidé, jamais une fermeture de fenêtre parasite ; #06, #09 et #11
+    // n'écoutent que cette fermeture ; #13 (golden) n'écoute aucun événement —
+    // seule la réussite du niveau clôt le script.
     expect(openingNext('didac-scene', 'tutorial-closed')).toBe('didac-scene');
-    expect(openingNext('tuto-circuit', 'didac-done')).toBe('tuto-circuit');
+    expect(openingNext('tuto-pages', 'didac-done')).toBe('tuto-pages');
     expect(openingNext('tuto-scene3d', 'didac-done')).toBe('tuto-scene3d');
     expect(openingNext('didac-schema', 'tutorial-closed')).toBe('didac-schema');
     expect(openingNext('tuto-schema', 'didac-done')).toBe('tuto-schema');
@@ -97,7 +98,7 @@ describe('script d’ouverture : machine à étapes', () => {
     for (const s of PATH.slice(0, -1)) expect(openingActive(s)).toBe(true);
   });
 
-  it('les objets en vitrine collent aux étapes #01 et #03', () => {
+  it('les objets en vitrine collent aux deux trouvailles #01 et #03', () => {
     expect(openingVitrineKind('vitrine-pile')).toBe('battery');
     expect(openingVitrineKind('vitrine-ampoule')).toBe('lamp');
     for (const s of PATH) {
@@ -116,15 +117,28 @@ describe('script d’ouverture : machine à étapes', () => {
       expect(p!.levelId, page).toBe('l1');
       pages.push(page);
     }
-    // pile (#02), ampoule (#04), circuit (#06), objectif (#07 — la fiche « But
-    // du jeu » se débloque sur le circuit recouvert de son cache), scène 3D
-    // (#09), schéma (#11).
-    expect(pages).toEqual(['pile', 'lampe', 'circuit', 'objectif', 'scene3d', 'schema']);
+    // fanfare #06 (atterrissage sur « La pile »), objectif (#07 — la fiche
+    // « But du jeu » se débloque sur le circuit recouvert de son cache),
+    // scène 3D (#09), schéma (#11).
+    expect(pages).toEqual(['pile', 'objectif', 'scene3d', 'schema']);
     expect(openingTutorialPage('montage')).toBeNull();
     expect(openingTutorialPage('didac-scene')).toBeNull();
     expect(openingTutorialPage('didac-schema')).toBeNull();
     expect(openingTutorialPage('golden')).toBeNull();
     expect(openingTutorialPage('off')).toBeNull();
+  });
+
+  it('la fanfare #06 annonce les trois notions de la trouvaille, dans l’ordre', () => {
+    // « La pile », « L'ampoule », « Le circuit électrique » : les trois pages
+    // lues d'un trait après l'assemblage (arbitre du 25/12/2026).
+    expect(OPENING_TUTO_PAGES).toEqual(['pile', 'lampe', 'circuit']);
+    for (const id of OPENING_TUTO_PAGES) {
+      const p = TUTORIAL_PAGES.find((x) => x.id === id);
+      expect(p, `page ${id} inconnue`).toBeDefined();
+      expect(p!.levelId, id).toBe('l1');
+    }
+    // La fenêtre de la fanfare atterrit sur la première de la liste.
+    expect(openingTutorialPage('tuto-pages')).toBe(OPENING_TUTO_PAGES[0]);
   });
 
   it('l’ordre du scénario répond à la question « à partir de telle étape ? »', () => {
@@ -135,15 +149,18 @@ describe('script d’ouverture : machine à étapes', () => {
     expect(openingAtOrAfter('golden', 'didac-schema')).toBe(true);
     // Et jamais pour une sauvegarde née avant le script.
     expect(openingAtOrAfter('off', 'didac-schema')).toBe(false);
+    // Les trouvailles précèdent l'assemblage, qui précède la lecture.
+    expect(openingAtOrAfter('vitrine-ampoule', 'montage')).toBe(false);
+    expect(openingAtOrAfter('tuto-pages', 'montage')).toBe(true);
   });
 
-  it('la fiche « But du jeu » ne se débloque qu’à la fermeture de la page circuit', () => {
+  it('la fiche « But du jeu » ne se débloque qu’à la fermeture des pages lues', () => {
     // Arbitre auteur du 23/12/2026 : le but (« tracer le schéma de ce que tu
     // as vu ») se pose au moment où le circuit câblé se recouvre de son cache,
     // jamais avant la découverte du circuit.
-    expect(openingNext('tuto-circuit', 'tutorial-closed')).toBe('tuto-objectif');
+    expect(openingNext('tuto-pages', 'tutorial-closed')).toBe('tuto-objectif');
     expect(openingTutorialPage('tuto-objectif')).toBe('objectif');
-    expect(openingAtOrAfter('tuto-objectif', 'tuto-circuit')).toBe(true);
+    expect(openingAtOrAfter('tuto-objectif', 'tuto-pages')).toBe(true);
   });
 
   it('normalizeOpening n’accepte que des étapes connues', () => {
@@ -151,6 +168,15 @@ describe('script d’ouverture : machine à étapes', () => {
     expect(normalizeOpening('tuto-inconnu')).toBeUndefined();
     expect(normalizeOpening(undefined)).toBeUndefined();
     expect(normalizeOpening(42)).toBeUndefined();
+  });
+
+  it('les sauvegardes arrêtées aux étapes fusionnées reprennent chez leur voisine', () => {
+    // Réorganisation du 25/12/2026 : #02/#04/#06 n'existent plus — une
+    // sauvegarde arrêtée dessus reprend à l'étape suivante du nouvel ordre,
+    // sans jamais revenir en arrière (pas de trouvaille rejouée).
+    expect(normalizeOpening('tuto-pile')).toBe('vitrine-ampoule');
+    expect(normalizeOpening('tuto-ampoule')).toBe('montage');
+    expect(normalizeOpening('tuto-circuit')).toBe('tuto-pages');
   });
 });
 

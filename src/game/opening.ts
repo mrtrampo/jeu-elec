@@ -6,18 +6,23 @@
  * en même temps.
  *
  * Étapes réalisées ici (tronçon B) : #01 vitrine de la pile (dès ½ seconde
- * après l'entrée sur le plateau rangé), #02 tutoriel « La pile », #03 vitrine
- * de l'ampoule, #04 tutoriel « L'ampoule », #05 montage du premier circuit
- * (planche, pièces, puis fils), #06 tutoriel « Circuit électrique », #07
- * cache des fils + tutoriel « But du jeu », #08 didacticiel guidé scène 3D
- * (les six commandes, voir coach.ts) et #09 tutoriel « Scène 3D ». Le
- * didacticiel schéma #10+ prolonge `tuto-scene3d` (tronçons D-E).
+ * après l'entrée sur le plateau rangé), #03 vitrine de l'ampoule, #05 montage
+ * du premier circuit — les deux trouvailles s'assemblent (planche, pièces,
+ * puis fils) —, #06 fanfare « Nouvelles pages de tutoriel » : la liste des
+ * trois notions vues, posée en colonne (« La pile », « L'ampoule », « Le
+ * circuit électrique ») et lisible dans la fenêtre, #07 cache des fils +
+ * tutoriel « But du jeu », #08 didacticiel guidé scène 3D (les six commandes,
+ * voir coach.ts) et #09 tutoriel « Scène 3D ». Le didacticiel schéma #10+
+ * prolonge `tuto-scene3d` (tronçons D-E).
  *
- * Ordre décidé par l'auteur (arbitres des 23/12/2026) : le jeu s'ouvre sur
- * la TROUVAILLE (la pile sur son socle), pas sur une page lue ; et le « But du
- * jeu » n'arrive qu'au moment où le circuit tout câblé se recouvre de son
- * cache — le but (« tracer le schéma de ce que tu as vu ») se pose juste
- * avant de devoir le faire.
+ * Ordre décidé par l'auteur (arbitre du 25/12/2026) : les DEUX trouvailles
+ * d'abord (pile puis ampoule, sans page lue interposée), puis l'assemblage
+ * des deux en un circuit (#05), puis la lecture groupée — la fanfare #06
+ * annonce les trois pages et la fenêtre les fait parcourir (les anciennes
+ * étapes #02/#04/#06, une page chacune, sont fusionnées dans ce moment).
+ * Le « But du jeu » n'arrive qu'au moment où le circuit tout câblé se
+ * recouvre de son cache — le but (« tracer le schéma de ce que tu as vu »)
+ * se pose juste avant de devoir le faire.
  *
  * Les niveaux 2-4 (#17-#24, tronçon F) ne sont pas des étapes de la machine :
  * `progress.opening` s'arrête à `done` (réussite du niveau 1). Les vitrines
@@ -33,16 +38,16 @@ export type OpeningStep =
   | 'off'
   /** #01 — vitrine 3D « Vous avez trouvé une pile » : la première étape. */
   | 'vitrine-pile'
-  /** #02 — page « La pile ». */
-  | 'tuto-pile'
-  /** #03 — vitrine 3D « Vous avez trouvé une ampoule ». */
+  /** #03 — vitrine 3D « Vous avez trouvé une ampoule » : la 2ᵉ trouvaille
+   *  suit la première sans page lue interposée (arbitre du 25/12/2026). */
   | 'vitrine-ampoule'
-  /** #04 — page « L'ampoule ». */
-  | 'tuto-ampoule'
-  /** #05 — animation de montage (planche, pile + ampoule, puis les fils). */
+  /** #05 — animation de montage : les deux trouvailles s'assemblent en un
+   *  circuit (planche, pile + ampoule, puis les fils). */
   | 'montage'
-  /** #06 — page « Le circuit électrique », sur le circuit câblé. */
-  | 'tuto-circuit'
+  /** #06 — fanfare « Nouvelles pages de tutoriel » : la liste en colonne des
+   *  trois notions montrées (cf. `OPENING_TUTO_PAGES`), lisibles dans la
+   *  fenêtre, sur le circuit assemblé et câblé. */
+  | 'tuto-pages'
   /** #07 — le cache recouvre les fils ; page « But du jeu ». */
   | 'tuto-objectif'
   /** #08 — didacticiel guidé scène 3D : six gestes vécus (coach.ts). */
@@ -64,11 +69,9 @@ export const OPENING_FIRST: OpeningStep = 'vitrine-pile';
 const ALL_STEPS: readonly OpeningStep[] = [
   'off',
   'vitrine-pile',
-  'tuto-pile',
   'vitrine-ampoule',
-  'tuto-ampoule',
   'montage',
-  'tuto-circuit',
+  'tuto-pages',
   'tuto-objectif',
   'didac-scene',
   'tuto-scene3d',
@@ -98,14 +101,12 @@ export type OpeningEvent =
 
 /** Transitions canoniques : un événement qui ne colle pas à l'étape ne fait rien. */
 const NEXT: Partial<Record<OpeningStep, Partial<Record<OpeningEvent, OpeningStep>>>> = {
-  'vitrine-pile': { 'vitrine-closed': 'tuto-pile' },
-  'tuto-pile': { 'tutorial-closed': 'vitrine-ampoule' },
-  'vitrine-ampoule': { 'vitrine-closed': 'tuto-ampoule' },
-  'tuto-ampoule': { 'tutorial-closed': 'montage' },
-  montage: { 'montage-done': 'tuto-circuit' },
+  'vitrine-pile': { 'vitrine-closed': 'vitrine-ampoule' },
+  'vitrine-ampoule': { 'vitrine-closed': 'montage' },
+  montage: { 'montage-done': 'tuto-pages' },
   // #06 fermée → #07 : le cache descend sur le circuit (les fils de preview
   // disparaissent) et la fiche « But du jeu » s'ouvre sur le plateau recouvert.
-  'tuto-circuit': { 'tutorial-closed': 'tuto-objectif' },
+  'tuto-pages': { 'tutorial-closed': 'tuto-objectif' },
   'tuto-objectif': { 'tutorial-closed': 'didac-scene' },
   'didac-scene': { 'didac-done': 'tuto-scene3d' },
   'tuto-scene3d': { 'tutorial-closed': 'didac-schema' },
@@ -161,17 +162,21 @@ export function openingEntryVitrine(levelId: string, owned: ReadonlySet<string>)
   return key !== undefined && !owned.has(key) ? key : null;
 }
 
-/** Page du tutoriel que cette étape ouvre, sinon null. */
+/**
+ * Les trois notions que la fanfare #06 annonce en colonne et que la fenêtre
+ * fait parcourir : « La pile », « L'ampoule », « Le circuit électrique ».
+ * La consultation (bouton « Tutoriel ») les retrouve toutes, comme toujours.
+ */
+export const OPENING_TUTO_PAGES: readonly string[] = ['pile', 'lampe', 'circuit'];
+
+/** Page du tutoriel où cette étape ouvre la fenêtre, sinon null
+ *  (la fanfare #06 atterrit sur « La pile », première de sa liste). */
 export function openingTutorialPage(step: OpeningStep): string | null {
   switch (step) {
     case 'tuto-objectif':
       return 'objectif';
-    case 'tuto-pile':
-      return 'pile';
-    case 'tuto-ampoule':
-      return 'lampe';
-    case 'tuto-circuit':
-      return 'circuit';
+    case 'tuto-pages':
+      return OPENING_TUTO_PAGES[0]!;
     case 'tuto-scene3d':
       return 'scene3d';
     case 'tuto-schema':
@@ -181,7 +186,20 @@ export function openingTutorialPage(step: OpeningStep): string | null {
   }
 }
 
+/**
+ * Réorganisation du 25/12/2026 : les trois pages de tête (#02 « La pile »,
+ * #04 « L'ampoule », #06 « Circuit électrique ») sont fondues dans la
+ * fanfare #06 et les vitrines se suivent. Une sauvegarde arrêtée sur une
+ * étape disparue reprend à sa voisine neuve (jamais un retour en arrière).
+ */
+const MOVED_STEPS: Readonly<Record<string, OpeningStep>> = {
+  'tuto-pile': 'vitrine-ampoule',
+  'tuto-ampoule': 'montage',
+  'tuto-circuit': 'tuto-pages',
+};
+
 /** Valeur persistée lisible (le reset complet repart du début du script). */
 export function normalizeOpening(raw: unknown): OpeningStep | undefined {
-  return ALL_STEPS.includes(raw as OpeningStep) ? (raw as OpeningStep) : undefined;
+  const value = typeof raw === 'string' ? MOVED_STEPS[raw] ?? raw : raw;
+  return ALL_STEPS.includes(value as OpeningStep) ? (value as OpeningStep) : undefined;
 }

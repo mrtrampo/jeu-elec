@@ -139,8 +139,11 @@ await seed({ ...SEED_DONE, opening: 'vitrine-pile', level: 0 })
 await page.waitForSelector('#vitrine:not([hidden])', { timeout: 30000 })
 await page.evaluate(() => document.getElementById('vitrine-continue')?.click())
 await page.waitForFunction(() => window.__opening() !== 'vitrine-pile', null, { timeout: 5000 })
-await page.waitForSelector('#tutorial-modal.open', { timeout: 5000 }).catch(() => null)
-await closeTuto()
+// Nouvel ordre (25/12/2026) : la 2ᵉ trouvaille suit la 1ʳᵉ sans page lue —
+// on ferme aussi la vitrine de l'ampoule ; le montage qui suit ne montre
+// encore rien au filet (aucune fenêtre avant la fanfare).
+await page.waitForSelector('#vitrine:not([hidden])', { timeout: 5000 })
+await page.evaluate(() => document.getElementById('vitrine-continue')?.click())
 await page.waitForTimeout(300)
 // 50 s d'inactivité remontées à l'horloge : ni halo, ni toast de veille.
 await tick()
