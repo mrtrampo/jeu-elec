@@ -2797,8 +2797,10 @@ html[data-mini='pocket'] #tools-palette .tool-icon {
 }
 
 /* ——— Écran d'acquisition d'une notion (#01, #03… § 4.2) : la fanfare
-   « Nouvelle page de tutoriel » couvre la page 1,5 s puis s'efface seule ;
-   la page est déjà rendue derrière, jamais otage de l'animation. */
+   « Nouvelle page de tutoriel » entre en scène puis **reste posée jusqu'au
+   clic du joueur** (ou Entrée / Espace) — une annonce d'acquisition se
+   regarde à son rythme ; le calque entier est la surface à cliquer. La page
+   est déjà rendue derrière, jamais otage de l'animation. */
 .tutorial-splash {
   position: absolute;
   inset: 0;
@@ -2812,7 +2814,14 @@ html[data-mini='pocket'] #tools-palette .tool-icon {
     radial-gradient(46% 34% at 50% 40%, rgb(255 196 92 / 0.22), transparent 70%),
     var(--panel-strong);
   text-align: center;
-  animation: splash-cover 1.5s ease-in-out;
+  cursor: pointer;
+  animation: splash-cover 0.45s ease-out backwards;
+}
+
+/* sortie à la demande du joueur (cf. dismissTutorialSplash) */
+.tutorial-splash--out {
+  pointer-events: none;
+  animation: splash-out 0.24s ease-in forwards;
 }
 
 .tutorial-splash-badge {
@@ -2864,6 +2873,16 @@ html[data-mini='pocket'] #tools-palette .tool-icon {
   }
 }
 
+/* L'invitation à cliquer : petite, discrète, elle respire une fois la
+   fanfare posée — le joueur comprend que c'est à lui de jouer. */
+.tutorial-splash-hint {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: color-mix(in srgb, var(--gold, #ffc45c) 78%, var(--ink));
+  animation: splash-hint 2.2s ease-in-out 1.6s infinite;
+}
+
 @keyframes splash-badge {
   0% {
     scale: 0.2;
@@ -2896,14 +2915,38 @@ html[data-mini='pocket'] #tools-palette .tool-icon {
   }
 }
 
+/* entrée du calque : il s'installe puis RESTE (plus de sortie automatique) */
 @keyframes splash-cover {
-  0%,
-  78% {
+  0% {
+    opacity: 0;
+  }
+
+  100% {
     opacity: 1;
+  }
+}
+
+/* sortie demandée par le joueur */
+@keyframes splash-out {
+  0% {
+    opacity: 1;
+    scale: 1;
   }
 
   100% {
     opacity: 0;
+    scale: 0.97;
+  }
+}
+
+@keyframes splash-hint {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+
+  50% {
+    opacity: 1;
   }
 }
 

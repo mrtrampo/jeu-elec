@@ -2753,14 +2753,42 @@ function renderTutorial(): void {
 }
 
 /** Écran d'acquisition d'une notion : la page est rendue sous une carte de
- *  fanfare « Nouvelle page de tutoriel — « La pile » » qui s'efface une fois
- *  passée (~1,5 s) — la page elle-même n'est jamais loin derrière, seule la
- *  sortie (Fermer/Échap) presse le joueur. */
+ *  fanfare « Nouvelle page de tutoriel — « La pile » ». La fanfare **attend
+ *  le joueur** : elle s'efface à sa demande (clic n'importe où sur la carte,
+ *  Entrée ou Espace), jamais d'elle-même — une annonce d'acquisition se
+ *  regarde à son rythme. Échap ferme toujours la fenêtre tout entière. */
 let tutorialSplashTimer = 0;
 function clearTutorialSplash(): void {
   window.clearTimeout(tutorialSplashTimer);
   tutorialSplashTimer = 0;
+  document.removeEventListener('keydown', splashKeys, true);
+  document.removeEventListener('click', splashClick, true);
   tutorialModal.querySelector('.tutorial-splash')?.remove();
+}
+/** Entrée/Espace pendant la fanfare : on la passe (capturé avant les
+ *  boutons — « Fermer » ne doit pas s'activer sous le voile). Échap, lui,
+ *  reste la fenêtre qui se ferme (filet de sortie de la découverte). */
+function splashKeys(e: KeyboardEvent): void {
+  if (!e.isTrusted) return;
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  e.preventDefault();
+  e.stopPropagation();
+  dismissTutorialSplash();
+}
+/** Clic « où tu veux » pendant la fanfare. Seule la **main du joueur**
+ *  (événement de confiance) compte : un `.click()` JS posé sur un bouton
+ *  sous la fanfare — ou toute synthèse de script — remonte en capture
+ *  jusqu'ici et aurait volé son annonce sans ce garde. En jeu réel la
+ *  fanfare est le calque du dessus : aucun clic humain ne la traverse. */
+function splashClick(e: MouseEvent): void {
+  if (!e.isTrusted) return;
+  dismissTutorialSplash();
+}
+function dismissTutorialSplash(): void {
+  const splash = tutorialModal.querySelector('.tutorial-splash');
+  if (!splash || splash.classList.contains('tutorial-splash--out')) return;
+  splash.classList.add('tutorial-splash--out');
+  tutorialSplashTimer = window.setTimeout(clearTutorialSplash, 240);
 }
 function playTutorialSplash(page: TutorialPage): void {
   clearTutorialSplash();
@@ -2776,9 +2804,17 @@ function playTutorialSplash(page: TutorialPage): void {
   const name = document.createElement('span');
   name.className = 'tutorial-splash-page';
   name.textContent = `« ${page.notion} »`;
-  splash.append(badge, line, name);
+  const hint = document.createElement('span');
+  hint.className = 'tutorial-splash-hint';
+  hint.textContent = 'clique où tu veux pour continuer';
+  splash.append(badge, line, name, hint);
+  splash.addEventListener('click', splashClick);
+  // « Clique où tu veux » veut dire où tu veux : un clic sur le fond sombre,
+  // hors de la fenêtre, passe la fanfare aussi (deuxième appel ignoré par le
+  // gardefou « déjà en sortie »).
+  document.addEventListener('click', splashClick, true);
   tutorialModal.querySelector('.modal-tutorial')?.appendChild(splash);
-  tutorialSplashTimer = window.setTimeout(clearTutorialSplash, 1500);
+  document.addEventListener('keydown', splashKeys, true);
 }
 
 /**
