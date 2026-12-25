@@ -142,8 +142,15 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   au premier passage sur un niveau pourvoyeur — **seule la page neuve est
   accessible** (chips cadenas, « Précédent » grisé, bouton de droite « Fermer ») ;
   son acquisition est **annoncée par un écran de fanfare** « Nouvelle page de
-  tutoriel » (`playTutorialSplash`, 1,5 s, posé sur la page déjà rendue, hors
-  `prefers-reduced-motion`) ; l'ouverture la pousse dans `progress.tutorial` —
+  tutoriel » (`playTutorialSplash`, posé sur la page déjà rendue, hors
+  `prefers-reduced-motion`) — la fanfare **attend le joueur** (aucune
+  temporisation) avec **deux boutons** : « Voir » lève le voile et laisse lire
+  (clic hors boutons, Entrée et Espace valent « Voir »), « Fermer » éteint
+  aussi la fenêtre (Échap est son raccourci) — la page reste acquise, poussée
+  dès l'ouverture, le joueur repart jouer sans lire ; les deux gestes nourrissent
+  `openingFeed('tutorial-closed')`, la chaîne du script s'enchaîne dans les
+  deux cas. Les gestes ne comptent que `isTrusted` (un `.click()` JS ne vole
+  jamais l'annonce) ; l'ouverture la pousse dans `progress.tutorial` —
   garantie tous chemins au solve-ok) et **consultation** (bouton « Tutoriel » —
   toutes les pages **présentées** sont parcourables : tenues pour vues à leur
   ouverture en découverte, plus celles poussées par la réussite du pourvoyeur ;

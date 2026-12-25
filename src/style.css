@@ -2873,14 +2873,47 @@ html[data-mini='pocket'] #tools-palette .tool-icon {
   }
 }
 
-/* L'invitation à cliquer : petite, discrète, elle respire une fois la
-   fanfare posée — le joueur comprend que c'est à lui de jouer. */
+/* Les deux paroles de la fanfare : « Voir » (lire la page gagnée) et
+   « Fermer » (repartir sans lire — la page reste gagnée). */
+.tutorial-splash-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.tutorial-splash-btn {
+  padding: 10px 26px;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 800;
+  font-size: 16px;
+  cursor: pointer;
+  animation: splash-line 1.5s ease-out;
+}
+
+.tutorial-splash-btn--voir {
+  border: 1px solid color-mix(in srgb, var(--gold, #ffc45c) 80%, transparent);
+  background: var(--gold, #ffc45c);
+  color: #241a08;
+  box-shadow: 0 4px 16px rgb(255 196 92 / 0.35);
+}
+
+.tutorial-splash-fermer {
+  border: 1px solid color-mix(in srgb, var(--ink) 35%, transparent);
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  color: color-mix(in srgb, var(--ink) 80%, transparent);
+}
+
+.tutorial-splash-btn:hover {
+  filter: brightness(1.08);
+}
+
+/* Simple rappel après le choix des boutons : il ne pulse plus qu'on clique. */
 .tutorial-splash-hint {
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.04em;
-  color: color-mix(in srgb, var(--gold, #ffc45c) 78%, var(--ink));
-  animation: splash-hint 2.2s ease-in-out 1.6s infinite;
+  color: color-mix(in srgb, var(--ink) 55%, transparent);
 }
 
 @keyframes splash-badge {
@@ -2936,17 +2969,6 @@ html[data-mini='pocket'] #tools-palette .tool-icon {
   100% {
     opacity: 0;
     scale: 0.97;
-  }
-}
-
-@keyframes splash-hint {
-  0%,
-  100% {
-    opacity: 0.45;
-  }
-
-  50% {
-    opacity: 1;
   }
 }
 

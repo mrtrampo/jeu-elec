@@ -2753,21 +2753,25 @@ function renderTutorial(): void {
 }
 
 /** Écran d'acquisition d'une notion : la page est rendue sous une carte de
- *  fanfare « Nouvelle page de tutoriel — « La pile » ». La fanfare **attend
- *  le joueur** : elle s'efface à sa demande (clic n'importe où sur la carte,
- *  Entrée ou Espace), jamais d'elle-même — une annonce d'acquisition se
- *  regarde à son rythme. Échap ferme toujours la fenêtre tout entière. */
+ *  fanfare « Nouvelle page de tutoriel — « La pile » », avec **deux boutons,
+ *  « Voir » et « Fermer »** : « Voir » lève le voile et laisse lire la page ;
+ *  « Fermer » éteint aussi la fenêtre — la page est déjà tenue pour gagnée
+ *  (poussée à l'ouverture, cf. openTutorial), le joueur repart jouer sans
+ *  être tenu de lire. Un clic hors des boutons vaut « Voir » ; Entrée/Espace
+ *  aussi ; Échap ferme la fenêtre (le raccourci de « Fermer »). La fanfare
+ *  attend toujours le joueur, jamais d'elle-même. */
 let tutorialSplashTimer = 0;
 function clearTutorialSplash(): void {
   window.clearTimeout(tutorialSplashTimer);
   tutorialSplashTimer = 0;
   document.removeEventListener('keydown', splashKeys, true);
-  document.removeEventListener('click', splashClick, true);
+  document.removeEventListener('click', splashBackdropClick, true);
   tutorialModal.querySelector('.tutorial-splash')?.remove();
 }
-/** Entrée/Espace pendant la fanfare : on la passe (capturé avant les
- *  boutons — « Fermer » ne doit pas s'activer sous le voile). Échap, lui,
- *  reste la fenêtre qui se ferme (filet de sortie de la découverte). */
+/** Entrée/Espace pendant la fanfare : équivalent de « Voir » (capturé avant
+ *  les boutons — l'activation native d'un bouton sous le voile ne doit pas
+ *  passer devant le voile). Échap, lui, reste la fenêtre qui se ferme
+ *  (raccourci de « Fermer », filet de sortie de la découverte). */
 function splashKeys(e: KeyboardEvent): void {
   if (!e.isTrusted) return;
   if (e.key !== 'Enter' && e.key !== ' ') return;
@@ -2775,13 +2779,24 @@ function splashKeys(e: KeyboardEvent): void {
   e.stopPropagation();
   dismissTutorialSplash();
 }
-/** Clic « où tu veux » pendant la fanfare. Seule la **main du joueur**
- *  (événement de confiance) compte : un `.click()` JS posé sur un bouton
- *  sous la fanfare — ou toute synthèse de script — remonte en capture
- *  jusqu'ici et aurait volé son annonce sans ce garde. En jeu réel la
- *  fanfare est le calque du dessus : aucun clic humain ne la traverse. */
-function splashClick(e: MouseEvent): void {
+/** Clic **sur la carte** de fanfare : le bouton « Fermer » éteint la fenêtre
+ *  tout entière (la notion reste acquise), ailleurs le clic vaut « Voir ».
+ *  Seule la **main du joueur** (événement de confiance) compte : un
+ *  `.click()` JS — ou toute synthèse de script — aurait volé son annonce. */
+function splashCardClick(e: MouseEvent): void {
   if (!e.isTrusted) return;
+  if ((e.target as Element | null)?.closest?.('.tutorial-splash-fermer')) {
+    closeTutorial(); // emporte la fanfare (clearTutorialSplash) et la fenêtre
+    return;
+  }
+  dismissTutorialSplash();
+}
+/** Clic **hors de la carte** (le fond sombre autour de la fenêtre) : vaut
+ *  « Voir ». Capture : les clics touchant la carte sont rendus là-bas, où le
+ *  bouton « Fermer » garde sa parole (la capture verrait le bouton avant lui). */
+function splashBackdropClick(e: MouseEvent): void {
+  if (!e.isTrusted) return;
+  if ((e.target as Element | null)?.closest?.('.tutorial-splash')) return;
   dismissTutorialSplash();
 }
 function dismissTutorialSplash(): void {
@@ -2804,15 +2819,29 @@ function playTutorialSplash(page: TutorialPage): void {
   const name = document.createElement('span');
   name.className = 'tutorial-splash-page';
   name.textContent = `« ${page.notion} »`;
+  // Deux sorties explicites : lire maintenant, ou repartir sans lire — la
+  // page est déjà gagnée, « Fermer » ne punit personne.
+  const actions = document.createElement('div');
+  actions.className = 'tutorial-splash-actions';
+  const voir = document.createElement('button');
+  voir.type = 'button';
+  voir.className = 'tutorial-splash-btn tutorial-splash-btn--voir';
+  voir.textContent = 'Voir';
+  voir.tabIndex = -1; // le clavier a ses raccourcis directs : Entrée = voir
+  const fermer = document.createElement('button');
+  fermer.type = 'button';
+  fermer.className = 'tutorial-splash-btn tutorial-splash-fermer';
+  fermer.textContent = 'Fermer';
+  fermer.tabIndex = -1; // Échap ferme la fenêtre, le doigt n'a pas à chercher
+  actions.append(voir, fermer);
   const hint = document.createElement('span');
   hint.className = 'tutorial-splash-hint';
-  hint.textContent = 'clique où tu veux pour continuer';
-  splash.append(badge, line, name, hint);
-  splash.addEventListener('click', splashClick);
-  // « Clique où tu veux » veut dire où tu veux : un clic sur le fond sombre,
-  // hors de la fenêtre, passe la fanfare aussi (deuxième appel ignoré par le
-  // gardefou « déjà en sortie »).
-  document.addEventListener('click', splashClick, true);
+  hint.textContent = 'tu la retrouveras quand tu veux dans le tutoriel';
+  splash.append(badge, line, name, actions, hint);
+  splash.addEventListener('click', splashCardClick);
+  // « Voir » vaut aussi sur le fond sombre, hors de la fenêtre : un clic
+  // (de confiance) hors de la carte lève le voile sans rien d'autre.
+  document.addEventListener('click', splashBackdropClick, true);
   tutorialModal.querySelector('.modal-tutorial')?.appendChild(splash);
   document.addEventListener('keydown', splashKeys, true);
 }

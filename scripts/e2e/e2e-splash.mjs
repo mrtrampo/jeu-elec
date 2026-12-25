@@ -1,7 +1,9 @@
 // Test E2E « fenêtre » : la fanfare « Nouvelle page de tutoriel » ANNONCE et
 // attend. Elle doit rester affichée indéfiniment (aucune fermeture
-// automatique) et s'effacer seulement quand le joueur le demande — clic nulle
-// part, Entrée ou Espace — avec un voile sortant.
+// automatique) et s'effacer seulement quand le joueur le demande, avec **deux
+// paroles** : « Voir » (ou clic hors bouton, Entrée, Espace) lève le voile et
+// laisse lire la page ; « Fermer » éteint aussi la fenêtre — la page reste
+// acquise (poussée à l'ouverture) et le jeu reprend sans interruption.
 //
 // La règle est gardée par `isTrusted` : un événement synthétique (dispatchEvent
 // ou .click() en JS, trusted=false) ne doit PAS effacer la fanfare — un clic
@@ -68,6 +70,11 @@ await page.evaluate(() => document.getElementById('coach-card-dismiss')?.click()
 await page.waitForSelector('#tutorial-modal.open', { timeout: 20000 });
 await page.waitForSelector('.tutorial-splash', { timeout: 20000 });
 ok('fanfare en place');
+
+// Les deux paroles de la fanfare sont bien posées dès l'annonce.
+if ((await page.locator('.tutorial-splash-btn--voir').count()) === 1 &&
+    (await page.locator('.tutorial-splash-fermer').count()) === 1) ok('la fanfare offre « Voir » et « Fermer »');
+else fail('boutons « Voir »/« Fermer » absents de la fanfare');
 
 // --- 1) Elle ne meurt jamais d'elle-même. ----------------------------------
 await page.waitForTimeout(2600);
@@ -161,9 +168,60 @@ else fail('un vrai clic à côté de la carte n\'a rien fait');
 await page.waitForFunction(() => !document.querySelector('.tutorial-splash'), { timeout: 3000 }).catch(() => {});
 await page.evaluate(() => document.getElementById('tutorial-close')?.click());
 
-// --- 8) Échap ferme la fenêtre tout entière. --------------------------------
-// Retour au niveau 1 : ses pages « lampe » et suivantes sont encore inédites.
+// --- 8) Le bouton « Voir » lève le voile et laisse lire. ---------------------
+const clickCenter = async (selector) => {
+  const b = await page.locator(selector).boundingBox();
+  await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+};
+await page.evaluate(() => window.__goto(2));
+await page.waitForSelector('.tutorial-splash', { timeout: 20000 });
+await page.waitForTimeout(700);
+await clickCenter('.tutorial-splash-btn--voir');
+await page.waitForFunction(() => !document.querySelector('.tutorial-splash'), { timeout: 3000 }).catch(() => {});
+{
+  const modal = await page.evaluate(() => document.getElementById('tutorial-modal')?.className ?? '');
+  if (modal.includes('open')) ok('« Voir » : la fanfare s\'efface, la page reste lisible dessous');
+  else fail(`« Voir » a fermé la fenêtre (${modal})`);
+}
+await page.evaluate(() => document.getElementById('tutorial-close')?.click());
+
+// --- 9) Le bouton « Fermer » éteint tout — la page reste gagnée. -------------
+// Retour au niveau 1 : une page est encore inédite. « Fermer » doit rendre la
+// fanfare ET la fenêtre, sans jamais dédire l'acquisition (la page est poussée
+// à l'ouverture, pas à la lecture). On ne suppose pas l'ordre des pages du
+// tableau : on compare l'état sauvegardé avant/après le geste.
 await page.evaluate(() => window.__goto(0));
+await page.waitForSelector('.tutorial-splash', { timeout: 20000 });
+await page.waitForTimeout(700);
+const notion9 = (await page.locator('.tutorial-splash-page').textContent()) ?? '';
+const vues9 = await page.evaluate(() =>
+  JSON.parse(localStorage.getItem('jeu-elec.v1') ?? '{}').tutorial ?? []);
+await clickCenter('.tutorial-splash-fermer');
+await page.waitForTimeout(350);
+{
+  const etat = await page.evaluate(() => ({
+    modal: document.getElementById('tutorial-modal')?.className ?? '',
+    splash: !!document.querySelector('.tutorial-splash'),
+    vues: JSON.parse(localStorage.getItem('jeu-elec.v1') ?? '{}').tutorial ?? [],
+  }));
+  if (!etat.modal.includes('open') && !etat.splash) ok('« Fermer » : fanfare et fenêtre éteintes d\'un geste');
+  else fail(`« Fermer » : modal=${etat.modal} splash=${etat.splash}`);
+  if (etat.vues.length === vues9.length && etat.vues.every((v, i) => v === vues9[i]))
+    ok(`${notion9.trim()} toujours acquise après la lecture refusée`);
+  else fail(`« Fermer » a changé l'acquisition (${JSON.stringify(vues9)} → ${JSON.stringify(etat.vues)})`);
+}
+
+// --- 10) Échap ferme la fenêtre tout entière. --------------------------------
+// Retour au niveau 1 : la page suivante est inédite — et surtout PAS celle
+// refusée à l'étape précédente (« Fermer » ne redemande pas sa lecture).
+await page.evaluate(() => window.__goto(0));
+await page.waitForSelector('.tutorial-splash', { timeout: 20000 });
+await page.waitForTimeout(400);
+{
+  const notion10 = (await page.locator('.tutorial-splash-page').textContent()) ?? '';
+  if (notion10 !== notion9) ok('la page refusée par « Fermer » ne revient pas en redite');
+  else fail(`« Fermer » a fait revenir la même page (${notion10})`);
+}
 await page.waitForSelector('.tutorial-splash', { timeout: 20000 });
 await page.waitForTimeout(400);
 await page.keyboard.press('Escape');
