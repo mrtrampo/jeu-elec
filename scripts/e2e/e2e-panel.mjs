@@ -1,10 +1,14 @@
-// Suite E2E du repli du panneau de dessin : le chevron #schema-toggle doit
-// fonctionner à TOUTES les dimensions d'écran (plus seulement téléphone) et le
-// repli prend **la forme du bord qu'il occupe** — en colonnes (paysage), une
-// bande verticale collée au bord droit, haute comme la colonne et large comme
-// son chevron ; en empilé (portrait), une ligne ancrée en bas, réduite à sa
-// barre de titre. L'état est persisté (rechargement) et le dépli rend sa taille
-// au panneau.
+// Suite E2E du repli des panneaux : le chevron #schema-toggle doit fonctionner
+// à TOUTES les dimensions d'écran (plus seulement téléphone) et le repli prend
+// **la forme du bord qu'il occupe** — en colonnes (paysage), une bande
+// verticale collée au bord droit, haute comme la colonne et large comme son
+// chevron ; en empilé (portrait), une ligne ancrée en bas, réduite à sa barre
+// de titre. L'état est persisté (rechargement) et le dépli rend sa taille au
+// panneau. Le panneau « Ambiance et caméra » (#scene-tools) a les mêmes droits
+// partout : **replié en pastillon par défaut**, mais **toujours calé dans le
+// coin bas gauche de la scène 3D** — y compris en empilé quand le panneau de
+// dessin est replié sur sa barre (le pastillon se pose contre son chant, sans
+// laisser le vide de deux hauteurs de panneau).
 //
 // Lancement : node scripts/e2e/e2e-panel.mjs (voir en-tête des autres suites :
 // serveur dev sur 5199 + chromium Playwright hors dépôt, CHROME_BIN).
@@ -184,6 +188,93 @@ const setViewport = async (page, w, h) => {
   ok(
     g.collapsed && g.w < 70 && g.h > 200 && g.right >= g.vw - 14 && g.toggleInside,
     `téléphone paysage : bande verticale à droite, large comme son chevron (large = ${Math.round(g.w)}, haute = ${Math.round(g.h)})`,
+  );
+  await page.close();
+}
+
+// --- 4) pastillon « Ambiance et caméra » : replié par défaut, coin bas gauche
+{
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
+  page.on('pageerror', (e) => console.log('PAGEERROR: ' + e.message));
+  await seedNormal(page); // sauvegarde sans clé ui → nouveau défaut : replié
+  const pill = () =>
+    page.evaluate(() => {
+      const el = document.getElementById('scene-tools');
+      const r = el.getBoundingClientRect();
+      return {
+        collapsed: el.classList.contains('collapsed'),
+        x: r.left,
+        gap: window.innerHeight - r.bottom,
+        selectShown: document.getElementById('backdrop-select').getBoundingClientRect().width > 0,
+        stored: JSON.parse(localStorage.getItem('jeu-elec.v1')).ui?.sceneCollapsed,
+      };
+    });
+  let p = await pill();
+  ok(p.collapsed && !p.selectShown, 'desktop, sauvegarde neuve : « Ambiance et caméra » replié en pastillon');
+  ok(
+    Math.abs(p.x - 12) < 2 && Math.abs(p.gap - 12) < 2,
+    `pastillon collé au coin bas gauche de la scène (x = ${Math.round(p.x)}, marge = ${Math.round(p.gap)})`,
+  );
+  await page.click('#scene-tools-toggle');
+  await page.waitForTimeout(200);
+  p = await pill();
+  ok(!p.collapsed && p.selectShown, 'clic sur le pastillon → panneau déplié, ambiance accessible');
+  ok(p.stored === false, 'choix « déplié » persisté (le geste du joueur prime sur le défaut)');
+  ok(
+    Math.abs(p.x - 12) < 2 && Math.abs(p.gap - 12) < 2,
+    'déplié aussi : toujours dans le coin bas gauche (x = 12, marge = 12)',
+  );
+  // Rechargement : le choix explicite « déplié » survit (le défaut ne s'applique
+  // qu'en l'absence de clé).
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForFunction(() => typeof window.__board === 'object', null, { timeout: 20000 });
+  await dismissModals(page);
+  p = await pill();
+  ok(!p.collapsed, 'rechargement : « déplié » explicite respecté (pas de retour au défaut)');
+  await page.close();
+}
+
+// --- 5) empilé, panneau de dessin replié : le pastillon colle la barre -------
+{
+  // L'ancien trou : en portrait, le pastillon restait calé à deux hauteurs de
+  // panneau au-dessus de la barre de titre repliée (376 px de vide mesurés).
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  page.on('pageerror', (e) => console.log('PAGEERROR: ' + e.message));
+  await page.goto(APP, { waitUntil: 'load' });
+  await page.waitForFunction(() => typeof window.__board === 'object', null, { timeout: 20000 });
+  await page.evaluate(() => {
+    localStorage.clear();
+    localStorage.setItem(
+      'jeu-elec.v1',
+      JSON.stringify({
+        level: 0,
+        solved: [],
+        schemas: {},
+        migratedIds: true,
+        opening: 'off',
+        coach: true,
+        ui: { schemaCollapsed: true },
+      }),
+    );
+  });
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForFunction(() => typeof window.__board === 'object', null, { timeout: 20000 });
+  await dismissModals(page);
+  await page.waitForTimeout(700);
+  const g = await page.evaluate(() => {
+    const r = document.getElementById('scene-tools').getBoundingClientRect();
+    const bar = document.getElementById('schema-panel').getBoundingClientRect();
+    return {
+      x: r.left,
+      gap: bar.top - r.bottom,
+      collapsedBar: document.getElementById('schema-panel').classList.contains('collapsed'),
+    };
+  });
+  ok(g.collapsedBar, 'téléphone portrait : panneau de dessin replié sur sa barre (seed)');
+  ok(Math.abs(g.x - 12) < 2, `pastillon toujours collé au bord gauche (x = ${Math.round(g.x)})`);
+  ok(
+    g.gap > 6 && g.gap < 30,
+    `le pastillon se pose contre le chant de la barre repliée, sans vide (écart = ${Math.round(g.gap)} px)`,
   );
   await page.close();
 }

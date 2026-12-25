@@ -740,7 +740,10 @@ html[data-ui='phone'] .coach-text {
   font-weight: 600;
 }
 
-/* Panneau scène : ambiance + vue + aide 3D, en bas à gauche. */
+/* Panneau scène : ambiance + vue + aide 3D, **toujours dans l'angle bas
+   gauche de la scène 3D**, déplié comme replié en pastillon (le bord droit du
+   panneau est réservé à son chevron ; en empilé, voir plus bas la règle qui
+   le colle à la barre du panneau de dessin replié). */
 .hud-scene-tools {
   left: 12px;
   bottom: 12px;
@@ -748,7 +751,7 @@ html[data-ui='phone'] .coach-text {
   flex-direction: column;
   gap: 8px;
   max-width: 280px;
-  padding: 10px 12px;
+  padding: 10px 50px 10px 12px;
   font-size: 13px;
 }
 
@@ -809,32 +812,32 @@ option {
   transition: transform 0.2s ease;
 }
 
-/* Format « téléphone » (petit côté ≤ 520 px, cf. applyUiLayout dans main.ts) :
-   bandeau, panneau de dessin et panneau ambiance/caméra deviennent repliables
-   pour dégager la scène 3D ; ces réglages valent dans tous les formats
-   (paysage comme portrait). */
-html[data-ui='phone'] .hud-scene-tools {
-  padding-right: 50px;
-}
-html[data-ui='phone'] #scene-tools-toggle {
+/* Le chevron « ambiance et caméra » est un réglage de **toutes les tailles**
+   d'écran (le panneau se replie par défaut, cf. `sanitizeUi` dans main.ts) :
+   posé en haut à droite du panneau, dans la place que lui réserve son padding. */
+#scene-tools-toggle {
+  display: inline-flex;
   position: absolute;
   top: 7px;
   right: 8px;
 }
 /* Replié, le panneau ne garde que son pastillon (à la même place, en bas
    gauche de la scène 3D). */
-html[data-ui='phone'] .hud-scene-tools.collapsed {
+.hud-scene-tools.collapsed {
   padding: 6px;
 }
-html[data-ui='phone'] .hud-scene-tools.collapsed > :not(#scene-tools-toggle) {
+.hud-scene-tools.collapsed > :not(#scene-tools-toggle) {
   display: none;
 }
-html[data-ui='phone'] .hud-scene-tools.collapsed #scene-tools-toggle {
+.hud-scene-tools.collapsed #scene-tools-toggle {
   position: static;
 }
-html[data-ui='phone'] .hud-scene-tools.collapsed #scene-tools-toggle .ic {
+.hud-scene-tools.collapsed #scene-tools-toggle .ic {
   transform: rotate(180deg);
 }
+/* Format « téléphone » : bandeau et panneau de dessin deviennent aussi
+   repliables ; ces réglages-là valident dans tous les formats téléphone
+   (paysage comme portrait). */
 html[data-ui='phone'] .hud-toggle {
   display: inline-flex;
 }
@@ -1021,9 +1024,19 @@ html[data-flow='columns'] .hud-schema:not(.collapsed) #schema-toggle .ic {
 html[data-ui='phone'][data-flow='stack'] {
   --panel-h: calc((100vh - var(--panel-top, 132px)) * 0.6);
 }
-/* Empilé : le bloc « Ambiance » se pose au-dessus du panneau, pas dedans. */
+/* Empilé : le bloc « Ambiance » se pose au-dessus du panneau, pas dedans —
+   il reste ainsi collé au coin bas gauche de la zone 3D visible (dont le bord
+   bas est le bord haut du panneau). La transition suit la glissade du pli. */
 html[data-flow='stack'] .hud-scene-tools {
   bottom: calc(var(--panel-h) + 24px);
+  transition: bottom 0.25s ease;
+}
+/* Panneau de dessin replié sur sa barre de titre (ligne ancrée en bas) : le
+   pastillon ne attend pas au-dessus d'un vide, il se pose contre le chant de
+   cette barre — écran 12 px + padding haut du panneau 10 px + titre 32 px +
+   padding bas 10 px + respiration 12 px. */
+html[data-flow='stack']:has(#schema-panel.collapsed) .hud-scene-tools {
+  bottom: 76px;
 }
 
 /* Téléphone en paysage : la place manque en hauteur, pas en largeur. La

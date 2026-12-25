@@ -490,12 +490,21 @@ avant `done` ; achevé **par le
   la réserve se compacte (vignette 42 px, carte ≥ 64 px) et bandeau de
   récompenses + titre « Mon schéma » s'effacent — le plan est dimensionné
   d'abord, les outils se répartissent autour. Le panneau « Ambiance et caméra »
-  (`#scene-tools`) n'est **plus masqué** sur téléphone : comme le bandeau, il se
-  replie en pastillon (bouton `.hud-toggle` d'angle,
-  état persisté dans `progress.ui.sceneCollapsed` via `wireCollapse`) ; le
-  coach **déplie d'office** ce panneau quand une cible d'étape s'y trouve
+  (`#scene-tools`) vit **toujours dans le coin bas gauche de la scène 3D**,
+  déplié comme replié, sur **toutes** les dimensions d'écran : son chevron
+  `.hud-toggle` (en haut à droite du panneau déplié) le replie en pastillon —
+  **défaut : replié partout** (`sanitizeUi` renvoie `sceneCollapsed !== false`,
+  un choix explicite du joueur, y compris « déplié », prime sur le défaut),
+  état persisté dans `progress.ui.sceneCollapsed` via `wireCollapse`. En
+  empilé, sa position haute suit le panneau de dessin (`bottom: calc(var(--panel-h) + 24px)`) ;
+  quand le panneau est **replié sur sa barre** (empilé), une règle
+  `html[data-flow='stack']:has(#schema-panel.collapsed)` ramène le pastillon
+  contre le chant de la barre (`bottom: 76px`) — jamais le vide de deux
+  hauteurs de panneau (mesuré 376 px avant correction) ; le coach **déplie
+  d'office** le panneau quand une cible d'étape s'y trouve
   (`coachResolveTarget` — les gestes #08 « Vue initiale » et ambiance restent
-  faisables sur téléphone).
+  faisables, défaut replié compris ; les E2E qui jouent ces gestes **hors
+  étape** seedent `ui.sceneCollapsed: false`).
 - **Panneau de dessin ajustable et repliable** (`#panel-grip` dans `index.html`,
   logique dans `main.ts`) : le bord libre du panneau (bord du haut en empilé,
   bord gauche en colonnes) se saisit à la souris, au doigt ou au clavier

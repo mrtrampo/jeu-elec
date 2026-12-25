@@ -238,7 +238,10 @@ function sanitizeUi(raw: unknown): UiState {
   return {
     topCollapsed: v['topCollapsed'] === true,
     schemaCollapsed: v['schemaCollapsed'] === true,
-    sceneCollapsed: v['sceneCollapsed'] === true,
+    // « Ambiance et caméra » se replie par défaut sur **toutes** les tailles
+    // d'écran (la scène 3D respire dès le premier lancement) ; un choix
+    // explicite du joueur — y compris « déplié » — est respecté.
+    sceneCollapsed: v['sceneCollapsed'] !== false,
     panelH: px(v['panelH']),
     panelW: px(v['panelW']),
   };
@@ -433,9 +436,9 @@ function coachResolveTarget(t: CoachTarget): Element | null {
   if (t === 'btn-rotate') return board.actionButton('rotate');
   if (t === 'btn-clear') return board.actionButton('clear');
   const el = COACH_TARGETS[t] ?? null;
-  // Le téléphone replie le panneau « ambiance et caméra » : une cible de
-  // l'étape #08 (Vue initiale, ambiance) planquée derrière le pliage serait
-  // introuvable — on déplie d'office.
+  // Le panneau « ambiance et caméra » se replie partout (défaut : replié) :
+  // une cible de l'étape #08 (Vue initiale, ambiance) planquée derrière le
+  // pli serait introuvable — on déplie d'office.
   if (el?.closest?.('#scene-tools.collapsed')) sceneToolsCollapse.setCollapsed(false);
   // Pareil pour le panneau de dessin, repliable sur toutes les tailles
   // d'écran : les cibles du didacticiel (outils, poignée, plan) ne doivent
@@ -4057,9 +4060,9 @@ $('reset-view-btn').addEventListener('click', () => {
 /**
  * Bouton qui replie/déplie un panneau (bandeau du haut, panneau de dessin,
  * ambiance). L'état est persisté comme le reste de la progression, et la 3D
- * se recentre dans la zone libérée. Le panneau de dessin se replie sur
- * toutes les dimensions d'écran ; bandeau et ambiance restent des réglages
- * de téléphone.
+ * se recentre dans la zone libérée. Le panneau de dessin et le panneau
+ * « ambiance et caméra » se replient sur toutes les dimensions d'écran ; le
+ * bandeau du haut reste un réglage de téléphone.
  */
 /** Panneaux repliables (les tailles réglées, panelH/panelW, ne le sont pas). */
 type CollapsibleKey = 'topCollapsed' | 'schemaCollapsed' | 'sceneCollapsed';
@@ -4106,9 +4109,9 @@ const schemaCollapse = wireCollapse({
  *  aussi pour la ligne d'objectif laissée par un « Passer » (coachFeed est
  *  inerte hors parcours — une consigne ne peut pas être volée deux fois). */
 $('schema-toggle').addEventListener('click', () => coachFeed({ kind: 'panel' }));
-/** Ambiance + vue initiale : masqués sur téléphone, ils deviennent un
- *  pastillon repliable (caché déplié, seul replié) pour rester atteignables
- *  sans manger la scène 3D. */
+/** Ambiance + vue initiale : le panneau se replie par défaut sur toutes les
+ *  tailles en un pastillon (chevron seul, replié ; caché déplié hors du coin
+ *  haut droit) pour ne jamais manger la scène 3D. */
 const sceneToolsCollapse = wireCollapse({
   toggleId: 'scene-tools-toggle',
   panel: $('scene-tools'),

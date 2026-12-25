@@ -48,7 +48,11 @@ const seedAtDidac = async (page) => {
         collectionSeen: 0,
         achievements: [],
         tally: {},
-        ui: {},
+        // Panneau « ambiance et caméra » déplié exprès : cette suite teste la
+        // machine à étapes, y compris un geste hors étape sur le sélecteur
+        // d'ambiance — qui serait planqué derrière le pastillon (défaut :
+        // replié, toutes tailles).
+        ui: { sceneCollapsed: false },
       }),
     );
   });

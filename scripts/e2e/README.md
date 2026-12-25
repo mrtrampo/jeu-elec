@@ -50,7 +50,7 @@ node scripts/e2e/e2e-album.mjs
 | --- | --- |
 | `e2e-discovery.mjs` | fil infini en réserve + découverte « objet trouvé » (vol caméra) |
 | `e2e-prize.mjs` | écran plein écran des récompenses + poignée du panneau — seede `opening:'off'` |
-| `e2e-panel.mjs` | repli du panneau de dessin sur **toutes** les dimensions (desktop colonnes et empilé, téléphone empilé et paysage) + persistance |
+| `e2e-panel.mjs` | repli du panneau de dessin sur **toutes** les dimensions (desktop colonnes et empilé, téléphone empilé et paysage) + persistance ; pastillon « Ambiance et caméra » (replié par défaut, coin bas gauche déplié comme replié, collé à la barre repliée en empilé) |
 | `e2e-album.mjs` | album de collection (fanfares = cartes, pastille, rétrocollecte) |
 | `e2e-tally.mjs` | défis d'usure (compteurs cumulés, accomplissements) |
 | `e2e-fire.mjs` | incendie de la pile + cartes d'accomplissements |
