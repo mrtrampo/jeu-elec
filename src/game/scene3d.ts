@@ -150,8 +150,10 @@ export interface Scene3D {
   /** Composant interactif sous le curseur (pile comprise), ou null (diagnostic/test). */
   pickInfo(clientX: number, clientY: number): { kind: string; id: string } | null;
   /**
-   * Diagnostic (tests) : le dernier routage révélé — axes des câbles échantillonnés
-   * en coordonnées monde, empreintes-obstacles et nombre de retombées en arcade.
+   * Diagnostic (tests) : le dernier routage révélé — axes des câbles
+   * échantillonnés en coordonnées locales du boîtier (le plateau est à
+   * `lift` : monde = local + (0, lift, 0)), empreintes-obstacles et nombre
+   * de retombées en arcade.
    */
   lastReveal(): {
     cables: Array<Array<{ x: number; y: number; z: number }>>;
@@ -168,6 +170,8 @@ export interface Scene3D {
     wireY: number;
     /** Surtélévation des fils « relaxed » qui enjambent d'autres fils. */
     crossLift: number;
+    /** Rayon des tubes (garde d'altitude monde : la bbox déborde du axe). */
+    wireR: number;
   };
   dispose(): void;
 }
@@ -881,12 +885,15 @@ export function createScene3D(
     resolve();
   }
 
-  // Les câbles révélés dorment SUR la planche, dans le repère monde (leurs
-  // broches viennent des matrices mondes des pièces) : le groupe suit le
-  // support, d'où sa création avant `applySupport`.
+  // Les câbles révélés dorment SUR la planche, dans le repère du boîtier :
+  // enfant de `trayGroup`, ils héritent de la hauteur du support et suivent
+  // la planche comme une pièce de plus. Tous les plans de pose (`WIRE_Y`,
+  // `CROSS_LIFT`, `CAP_TOP`) sont des altitudes locales à la boîte ; posé
+  // dans le repère monde, un support haut enterrait les câbles sous la table
+  // (bug du 25/12/2026 : « à la révélation on ne voit pas les câbles »).
   const revealGroup = new THREE.Group();
   revealGroup.name = 'revealed-wires';
-  scene.add(revealGroup);
+  trayGroup.add(revealGroup);
 
   // --- support sous la boîte ------------------------------------------------
   // Dépend du décor : table en bois (atelier, noir), paillasse de labo, pile
@@ -901,8 +908,8 @@ export function createScene3D(
     labo: 0.55, // paillasse de laboratoire, la plus haute
     noir: 0.4, // table dans la pénombre
   };
-  /** Sommet du support courant = dessous de la planche. */
-  let supportTop = PLANCHE_Y0 + SUPPORT_LIFT[opts.backdrop];
+  /** Sommet du support courant = dessous de la planche (bois de 6 cm inclus). */
+  let supportTop = SUPPORT_LIFT[opts.backdrop] + PLANCHE_Y0 - PLANCHE_T;
   /** De combien le boîtier entier est monté sur son support. */
   let lift = SUPPORT_LIFT[opts.backdrop];
 
@@ -1079,13 +1086,12 @@ export function createScene3D(
   function applySupport(name: BackdropName): void {
     // Le boîtier tout entier (pièces, planche, couvercle, câbles révélés) est
     // monté sur le support : un seul décalage vertical, hérité par les enfants.
-    const prevLift = lift;
     lift = SUPPORT_LIFT[name];
-    supportTop = PLANCHE_Y0 + lift;
+    // Le sommet du support se pose pile sous la face inférieure de la planche :
+    // le boîtier repose SUR le meuble, il n'y est pas enfoncé jusqu'au chant
+    // (bug du 25/12/2026 : « le circuit semble incrusté dans la table »).
+    supportTop = lift + PLANCHE_Y0 - PLANCHE_T;
     trayGroup.position.y = lift;
-    // Les câbles révélés sont dans le repère monde (leurs broches viennent des
-    // matrices mondes des pièces) : ils suivent le support d'un cran pareil.
-    revealGroup.position.y += lift - prevLift;
     if (supportGroup) {
       scene.remove(supportGroup);
       supportGroup.traverse((o) => {
@@ -1537,8 +1543,10 @@ export function createScene3D(
   });
 
   /**
-   * Point de l'espace local d'une borne (défaut : l'ancre d'attache du fil)
-   * exprimé en coordonnées monde.
+   * L'ancre d'attache du fil d'une borne (ou un point local donné) exprimée
+   * dans le REPÈRE DU PLATEAU — le même que le groupe des câbles révélés, qui
+   * en est enfant. Les broches vivent ainsi à altitude fixe (indépendante du
+   * support) et le routeur planaire lit XZ sans ambiguïté.
    */
   function terminalPoint(id: string, local?: THREE.Vector3): THREE.Vector3 | null {
     scene.updateMatrixWorld(true);
@@ -1550,7 +1558,8 @@ export function createScene3D(
             local?.clone() ??
             (cur.userData['wireAnchor'] as THREE.Vector3 | undefined)?.clone() ??
             new THREE.Vector3();
-          return cur.localToWorld(p);
+          cur.localToWorld(p);
+          return trayGroup.worldToLocal(p);
         }
         cur = cur.parent;
       }
@@ -1682,6 +1691,7 @@ export function createScene3D(
     wood: Plancher;
     wireY: number;
     crossLift: number;
+    wireR: number;
   } = {
     cables: [],
     obstacles: [],
@@ -1693,6 +1703,7 @@ export function createScene3D(
     wood: { cx: 0, cz: 0, hx: 0.5, hz: 0.36 },
     wireY: WIRE_Y,
     crossLift: CROSS_LIFT,
+    wireR: WIRE_R,
   };
   let lastRevealOk = true;
   let lastRevealNulls = 0;
@@ -1856,6 +1867,7 @@ export function createScene3D(
       wood: { ...plancher },
       wireY: WIRE_Y,
       crossLift: CROSS_LIFT,
+      wireR: WIRE_R,
     };
     return built;
   }
@@ -2297,10 +2309,14 @@ export function createScene3D(
       animating: coverAnim?.mode ?? null,
     }),
     plancherInfo: (): { cx: number; cz: number; hx: number; hz: number } => ({ ...plancher }),
-    supportInfo: (): { lift: number; supportTop: number; revealY: number } => ({
+    supportInfo: (): { lift: number; supportTop: number; revealY: number; boardTop: number } => ({
       lift,
       supportTop,
-      revealY: revealGroup.position.y,
+      // Y monde du groupe des câbles révélés (il est enfant du plateau, à
+      // altitude locale fixe).
+      revealY: lift + revealGroup.position.y,
+      // Face haute monde de la planche : le support doit rester SOUS le bois.
+      boardTop: lift + PLANCHE_Y0,
     }),
     setViewFocus(x, y, w, h) {
       focus.x = x;

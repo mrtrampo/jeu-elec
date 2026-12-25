@@ -108,7 +108,15 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   d'office un couvercle encore posé (les fils ne se dessinent jamais sous bois),
   sauf si une levée est déjà en vol.
 - **Révélation 3D à plat** : le câblage révélé est **posé sur le bois de la
-  planche** (plus de fils sous le plateau ni d'arcs). Le routeur planaire
+  planche** (plus de fils sous le plateau ni d'arcs). Tout vit dans le
+  **repère du boîtier** : `revealGroup` est **enfant de `trayGroup`** et
+  `terminalPoint` rend les broches en local plateau — le `SUPPORT_LIFT` propre
+  au décor hérite par le graphe de scène, jamais par les altitudes de broches
+  (bug du 25/12/2026 : double lift, câbles invisibles au-dessus du bois). Le
+  boîtier repose **sur** le meuble : `supportTop = lift + PLANCHE_Y0 −
+  PLANCHE_T` (sommet du support affleurant la face **inférieure** de la planche
+  — à la face haute, le chant de 6 cm avalse le circuit : « encastré dans la
+  table »). Le routeur planaire
   `src/game/wireplan.ts` (partagé avec les maquettes du tutoriel, logique pure
   testée) trouve pour chaque fil un chemin entre les empreintes des pièces
   (AABB XZ par mesh) et les fils déjà posés ; le blocage des cellules s'évalue

@@ -6,20 +6,29 @@
 //   4) 0 recouvrement câble/câble à la même altitude (les fils « relaxed »
 //      vivent sur le plan surélevé wireY + crossLift ; les rampes d'accès
 //      aux pinces sont exclues de la mesure) ;
-//   5) altitudes confinées aux deux plans connus (hors rampes).
+//   5) altitudes confinées aux deux plans connus (hors rampes) ;
+//   6) altitudes MONDE : le plateau est à `lift`, les tubes révélés dorment
+//      sur le bois (jamais à une hauteur double — cadre mélangé — ni enfoncés
+//      dans le meuble) et le sommet du support reste sous la planche.
 // Les altitudes ne sont PLUS codées en dur : le routage révèle lui-même ses
 // plans (`wireY`, `crossLift`), seul moyen de survivre aux évolutions du
 // boîtier (les anciennes constantes TRAY_TOP sont mortes avec la planche
 // pleine).
 // Prérequis : serveur de dev sur 5199 + playwright-core hors dépôt.
 // Lancement : node scripts/e2e/reveal-audit-788.mjs [NIVEAUX]
-//   (NIVEAUX = nombre de niveaux à tester depuis l1 ; défaut 788)
+//   (NIVEAUX = nombre de niveaux à tester depuis l1, ou liste « 48,77,… » ;
+//    défaut 788)
 import { homedir } from 'node:os';
 const PW = process.env.PLAYWRIGHT_CORE_URL ?? 'playwright-core';
 const { chromium } = await import(PW);
 const EXE = process.env.CHROME_BIN
   ?? homedir() + '/.cache/ms-playwright/chromium_headless_shell-1259/chrome-headless-shell-linux64/chrome-headless-shell';
-const N = Number(process.argv[2] ?? 788);
+// Argument : « N » = les N premiers niveaux depuis l1 ; « 48,77,… » = seule-
+// ment ces niveaux (rejouer une campagne échouée sans repasser les 788).
+const ARG = process.argv[2];
+const ONLY = ARG && ARG.includes(',') ? ARG.split(',').map(Number) : null;
+const N = ONLY ? ONLY.length : Number(ARG ?? 788);
+const url = 'http://localhost:5199/';
 
 const browser = await chromium.launch({ executablePath: EXE, args: ['--no-sandbox'] });
 const ctx = await browser.newContext({ viewport: { width: 1360, height: 860 }, reducedMotion: 'reduce' });
@@ -37,7 +46,8 @@ await page.evaluate(() => window.__unlockAll());
 
 const fail = [];
 const warn = [];
-for (let lvl = 0; lvl < N; lvl++) {
+const TARGETS = ONLY ? ONLY.map((n) => n - 1) : Array.from({ length: N }, (_, i) => i);
+for (const [t, lvl] of TARGETS.entries()) {
   current = lvl;
   await page.evaluate((i) => window.__goto(i), lvl);
   await page.waitForTimeout(90);
@@ -79,6 +89,101 @@ for (let lvl = 0; lvl < N; lvl++) {
   // mesures entre câbles (les cordes d'échantillonnage y sont trompeuses).
   const nearPin = (pins, p) => pins.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 0.1);
   const errs = [];
+  // 6) garde MONDE (bug du 25/12/2026 : broches en coordonnées monde posées
+  // dans un groupe enfant du plateau → câbles révélés à une hauteur double,
+  // invisibles au-dessus du bois ; et sommet du support à la face haute de la
+  // planche → boîtier « incrusté dans la table »). Les deux lecture se font
+  // sur le graphe de scène réel, pas sur les échantillons du constructeur.
+  try {
+    const w = await page.evaluate(() => {
+      const s = window.__scene;
+      const sup = window.__support();
+      if (!s || !sup) return null;
+      s.updateMatrixWorld(true);
+      let g = null;
+      s.traverse((o) => {
+        if (o.name === 'revealed-wires') g = o;
+      });
+      if (!g) return null;
+      const tubes = [];
+      // Enveloppe horizontale (XZ) de chaque câble échantillonné : sert à
+      // reconnaître les « courts-jumpers » (fil court d'une borne du même
+      // meuble à l'autre). Le tube i ↔ câble i : les deux sont construits
+      // dans le même ordre par `buildRevealWires`.
+      const r2 = window.__lastReveal();
+      const spans = r2.cables.map((c) => {
+        let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+        for (const p of c) {
+          x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x);
+          z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z);
+        }
+        return Math.hypot(x1 - x0, z1 - z0);
+      });
+      let i = 0;
+      for (const c of g.children) {
+        if (c.geometry?.type !== 'TubeGeometry') continue; // pas les pinces
+        if (!c.geometry.boundingBox) c.geometry.computeBoundingBox();
+        const bb = c.geometry.boundingBox;
+        let yMin = Infinity;
+        let yMax = -Infinity;
+        for (let k = 0; k < 8; k++) {
+          const v = bb.min.clone().set(
+            k & 1 ? bb.max.x : bb.min.x,
+            k & 2 ? bb.max.y : bb.min.y,
+            k & 4 ? bb.max.z : bb.min.z,
+          );
+          v.applyMatrix4(c.matrixWorld);
+          yMin = Math.min(yMin, v.y);
+          yMax = Math.max(yMax, v.y);
+        }
+        tubes.push({ yMin, yMax, span: spans[i++] });
+      }
+      return { lift: sup.lift, supportTop: sup.supportTop, revealY: sup.revealY, boardTop: sup.boardTop, tubes };
+    });
+    if (!w) errs.push('sonde monde (__scene/__support) indisponible');
+    else {
+      if (Math.abs(w.revealY - w.lift) > 1e-6)
+        errs.push(`cadre révélation décalé (revealY ${w.revealY.toFixed(3)} ≠ lift ${w.lift.toFixed(3)})`);
+      if (w.supportTop > w.boardTop - 0.03)
+        errs.push(`support enfoncé dans le bois (sommet ${w.supportTop.toFixed(3)}, chant bas ${(w.boardTop - 0.06).toFixed(3)})`);
+      if (r.arcs === 0) {
+        // Hors arcade : le point le plus bas de chaque tube frise l'un des
+        // deux plans du bois (plan bas ou plan surélevé des fils « relaxed »)
+        // — le câble est POSÉ, jamais enterré sous la planche ni oublié au
+        // pied du meuble (cadres mélangés : l'intérieur du câble restait à
+        // 0 alors que le plateau est à `lift`). Le sommet déborde par les
+        // rampes d'accès aux pinces (~0,15 local) mais ne doit jamais
+        // atteindre une hauteur « double lift » (≥ 0,45 ici).
+        const rWire = r.wireR ?? 0.01;
+        const lo = w.lift + WIRE_Y - rWire - 0.006;
+        const hi = w.lift + WIRE_Y + CROSS_LIFT + rWire + 0.006;
+        const ceiling = w.lift + 0.22;
+        let jumpers = 0;
+        for (const t of w.tubes) {
+          if (t.yMax > ceiling) {
+            errs.push(`câble envolé (sommet ${t.yMax.toFixed(3)} > ${ceiling.toFixed(3)})`);
+            continue;
+          }
+          // Court-jumper : fil court d'une borne à l'autre du même meuble
+          // (lampes court-circuitées, dérivations sur douille). Tendu à
+          // hauteur de borne (~0,13), il ne frise aucun plan du bois — et ne
+          // le devrait pas : un fil vissé sur deux broches adjacentes ne
+          // rampe pas sur le plateau. Exonéré du plancher (l'enveloppe
+          // horizontale le distingue d'un câble égaré), jamais du plafond.
+          const high = t.yMin > hi;
+          if (high && t.span !== undefined && t.span < 0.15) {
+            jumpers++;
+            continue;
+          }
+          if (t.yMin < lo || t.yMin > hi)
+            errs.push(`câble monde hors des plans du bois (bas ${t.yMin.toFixed(3)} ⊄ [${lo.toFixed(3)}, ${hi.toFixed(3)}])`);
+        }
+        if (jumpers) warn.push(`L${lvl + 1} : ${jumpers} court-jumper(s) à hauteur de borne`);
+      }
+    }
+  } catch (e) {
+    errs.push(`sonde monde en erreur : ${String(e)}`);
+  }
   // 1) arcs et routes
   if (r.arcs > 0) errs.push(`${r.arcs} arc(s) aérien(s)`);
   if (r.routeOk.some((ok) => !ok)) errs.push(`${r.routeOk.filter((ok) => !ok).length} routage(s) nul(s)`);
@@ -152,10 +257,10 @@ for (let lvl = 0; lvl < N; lvl++) {
   // les signale pour repérer les cas pathologiques des nouveaux niveaux.
   if (crossings) warn.push(`L${lvl + 1} : ${crossings} rapprochement(s) câble/câble (<0,014, même plan)`);
   if (errs.length) fail.push(`L${lvl + 1} (${r.cables.length} fils, ${relaxed} relaxed) : ${errs.join(' ; ')}`);
-  if ((lvl + 1) % 100 === 0) console.log(`… ${lvl + 1}/${N} (${fail.length} échec(s))`);
+  if ((t + 1) % 100 === 0) console.log(`… ${t + 1}/${TARGETS.length} (${fail.length} échec(s))`);
 }
 console.log('══ RÉSULTAT ══');
-console.log(`niveaux testés : ${N} ; échecs : ${fail.length}`);
+console.log(`niveaux testés : ${TARGETS.length} ; échecs : ${fail.length}`);
 for (const f of fail) console.log('ÉCHEC ' + f);
 for (const w of warn.slice(0, 40)) console.log('note ' + w);
 if (warn.length > 40) console.log(`note … (+${warn.length - 40} niveaux avec fils surélevés)`);
