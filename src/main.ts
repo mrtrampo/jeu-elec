@@ -944,6 +944,7 @@ if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV) {
   // (E2E du script d'ouverture et de la révélation).
   hooks['__plancher'] = () => scene?.plancherInfo() ?? null;
   hooks['__cover'] = () => scene?.coverState() ?? null;
+  hooks['__support'] = () => scene?.supportInfo() ?? null;
   // Script d'ouverture : étape courante et horloge à événements (E2E).
   hooks['__opening'] = (): OpeningStep => progress.opening;
   hooks['__openingFeed'] = (ev: OpeningEvent): OpeningStep => {
@@ -1027,15 +1028,23 @@ function setStatus(text: string, cls: 'ok' | 'warn' | ''): void {
   }
 }
 
+/** Étalement maximal d'une rangée de pièces : au-delà le pas se resserre.
+ *  Calibré pour que la planche reste courte (pièces grosses à l'écran, cadrage
+ *  serré comme au niveau 1) sans que deux empreintes voisines se touchent
+ *  (lampe 0,29 de large, couteau 0,49, raquette du couvercle 0,30) — les
+ *  rangées, elles, sont à des hauteurs z disjoints. */
+const MAX_SPREAD = 1.15;
+
 /** Emplacements sur le plateau : interrupteurs à l'avant (les plus manipulés),
- *  lampes au centre, pile au fond. La face « avant » est celle tournée vers la caméra. */
+ *  lampes au centre, pile au fond (rangée libre en x, elle reste centrée).
+ *  La face « avant » est celle tournée vers la caméra. */
 function componentPos(kindIndex: number, kindCount: number, kind: string): [number, number, number] {
   // le pas se resserre si les éléments sont trop nombreux pour la largeur du plateau
   const spread = (step: number): number => {
-    const s = kindCount > 1 ? Math.min(step, 1.6 / (kindCount - 1)) : step;
+    const s = kindCount > 1 ? Math.min(step, MAX_SPREAD / (kindCount - 1)) : step;
     return (kindIndex - (kindCount - 1) / 2) * s;
   };
-  if (kind === 'battery') return [-0.55, 0, -0.34];
+  if (kind === 'battery') return [0, 0, -0.34];
   if (kind === 'switch') return [spread(0.68), 0, 0.34];
   return [spread(0.56), 0, 0.02];
 }

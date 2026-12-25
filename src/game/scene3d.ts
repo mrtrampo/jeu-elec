@@ -5,8 +5,14 @@ import { COLORS, BULB_Y_OUT, BULB_Y_REST, makeBattery, makeLamp, makeSwitch } fr
 import type { ComponentParts } from './models';
 import { planWires } from './wireplan';
 import type { PlanPin, PlanPoint, PlanRect } from './wireplan';
-import { coverHole, plancherFor, screwSpots, trayHole } from './planche';
+import { coverHole, plancherFor, screwSpots } from './planche';
 import type { CoverHole, PlacedPart, Plancher } from './planche';
+
+/**
+ * Surface de la planche — altitude commune des pièces vissées dessus.
+ * Les niveaux posent leurs composants à cette cote (cf. `componentPos`).
+ */
+export const PARTS_Y = 0;
 
 /** Interface d'affichage 3D : la scène Three.js est pilotée depuis main.ts. */
 export interface Scene3D {
@@ -52,6 +58,8 @@ export interface Scene3D {
   coverState(): { visible: boolean; y: number; animating: 'off' | 'on' | null };
   /** Empreinte de la planche en place (diagnostic/test). */
   plancherInfo(): { cx: number; cz: number; hx: number; hz: number };
+  /** Support courant (diagnostic/test) : hauteur du boîtier, altitude des câbles révélés. */
+  supportInfo(): { lift: number; supportTop: number; revealY: number };
   /**
    * Photo JPEG (data URL) du plateau prise hors animation : toujours le même
    * point de vue — angle de la vue de jeu, plateau cadré entier — que la vue
@@ -156,6 +164,10 @@ export interface Scene3D {
     rect: PlanRect;
     /** Empreinte du bois de la planche à ce routage. */
     wood: { cx: number; cz: number; hx: number; hz: number };
+    /** Altitude (repère local du boîtier) de l'axe des câbles posés sur bois. */
+    wireY: number;
+    /** Surtélévation des fils « relaxed » qui enjambent d'autres fils. */
+    crossLift: number;
   };
   dispose(): void;
 }
@@ -598,13 +610,22 @@ export function createScene3D(
   /** Le mesh du bois (cadrage de jeu : la planche ENTREE dans le zoom). */
   let plancheMesh: THREE.Mesh | null = null;
 
-  /** Dessus du bois : altitude historique du plateau (pièces et câbles). */
-  const TRAY_TOP = 0.065;
-  /** Dessous et dessus du bois de la planche. */
-  const PLANCHE_Y0 = TRAY_TOP - 0.11;
-  /** Bande du couvercle : au-dessus des câbles (0,086), sous les broches hautes. */
-  const COVER_Y0 = TRAY_TOP + 0.025;
-  const COVER_THICK = 0.02;
+  /** Surface de la planche = altitude des pièces (elles sont vissées dessus). */
+  const PLANCHE_TOP = PARTS_Y;
+  const PLANCHE_T = 0.06; // épaisseur du bois
+  /**
+   * Altitude d'affectation des meshes de bois : le bois s'extrude vers le BAS
+   * (convention `extrudeWood`), la position du mesh est donc sa FACE
+   * SUPÉRIEURE. Le dessous du bois (PLANCHE_TOP − PLANCHE_T) est ce que le
+   * support du décor atteint par en dessous.
+   */
+  const PLANCHE_Y0 = PLANCHE_TOP;
+  /** Couvercle : dalle PLEINE posée à un doigt AU-DESSUS du bois — l'espace
+   *  (0 → 0,02) est celui où dorment les câbles, posés sur la planche (face
+   *  haute 0,021). La dalle perce au-dessus de chaque pièce et se lève à la
+   *  verticale : les câbles passent dessous sans friser le bois. */
+  const COVER_Y0 = 0.02;
+  const COVER_THICK = 0.068;
   /** Distance de la sortie de champ (le couvercle monte droit, loin). */
   const COVER_LIFT = 1.45;
 
@@ -697,10 +718,9 @@ export function createScene3D(
       o.userData['wood'] = true;
       return o;
     };
-    const planche = new THREE.Mesh(
-      extrudeWood(partsList.map(trayHole), TRAY_TOP - PLANCHE_Y0),
-      plancheMat,
-    );
+    // Planche PLEINE : rien ne la traverse, les pièces sont vissées dessus et
+    // les câbles dorment sous le couvercle, posés sur son bois.
+    const planche = new THREE.Mesh(extrudeWood([], PLANCHE_T), plancheMat);
     planche.position.y = PLANCHE_Y0;
     planche.receiveShadow = true;
     planche.castShadow = true;
@@ -729,14 +749,25 @@ export function createScene3D(
         if (mesh.isMesh) mesh.geometry.dispose();
       });
     }
-    const lid = new THREE.Mesh(extrudeWood(partsList.map(coverHole), COVER_THICK), coverMat);
-    lid.position.y = COVER_Y0;
+    // Le couvercle est une **dalle pleine** (rien ne se devine en dessous),
+    // simplement plus petite que la planche d'un cheveu pour qu'on lise deux
+    // bois distincts, et percée d'une ouverture au-dessus de chaque pièce.
+    const lidGeo = new THREE.ExtrudeGeometry(
+      woodShape(
+        { ...plancher, hx: plancher.hx - 0.006, hz: plancher.hz - 0.006 },
+        partsList.map(coverHole),
+      ),
+      { depth: COVER_THICK, bevelEnabled: false, curveSegments: 24 },
+    );
+    lidGeo.rotateX(Math.PI / 2); // extrusion vers le BAS : position = face haute
+    const lid = new THREE.Mesh(lidGeo, coverMat);
+    lid.position.y = COVER_Y0 + COVER_THICK; // dalle surélevée d'un doigt : [0,02 ; 0,088]
     lid.castShadow = true;
     const lidEdge = new THREE.LineSegments(
       new THREE.EdgesGeometry(lid.geometry, 40),
       new THREE.LineBasicMaterial({ color: 0x4a3524 }),
     );
-    lidEdge.position.y = COVER_Y0;
+    lidEdge.position.y = COVER_Y0 + COVER_THICK;
     coverGroup.add(lid, lidEdge);
     // Vis de laiton : tête fendue posée sur le couvercle, tige qui plonge
     // jusqu'à la planche. Elles appartiennent au couvercle : elles tournent
@@ -849,12 +880,30 @@ export function createScene3D(
     resolve();
   }
 
-  // --- table en bois sur laquelle repose la boîte noire -----------------------
+  // Les câbles révélés dorment SUR la planche, dans le repère monde (leurs
+  // broches viennent des matrices mondes des pièces) : le groupe suit le
+  // support, d'où sa création avant `applySupport`.
+  const revealGroup = new THREE.Group();
+  revealGroup.name = 'revealed-wires';
+  scene.add(revealGroup);
+
   // --- support sous la boîte ------------------------------------------------
   // Dépend du décor : table en bois (atelier, noir), paillasse de labo, pile
-  // de tapis de bloc, bouée sur l'eau… ou rien du tout (à même le sol, vue
-  // nuit étoilée). Son dessus affleure toujours le dessous du plateau.
-  const SUPPORT_TOP = -0.025;
+  // de tapis de bloc, bouée sur l'eau, pilier de pierre… Chaque décor porte
+  // la boîte à sa hauteur (amplitude modérée) : le support monte depuis son
+  // sol jusqu'au dessous de la planche et le boîtier entier est monté d'autant.
+  const SUPPORT_LIFT: Record<BackdropName, number> = {
+    atelier: 0.45, // table d'atelier, à hauteur d'homme debout
+    espace: 0.5, // pilier de pierre au centre du cratère
+    piscine: 0.1, // la boîte flotte, tout près de l'eau
+    escalade: 0.2, // à ras des tapis, presque au sol
+    labo: 0.55, // paillasse de laboratoire, la plus haute
+    noir: 0.4, // table dans la pénombre
+  };
+  /** Sommet du support courant = dessous de la planche. */
+  let supportTop = PLANCHE_Y0 + SUPPORT_LIFT[opts.backdrop];
+  /** De combien le boîtier entier est monté sur son support. */
+  let lift = SUPPORT_LIFT[opts.backdrop];
 
   function woodTable(): THREE.Group {
     const g = new THREE.Group();
@@ -862,11 +911,11 @@ export function createScene3D(
       new THREE.BoxGeometry(2.55, 0.1, 1.75),
       new THREE.MeshStandardMaterial({ color: 0x9a6b3f, roughness: 0.68 }),
     );
-    tableTop.position.y = SUPPORT_TOP - 0.05;
+    tableTop.position.y = supportTop - 0.05;
     tableTop.castShadow = true;
     tableTop.receiveShadow = true;
     g.add(tableTop);
-    const legTop = SUPPORT_TOP - 0.1; // sous le plateau de la table
+    const legTop = supportTop - 0.1; // sous le plateau de la table
     const legH = legTop - FLOOR_Y;
     const legGeo = new THREE.BoxGeometry(0.09, legH, 0.09);
     const legMat = new THREE.MeshStandardMaterial({ color: COLORS.wood, roughness: 0.82 });
@@ -888,7 +937,7 @@ export function createScene3D(
       new THREE.BoxGeometry(2.55, 0.06, 1.75),
       new THREE.MeshStandardMaterial({ color: 0x2f3437, roughness: 0.55 }),
     );
-    top.position.y = SUPPORT_TOP - 0.03;
+    top.position.y = supportTop - 0.03;
     top.castShadow = true;
     top.receiveShadow = true;
     g.add(top);
@@ -909,7 +958,7 @@ export function createScene3D(
     g.add(plinth);
     const doorMat = new THREE.MeshStandardMaterial({ color: 0xc9ccc4, roughness: 0.65 });
     const handleMat = new THREE.MeshStandardMaterial({ color: 0x8d9296, roughness: 0.4, metalness: 0.6 });
-    for (const rowY of [SUPPORT_TOP - 0.35, SUPPORT_TOP - 0.92]) {
+    for (const rowY of [supportTop - 0.35, supportTop - 0.92]) {
       for (const sx of [-1, 1]) {
         const door = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.5, 0.02), doorMat);
         door.position.set(sx * 0.58, rowY, 0.81);
@@ -926,7 +975,7 @@ export function createScene3D(
     // Empilement de tapis de chute stockés : cinq matelas colorés, légèrement
     // décalés et tournés, du sol jusqu'au dessous du plateau.
     const g = new THREE.Group();
-    const h = (SUPPORT_TOP - FLOOR_Y) / 5;
+    const h = (supportTop - FLOOR_Y) / 5;
     const colors = [0x35566f, 0x9b3a2b, 0x43744f, 0x3f4f63, 0x9b4a2b];
     for (let i = 0; i < 5; i++) {
       const w = 2.4 - i * 0.09;
@@ -978,9 +1027,35 @@ export function createScene3D(
       new THREE.MeshStandardMaterial({ map: tex, roughness: 0.35, metalness: 0.05 }),
     );
     ring.rotation.x = -Math.PI / 2;
-    ring.position.y = SUPPORT_TOP - TUBE; // le dessus du boudin porte la boîte
+    ring.position.y = supportTop - TUBE; // le dessus du boudin porte la boîte
     ring.castShadow = true;
     g.add(ring);
+    return g;
+  }
+
+  function moonPlinth(): THREE.Group {
+    // Pilier de pierre taillée au centre du cratère : socle large, fût un peu
+    // tors, dalle d'attente — la boîte est posée dessus comme sur un autel.
+    const g = new THREE.Group();
+    const stone = new THREE.MeshStandardMaterial({ color: 0x8f97a3, roughness: 0.9 });
+    const stoneDark = new THREE.MeshStandardMaterial({ color: 0x7a828e, roughness: 0.95 });
+    const GRASS = -0.027; // herbe locale du décor « espace »
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.98, 0.1, 10), stoneDark);
+    base.position.y = GRASS + 0.05;
+    base.castShadow = true;
+    base.receiveShadow = true;
+    g.add(base);
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.64, supportTop - GRASS - 0.16, 8), stone);
+    shaft.position.y = GRASS + 0.1 + (supportTop - GRASS - 0.16) / 2;
+    shaft.rotation.y = 0.22;
+    shaft.castShadow = true;
+    g.add(shaft);
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.06, 1.0), stoneDark);
+    slab.position.y = supportTop - 0.03;
+    slab.rotation.y = -0.12;
+    slab.castShadow = true;
+    slab.receiveShadow = true;
+    g.add(slab);
     return g;
   }
 
@@ -993,7 +1068,7 @@ export function createScene3D(
       case 'piscine':
         return buoy();
       case 'espace':
-        return new THREE.Group(); // à même le sol (herbe du décor)
+        return moonPlinth();
       default:
         return woodTable();
     }
@@ -1001,6 +1076,15 @@ export function createScene3D(
 
   let supportGroup: THREE.Group | null = null;
   function applySupport(name: BackdropName): void {
+    // Le boîtier tout entier (pièces, planche, couvercle, câbles révélés) est
+    // monté sur le support : un seul décalage vertical, hérité par les enfants.
+    const prevLift = lift;
+    lift = SUPPORT_LIFT[name];
+    supportTop = PLANCHE_Y0 + lift;
+    trayGroup.position.y = lift;
+    // Les câbles révélés sont dans le repère monde (leurs broches viennent des
+    // matrices mondes des pièces) : ils suivent le support d'un cran pareil.
+    revealGroup.position.y += lift - prevLift;
     if (supportGroup) {
       scene.remove(supportGroup);
       supportGroup.traverse((o) => {
@@ -1086,10 +1170,6 @@ export function createScene3D(
     refreshContentBox(); // le cadrage doit compter ce nouveau composant
   }
 
-  const revealGroup = new THREE.Group();
-  revealGroup.name = 'revealed-wires';
-  scene.add(revealGroup);
-
   // --- découverte « objet trouvé » -------------------------------------------
   // Quand le niveau suivant débloque un nouvel objet matériel, une planche de
   // bois clouée sur le flanc du plateau l'attend hors de portée, lanterne
@@ -1124,7 +1204,7 @@ export function createScene3D(
       // de portée du circuit, à droite.
       const ex = plancher.cx + plancher.hx;
       const cz = plancher.cz;
-      discoveryLook.set(ex + 0.19, 0.1, cz);
+      discoveryLook.set(ex + 0.19, 0.1 + lift, cz);
       discoveryGroup = new THREE.Group();
       const wood = new THREE.MeshStandardMaterial({ color: 0x4a3324, roughness: 0.82 });
       const brass = new THREE.MeshStandardMaterial({ color: COLORS.brass, metalness: 0.85, roughness: 0.3 });
@@ -1152,7 +1232,7 @@ export function createScene3D(
       discoveryLamp = new THREE.PointLight(0xffb45a, 0, 0.9, 2);
       discoveryLamp.position.set(ex + 0.32, 0.12, cz - 0.13);
       discoveryGroup.add(discoveryLamp);
-      scene.add(discoveryGroup);
+      trayGroup.add(discoveryGroup); // clouée au flanc du boîtier, lift compris
     }
     // répliques des objets trouvés, posées sur la planche : mêmes variantes
     // visuelles que les pièces vissées dans la boîte (lien carte ↔ objet)
@@ -1229,9 +1309,10 @@ export function createScene3D(
   function setOpeningVoid(on: boolean): void {
     trayGroup.visible = !on;
     if (!on) {
-      // sortie de montage ou retour au jeu : rien ne doit rester décalé.
+      // sortie de montage ou retour au jeu : rien ne doit rester décalé
+      // (sauf la hauteur du support, qui est l'état normal du boîtier).
       trayGroup.scale.setScalar(1);
-      trayGroup.position.set(0, 0, 0);
+      trayGroup.position.set(0, lift, 0);
     }
     refreshContentBox();
     ensureRunning();
@@ -1259,6 +1340,9 @@ export function createScene3D(
       castShadows(built.group);
       built.group.position.y = 0.05;
       g.add(built.group);
+      // Le socle se dresse SUR le support (la table de l'atelier est haute) :
+      // sans ce rappel, il serait enterré dans le bois de la table.
+      g.position.y = supportTop;
       scene.add(g);
       vitrineGroup = g;
     }
@@ -1300,7 +1384,9 @@ export function createScene3D(
     // enfin les fils se tracent sur le bois (dès 66 %, tout est posé).
     const trayK = Math.min(1, p / 0.3);
     trayGroup.scale.setScalar(0.55 + 0.45 * backOut(trayK));
-    trayGroup.position.y = (1 - backOut(trayK)) * 0.22;
+    // Le rebond d'arrivée se joue PAR-DESSUS la hauteur du support : sans ce
+    // rappel, la planche atterrirait à y = 0, dans le bois de la table.
+    trayGroup.position.y = lift + (1 - backOut(trayK)) * 0.22;
     for (let i = 0; i < parts.length; i++) {
       const part = parts[i]!;
       const t0 = 0.3 + (0.28 * i) / Math.max(1, parts.length);
@@ -1331,7 +1417,7 @@ export function createScene3D(
       }
       for (const w of wires) w.tube.geometry.setDrawRange(0, w.indices);
       trayGroup.scale.setScalar(1);
-      trayGroup.position.set(0, 0, 0);
+      trayGroup.position.set(0, lift, 0);
       const done = montageAnim.resolve;
       montageAnim = null;
       done();
@@ -1425,7 +1511,7 @@ export function createScene3D(
   // par-dessus tout — visible et nette plutôt qu'un câble traversant les
   // pièces.
   const WIRE_R = 0.01; // rayon des tubes
-  const WIRE_Y = TRAY_TOP + WIRE_R + 0.001; // altitude de l'axe des câbles
+  const WIRE_Y = PLANCHE_TOP + WIRE_R + 0.001; // altitude de l'axe des câbles
   // Câbles que le routeur n'a pas pu poser sans chevaucher un fil déjà tracé
   // (repli `relaxCrossing`) : on les pose sur un plan surélevé — garde
   // strictement supérieure au diamètre d'un câble, le croisement rendu est
@@ -1593,6 +1679,8 @@ export function createScene3D(
     relaxed: boolean[];
     rect: PlanRect;
     wood: Plancher;
+    wireY: number;
+    crossLift: number;
   } = {
     cables: [],
     obstacles: [],
@@ -1602,6 +1690,8 @@ export function createScene3D(
     relaxed: [],
     rect: { x0: -0.51, z0: -0.37, x1: 0.51, z1: 0.37 },
     wood: { cx: 0, cz: 0, hx: 0.5, hz: 0.36 },
+    wireY: WIRE_Y,
+    crossLift: CROSS_LIFT,
   };
   let lastRevealOk = true;
   let lastRevealNulls = 0;
@@ -1731,7 +1821,7 @@ export function createScene3D(
       const y = crossed[ci] ? WIRE_Y + CROSS_LIFT : WIRE_Y;
       const curve = route
         ? flatCurve(a.start, b.start, route, y)
-        : (arcs++, arcCurve(a.start, b.start, TRAY_TOP + 0.34 + ci * 0.02));
+        : (arcs++, arcCurve(a.start, b.start, PLANCHE_TOP + 0.34 + ci * 0.02));
       const mat = new THREE.MeshStandardMaterial({
         color: WIRE_COLORS[ci % WIRE_COLORS.length],
         roughness: 0.75,
@@ -1763,6 +1853,8 @@ export function createScene3D(
       relaxed: crossed,
       rect,
       wood: { ...plancher },
+      wireY: WIRE_Y,
+      crossLift: CROSS_LIFT,
     };
     return built;
   }
@@ -2204,6 +2296,11 @@ export function createScene3D(
       animating: coverAnim?.mode ?? null,
     }),
     plancherInfo: (): { cx: number; cz: number; hx: number; hz: number } => ({ ...plancher }),
+    supportInfo: (): { lift: number; supportTop: number; revealY: number } => ({
+      lift,
+      supportTop,
+      revealY: revealGroup.position.y,
+    }),
     setViewFocus(x, y, w, h) {
       focus.x = x;
       focus.y = y;

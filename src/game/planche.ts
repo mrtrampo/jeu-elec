@@ -1,61 +1,66 @@
-// La planche et son couvercle : la boîte noire n'est plus un plateau muet,
-// c'est un socle de bois **ajusté au circuit**, percé d'un trou par pièce —
-// douille traversante (l'ampoule se visse et s'en dévisse à travers son trou),
-// fente pour la lame de l'interrupteur, trou large pour le corps de la pile
-// (les bornes dépassent et restent branchables). Un couvercle de bois plein,
-// percé des mêmes ouvertures, masque le câblage ; à la révélation, deux vis de
-// laiton tournent et le couvercle se lève, droit, hors champ.
-//
-// Ce module est **pur** (aucun import Three.js) : les formes exactes des trous
-// et des évidements sont décidées ici, à partir des géométries réelles de
-// `models.ts`, et testées sans DOM. La scène 3D ne fait que les exécuter.
-
-/** Espèce d'une pièce posée. */
-export type PlacedKind = 'lamp' | 'switch' | 'battery';
-
-/** Position d'une pièce sur la scène (grille de `componentPos`, main.ts). */
-export interface PlacedPart {
-  kind: PlacedKind;
-  x: number;
-  z: number;
-  /** Rotation du modèle autour de Y, en degrés (multiples de 90). */
-  rotDeg: number;
-}
-
-/** Demi-emprise au sol d'un composant, non tourné (x le long, z en travers). */
-export interface Footprint {
-  x: number;
-  z: number;
-}
-
 /**
- * Emprises mesurées sur les modèles (`models.ts`), bornes comprises :
- * - lampe : douille centrée (embase r 0,10) + bornes céramique à x ±0,1 ;
- * - pile : socle 0,66 × 0,22 + bornes et cosses à ±0,35 ;
- * - interrupteur : la plus large des trois variantes — pots céramique à
- *   ±0,15 (r 0,08) pour le levier, planche 0,44 du couteau.
+ * planche.ts — géométrie de la planche taillée au circuit.
+ *
+ * Logique **pure** (aucune dépendance à Three.js ni au DOM) : à partir des
+ * pièces posées d'un niveau (positions + rotations), on calcule
+ * - l'**empreinte** de chaque pièce au sol,
+ * - le **plancher** ajusté au circuit (la planche de bois est dimensionnée à
+ *   ce qu'elle porte, pas l'inverse),
+ * - les **ouvertures du couvercle** au-dessus de chaque pièce,
+ * - le **contour arrondi** et les deux **vis de laiton** du couvercle.
+ *
+ * Le boîtier est un bloc de bois plein : une planche épaisse ajustée au
+ * circuit, un couvercle plein qui se pose dessus (évidé d'une ouverture large
+ * au-dessus de chaque pièce — les broches et le geste traversent ce trou, le
+ * bois cache tout le reste) et deux vis en diagonale qui le retiennent. Les
+ * fils révélés se posent sur le bois, sous le couvercle (routés par
+ * `wireplan.ts`), et se soulèvent avec lui.
  */
-export function footprint(kind: PlacedKind): Footprint {
-  if (kind === 'battery') return { x: 0.35, z: 0.12 };
-  if (kind === 'switch') return { x: 0.245, z: 0.095 };
-  return { x: 0.145, z: 0.105 };
-}
 
-/** Le périmètre de la planche : centre et demi-extentions (axes monde). */
+import type { ComponentKind } from './types';
+
 export interface Plancher {
+  /** centre XZ de la planche */
   cx: number;
   cz: number;
+  /** demi-largeurs (la planche n'est jamais tournée : axes monde) */
   hx: number;
   hz: number;
 }
 
-/** Marge de bois autour de l'empreinte des pièces (le câble passe à l'aise). */
-const MARGIN = 0.12;
-/** Le socle ne devient jamais une assiette : taille au repos (demi-x, demi-z). */
-const MIN_HX = 0.5;
-const MIN_HZ = 0.36;
+/** Une pièce posée dans la scène (position + orientation de pose). */
+export interface PlacedPart {
+  kind: ComponentKind;
+  x: number;
+  z: number;
+  /** orientation de pose, par pas de 90° autour de Y (0 = face au joueur) */
+  rotDeg: number;
+}
 
-/** Rotation d'un nombre impair de quarts de tour ? (l'emprise tourne avec). */
+/**
+ * Une ouverture du couvercle (dans le plan XZ). Un rectangle, potentiellement
+ * adouci (r = rayon de coin jusqu'à min(hx,hz), ce qui fait un « stadium »
+ * pour la lampe), ou un cercle. La géométrie du couvercle découpe ces formes.
+ */
+export type CoverHole =
+  | { kind: 'rect'; cx: number; cz: number; hx: number; hz: number; r: number }
+  | { kind: 'circle'; cx: number; cz: number; r: number };
+
+/** Demi-emprise d'une pièce au sol (x = axe longitudinal, z = profondeur). */
+function footprint(kind: ComponentKind): { x: number; z: number } {
+  switch (kind) {
+    case 'battery':
+      return { x: 0.3, z: 0.09 };
+    case 'lamp':
+      return { x: 0.12, z: 0.12 };
+    case 'switch':
+      return { x: 0.22, z: 0.07 };
+    default:
+      return { x: 0.12, z: 0.12 };
+  }
+}
+
+/** Une pièce est posée par pas de 90° :pair/impair échange ses axes. */
 export function isTurned(rotDeg: number): boolean {
   return Math.round(((((rotDeg % 360) + 360) % 360) / 90)) % 2 !== 0;
 }
@@ -69,10 +74,23 @@ export function partBox(part: PlacedPart): { x0: number; x1: number; z0: number;
   return { x0: part.x - hx, x1: part.x + hx, z0: part.z - hz, z1: part.z + hz };
 }
 
+/** Marge de bois entre une ouverture et la rive la plus proche. */
+const COVER_RIVE = 0.01;
+
+/** Marge de bois autour des empreintes (les pièces ne collent pas au bord). */
+const MARGIN = 0.12;
+/** Taille « au repos » minimale : une planche vide ou minuscule reste présentable. */
+const MIN_W = 1.0;
+const MIN_H = 0.72;
+const MIN_HX = MIN_W / 2;
+const MIN_HZ = MIN_H / 2;
+
 /**
  * La planche ajustée au circuit : plus petite boîte englobant toutes les
- * empreintes + marge, bornée par une taille au repos. Une planche vide est
- * une planche au repos (centrée, taille minimale).
+ * empreintes + marge **et toutes les ouvertures du couvercle** (un trou qui
+ * mordrait sur la rive n'est pas un trou : c'est une encoche), bornée par une
+ * taille au repos. Une planche vide est une planche au repos (centrée, taille
+ * minimale).
  */
 export function plancherFor(parts: readonly PlacedPart[]): Plancher {
   if (parts.length === 0) return { cx: 0, cz: 0, hx: MIN_HX, hz: MIN_HZ };
@@ -86,82 +104,70 @@ export function plancherFor(parts: readonly PlacedPart[]): Plancher {
     x1 = Math.max(x1, b.x1);
     z0 = Math.min(z0, b.z0);
     z1 = Math.max(z1, b.z1);
+    // Le bois doit aussi entourer chaque ouverture du couvercle.
+    const h = coverHole(p);
+    const hx = h.kind === 'rect' ? h.hx : h.r;
+    const hz = h.kind === 'rect' ? h.hz : h.r;
+    x0 = Math.min(x0, h.cx - hx - COVER_RIVE);
+    x1 = Math.max(x1, h.cx + hx + COVER_RIVE);
+    z0 = Math.min(z0, h.cz - hz - COVER_RIVE);
+    z1 = Math.max(z1, h.cz + hz + COVER_RIVE);
   }
-  return {
-    cx: (x0 + x1) / 2,
-    cz: (z0 + z1) / 2,
-    hx: Math.max(MIN_HX, (x1 - x0) / 2 + MARGIN),
-    hz: Math.max(MIN_HZ, (z1 - z0) / 2 + MARGIN),
-  };
+  // Un peu de marge tout autour pour que les pièces ne collent pas au bord.
+  x0 -= MARGIN;
+  x1 += MARGIN;
+  z0 -= MARGIN;
+  z1 += MARGIN;
+  // Taille au repos minimale : une toute petite boîte reste présentable.
+  const w = Math.max(MIN_W, x1 - x0);
+  const h = Math.max(MIN_H, z1 - z0);
+  const cx = (x0 + x1) / 2;
+  const cz = (z0 + z1) / 2;
+  return { cx, cz, hx: w / 2, hz: h / 2 };
 }
 
 /**
- * Une ouverture du bois : rectangle à coins arrondis (rayon r) ou cercle,
- * en coordonnées monde.
- */
-export type CoverHole =
-  | { kind: 'rect'; cx: number; cz: number; hx: number; hz: number; r: number }
-  | { kind: 'circle'; cx: number; cz: number; r: number };
-
-/**
- * L'ouverture qu'une pièce impose au **couvercle** (bande y ∈ [0,09 ; 0,11]) :
- * le couvercle se pose par-dessus les pièces et se lève à la verticale — son
- * trou doit passer la plus large section balayée entre le bois et le haut des
- * broches.
- * - lampe : raquette passant le collier fileté (r 0,062) ET les deux bornes
- *   à ±0,1, dont les fûts traversent la bande du couvercle ;
- * - pile : grand trou passant les vases (r 0,062 à x ±0,17) et laissant les
- *   bornes à ±0,31 traverser par leurs trous ;
- * - interrupteur : pots et planche (±0,235) + la lame qui bascule entre les
- *   potences ; l'axe long suit la rotation de la pièce (rotation Y).
+ * L'ouverture qu'une pièce impose au **couvercle**. Règle physique mesurée
+ * (sonde par maille sur les modèles réels, décembre 2026) : le couvercle
+ * occupe la bande y ∈ [0,02 ; 0,088] et se lève à la verticale — son trou doit
+ * laisser passer la plus large section de la pièce dans cette bande, jeu
+ * compris. En coupe, cette bande contient :
+ * - lampe (4 variantes identiques) : le socle porcelaine (r 0,10, y ≤ 0,05),
+ *   le collier fileté (r 0,062) et les deux bornes (cylindres x ±0,14,
+ *   y ≤ 0,081) — raquette 0,15 × 0,10 ; à 4 lampes espacés au minimum
+ *   (pas 0,383), les raquettes ne se touchent pas ;
+ * - pile Volta : le plateau de bois (0,33 × 0,11), les pots (r 0,062 à
+ *   x ±0,20) et les cosses des bornes (jusqu'à x ±0,344, y ≥ 0,05) —
+ *   0,36 × 0,115 ;
+ * - interrupteur : pots céramique (0,23 × 0,08 de part et d'autre), planche
+ *   et plaque d'acier (±0,22), poteaux de pivot (x ±0,25, y 0,07) —
+ *   0,255 × 0,09. La lame relevée reste dans cette emprise (elle pivote au
+ *   poteau, sa projection ne fuit pas vers l'est).
+ * L'axe long suit la rotation de la pièce (les pièces ne tournent jamais à ce
+ * jour, la règle reste pour l'avenir).
  */
 export function coverHole(part: PlacedPart): CoverHole {
   const turned = isTurned(part.rotDeg);
   if (part.kind === 'lamp') {
-    const hx = turned ? 0.085 : 0.145;
-    const hz = turned ? 0.145 : 0.085;
-    return { kind: 'rect', cx: part.x, cz: part.z, hx, hz, r: 0.08 };
+    // Stadium : bouts ronds aux bornes, bois gardé entre les douilles voisines.
+    const hx = turned ? 0.1 : 0.15;
+    const hz = turned ? 0.15 : 0.1;
+    return { kind: 'rect', cx: part.x, cz: part.z, hx, hz, r: 0.09 };
   }
   if (part.kind === 'battery') {
-    const hx = turned ? 0.095 : 0.35;
-    const hz = turned ? 0.35 : 0.095;
+    const hx = turned ? 0.115 : 0.36;
+    const hz = turned ? 0.36 : 0.115;
     return { kind: 'rect', cx: part.x, cz: part.z, hx, hz, r: 0.05 };
   }
-  const th = (part.rotDeg * Math.PI) / 180;
-  const dx = Math.cos(th);
-  const dz = -Math.sin(th); // direction locale +x dans le monde
-  const along = 0.015; // la fente glisse vers le côté de la lame
-  const hx = turned ? 0.105 : 0.28;
-  const hz = turned ? 0.28 : 0.105;
-  return { kind: 'rect', cx: part.x + dx * along, cz: part.z + dz * along, hx, hz, r: 0.05 };
-}
-
-/**
- * L'évidement d'une pièce dans le **bois de la planche** : la douille
- * traverse (cercle un peu plus large que le collier, l'embase porcelaine
- * repose sur le bois), le socle de la pile et le socle de l'interrupteur
- * s'y logent à jeu — l'interrupteur, lui, est évidé largement (pots compris)
- * pour qu'on voie la planche posée dans son lit.
- */
-export function trayHole(part: PlacedPart): CoverHole {
-  const turned = isTurned(part.rotDeg);
-  if (part.kind === 'lamp') {
-    return { kind: 'circle', cx: part.x, cz: part.z, r: 0.072 };
-  }
-  if (part.kind === 'battery') {
-    const hx = turned ? 0.122 : 0.345;
-    const hz = turned ? 0.345 : 0.122;
-    return { kind: 'rect', cx: part.x, cz: part.z, hx, hz, r: 0.02 };
-  }
-  const hx = turned ? 0.095 : 0.245;
-  const hz = turned ? 0.245 : 0.095;
-  return { kind: 'rect', cx: part.x, cz: part.z, hx, hz, r: 0.03 };
+  const hx = turned ? 0.09 : 0.255;
+  const hz = turned ? 0.255 : 0.09;
+  return { kind: 'rect', cx: part.x, cz: part.z, hx, hz, r: 0.045 };
 }
 
 /**
  * Vis de laiton du couvercle : deux coins en diagonale du plancher. L'inset
  * (0,09) garde la tête de vis sur le bois, à l'écart de toute ouverture : la
- * plus grande demi-emprise (pile, 0,38) centrée reste à un angle vide.
+ * plus grande demi-emprise de trou (pile, 0,36) centrée laisse les coins vides.
  */
 export function screwSpots(p: Plancher): Array<{ x: number; z: number }> {
   const inset = 0.09;
@@ -169,4 +175,36 @@ export function screwSpots(p: Plancher): Array<{ x: number; z: number }> {
     { x: p.cx - p.hx + inset, z: p.cz - p.hz + inset },
     { x: p.cx + p.hx - inset, z: p.cz + p.hz - inset },
   ];
+}
+
+/**
+ * Contour arrondi pour `THREE.Shape` (dans le plan XY du shape, à mapper en XZ).
+ * Appelle beginPath/moveTo/lineTo/absarc/absarc… sur l'objet passé.
+ */
+export function roundedRectPath(
+  shape: {
+    moveTo(x: number, y: number): void;
+    lineTo(x: number, y: number): void;
+    absarc(x: number, y: number, r: number, a0: number, a1: number, ccw?: boolean): void;
+  },
+  cx: number,
+  cz: number,
+  hx: number,
+  hz: number,
+  r: number,
+): void {
+  const rr = Math.max(0.0001, Math.min(r, Math.min(hx, hz)));
+  const x0 = cx - hx;
+  const x1 = cx + hx;
+  const y0 = cz - hz;
+  const y1 = cz + hz;
+  shape.moveTo(x0 + rr, y0);
+  shape.lineTo(x1 - rr, y0);
+  shape.absarc(x1 - rr, y0 + rr, rr, -Math.PI / 2, 0, false);
+  shape.lineTo(x1, y1 - rr);
+  shape.absarc(x1 - rr, y1 - rr, rr, 0, Math.PI / 2, false);
+  shape.lineTo(x0 + rr, y1);
+  shape.absarc(x0 + rr, y1 - rr, rr, Math.PI / 2, Math.PI, false);
+  shape.lineTo(x0, y0 + rr);
+  shape.absarc(x0 + rr, y0 + rr, rr, Math.PI, Math.PI * 1.5, false);
 }

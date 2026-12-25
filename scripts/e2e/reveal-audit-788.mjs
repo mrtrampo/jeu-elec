@@ -4,9 +4,13 @@
 //      le routage : `wood`) ;
 //   3) 0 pénétration d'empreinte de composant (sauf aux pinces, rayon 0,16) ;
 //   4) 0 recouvrement câble/câble à la même altitude (les fils « relaxed »
-//      vivent sur le plan surélevé WIRE_Y + CROSS_LIFT ; les rampes d'accès
+//      vivent sur le plan surélevé wireY + crossLift ; les rampes d'accès
 //      aux pinces sont exclues de la mesure) ;
 //   5) altitudes confinées aux deux plans connus (hors rampes).
+// Les altitudes ne sont PLUS codées en dur : le routage révèle lui-même ses
+// plans (`wireY`, `crossLift`), seul moyen de survivre aux évolutions du
+// boîtier (les anciennes constantes TRAY_TOP sont mortes avec la planche
+// pleine).
 // Prérequis : serveur de dev sur 5199 + playwright-core hors dépôt.
 // Lancement : node scripts/e2e/reveal-audit-788.mjs [NIVEAUX]
 //   (NIVEAUX = nombre de niveaux à tester depuis l1 ; défaut 788)
@@ -16,9 +20,6 @@ const { chromium } = await import(PW);
 const EXE = process.env.CHROME_BIN
   ?? homedir() + '/.cache/ms-playwright/chromium_headless_shell-1259/chrome-headless-shell-linux64/chrome-headless-shell';
 const N = Number(process.argv[2] ?? 788);
-
-const WIRE_Y = 0.065 + 0.01 + 0.001; // TRAY_TOP (0,02 + 0,045) + WIRE_R + marge
-const CROSS_LIFT = 0.024;
 
 const browser = await chromium.launch({ executablePath: EXE, args: ['--no-sandbox'] });
 const ctx = await browser.newContext({ viewport: { width: 1360, height: 860 }, reducedMotion: 'reduce' });
@@ -40,12 +41,35 @@ for (let lvl = 0; lvl < N; lvl++) {
   current = lvl;
   await page.evaluate((i) => window.__goto(i), lvl);
   await page.waitForTimeout(90);
-  const r = await page.evaluate(() => {
-    window.__reveal(0);
-    return window.__lastReveal();
-  });
+  let r;
+  try {
+    r = await page.evaluate(() => {
+      window.__reveal(0);
+      return window.__lastReveal();
+    });
+  } catch {
+    // Le contexte a sauté (rechargement de la page, HMR d'un fichier source
+    // pendant l'audit) : on revient au jeu, on déverrouille et on retente.
+    await page.goto(url).catch(() => {});
+    await page.waitForTimeout(2500);
+    await page.evaluate(() => window.__unlockAll()).catch(() => {});
+    try {
+      await page.evaluate((i) => window.__goto(i), lvl);
+      await page.waitForTimeout(150);
+      r = await page.evaluate(() => {
+        window.__reveal(0);
+        return window.__lastReveal();
+      });
+    } catch {
+      fail.push(`L${lvl + 1} : contexte perdu deux fois`);
+      continue;
+    }
+  }
   await page.waitForTimeout(40);
   if (!r) { fail.push(`L${lvl + 1} : pas de reveal`); continue; }
+  // Plans de pose lus sur le routage (plus aucune constante codée en dur).
+  const WIRE_Y = r.wireY;
+  const CROSS_LIFT = r.crossLift;
   // Le boîtier est taillé au circuit : les rives du bois sont par niveau,
   // lues sur le routage lui-même (`wood`, empreinte de la planche).
   const wood = r.wood;
