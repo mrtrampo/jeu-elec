@@ -1038,6 +1038,14 @@ html[data-flow='stack'] .hud-scene-tools {
 html[data-flow='stack']:has(#schema-panel.collapsed) .hud-scene-tools {
   bottom: 76px;
 }
+/* Panneau de dessin **rangé** (hors écran — script d'ouverture, célébration) :
+   la zone 3D descend jusqu'au bas de l'écran, il n'y a plus de bord haut à
+   ménager. Sans cette règle, le pastillon flotterait au milieu de la scène, à
+   la hauteur d'un panneau pourtant absent (mesuré au niveau 1 : y = 358 sur
+   un écran de 844). Il retrouve son coin bas gauche. */
+html[data-flow='stack']:has(#schema-panel.tucked) .hud-scene-tools {
+  bottom: 12px;
+}
 
 /* Téléphone en paysage : la place manque en hauteur, pas en largeur. La
    consigne — rappelée dans la modale de début de niveau — quitte le bandeau

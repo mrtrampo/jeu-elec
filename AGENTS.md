@@ -507,7 +507,12 @@ avant `done` ; achevé **par le
   quand le panneau est **replié sur sa barre** (empilé), une règle
   `html[data-flow='stack']:has(#schema-panel.collapsed)` ramène le pastillon
   contre le chant de la barre (`bottom: 76px`) — jamais le vide de deux
-  hauteurs de panneau (mesuré 376 px avant correction) ; le coach **déplie
+  hauteurs de panneau (mesuré 376 px avant correction) ; quand le panneau est
+  **rangé** (`tucked` — script d'ouverture, célébration : le plan ne laisse
+  aucune barre à longer), une règle `:has(#schema-panel.tucked)` rend le coin
+  bas gauche de l'écran (`bottom: 12px`) — sinon la pastille flotterait au
+  milieu de la scène, à la hauteur d'un panneau pourtant absent (mesuré au
+  niveau 1) ; le coach **déplie
   d'office** le panneau quand une cible d'étape s'y trouve
   (`coachResolveTarget` — les gestes #08 « Vue initiale » et ambiance restent
   faisables, défaut replié compris ; les E2E qui jouent ces gestes **hors

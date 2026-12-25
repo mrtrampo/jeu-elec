@@ -279,6 +279,49 @@ const setViewport = async (page, w, h) => {
   await page.close();
 }
 
+// --- 4 bis) Téléphone portrait, script d'ouverture : panneau de dessin **rangé** ---
+{
+  // Début du niveau 1 : le calque `tucked` efface le plan de tracé — la zone
+  // 3D descend jusqu'au bas de l'écran. Le pastillon « Ambiance » ne doit pas
+  // rester à la hauteur d'un panneau absent (mesuré flottant à y = 358/844
+  // avant correction) : il retrouve le coin bas gauche de la scène, 12 px.
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  page.on('pageerror', (e) => console.log('PAGEERROR: ' + e.message));
+  await page.goto(APP, { waitUntil: 'load' });
+  await page.waitForFunction(() => typeof window.__board === 'object', null, { timeout: 20000 });
+  await page.evaluate(() => {
+    localStorage.clear();
+    localStorage.setItem(
+      'jeu-elec.v1',
+      JSON.stringify({
+        level: 0,
+        solved: [],
+        schemas: {},
+        migratedIds: true,
+        opening: 'vitrine-pile',
+        coach: true,
+        ui: {},
+      }),
+    );
+  });
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForFunction(() => window.__opening?.() === 'vitrine-pile', null, { timeout: 20000 });
+  await page.waitForTimeout(400);
+  const t = await page.evaluate(() => {
+    const r = document.getElementById('scene-tools').getBoundingClientRect();
+    return {
+      tucked: document.getElementById('schema-panel').classList.contains('tucked'),
+      x: r.left,
+      gapBottom: innerHeight - r.bottom,
+      visible: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight,
+    };
+  });
+  ok(t.tucked, 'script d’ouverture : le panneau de tracé est rangé (hors écran)');
+  ok(t.visible && Math.abs(t.x - 12) < 2 && Math.abs(t.gapBottom - 12) < 2,
+    `pastillon dans le coin bas gauche de la 3D (x = ${Math.round(t.x)}, marge basse = ${Math.round(t.gapBottom)})`);
+  await page.close();
+}
+
 await browser.close();
 console.log(failed ? `\n${failed} contrôle(s) en échec` : '\nTous les contrôles passent');
 process.exit(failed ? 1 : 0);
