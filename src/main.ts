@@ -3136,15 +3136,12 @@ function applyOpeningStage(opts: { panelReturn?: boolean } = {}): void {
   // #08 : la séquence « scène 3D » occupe la bannière le temps de son étape.
   syncCoachSequence();
   renderCoach();
-  // Plateau rangé jusqu'au montage compris ; le circuit monté reste visible
-  // des étapes qui suivent (#05 en animation, #06 en tuto, #07 sous le cache
-  // qui recouvre les fils, #08 en gestes, #09 en fiche).
-  const circuitMounted =
-    step === 'montage' ||
-    step === 'tuto-circuit' ||
-    step === 'tuto-objectif' ||
-    step === 'didac-scene' ||
-    step === 'tuto-scene3d';
+  // Plateau rangé jusqu'au montage ; depuis que le circuit est né, il reste
+  // EN SCÈNE jusqu'au bout du script (#05 en animation, #06 en tuto, #07 sous
+  // le cache qui recouvre les fils, #08 en gestes, #09 en fiche, puis #10-#13
+  // où la boîte fermée est justement l'objet à tracer — elle ne doit jamais
+  // se dérober sous prétexte que l'atelier se joue désormais sur le plan).
+  const circuitMounted = openingAtOrAfter(step, 'montage');
   scene?.setOpeningVoid(active && !circuitMounted);
   scene?.showOpeningVitrine(null);
   vitrineEl.hidden = true;

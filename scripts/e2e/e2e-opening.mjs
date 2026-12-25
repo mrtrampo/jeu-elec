@@ -94,6 +94,11 @@ const panelOnScreen = (page) =>
   });
 const coachHidden = (page) => page.evaluate(() => document.getElementById('coach').hidden);
 const coachText = (page) => page.evaluate(() => document.querySelector('#coach .coach-text')?.textContent ?? '');
+// Le boîtier de la boîte (planche + pièces + couvercle) est-il peint en scène ?
+// Avant le montage il doit être rangé ; dès que le circuit est né il ne doit
+// plus jamais se dérober, didacticiel du schéma (#10-#13) compris.
+const trayVisible = (page) =>
+  page.evaluate(() => !!window.__scene?.children.find((o) => o.name === 'tray')?.visible);
 // Fermer la fenêtre : soit elle reste fermée (étape vitrine), soit la machine
 // enchaîne (mouvement réduit : le montage #05 se pose dans la même tâche JS
 // que la fermeture, puis 1 s de tempo avant que la page #06 n'arrive).
@@ -121,6 +126,7 @@ const closeTuto = async (page) => {
   ok(stored.opening === 'vitrine-pile', 'progress.opening persistée à chaque étape');
   await page.waitForTimeout(700);
   ok(await vitrineVisible(page), '#01 : la vitrine « pile » s’est levée au bout d’une demi-seconde');
+  ok(!(await trayVisible(page)), '#01 : plateau rangé — la table ne porte que la vitrine');
   ok((await vitrineTitle(page)).includes('pile'), '#01 : titre « Vous avez trouvé une pile »');
   ok(!(await tutoOpen(page)), 'jamais deux pédagogies : pas de fenêtre tuto sur la vitrine');
 
@@ -156,6 +162,7 @@ const closeTuto = async (page) => {
   await page.waitForFunction(() => window.__opening() === 'tuto-circuit', null, { timeout: 8000 });
   ok(await notion(page) === 'Le circuit électrique', '#06 : page « Le circuit électrique » ouverte');
   ok(await openingWires(page), '#05-#06 : le montage a posé les fils, visibles sous la page');
+  ok(await trayVisible(page), '#06 : le boîtier monté est bien en scène');
   await closeTuto(page);
   // #07 : la machine prend l'étape et pose le cache (muet en mouvement
   // réduit) — mais la fiche « But du jeu » attend son tour : rien ne doit
@@ -207,6 +214,7 @@ const closeTuto = async (page) => {
   ok((await panelPixels(page)) === 0, 'avant #10 : pas un pixel du panneau « Mon schéma »');
   await closeTuto(page);
   ok((await step(page)) === 'didac-schema', 'fermeture #09 → étape #10 (didac-schema)');
+  ok(await trayVisible(page), '#10 : le circuit monté reste en scène sous le didacticiel du schéma');
   ok(await hintHidden(page), '#13 toujours levé : le script continue après #09');
   ok(!(await vitrineVisible(page)), 'vitrine rangée');
   ok(await page.evaluate(() => !document.getElementById('schema-panel').classList.contains('tucked') && document.getElementById('schema-panel').classList.contains('collapsed')), '#10 : le plan se présente replié contre le bord, visible');

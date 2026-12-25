@@ -603,6 +603,7 @@ export function createScene3D(
   // le ferment. Rien n'est construit à la création : les pièces s'inscrivent
   // d'abord (`register*`), puis `sealLayout()` taille et perce le bois.
   const trayGroup = new THREE.Group();
+  trayGroup.name = 'tray'; // repère les E2E pour vérifier le plateau rangé/visible
   scene.add(trayGroup);
   const partsList: PlacedPart[] = [];
   /** Le bois, taillé par sealLayout() (tant que vide : planche au repos). */

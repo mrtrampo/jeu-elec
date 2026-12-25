@@ -189,6 +189,9 @@ ok(!(await panelTucked()), 'le panneau reste déployé derrière la fiche');
 await page.click('#tutorial-close');
 await page.waitForFunction(() => window.__opening() === 'golden', null, { timeout: 8000 });
 ok(true, 'fermeture de la fiche → invitation dorée #13 (golden)');
+// Le boîtier doit être resté en scène tout du long : à #13, c'est lui qu'on trace.
+const trayOn = await page.evaluate(() => !!window.__scene?.children.find((o) => o.name === 'tray')?.visible);
+ok(trayOn, '#13 : le circuit monté est toujours en scène sous l’invitation dorée');
 
 // --- #12 : la carte « Didacticiel terminé » se présente à l'invitation --------
 // Le drill joué jusqu'à son dernier geste (et non « Passé ») vaut réussite :
