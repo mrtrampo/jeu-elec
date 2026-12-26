@@ -230,13 +230,17 @@ select {
 
 /* ——— Invitation dorée du didacticiel schéma (#10, #13) ——— */
 /* Symbole en fantôme : jamais l'encre ni le trait du joueur — un pointillé
-   gris doré à peine plus clair que le fond du plan. On lit une empreinte à
-   reproduire (le dessin doit aller là), pas un composant déjà posé. */
+   gris doré à peine plus clair que le fond du plan, nimbé d'un léger halo
+   chaud et d'une marche lente qui disent « le dessin doit aller là, il
+   reste à le poser ». Le halo reste ténu : s'il épaississait le trait, le
+   fantôme mimerait un tracé réel. */
 .sym.gold-trace {
   stroke: var(--gold-ghost);
   stroke-dasharray: 5 4;
   opacity: 1;
   pointer-events: none;
+  filter: drop-shadow(0 0 2px rgba(206, 182, 118, 0.38));
+  animation: gold-ghost-march 4s linear infinite;
 }
 
 .sym.gold-trace text {
@@ -382,17 +386,27 @@ select {
 
 /* Le fil de l'invitation dorée (invitation #13, fil suggéré du drill) : le
    même vocabulaire de fantôme que les symboles pile et lampe — un pointillé
-   gris doré à peine plus clair que le fond du plan, sans halo ni marche.
-   C'est une empreinte à reproduire, jamais un fil réellement posé. Le fil
-   jumeau jaune animé (.suggested-wire) est un autre mécanisme (filet et
-   carte conseil) et garde sa pulse. La règle suit .suggested-wire (même
-   élément, même spécificité) : c'est elle qui habille le fil doré. */
+   gris doré à peine plus clair que le fond du plan, même léger halo et même
+   marche lente. C'est une empreinte à reproduire, jamais un fil réellement
+   posé. Le fil jumeau jaune animé (.suggested-wire) est un autre mécanisme
+   (filet et carte conseil) et garde sa pulse. La règle suit .suggested-wire
+   (même élément, même spécificité) : c'est elle qui habille le fil doré. */
 .gold-trace-wire {
   stroke: var(--gold-ghost);
   stroke-width: 3;
   stroke-dasharray: 5 4;
   opacity: 1;
-  animation: none;
+  filter: drop-shadow(0 0 2px rgba(206, 182, 118, 0.38));
+  animation: gold-ghost-march 4s linear infinite;
+}
+
+/* Quatre crans de 9 px (un trait + un trou) en 4 s : la marche se perçoit
+   sans presser le regard. À défaut de mouvement, les enfants héritent de la
+   valeur en cours d'animation, d'où la règle portée sur le groupe. */
+@keyframes gold-ghost-march {
+  to {
+    stroke-dashoffset: -36;
+  }
 }
 
 .coach-text {

@@ -245,7 +245,9 @@ avant `done` ; achevé **par le
   `golden` : trace `GoldTrace` du circuit-but **en fantôme pointillé
   gris doré foncé** (`--gold-ghost` #5c5339, à peine plus clair que le fond
   du plan — une empreinte à reproduire, jamais un dessin posé : symboles
-  **et** fils au même vocabulaire ; la règle `.gold-trace-wire` prend le pas
+  **et** fils au même vocabulaire, avec léger halo chaud et marche lente des
+  pointillés (`gold-ghost-march`, 4 s ; écrasée par le reduced-motion
+  global) ; la règle `.gold-trace-wire` prend le pas
   sur `.suggested-wire` (même élément, règle postérieure), la pastille dorée
   animée ne restant qu'au fil jumeau du filet/conseil ; verrouillé par
   assertions E2E dans `e2e-didac-schema.mjs`), effacée au premier trait du

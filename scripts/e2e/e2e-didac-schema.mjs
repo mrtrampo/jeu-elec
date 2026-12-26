@@ -217,8 +217,9 @@ ok(
 ok((await goldCount()) > 0, `trace dorée posée sur le plan (${await goldCount()} marques)`);
 // Contrat visuel du fantôme (réclamé trois fois, verrouillé ici) : ni les
 // symboles ni les fils de l'invitation ne doivent ressembler à un dessin
-// posé — pointillé gris doré foncé (#5c5339) pour tous, ni l'encre crème,
-// ni le trait plein, ni la pastille dorée animée du joueur ou du filet.
+// posé — pointillé gris doré foncé (#5c5339) pour tous, halo ténu et marche
+// lente, ni l'encre crème, ni le trait plein, ni la pastille dorée animée
+// du joueur ou du filet.
 const ghostStyle = await page.evaluate(() => {
   const el = document.querySelector('#board .sym.gold-trace');
   const wire = document.querySelector('#board .gold-trace-wire');
@@ -227,9 +228,12 @@ const ghostStyle = await page.evaluate(() => {
   return {
     stroke: cs?.stroke,
     dash: cs?.strokeDasharray,
+    anim: cs?.animationName,
+    filter: cs?.filter,
     wireStroke: ws?.stroke,
     wireDash: ws?.strokeDasharray,
     wireAnim: ws?.animationName,
+    wireFilter: ws?.filter,
   };
 });
 ok(
@@ -241,10 +245,16 @@ ok(
   `fantômes en gris doré foncé, pas l'encre du joueur (${ghostStyle?.stroke})`,
 );
 ok(
-  ghostStyle?.wireStroke === 'rgb(92, 83, 57)' &&
-    ghostStyle?.wireDash === '5px, 4px' &&
-    ghostStyle?.wireAnim === 'none',
-  `fils fantômes au même vocabulaire que les symboles (${ghostStyle?.wireStroke}, ${ghostStyle?.wireDash}, ${ghostStyle?.wireAnim})`,
+  ghostStyle?.anim === 'gold-ghost-march' && ghostStyle?.wireAnim === 'gold-ghost-march',
+  `marche lente des pointillés (${ghostStyle?.anim} / ${ghostStyle?.wireAnim})`,
+);
+ok(
+  /drop-shadow/.test(ghostStyle?.filter ?? '') && /drop-shadow/.test(ghostStyle?.wireFilter ?? ''),
+  'léger halo sur symboles et fils',
+);
+ok(
+  ghostStyle?.wireStroke === 'rgb(92, 83, 57)' && ghostStyle?.wireDash === '5px, 4px',
+  `fils fantômes au même vocabulaire que les symboles (${ghostStyle?.wireStroke}, ${ghostStyle?.wireDash})`,
 );
 const goal = await page.evaluate(
   () => document.querySelector('#coach .coach-objective')?.textContent ?? '',
