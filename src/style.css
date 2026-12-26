@@ -380,40 +380,19 @@ select {
   }
 }
 
-/* Le fil doré « façon jeu vidéo » (invitation #13, fil suggéré du drill) :
-   un **vrai pointillé** de pastilles rondes qui marchent lentement,
-   respiration douce. Les pastilles doivent rester des pastilles : à 7 de
-   trait et 13 d'écart, le halo de 5 fondait tout en fil continu — un tracé
-   « réel », ce que l'invitation ne doit jamais mimer. Dots resserrés à 5,5,
-   écart élargi à 15, halo réduit à 3 : le vide entre pastilles reste net.
-   La règle suit .suggested-wire (même élément, même spécificité) : c'est
-   elle qui habille le fil doré. */
+/* Le fil de l'invitation dorée (invitation #13, fil suggéré du drill) : le
+   même vocabulaire de fantôme que les symboles pile et lampe — un pointillé
+   gris doré à peine plus clair que le fond du plan, sans halo ni marche.
+   C'est une empreinte à reproduire, jamais un fil réellement posé. Le fil
+   jumeau jaune animé (.suggested-wire) est un autre mécanisme (filet et
+   carte conseil) et garde sa pulse. La règle suit .suggested-wire (même
+   élément, même spécificité) : c'est elle qui habille le fil doré. */
 .gold-trace-wire {
-  stroke: var(--gold, #ffcd5c);
-  stroke-width: 5.5;
-  stroke-dasharray: 0.1 15;
-  filter: drop-shadow(0 0 3px rgba(255, 205, 92, 0.65));
-  animation:
-    gold-dots 1.5s linear infinite,
-    gold-breathe 2.6s ease-in-out infinite;
-}
-
-/* Deux périodes pile (2 × 15,1) pour une marche sans saut. */
-@keyframes gold-dots {
-  to {
-    stroke-dashoffset: -30.2;
-  }
-}
-
-@keyframes gold-breathe {
-  0%,
-  100% {
-    stroke-opacity: 0.62;
-  }
-
-  50% {
-    stroke-opacity: 1;
-  }
+  stroke: var(--gold-ghost);
+  stroke-width: 3;
+  stroke-dasharray: 5 4;
+  opacity: 1;
+  animation: none;
 }
 
 .coach-text {

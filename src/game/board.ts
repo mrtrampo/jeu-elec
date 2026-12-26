@@ -39,9 +39,10 @@ const PALETTE_TOOLS: Array<{ tool: ComponentKind; label: string; hint: string }>
 
 /**
  * Invitation du didacticiel schéma : un avant-projet **non modifiable** qui
- * flotte sur la grille. `components` = symboles fantais en pointillés dorés
- * (l'empreinte à reproduire) ; `wires` = segments à tracer (mêmes bornes que
- * le « fil jumeau » de l'accompagnement, même vocabulaire visuel doré) ;
+ * flotte sur la grille. `components` = symboles fantais en pointillés gris
+ * doré (l'empreinte à reproduire) ; `wires` = segments à tracer, même
+ * fantôme pointillé que les symboles (le « fil jumeau » jaune animé de
+ * l'accompagnement est un autre mécanisme, `.suggested-wire` seul) ;
  * `rings` = anneaux sur des points précis (borne à cliquer, case d'arrivée
  * d'un déplacement…). Purement décoratif : rien de tout cela ne se connecte,
  * ne se dessine sous le curseur ni ne se valide.

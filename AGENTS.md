@@ -242,13 +242,13 @@ avant `done` ; achevé **par le
   panneau, poignée, poser pile et lampe, sélectionner puis déplacer, tourner,
   tracer un fil, gommer l'ampoule puis un fil, « Tout effacer »), fiche
   « Tracer le schéma » (#11, `tuto-schema`) et **invitation dorée** (#13,
-  `golden` : trace `GoldTrace` du circuit-but en **pastilles dorées
-  marchantes** (`.gold-trace-wire` suit `.suggested-wire` dans le CSS — même
-  élément, la règle postérieure habille le fil ; symboles en fantôme **en
-  pointillés gris doré foncé** (`--gold-ghost` #5c5339, à peine plus clair
-  que le fond du plan — une empreinte à reproduire, jamais l'encre crème
-  d'un dessin posé ; verrouillé par assertion E2E dans
-  `e2e-didac-schema.mjs`), effacée au premier trait du
+  `golden` : trace `GoldTrace` du circuit-but **en fantôme pointillé
+  gris doré foncé** (`--gold-ghost` #5c5339, à peine plus clair que le fond
+  du plan — une empreinte à reproduire, jamais un dessin posé : symboles
+  **et** fils au même vocabulaire ; la règle `.gold-trace-wire` prend le pas
+  sur `.suggested-wire` (même élément, règle postérieure), la pastille dorée
+  animée ne restant qu'au fil jumeau du filet/conseil ; verrouillé par
+  assertions E2E dans `e2e-didac-schema.mjs`), effacée au premier trait du
   joueur), récompense **#12** (« Didacticiel terminé », voir
   la puce des accomplissements) et **didacticiel de la fenêtre de résultat**
   (#16, `resultCoachSteps` : six gestes — couvercle de la photo, bascule

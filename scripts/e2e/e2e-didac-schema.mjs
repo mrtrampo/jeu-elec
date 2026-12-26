@@ -215,15 +215,22 @@ ok(
 
 // --- #13 : la trace dorée rend le but visible, puis s'efface ------------------
 ok((await goldCount()) > 0, `trace dorée posée sur le plan (${await goldCount()} marques)`);
-// Contrat visuel du fantôme (réclamé trois fois, verrouillé ici) : les
-// symboles de l'invitation ne doivent jamais ressembler à un dessin posé —
-// pointillé gris doré foncé (#5c5339), ni l'encre crème ni le trait plein
-// du joueur.
+// Contrat visuel du fantôme (réclamé trois fois, verrouillé ici) : ni les
+// symboles ni les fils de l'invitation ne doivent ressembler à un dessin
+// posé — pointillé gris doré foncé (#5c5339) pour tous, ni l'encre crème,
+// ni le trait plein, ni la pastille dorée animée du joueur ou du filet.
 const ghostStyle = await page.evaluate(() => {
   const el = document.querySelector('#board .sym.gold-trace');
-  if (!el) return null;
-  const cs = getComputedStyle(el);
-  return { stroke: cs.stroke, dash: cs.strokeDasharray };
+  const wire = document.querySelector('#board .gold-trace-wire');
+  const cs = el && getComputedStyle(el);
+  const ws = wire && getComputedStyle(wire);
+  return {
+    stroke: cs?.stroke,
+    dash: cs?.strokeDasharray,
+    wireStroke: ws?.stroke,
+    wireDash: ws?.strokeDasharray,
+    wireAnim: ws?.animationName,
+  };
 });
 ok(
   !!ghostStyle && ghostStyle.dash !== 'none' && ghostStyle.dash !== '',
@@ -232,6 +239,12 @@ ok(
 ok(
   ghostStyle?.stroke === 'rgb(92, 83, 57)',
   `fantômes en gris doré foncé, pas l'encre du joueur (${ghostStyle?.stroke})`,
+);
+ok(
+  ghostStyle?.wireStroke === 'rgb(92, 83, 57)' &&
+    ghostStyle?.wireDash === '5px, 4px' &&
+    ghostStyle?.wireAnim === 'none',
+  `fils fantômes au même vocabulaire que les symboles (${ghostStyle?.wireStroke}, ${ghostStyle?.wireDash}, ${ghostStyle?.wireAnim})`,
 );
 const goal = await page.evaluate(
   () => document.querySelector('#coach .coach-objective')?.textContent ?? '',
