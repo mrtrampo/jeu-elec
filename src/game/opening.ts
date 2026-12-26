@@ -203,3 +203,36 @@ export function normalizeOpening(raw: unknown): OpeningStep | undefined {
   const value = typeof raw === 'string' ? MOVED_STEPS[raw] ?? raw : raw;
   return ALL_STEPS.includes(value as OpeningStep) ? (value as OpeningStep) : undefined;
 }
+
+/* --- didacticiels autonomes (séquences rejouables hors du script) ------------
+
+   Les deux didacticiels guidés — « scène 3D » et « schéma » — sont des
+   **sessions** : une séquence de gestes vécue sur la base du niveau 1,
+   indépendante des niveaux. On les joue une première fois dans le script
+   d'ouverture, on les rejoue ensuite à volonté depuis leur page du tutoriel
+   (bouton « Rejouer le didacticiel ») : l'état du jeu est suspendu, la
+   machine ci-dessous les pilote, et la fin (ou le saut) de la session rend
+   le jeu à l'endroit exact où il l'avait pris. Ces helpers sont purs ;
+   c'est main.ts qui suspend, restaure et décerne les badges. */
+
+/** Quel didacticiel autonome pilote une étape du script (null hors session). */
+export function sessionKindForStep(step: OpeningStep): 'scene' | 'schema' | null {
+  if (step === 'didac-scene') return 'scene';
+  if (step === 'didac-schema') return 'schema';
+  return null;
+}
+
+/** L'étape où chaque didacticiel autonome se déroule (le script passe par là). */
+export function stepForSessionKind(kind: 'scene' | 'schema'): OpeningStep {
+  return kind === 'scene' ? 'didac-scene' : 'didac-schema';
+}
+
+/**
+ * Les pages du tutoriel qui portent un didacticiel rejouable : la page
+ * « La scène 3D » rejoue la séquence des six commandes, « Tracer le schéma »
+ * rejoue le drill du plan. Clé = id de page, valeur = session lancée.
+ */
+export const TUTORIAL_REPLAY_PAGES: Readonly<Record<string, 'scene' | 'schema'>> = {
+  scene3d: 'scene',
+  schema: 'schema',
+};

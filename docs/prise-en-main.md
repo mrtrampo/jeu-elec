@@ -247,6 +247,28 @@ sauver l'élève seul.
   concernent le niveau où l'interrupteur apparaît, l4 dans l'ordre
   canonique actuel).
 
+**Sessions de didacticiel rejouées (« Rejouer le didacticiel », arbitre
+auteur du 26/12/2026).** Les deux didacticiels guidés vécus (#08 scène 3D,
+#10 schéma) se rejouent **indépendamment du niveau courant** : les pages
+« La scène 3D » et « Tracer le schéma » du tutoriel portent un bouton
+« Rejouer le didacticiel » (jamais pendant le script d'ouverture ni pendant
+une autre session). Lancer une session **suspend** le jeu : niveau, schéma en
+cours sur l1, pli du panneau et étape du script sont mémorisés
+(`progress.session`, reprise après rechargement), puis le jeu se pose sur la
+base du niveau 1 et l'étape du script est poussée sur `didac-scene` ou
+`didac-schema` — la machine tient donc la main « gratuitement » (filet § 5,
+indices et cartes de primes restent muets ; validation du plan jamais
+payante). La session scène rend le plan de schéma **totalement absent**
+(`panel-hidden`), seule la 3D compte. **Terminer** la session par le geste
+décerne le badge correspondant (« Aux commandes ! » pour la scène, « Bon
+coup de crayon ! » pour le schéma — la carte se présente à la fermeture de la
+session ; le badge du schéma ouvre en outre la **trace dorée gratuite** du
+circuit-but sur le plan vide de l1, récompense consultable sans prime ni
+impact sur « Malin ») ; « Passer » ne décerne rien. Dans les deux cas, la
+fin **rend le jeu exactement où il en était** : niveau, brouillon de l1
+(le drill n'écrit jamais par-dessus le vrai travail), pli du panneau, étape
+du script.
+
 ### 4.1 Inventaire : ce qui existe, ce qui manque
 
 | Étape | Brique | Statut |

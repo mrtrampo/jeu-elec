@@ -61,9 +61,12 @@ export interface AchievementContext {
   rotations: number;
   /** Activations d'interrupteurs effectuées depuis toujours. */
   switchFlips: number;
-  /** Le didacticiel guidé du schéma a-t-il été joué jusqu'à son dernier
-   *  geste ? (`true` après le drill entier, jamais après « Passer ») */
-  didacFinished: boolean;
+  /** La session de didacticiel « scène 3D » a-t-elle été menée jusqu'à son
+   *  dernier geste ? (`true` après les six commandes, jamais après « Passer ») */
+  didacSceneFinished: boolean;
+  /** La session de didacticiel « schéma » a-t-elle été menée jusqu'à son
+   *  dernier geste ? (`true` après le drill entier, jamais après « Passer ») */
+  didacSchemaFinished: boolean;
 }
 
 export interface AchievementDef {
@@ -87,11 +90,18 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
     test: (c) => c.solvedCount >= 1,
   },
   {
-    id: 'didacticiel',
-    name: 'Didacticiel terminé',
-    desc: 'As suivi tout le didacticiel du premier niveau, geste après geste, jusqu’au bout.',
+    id: 'didac-scene',
+    name: 'Aux commandes !',
+    desc: 'As joué tout le didacticiel de la scène 3D, geste après geste, jusqu’au bout.',
     icon: 'book',
-    test: (c) => c.didacFinished,
+    test: (c) => c.didacSceneFinished,
+  },
+  {
+    id: 'didac-schema',
+    name: 'Bon coup de crayon !',
+    desc: 'As joué tout le didacticiel du schéma, geste après geste, jusqu’au bout.',
+    icon: 'book',
+    test: (c) => c.didacSchemaFinished,
   },
   {
     id: 'malin',
@@ -233,6 +243,13 @@ export const ACHIEVEMENT_IDS: readonly string[] = ACHIEVEMENTS.map((a) => a.id);
 /** Accomplissements du catalogue présents dans `earned` (ordre du catalogue). */
 export function normalizeEarned(earned: Iterable<string>): string[] {
   const set = new Set(earned);
+  // Le badge unique « Didacticiel terminé » a été scindé en deux (session
+  // scène 3D + session schéma) : la clé ancienne vaut le badge du schéma,
+  // puisque seule la séquence du plan menait à l'ancienne carte.
+  if (set.has('didacticiel')) {
+    set.delete('didacticiel');
+    set.add('didac-schema');
+  }
   return ACHIEVEMENT_IDS.filter((id) => set.has(id));
 }
 

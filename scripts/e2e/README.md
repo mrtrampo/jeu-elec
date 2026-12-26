@@ -62,6 +62,7 @@ node scripts/e2e/e2e-album.mjs
 | `e2e-didac.mjs` | didacticiel guidé scène 3D #08 + fiche « Scène 3D » #09 (zone panneau, passe + ligne d'objectif) |
 | `e2e-didac-schema.mjs` | didacticiel du schéma #10 (13 gestes) + carte #12 servie à l'invitation dorée #13 |
 | `e2e-result-didac.mjs` | didacticiel de la fenêtre de résultat #16 (6 gestes + variante « Passer ») |
+| `e2e-replay-session.mjs` | sessions « Rejouer le didacticiel » depuis les pages scène 3D/schéma : bouton sur les deux pages pilotes seulement, suspension du jeu (niveau, étape, brouillon l1, plan absent en scène), session persistée au rechargement, rendu à l'identique à la fin |
 | `e2e-opening-success.mjs` | réussite du niveau 1 pendant le script (célébration → primes → modale → niveau 2) |
 | `e2e-vitrines.mjs` | vitrines d'entrée #17/#22 (2ᵉ douille au l2, 1ᵉʳ interrupteur au l4) : clé réservée, fiche et primes différées, sauvegarde `off` sans vitrine |
 | `reveal-audit-788.mjs` | contrôle campagne de la révélation à plat (0 arc, 0 hors-plateau, 0 recouvrement) |

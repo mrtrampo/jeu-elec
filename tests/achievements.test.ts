@@ -28,7 +28,8 @@ const base = (over: Partial<AchievementContext> = {}): AchievementContext => ({
   lampFlips: 0,
   rotations: 0,
   switchFlips: 0,
-  didacFinished: false,
+  didacSceneFinished: false,
+  didacSchemaFinished: false,
   ...over,
 });
 
@@ -37,7 +38,8 @@ describe('accomplissements : catalogue', () => {
     expect(new Set(ACHIEVEMENT_IDS).size).toBe(ACHIEVEMENT_IDS.length);
     expect(ACHIEVEMENT_IDS).toEqual([
       'rookie',
-      'didacticiel',
+      'didac-scene',
+      'didac-schema',
       'malin',
       'lucky',
       'range-50',
@@ -82,10 +84,13 @@ describe('accomplissements : déblocage', () => {
     expect(evaluateAchievements(base({ solvedCurrent: false, aidUsed: true }), [])).not.toContain('malin');
   });
 
-  it('Didacticiel terminé : le drill du schéma joué jusqu’au bout, jamais après « Passer »', () => {
-    expect(evaluateAchievements(base({ didacFinished: true }), [])).toContain('didacticiel');
-    expect(evaluateAchievements(base({ didacFinished: false }), [])).not.toContain('didacticiel');
-    expect(evaluateAchievements(base({ didacFinished: true }), ['didacticiel'])).not.toContain('didacticiel');
+  it('Deux badges de didacticiel mené au bout (scène, schéma) — jamais après « Passer »', () => {
+    expect(evaluateAchievements(base({ didacSceneFinished: true }), [])).toContain('didac-scene');
+    expect(evaluateAchievements(base({ didacSceneFinished: false }), [])).not.toContain('didac-scene');
+    expect(evaluateAchievements(base({ didacSceneFinished: true }), ['didac-scene'])).not.toContain('didac-scene');
+    expect(evaluateAchievements(base({ didacSchemaFinished: true }), [])).toContain('didac-schema');
+    expect(evaluateAchievements(base({ didacSchemaFinished: false }), [])).not.toContain('didac-schema');
+    expect(evaluateAchievements(base({ didacSchemaFinished: true }), ['didac-schema'])).not.toContain('didac-schema');
   });
 
   it('les paliers se déclenchent au rang atteint, pas réussi', () => {
@@ -182,5 +187,11 @@ describe('accomplissements : sauvegarde', () => {
   it('normalizeEarned écarte les clés inconnues et classe dans l’ordre du catalogue', () => {
     expect(normalizeEarned(['pyromane', 'nimporte-quoi', 'rookie', 'rookie'])).toEqual(['rookie', 'pyromane']);
     expect(normalizeEarned([])).toEqual([]);
+  });
+
+  it('normalizeEarned migre l’ancien badge unique vers celui du schéma', () => {
+    expect(normalizeEarned(['didacticiel'])).toEqual(['didac-schema']);
+    // Une sauvegarde qui avait l'ancien badge ne peut pas se retrouver avec les deux.
+    expect(normalizeEarned(['didacticiel', 'didac-scene'])).toEqual(['didac-scene', 'didac-schema']);
   });
 });

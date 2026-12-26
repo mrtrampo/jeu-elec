@@ -1888,6 +1888,12 @@ html[data-flow='stack'] #schema-panel.tucked {
   transform: translateY(115%);
 }
 
+/* Session « scène 3D » rejouée : le plan ne se contente pas de sortir du
+   cadre, il n'existe plus — la 3D règne seule. `display` tranche sur tout. */
+#schema-panel.panel-hidden {
+  display: none !important;
+}
+
 #confetti {
   position: fixed;
   inset: 0;
@@ -3091,6 +3097,37 @@ html[data-mini='pocket'] #tools-palette .tool-icon {
   border-color: var(--accent);
   box-shadow: 0 0 0 1px var(--accent);
   color: var(--accent);
+}
+
+/* « Rejouer le didacticiel » (pages scène 3D et schéma) : un bouton d'action
+   plein, posé sous les visuels, qui ouvre une session autonome. */
+.tutorial-replaybar {
+  display: flex;
+  justify-content: center;
+  margin: 10px 0 2px;
+}
+
+.tutorial-replaybtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 18px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+  background: var(--accent);
+  color: #fff;
+  border: 1px solid var(--accent);
+  cursor: pointer;
+}
+
+.tutorial-replaybtn:hover {
+  filter: brightness(1.07);
+}
+
+.tutorial-replaybtn .ic {
+  width: 15px;
+  height: 15px;
 }
 
 /* Les deux visuels d'une page (maquette 3D + schéma CEI) : côte à côte quand

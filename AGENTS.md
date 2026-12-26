@@ -36,7 +36,8 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   chromium Playwright hors dépôt — en-tête du script pour la configuration
 - Les suites E2E de phase (découverte, primes, repli du panneau, album, usure,
   incendie, lampe court-circuitée, accompagnement, filet § 5, parcours normal, script
-  d'ouverture, vitrines, audit de révélation des 788 niveaux) vivent dans
+  d'ouverture, vitrines, sessions de didacticiel rejouées, audit de révélation
+  des 788 niveaux) vivent dans
   **`scripts/e2e/`** — `playwright-core` est devDependency, mais le binaire
   chromium reste hors dépôt (`CHROME_BIN`) : lancement, seed du localStorage
   et embûches documentés dans `scripts/e2e/README.md`
@@ -204,6 +205,32 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   y reste permis mais laisse une **ligne d'objectif** (`coach-objective`, tenue
   jusqu'au geste attendu, `CoachStep.accepts` la reconnaît) et le script
   enchaîne quand même (`didac-done`).
+- **Sessions de didacticiel rejouées** (« Rejouer le didacticiel », spec :
+  `docs/prise-en-main.md` § 4) : les pages tutoriel `scene3d` et `schema`
+  portent un bouton (`TUTORIAL_REPLAY_PAGES`, `renderTutorial`) qui lance une
+  session autonome — `startTutorialSession(kind)` (`main.ts`) **suspend** le
+  jeu (niveau, brouillon l1, pli du panneau, étape du script) dans l'état plat
+  persistable `TutorialSession`, posé dans `progress.session` (`sanitizeSession`
+  à la lecture, vidé au reset complet ; redémarrage : `tutorialSession =
+  progress.session ?? null`, la session se **recharge donc en cours**), écarte
+  le brouillon de l1 et pousse `progress.opening` sur `didac-scene`/
+  `didac-schema` (`stepForSessionKind`) : la machine d'ouverture tient la main
+  gratuitement (filet, indices, primes muets ; `runCheck` sort tôt, la
+  validation n'est jamais payante). La session **scène** rend le panneau
+  `panel-hidden` (`display:none` → `panelDockRect()` nul : 3D plein écran et
+  bannière en cascade par défaut, aucun calcul à changer). Achever **par le
+  geste** décerne le badge de sa séquence — `didac-scene` « Aux commandes ! » /
+  `didac-schema` « Bon coup de crayon ! » (l'ancien `didacticiel` migre vers
+  `didac-schema` dans `normalizeEarned`) — et `didac-schema` ouvre la **trace
+  dorée gratuite** sur le plan vide de l1 (`syncGoldHint`, variante `earned` :
+  jamais de carte, aucun effet sur « Malin »/« Sans aide »/les compteurs
+  d'indices). « Passer » en session ne décerne rien ni ne laisse de ligne
+  d'objectif. `endTutorialSession` rend niveau/brouillon/pli/étape, **préserve
+  les cartes gagnées de la purge de `setLevel`** (`prizeQueue.splice` avant,
+  repoussées après + flush forcé) — la session rejouée ne repasse jamais par le
+  script : `openingEntryVitrine` exige `done`, `progress.opening` revient
+  exactement à sa valeur d'avant. Hooks dev E2E : `__tutorialSession`,
+  `__startSession`, `__endSession` ; suite `e2e-replay-session.mjs`.
 - **Script d'ouverture** (`src/game/opening.ts`, machine pure ; spec canonique :
   `docs/prise-en-main.md` § 4) : avant le premier circuit, l1 se découvre —
   plateau rangé (#00), vitrines 3D « objet trouvé » (#01/#03, socle

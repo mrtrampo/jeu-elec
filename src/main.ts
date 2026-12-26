@@ -51,6 +51,7 @@ import type { AchievementContext } from './game/achievements';
 import {
   OPENING_FIRST,
   OPENING_TUTO_PAGES,
+  TUTORIAL_REPLAY_PAGES,
   normalizeOpening,
   openingActive,
   openingAtOrAfter,
@@ -58,6 +59,8 @@ import {
   openingNext,
   openingTutorialPage,
   openingVitrineKind,
+  sessionKindForStep,
+  stepForSessionKind,
   type OpeningEvent,
   type OpeningStep,
 } from './game/opening';
@@ -104,6 +107,12 @@ interface Progress {
   help: HelpState;
   /** Panneaux repliés (utile sur téléphone, où l'espace est compté). */
   ui: UiState;
+  /**
+   * Session de didacticiel en cours (rejouée depuis une page du tutoriel) :
+   * l'endroit exact où rendre le jeu quand la séquence s'achève. `null` (ou
+   * absent) hors session. Persistant : recharger en pleine session la reprend.
+   */
+  session?: TutorialSession | null;
 }
 
 interface UiState {
@@ -248,6 +257,24 @@ function sanitizeUi(raw: unknown): UiState {
   };
 }
 
+/** Session de didacticiel stockée : forme valide uniquement (sinon `null`). */
+function sanitizeSession(raw: unknown): TutorialSession | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const v = raw as Record<string, unknown>;
+  const kind = v['kind'] === 'scene' || v['kind'] === 'schema' ? (v['kind'] as 'scene' | 'schema') : null;
+  const level = typeof v['level'] === 'number' && Number.isFinite(v['level']) ? Math.floor(v['level']) : -1;
+  const opening = normalizeOpening(v['opening']);
+  if (!kind || level < 0 || !opening) return null;
+  return {
+    kind,
+    level,
+    opening,
+    savedL1:
+      v['savedL1'] && typeof v['savedL1'] === 'object' ? (v['savedL1'] as Schematic) : null,
+    schemaCollapsed: v['schemaCollapsed'] === true,
+  };
+}
+
 function loadProgress(): Progress {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -291,12 +318,13 @@ function loadProgress(): Progress {
         tally: sanitizeTally(p.tally),
         help,
         ui: sanitizeUi(p.ui),
+        session: sanitizeSession(p.session),
       };
     }
   } catch {
     // Progression corrompue : on repart de zéro.
   }
-  return { level: 0, solved: [], schemas: {}, migratedIds: true, migrationStamp: MIGRATION_STAMP, backdrop: 'atelier', rewards: {}, tutorial: [], coach: false, opening: OPENING_FIRST, collection: [], collectionSeen: 0, achievements: [], tally: { ...EMPTY_TALLY }, help: sanitizeHelp(null), ui: sanitizeUi(null) };
+  return { level: 0, solved: [], schemas: {}, migratedIds: true, migrationStamp: MIGRATION_STAMP, backdrop: 'atelier', rewards: {}, tutorial: [], coach: false, opening: OPENING_FIRST, collection: [], collectionSeen: 0, achievements: [], tally: { ...EMPTY_TALLY }, help: sanitizeHelp(null), ui: sanitizeUi(null), session: null };
 }
 
 function saveProgress(): void {
@@ -385,17 +413,40 @@ let coachSeqKind: 'legacy' | 'scene' | 'schema' | 'result' = 'legacy';
 let coachObjective: CoachStep | null = null;
 /** #08 : la 3D se centre « panneau déployé » alors que le panneau reste effacé. */
 let coachReservesPanel = false;
-/** #12 : le drill du schéma a été joué jusqu'à son dernier geste (jamais
- *  après « Passer ») — réussite « Didacticiel terminé », en file d'attente.
- *  Flag de session : l'accomplissement, lui, est persisté dès le premier
+/** #12 : les badges de fin de didacticiel — chaque session (scène 3D, schéma)
+ *  menée jusqu'à son dernier geste (jamais après « Passer ») décerne le sien.
+ *  Flags de session : les accomplissements, eux, sont persistés dès le premier
  *  accord de `evaluateAchievements`. */
-let didacFinished = false;
+let didacSceneDone = false;
+let didacSchemaDone = false;
+/** Rejouées depuis une page du tutoriel, les deux séquences sont des
+ *  **sessions autonomes** : l'état du jeu est suspendu (niveau, schéma en
+ *  cours, étape du script), la session se joue sur la base du niveau 1, et sa
+ *  fin — menée ou passée — rend le jeu exactement où il était.
+ *  `scratch` : le schéma tracé sur le niveau 1 pendant la session ; il est
+ *  jeté à la fin (jamais le brouillon d'un vrai niveau). `resume` : tout ce
+ *  qu'il faut reposer, prise avant de suspendre, y compris le brouillon de l1. */
+interface TutorialSession {
+  kind: 'scene' | 'schema';
+  /** Niveau où reprendre. */
+  level: number;
+  /** Étape du script où reprendre (le plus souvent `done`). */
+  opening: OpeningStep;
+  /** Brouillon du niveau 1 avant la session — jamais écrasé par le drill. */
+  savedL1: Schematic | null;
+  /** Pli du panneau de dessin avant la session. */
+  schemaCollapsed: boolean;
+}
+// Rechargement en pleine session : la reprise passe par la même variable que
+// le lancement d'une session (l'étape `didac-*` et le niveau 1 sont déjà ceux
+// de la session, le brouillon de l1 est restauré à sa fin).
+let tutorialSession: TutorialSession | null = progress.session ?? null;
 /** #16 : la réussite qui clôt le script d'ouverture arme le didacticiel de
  *  la fenêtre de résultat ; consommé à l'ouverture de la fenêtre, purgé au
  *  changement de niveau. */
 let openingJustDone = false;
-/** #12 : la carte tenue par le script n'est servie qu'une fois, à l'entrée
- *  de l'invitation dorée. */
+/** #12 : les cartes tenues par le script ne sont servies qu'une fois, à
+ *  l'entrée de l'invitation dorée. */
 let goldenCardFlushed = false;
 // Carte d'accompagnement : le conseil affiché quand l'élève bute en boucle.
 const coachCardEl = $('coach-card');
@@ -607,12 +658,9 @@ function setToolTitlesSuppressed(on: boolean): void {
  */
 function syncCoachSequence(): void {
   const l1 = currentLevel().id === 'l1';
-  const kind: 'legacy' | 'scene' | 'schema' =
-    l1 && progress.opening === 'didac-scene'
-      ? 'scene'
-      : l1 && progress.opening === 'didac-schema'
-        ? 'schema'
-        : 'legacy';
+  // Une session rejouée occupe la même étape que le script : même séquence,
+  // même consigne. `sessionKindForStep` désigne la séquence d'après l'étape.
+  const kind: 'legacy' | 'scene' | 'schema' = l1 ? sessionKindForStep(progress.opening) ?? 'legacy' : 'legacy';
   if (kind === coachSeqKind) return;
   coachObjective = null; // une nouvelle séquence ne reprend pas la ligne de l'autre
   if (kind === 'scene') coach = new Coach(sceneCoachSteps());
@@ -636,15 +684,21 @@ function coachFeed(e: CoachEvent): void {
   if (coach.done) {
     progress.coach = true;
     saveProgress();
-    // #12 : le didacticiel du schéma joué jusqu'à son dernier geste (jamais
-    // après un « Passer ») est une réussite en soi. La carte part en file —
-    // le script la tient muette — et se présente à l'invitation dorée.
-    if (coachSeqKind === 'schema' && progress.opening === 'didac-schema' && !didacFinished) {
-      didacFinished = true;
+    // Badge de fin de didacticiel : menée **par le geste** (jamais après un
+    // « Passer »), la séquence décerne le sien — scène 3D ou schéma. La carte
+    // part en file ; le script la tient muette jusqu'à l'invitation dorée, une
+    // session la rend à sa fermeture (endTutorialSession).
+    if (coachSeqKind === 'scene' && !didacSceneDone) {
+      didacSceneDone = true;
+      checkAchievements({}, 'hold');
+    }
+    if (coachSeqKind === 'schema' && !didacSchemaDone) {
+      didacSchemaDone = true;
       checkAchievements({}, 'hold');
     }
     // Didacticiel terminé par le geste : place au tutoriel qui le suit
-    // (#09 après la scène, #11 après le schéma).
+    // (#09 après la scène, #11 après le schéma) — ou, en session rejouée,
+    // `openingFeed` intercepte l'événement et rend le jeu où il en était.
     if (progress.opening === 'didac-scene' || progress.opening === 'didac-schema') {
       // Le dernier geste de la scène est le changement d'ambiance : la fiche
       // #09 attendra 1 s que le nouvel atelier s'installe à l'écran.
@@ -783,6 +837,14 @@ function renderCoach(opts: { animate?: boolean } = {}): void {
   skip.type = 'button';
   skip.textContent = 'Passer le didacticiel';
   skip.addEventListener('click', () => {
+    if (tutorialSession && (coachSeqKind === 'scene' || coachSeqKind === 'schema')) {
+      // Session rejouée : « Passer » ne laisse aucune ligne d'objectif (on ne
+      // reste pas dans la séquence) et ne décerne aucun badge — il rend juste
+      // le jeu où il en était. `openingFeed` route vers endTutorialSession.
+      coach.skip();
+      openingFeed('didac-done');
+      return;
+    }
     if (coachSeqKind === 'scene' || coachSeqKind === 'schema') {
       // Arbitrage § 4.3-③ : on peut passer #08 et #10, mais la ligne
       // d'objectif reste affichée jusqu'au geste attendu et le script enchaîne.
@@ -857,29 +919,44 @@ function flashCoachValidated(): void {
 }
 
 /**
- * #10 : l'empreinte dorée de l'étape courante (case à poser, arrivée d'un
- * déplacement, bornes à relier) vit sur le plan tant que la consigne court.
- * #13 : pendant l'invitation à finir le niveau, c'est le but complet qui est
- * posé (see GOLD_GOAL) — il s'efface au premier trait de crayon du joueur.
+ * L'empreinte dorée du plan, sous deux régimes jamais simultanés :
+ * - **drill du schéma** (`coachSeqKind === 'schema'`) : l'empreinte de l'étape
+ *   courante (case à poser, arrivée d'un déplacement, bornes à relier) ;
+ * - **invitation à finir le niveau 1** : le but complet en fantôme pointillé,
+ *   posé pendant l'étape `golden` du script — et, une fois le badge du drill
+ *   conquis, à chaque retour sur le niveau 1 non réussi tant que le plan est
+ *   vierge : un **indice gratuit**, jamais compté (ni `aidUsed`, ni le compteur
+ *   d'indices). Il s'efface au premier trait de crayon et revient si le joueur
+ *   vide de nouveau le plan.
  */
 function syncGoldHint(): void {
-  if (progress.opening === 'golden' && currentLevel().id === 'l1') return; // trace posée par applyOpeningStage
-  if (coachSeqKind !== 'schema') {
-    board.showGoldTrace(null);
+  if (coachSeqKind === 'schema') {
+    const hint = currentLevel().id === 'l1' ? coach.current()?.hint : undefined;
+    board.showGoldTrace(
+      hint
+        ? {
+            components: hint.ghost
+              ? [{ id: 'or', kind: hint.ghost.kind, x: hint.ghost.x, y: hint.ghost.y, rot: (hint.ghost.rot ?? 0) as 0 | 1 | 2 | 3 }]
+              : [],
+            wires: hint.wire ? [[{ ...hint.wire[0] }, { ...hint.wire[1] }]] : [],
+            rings: hint.rings ? hint.rings.map((p) => ({ ...p })) : [],
+          }
+        : null,
+    );
     return;
   }
-  const hint = currentLevel().id === 'l1' ? coach.current()?.hint : undefined;
-  board.showGoldTrace(
-    hint
-      ? {
-          components: hint.ghost
-            ? [{ id: 'or', kind: hint.ghost.kind, x: hint.ghost.x, y: hint.ghost.y, rot: (hint.ghost.rot ?? 0) as 0 | 1 | 2 | 3 }]
-            : [],
-          wires: hint.wire ? [[{ ...hint.wire[0] }, { ...hint.wire[1] }]] : [],
-          rings: hint.rings ? hint.rings.map((p) => ({ ...p })) : [],
-        }
-      : null,
-  );
+  // Hors drill : l'invitation dorée (script `golden`, ou badge du drill acquis
+  // en jeu libre), posée tant que le plan est vierge et le niveau non réussi.
+  const invited = progress.opening === 'golden' && currentLevel().id === 'l1';
+  const earned =
+    !openingActive(progress.opening) &&
+    currentLevel().id === 'l1' &&
+    progress.achievements.includes('didac-schema');
+  if (currentLevel().id === 'l1' && !solved && (invited || earned) && planIsEmpty()) {
+    board.showGoldTrace(GOLD_GOAL);
+  } else {
+    board.showGoldTrace(null);
+  }
 }
 
 const board = new Board(
@@ -890,6 +967,9 @@ const board = new Board(
       progress.schemas[currentLevel().id] = schematic;
       saveProgress();
       runCheck(schematic);
+      // L'invitation dorée « indice gratuit » s'efface au premier trait et
+      // revient quand le plan redevient vierge (badge du drill du schéma).
+      syncGoldHint();
     },
     onMessage: (msg) => setStatus(msg, 'warn'),
     onToolChange: (tool) => {
@@ -957,6 +1037,11 @@ if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV) {
   };
   // Fils de preview de l'ouverture en place ? (E2E : montage #05, cache #07)
   hooks['__openingWires'] = (): boolean => scene?.hasOpeningWires() ?? false;
+  // Session de didacticiel rejouée : ce qu'elle a suspendu, et le geste pour la
+  // lancer/fermer sans ouvrir la fenêtre du tutoriel (E2E du « Rejouer »).
+  hooks['__tutorialSession'] = (): TutorialSession | null => tutorialSession;
+  hooks['__startSession'] = (kind: 'scene' | 'schema'): void => startTutorialSession(kind);
+  hooks['__endSession'] = (): void => endTutorialSession();
   hooks['__refresh'] = (): void => refresh();
   hooks['__reveal'] = (durationMs = 0): void => {
     const level = currentLevel();
@@ -1711,7 +1796,8 @@ function checkAchievements(extra: Partial<AchievementContext> = {}, when: 'now' 
       lampFlips: progress.tally.lampFlips,
       rotations: progress.tally.rotations,
       switchFlips: progress.tally.switchFlips,
-      didacFinished,
+      didacSceneFinished: didacSceneDone,
+      didacSchemaFinished: didacSchemaDone,
       ...extra,
     },
     progress.achievements,
@@ -2274,6 +2360,10 @@ function setCheckState(next: CheckState, silent: boolean): void {
  */
 function runCheck(schematic: Schematic, silent = false): void {
   if (solved || burn.burning) return; // feu pris : plus de vérification, plus d'espoir
+  // Session de didacticiel : le plan est un terrain d'entraînement, jamais une
+  // copie à corriger. On ne valide rien (et on ne résout pas le niveau 1 par
+  // chance en plein drill) tant que la séquence tient le plan.
+  if (tutorialSession) return;
   const level = currentLevel();
   const counts = componentCounts(schematic);
   for (const kind of ['battery', 'switch', 'lamp'] as const) {
@@ -2729,6 +2819,33 @@ function renderTutorial(): void {
     const holder = fig3d.querySelector('.tutorial-fig3d-holder') as HTMLElement;
     if (!mountTutorial3D(holder, showing.view3d)) fig3d.remove(); // pas de WebGL : le SVG suffit
   }
+  // « Rejouer le didacticiel » : les deux pages pilotes (scène 3D, schéma)
+  // ouvrent une session autonome — le jeu est suspendu, la séquence se joue
+  // sur la base du niveau 1, sa fin rend le jeu où il en était. Jamais pendant
+  // le script d'ouverture ni une session déjà en vol (ces pages s'offrent
+  // déjà d'elles-mêmes, et on ne niche pas une session dans l'autre).
+  const replayKind = TUTORIAL_REPLAY_PAGES[page.id];
+  if (replayKind && !openingActive(progress.opening) && !tutorialSession) {
+    const bar = document.createElement('div');
+    bar.className = 'tutorial-replaybar';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'tutorial-replaybtn';
+    btn.id = 'tutorial-replay';
+    btn.innerHTML =
+      '<svg class="ic" aria-hidden="true"><use href="#ic-restart" /></svg>' +
+      '<span>Rejouer le didacticiel</span>';
+    btn.title =
+      replayKind === 'scene'
+        ? 'Rejouer la visite guidée de la scène 3D. Ton jeu est mis de côté et reprend où tu l’as laissé.'
+        : 'Rejouer la visite guidée du schéma. Ton dessin et ton niveau sont mis de côté et reviennent intacts.';
+    btn.addEventListener('click', () => {
+      closeTutorial();
+      startTutorialSession(replayKind);
+    });
+    bar.appendChild(btn);
+    tutorialPageEl.appendChild(bar);
+  }
   // Pied : pagination entre pages lisibles, annonce de la suite verrouillée.
   const prev = tutorialNeighbor(tutorialIdx, -1);
   const next = tutorialNeighbor(tutorialIdx, 1);
@@ -3056,7 +3173,73 @@ const VITRINE_TEXTS: Record<'battery' | 'lamp' | 'lamp2' | 'switch1', { title: s
   },
 };
 
-/** Le script tient-il encore la partie ? (il ne court qu'au niveau 1) */
+/**
+ * Ouvre une **session de didacticiel** : le jeu est suspendu (niveau courant,
+ * son schéma en cours, étape du script, pli du panneau) et la séquence choisie
+ * se joue sur la base du niveau 1 — planche, boîte et gestes authentiques.
+ * La machine d'ouverture pilote la session comme si elle y était : les deux
+ * étapes `didac-*` sont son terrain. À la fin (menée ou passée),
+ * `endTutorialSession` repose le jeu à l'endroit exact du détachement.
+ * Refusée si une session court déjà ou si le script d'ouverture tient la main.
+ */
+function startTutorialSession(kind: 'scene' | 'schema'): void {
+  if (tutorialSession || openingActive(progress.opening)) return;
+  const savedL1 = progress.schemas['l1'] ?? null;
+  tutorialSession = {
+    kind,
+    level: idx,
+    opening: progress.opening,
+    savedL1: savedL1 ? JSON.parse(JSON.stringify(savedL1)) : null,
+    schemaCollapsed: progress.ui.schemaCollapsed,
+  };
+  progress.session = tutorialSession;
+  // Le brouillon de l1 est écarté le temps de la session (rendu à la fin) :
+  // un drill ne doit jamais écrire par-dessus le travail d'un vrai niveau.
+  delete progress.schemas['l1'];
+  progress.opening = stepForSessionKind(kind);
+  // Le drill du plan démarre toujours par la porte d'entrée : planche repliée
+  // contre le bord (le repli « d'office » se rejoue pour cette session).
+  didacSchemaPrimed = kind !== 'schema';
+  saveProgress();
+  setLevel(0);
+}
+
+/**
+ * Ferme la session en cours et **rend le jeu où il en était** : étape du
+ * script, niveau, brouillon de l1, pli du panneau. Le brouillon tracé pendant
+ * la session est jeté. Appelé par la fin du geste comme par « Passer » — la
+ * seule différence (le badge) est tranchée par l'appelant avant l'effacement.
+ */
+function endTutorialSession(): void {
+  const s = tutorialSession;
+  if (!s) return;
+  tutorialSession = null;
+  progress.session = null;
+  progress.opening = s.opening;
+  if (s.savedL1) progress.schemas['l1'] = s.savedL1;
+  else delete progress.schemas['l1'];
+  progress.ui.schemaCollapsed = s.schemaCollapsed;
+  saveProgress();
+  // Les cartes des badges gagnés pendant la session (tenues en file muette
+  // jusqu'ici) sont sauvées de la purge : `setLevel` vide la file à chaque
+  // changement de niveau. On les remet en file APRÈS la restauration, pour
+  // qu'elles se présentent une fois le jeu rendu où il en était.
+  const earned = prizeQueue.splice(0);
+  setLevel(s.level);
+  // Le pli d'office est déjà reposé par applyOpeningStage (via schemaCollapsed) :
+  // le rendre ici aussi garantit le « où tu l'avais laissé », toute route.
+  schemaCollapse.setCollapsed(s.schemaCollapsed);
+  if (earned.length) {
+    prizeQueue.push(...earned);
+    schedulePrizeFlush(400, true);
+  }
+}
+
+/** Le script tient-il encore la partie — en personne ou par une session de
+ *  didacticiel ? Une session pose `progress.opening` sur une étape `didac-*`
+ *  et joue au niveau 1, donc ce prédicat est vrai pendant toute session :
+ *  veille, indices, filets et cartes de primes restent muets.
+ */
 function openingRunning(): boolean {
   return openingActive(progress.opening) && currentLevel().id === 'l1';
 }
@@ -3267,6 +3450,12 @@ function applyOpeningStage(opts: { panelReturn?: boolean } = {}): void {
   //   bouton ;
   // - à partir de #11 : le panneau est chez lui et ne se replie plus, sinon
   //   un « Passer » fait pendant le #10 laisserait le joueur sans atelier.
+  // Session « scène 3D » rejouée : le plan de schéma est **totalement absent**
+  // (pas seulement rangé) — la scène 3D est seule à l'écran. `display:none`
+  // éteint aussi la zone réservée : `panelDockRect` rend `null`, la 3D reprend
+  // tout le cadre et la bannière reprend sa place usuelle. Retirée hors session
+  // scène, la classe laisse le régime ci-dessous reprendre le pli normal.
+  schemaPanel.classList.toggle('panel-hidden', !!tutorialSession && tutorialSession.kind === 'scene');
   if (active && step === 'didac-schema') {
     // Règle tenue à **chaque** appel : à #10 le plan est à l'écran (une consigne
     // ne pointe jamais un élément rangé hors écran, quelle que soit la route qui
@@ -3315,6 +3504,13 @@ function applyOpeningStage(opts: { panelReturn?: boolean } = {}): void {
 
 /** Un événement du script claque : on avance — ou rien, si l'étape l'ignore. */
 function openingFeed(ev: OpeningEvent): void {
+  // Une session de didacticiel rejouée occupe les étapes `didac-*` : le geste
+  // final (comme « Passer ») clôt la session et rend le jeu où il en était,
+  // au lieu de faire avancer le script d'ouverture.
+  if (tutorialSession && ev === 'didac-done') {
+    endTutorialSession();
+    return;
+  }
   const next = openingNext(progress.opening, ev);
   if (next === progress.opening) return;
   progress.opening = next;
@@ -3595,6 +3791,9 @@ $('reset-progress-btn').addEventListener('click', () => {
   coach.reset();
   // Le script d'ouverture se rejoue depuis le début (#00).
   progress.opening = OPENING_FIRST;
+  // Une session de didacticiel éventuelle ne survit pas au reset complet.
+  progress.session = null;
+  tutorialSession = null;
   // Mémoire d'auto-ouverture purement mémoire : sans ce vidage, la
   // découverte du niveau 1 ne se rejouerait pas avant le rechargement.
   tutorialAutoShown.clear();

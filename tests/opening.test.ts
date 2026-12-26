@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import {
   OPENING_FIRST,
   OPENING_TUTO_PAGES,
+  TUTORIAL_REPLAY_PAGES,
   normalizeOpening,
   openingActive,
   openingAtOrAfter,
@@ -15,6 +16,8 @@ import {
   openingNext,
   openingTutorialPage,
   openingVitrineKind,
+  sessionKindForStep,
+  stepForSessionKind,
   type OpeningEvent,
   type OpeningStep,
 } from '../src/game/opening';
@@ -198,5 +201,40 @@ describe('vitrines d’entrée #17/#22 (openingEntryVitrine)', () => {
     // L'entrée du niveau 4 ne ressuscite pas la vitrine du niveau 2 :
     // chaque niveau ne présente que SA première fois.
     expect(openingEntryVitrine('l4', new Set())).toBe('interrupteur-1');
+  });
+});
+
+describe('sessions de didacticiel rejouées (rejouer depuis une page du tuto)', () => {
+  it('les deux pages pilotes lancent chacune leur session', () => {
+    expect(TUTORIAL_REPLAY_PAGES['scene3d']).toBe('scene');
+    expect(TUTORIAL_REPLAY_PAGES['schema']).toBe('schema');
+    // Une page qui n'est pas un didacticiel guidé n'offre rien à rejouer.
+    expect(TUTORIAL_REPLAY_PAGES['pile']).toBeUndefined();
+    expect(TUTORIAL_REPLAY_PAGES['circuit']).toBeUndefined();
+  });
+
+  it('chaque session pilote l’étape didac qui lui correspond, et réciproquement', () => {
+    expect(stepForSessionKind('scene')).toBe('didac-scene');
+    expect(stepForSessionKind('schema')).toBe('didac-schema');
+    // Boucle aller-retour : la session se suspend sur l'étape du script, qui
+    // désigne en retour la séquence à jouer (syncCoachSequence s'y fie).
+    for (const kind of ['scene', 'schema'] as const) {
+      expect(sessionKindForStep(stepForSessionKind(kind))).toBe(kind);
+    }
+  });
+
+  it('aucune autre étape du script ne pilote un didacticiel autonome', () => {
+    // Le script passe par des étapes où l'élève ne fait aucun geste guidé :
+    // une session ne doit jamais s'y déclencher, ni y confisquer la bannière.
+    for (const step of ['vitrine-pile', 'montage', 'tuto-pages', 'golden', 'done'] as const) {
+      expect(sessionKindForStep(step)).toBeNull();
+    }
+  });
+
+  it('les deux étapes de session sont des étapes actives du script (le filet reste muet)', () => {
+    // Une session pose `progress.opening` sur ces étapes pour que le script
+    // tienne la main « gratuitement » : elles doivent donc être actives.
+    expect(openingActive('didac-scene')).toBe(true);
+    expect(openingActive('didac-schema')).toBe(true);
   });
 });
