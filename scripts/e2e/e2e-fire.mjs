@@ -229,7 +229,7 @@ const album = await page.evaluate(() => {
     locked: grid?.querySelectorAll('.album-card.locked').length ?? 0,
   }
 })
-ok(album.cards === 21, `21 cartes accomplissement (20 + « Didacticiel terminé ») : ${JSON.stringify(album)}`)
+ok(album.cards === 22, `22 cartes accomplissement (20 + « Aux commandes ! » + « Bon coup de crayon ! ») : ${JSON.stringify(album)}`)
 ok(album.got === ach.length, `cartes obtenues = ${ach.length}`)
 const p = await stored()
 const expectCount = p.collection.length + (p.tutorial?.length ?? 0) + ach.length

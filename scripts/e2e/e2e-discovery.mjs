@@ -224,7 +224,14 @@ const noteVisible = (page) =>
     await page.waitForTimeout(1600);
     await dismissPrizes(page);
     await page.evaluate(() => window.__nextLevel());
-    await page.waitForTimeout(2800); // vol de 2 600 ms terminé : pose tenue
+    // Vol de 2 600 ms terminé : pose tenue. Ne pas se fier au temps réel —
+    // l'animation borne dt à 50 ms par frame, donc un rendu lent (headless)
+    // étire le trajet. Attendre que la caméra TOUCHER la pose d'arrivée.
+    await page.waitForFunction(
+      () => (window.__debugView()?.radius ?? 99) < 0.85, // pose d'arrivée : 0,78
+      null,
+      { timeout: 12000, polling: 100 },
+    );
     await page.screenshot({ path: '/tmp/opencode/discovery-flight.png' });
     const stillHere = await levelIdx(page);
     ok(stillHere === N, `pose tenue avant le clic (niveau ${stillHere})`);

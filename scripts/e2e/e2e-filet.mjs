@@ -71,23 +71,28 @@ const closeTuto = () =>
       document.getElementById('tutorial-close')?.click()
   })
 const closePrizes = async () => {
-  await page.waitForTimeout(700) // laisse s'ouvrir ce qui doit l'être (fiche, cartes)
-  await closeTuto()
-  for (let i = 0; i < 12; i++) {
-    const gone = await page.evaluate(() => {
-      const t = document.getElementById('coach-card-dismiss')
-      if (t) t.click()
-      const overlay = document.getElementById('prize-overlay')
-      if (!overlay || overlay.hidden) return true
-      document.getElementById('prize-next')?.click()
-      return false
-    })
-    if (gone) break
-    await page.waitForTimeout(150)
+  // Deux passes : le flush du chargement (~1,1 s après setLevel) peut tomber
+  // juste APRÈS la boucle de la première — une carte restée ouverte rendrait
+  // l'écran « occupé » et ferait patienter indéfiniment ce qui l'attend.
+  for (let round = 0; round < 2; round++) {
+    await page.waitForTimeout(700) // laisse s'ouvrir ce qui doit l'être (fiche, cartes)
+    await closeTuto()
+    for (let i = 0; i < 12; i++) {
+      const gone = await page.evaluate(() => {
+        const t = document.getElementById('coach-card-dismiss')
+        if (t) t.click()
+        const overlay = document.getElementById('prize-overlay')
+        if (!overlay || overlay.hidden) return true
+        document.getElementById('prize-next')?.click()
+        return false
+      })
+      if (gone) break
+      await page.waitForTimeout(150)
+    }
+    await closeTuto()
+    await page.waitForTimeout(400)
+    await closeTuto() // au cas où la fiche s'ouvrirait en retard (maybeAutoOpenTutorial)
   }
-  await closeTuto()
-  await page.waitForTimeout(400)
-  await closeTuto() // au cas où la fiche s'ouvrirait en retard (maybeAutoOpenTutorial)
 }
 
 // Fixtures : la « bute » = la solution du rang amputée d'un fil (une borne
@@ -306,6 +311,10 @@ console.log('— impasse de silence : 2 min de plan vide —')
 await seed({
   ...SEED_DONE,
   level: 15,
+  // Rang 16 : « Lucky » se débloque à l'entrée et sa carte, flushée ~1,1 s
+  // après le chargement, arriverait juste après closePrizes — écran occupé,
+  // l'impasse (à juste titre) attendrait. On la met dans la besace du seed.
+  achievements: ['lucky'],
   help: { errs: {}, modalSeen: ['l16'], impasseSeen: [], off: false },
 })
 await page.evaluate(() => window.__goto(15)) // idem : revenir vraiment à l16
