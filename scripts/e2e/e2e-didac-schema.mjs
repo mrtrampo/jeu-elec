@@ -201,9 +201,9 @@ await page
   .waitForFunction(() => !document.getElementById('prize-overlay').hidden, null, { timeout: 4000 })
   .catch(() => {});
 const cardName = await page.evaluate(() => document.getElementById('prize-name')?.textContent ?? '');
-ok(cardName.includes('Didacticiel terminé'), `carte #12 servie à l’invitation dorée : « ${cardName} »`);
+ok(cardName.includes('Bon coup de crayon'), `carte #12 servie à l’invitation dorée : « ${cardName} »`);
 const earned = await page.evaluate(() => JSON.parse(localStorage.getItem('jeu-elec.v1')).achievements ?? []);
-ok(earned.includes('didacticiel'), 'accomplissement « didacticiel » persisté dès la carte');
+ok(earned.includes('didac-schema'), 'accomplissement « didac-schema » persisté dès la carte');
 await page.keyboard.press('Escape'); // la carte se feuillette, elle ne se referme pas seule
 await page
   .waitForFunction(() => document.getElementById('prize-overlay').hidden, null, { timeout: 4000 })
