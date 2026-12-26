@@ -24,6 +24,9 @@
   --schem-danger: #ff9d8a;
   --schem-select: #79c8ff;
   --schem-hint: #ffd54f;
+  /* Fantôme de l'invitation dorée : gris doré foncé, à peine plus clair que
+     le fond du plan — une empreinte à reproduire, pas un dessin posé. */
+  --gold-ghost: #5c5339;
 }
 
 /* Tons du HUD et du schéma par ambiance (ids = backdrops.ts). */
@@ -226,11 +229,18 @@ select {
 }
 
 /* ——— Invitation dorée du didacticiel schéma (#10, #13) ——— */
-/* Symbole en fantôme : nettement plus estompé que le trait du joueur — on
-   lit une invitation à poser, pas un dessin déjà fait. */
+/* Symbole en fantôme : jamais l'encre ni le trait du joueur — un pointillé
+   gris doré à peine plus clair que le fond du plan. On lit une empreinte à
+   reproduire (le dessin doit aller là), pas un composant déjà posé. */
 .sym.gold-trace {
-  opacity: 0.45;
+  stroke: var(--gold-ghost);
+  stroke-dasharray: 5 4;
+  opacity: 1;
   pointer-events: none;
+}
+
+.sym.gold-trace text {
+  fill: var(--gold-ghost);
 }
 
 .gold-ring {

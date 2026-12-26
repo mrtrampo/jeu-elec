@@ -215,6 +215,24 @@ ok(
 
 // --- #13 : la trace dorée rend le but visible, puis s'efface ------------------
 ok((await goldCount()) > 0, `trace dorée posée sur le plan (${await goldCount()} marques)`);
+// Contrat visuel du fantôme (réclamé trois fois, verrouillé ici) : les
+// symboles de l'invitation ne doivent jamais ressembler à un dessin posé —
+// pointillé gris doré foncé (#5c5339), ni l'encre crème ni le trait plein
+// du joueur.
+const ghostStyle = await page.evaluate(() => {
+  const el = document.querySelector('#board .sym.gold-trace');
+  if (!el) return null;
+  const cs = getComputedStyle(el);
+  return { stroke: cs.stroke, dash: cs.strokeDasharray };
+});
+ok(
+  !!ghostStyle && ghostStyle.dash !== 'none' && ghostStyle.dash !== '',
+  `fantômes en pointillés (${ghostStyle?.dash})`,
+);
+ok(
+  ghostStyle?.stroke === 'rgb(92, 83, 57)',
+  `fantômes en gris doré foncé, pas l'encre du joueur (${ghostStyle?.stroke})`,
+);
 const goal = await page.evaluate(
   () => document.querySelector('#coach .coach-objective')?.textContent ?? '',
 );
