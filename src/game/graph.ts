@@ -1,4 +1,4 @@
-import type { ComponentKind, LevelDef } from './types';
+import type { ComponentDef, ComponentKind, LevelDef } from './types';
 import { UnionFind } from './unionfind';
 
 // ---------------------------------------------------------------------------
@@ -199,6 +199,80 @@ export function levelToNetGraph(level: LevelDef): NetGraph {
     if (c.kind === 'battery') batteryNodes = [u, v];
   }
   return { nodeCount: nodeOf.size, edges, batteryNodes };
+}
+
+/**
+ * Ordre de tracé de la révélation 3D, en **groupes simultanés** : les fils
+ * d'un même groupe se dessinent ensembles (même départ, même fin) — ce sont
+ * les branches d'une même dérivation — et les groupes se suivent l'un après
+ * l'autre, dans l'ordre où le courant remonte le circuit depuis la pile.
+ *
+ * Profondeur d'une borne = nombre de pièces traversées depuis la première
+ * borne de la pile, les fils pesant 0 (une borne reliée par fil est au même
+ * étage) et les autres pièces pesant 1. Un fil appartient à l'étage de ses
+ * bornes ; deux fils au même étage sont exactement les dérivations jumelles
+ * (deux lampes en parallèle : leurs deux fils d'aller partagent un étage,
+ * leurs deux fils de retour aussi). Les fils que la pile n'atteint pas
+ * (boucle isolée) forment le dernier groupe. Sans pile, tout est un seul
+ * groupe.
+ *
+ * Renvoie des indices de `links`, groupes en ordre de tracé croissant.
+ */
+export function revealGroups(
+  components: readonly ComponentDef[],
+  links: readonly [string, string][],
+): number[][] {
+  if (links.length === 0) return [];
+  const battery = components.find((c) => c.kind === 'battery');
+  if (!battery) return [links.map((_, i) => i)];
+  // Grappe 0-1 : fils = 0, pièces (hors pile) = 1 ; on ne traverse jamais la
+  // pile — c'est depuis sa première borne que le tracé part.
+  const adj = new Map<string, { to: string; w: number }[]>();
+  const addEdge = (u: string, v: string, w: number): void => {
+    const list = adj.get(u) ?? [];
+    list.push({ to: v, w });
+    adj.set(u, list);
+  };
+  for (const c of components) {
+    if (c.kind === 'battery') continue;
+    const a = `${c.id}.${c.terms[0]}`;
+    const b = `${c.id}.${c.terms[1]}`;
+    addEdge(a, b, 1);
+    addEdge(b, a, 1);
+  }
+  for (const [a, b] of links) {
+    addEdge(a, b, 0);
+    addEdge(b, a, 0);
+  }
+  const dist = new Map<string, number>();
+  const start = `${battery.id}.${battery.terms[0]}`;
+  dist.set(start, 0);
+  // File 0-1 (Dijkstra dégénéré) : les graphes de niveaux sont minuscules.
+  const deque: string[] = [start];
+  while (deque.length > 0) {
+    const u = deque.shift()!;
+    const du = dist.get(u)!;
+    for (const { to, w } of adj.get(u) ?? []) {
+      const v = du + w;
+      if (v < (dist.get(to) ?? Infinity)) {
+        dist.set(to, v);
+        if (w === 0) deque.unshift(to);
+        else deque.push(to);
+      }
+    }
+  }
+  const byLayer = new Map<number, number[]>();
+  links.forEach((link, i) => {
+    // Les deux bouts d'un fil sont au même étage (le fil pèse 0) ; au pire
+    // d'un seul côté accessible, on retient celui-là.
+    const d = Math.min(dist.get(link[0]) ?? Infinity, dist.get(link[1]) ?? Infinity);
+    const list = byLayer.get(d) ?? [];
+    list.push(i);
+    byLayer.set(d, list);
+  });
+  return [...byLayer.entries()]
+    .sort((x, y) => x[0] - y[0])
+    .map(([, idx]) => idx);
 }
 
 /** Bornes « libres » : ni fil, ni autre borne posée sur le même point. */

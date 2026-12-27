@@ -7,6 +7,7 @@ import { planWires } from './wireplan';
 import type { PlanPin, PlanPoint, PlanRect } from './wireplan';
 import { coverHole, plancherFor, screwSpots } from './planche';
 import type { CoverHole, PlacedPart, Plancher } from './planche';
+import { revealGroups } from './graph';
 
 /**
  * Surface de la planche — altitude commune des pièces vissées dessus.
@@ -29,10 +30,14 @@ export interface Scene3D {
   flashWire(a: string, b: string): void;
   /**
    * Ouvre la boîte : les fils cachés sont posés SUR la planche (routage
-   * planaire contournant les pièces) et se tracent un à un à sa surface.
-   * `onDone` est appelé une fois, quand le dernier fil est posé (utile pour
-   * photographier l'état révélé). `startDelayMs` diffère le tracé — c'est le
-   * temps de laisser le couvercle se lever avant que les fils paraissent.
+   * planaire contournant les pièces) et se tracent **groupe par groupe** :
+   * les dérivations jumelles se dessinent ensembles (même départ, même fin),
+   * les groupes se suivent. Passer `components` (les pièces du niveau) est ce
+   * qui permet de démêler les dérivations ; sans elles, tout se trace
+   * ensemble. `onDone` est appelé une fois, quand tout est tracé (utile pour
+   * photographier l'état révélé, et pour ne ouvrir la modale qu'après).
+   * `startDelayMs` diffère le tracé — c'est le temps de laisser le couvercle
+   * se lever avant que les fils paraissent.
    * Le couvercle en place est retiré d'office (les fils ne se dessinent
    * jamais sous bois), sauf si la chorégraphie de levée est déjà lancée.
    */
@@ -41,6 +46,7 @@ export interface Scene3D {
     durationMs?: number,
     onDone?: () => void,
     startDelayMs?: number,
+    components?: ComponentDef[],
   ): void;
   /**
    * Taille et perce le bois : à appeler une fois toutes les pièces inscrites
@@ -1889,33 +1895,50 @@ export function createScene3D(
 
   /**
    * Révélation : le plateau reste posé sur sa table, les câbles se tracent
-   * un à un à sa surface (chaque tube se dessine par l'avant, les fils
-   * récents se chevauchant un peu pour donner l'œil du traçage).
+   * **groupe par groupe** (`revealGroups`) : les fils d'une même dérivation se
+   * dessinent ensembles — même départ, même arrivée — puis le groupe suivant
+   * part quand le précédent a fini. `onDone` prévient quand tout est tracé :
+   * c'est seulement là que la fenêtre de résultat a droit de se poser.
    */
   function revealWires(
     links: [string, string][],
     durationMs = 1500,
     onDone?: () => void,
     startDelayMs = 0,
+    components?: ComponentDef[],
   ): void {
     const built = buildRevealWires(links);
     if (built.length === 0) {
       onDone?.();
       return;
     }
+    // Groupes simultanés (dérivations ensemble, le reste à la suite). Sans
+    // description des pièces, impossible de démêler les étages : tout part
+    // ensemble, tracé et finis ensemble.
+    let groups = components ? revealGroups(components, links) : [links.map((_, i) => i)];
+    if (
+      groups.length === 0 ||
+      groups.flat().length !== built.length || // fils sautés (borne absente) : repli
+      new Set(groups.flat()).size !== built.length
+    ) {
+      groups = [built.map((_, i) => i)];
+    }
+    // Budget global partagé entre groupes, avec un plancher pour que chaque
+    // trait reste lisible ; la durée totale peut donc dépasser `durationMs`
+    // sur les gros circuits — c'est le tracé qui commande, pas l'horloge.
+    const per = durationMs > 0 ? Math.max(280, Math.floor(durationMs / groups.length)) : 0;
     const t0 = performance.now() + startDelayMs;
-    // Chaque fil se dessine pendant 60 % de la durée totale ; les départs
-    // s'échelonnent sur les 40 % restants.
-    const draw = durationMs * 0.6;
-    const delay = built.length > 1 ? (durationMs - draw) / (built.length - 1) : 0;
     const open = () => {
       const t = performance.now() - t0;
       let done = true;
-      built.forEach((w, i) => {
-        const k = Math.min(1, Math.max(0, (t - i * delay) / draw));
+      groups.forEach((group, g) => {
+        const k = per > 0 ? Math.min(1, Math.max(0, (t - g * per) / per)) : 1;
         if (k < 1) done = false;
-        const s = k * k * (3 - 2 * k);
-        w.tube.geometry.setDrawRange(0, Math.round(w.indices * s));
+        const s = k * k * (3 - 2 * k); // même portée pour tous les fils du groupe
+        for (const i of group) {
+          const w = built[i];
+          if (w) w.tube.geometry.setDrawRange(0, Math.round(w.indices * s));
+        }
       });
       // La boucle principale (tick) est peut-être à l'arrêt (scène au repos) :
       // c'est cette animation qui dessine ses propres images — et qui recadre

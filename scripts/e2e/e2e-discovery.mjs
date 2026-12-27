@@ -232,11 +232,16 @@ const noteVisible = (page) =>
       null,
       { timeout: 12000, polling: 100 },
     );
+    // Snapshot atomique : la pose est tenue ~1,9 s avant l'enchaînement
+    // automatique — une capture d'écran sous la charge de la campagne peut
+    // avaler cette fenêtre tout entière et mesurer la vue de jeu d'après.
+    const snap = await page.evaluate(() => ({
+      idx: Number(document.getElementById('level-title').textContent.split('/')[0]),
+      radius: window.__debugView().radius,
+    }));
+    ok(snap.idx === N, `pose tenue avant le clic (niveau ${snap.idx})`);
+    ok(snap.radius < 1.2, `caméra en pose découverte (radius=${snap.radius.toFixed(2)})`);
     await page.screenshot({ path: '/tmp/opencode/discovery-flight.png' });
-    const stillHere = await levelIdx(page);
-    ok(stillHere === N, `pose tenue avant le clic (niveau ${stillHere})`);
-    const rPose = await page.evaluate(() => window.__debugView().radius);
-    ok(rPose < 1.2, `caméra en pose découverte (radius=${rPose.toFixed(2)})`);
     const t0 = Date.now();
     await page.mouse.click(400, 700); // un clic n'importe où passe la mise en scène
     await page.waitForFunction((i) => document.getElementById('level-title').textContent.startsWith(i + '/'), N + 1, {

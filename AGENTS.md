@@ -136,6 +136,21 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   `lastReveal().wood`, plus de `TRAY_X/Z` en dur —, 0 recouvrement sur toute la
   campagne) se fait avec `scripts/e2e/reveal-audit-788.mjs` (et les sondes
   `reveal-check*.mjs`) et les hooks dev `__reveal`/`__lastReveal`.
+- **Tracé groupé de la révélation** (`revealGroups` dans `graph.ts`, logique
+  pure testée ; animation dans `revealWires`) : les fils se dessinent **groupe
+  par groupe** — un groupe = les branches jumelles d'une même dérivation, qui
+  partagent étage (profondeur 0-1 depuis la borne + de la pile : fils pèsent 0,
+  pièces pèsent 1) et donc **même départ, même fin** ; les groupes se suivent
+  dans l'ordre du courant. Budget `durationMs` partagé entre groupes avec un
+  plancher de 280 ms par groupe (la durée totale peut dépasser le budget :
+  **c'est le tracé qui commande**). `revealWires` exige `components` pour
+  démêler les étages ; sans eux (ou si des fils ont été sautés au routage),
+  repli : tout ensemble. **Conséquence d'orchestration** : dans `runCheck`
+  (`main.ts`), la fenêtre de résultat n'est plus cadencée par un minuteur au
+  petit bonheur (l'ancien posait la modale à ~2,3 s sur un tracé de ~4 s) —
+  c'est le `onDone` de `revealWires` qui photographie puis libère la modale
+  après un battement de 400 ms (250 ms en `prefers-reduced-motion`, tracé
+  instantané dans ce cas) ; suite E2E dédiée : `e2e-reveal-modal.mjs`.
 - `src/levels/*.json` : niveaux déclaratifs (composants + câblage + consigne + indices) ;
   le câblage est aussi la solution. Les importer dans `src/levels/index.ts`.
 - `src/tutorial/pages.ts` : le tutoriel (une page par notion, figure SVG

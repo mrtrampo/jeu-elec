@@ -1045,7 +1045,7 @@ if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV) {
   hooks['__refresh'] = (): void => refresh();
   hooks['__reveal'] = (durationMs = 0): void => {
     const level = currentLevel();
-    scene?.revealWires(level.links.map(([a, b]) => [a, b] as [string, string]), durationMs);
+    scene?.revealWires(level.links.map(([a, b]) => [a, b] as [string, string]), durationMs, undefined, 0, level.components);
   };
   hooks['__lastReveal'] = (): unknown => scene?.lastReveal() ?? null;
   hooks['__unlockAll'] = (): void => {
@@ -1544,7 +1544,7 @@ function buildScene(): void {
   // Toutes les pièces sont vissées : le bois se taille au ras du circuit, se
   // perce trou par trou, et le couvercle vient fermer la boîte par-dessus.
   scene.sealLayout();
-  if (solved) scene.revealWires(level.links.map(([a, b]) => [a, b] as [string, string]));
+  if (solved) scene.revealWires(level.links.map(([a, b]) => [a, b] as [string, string]), 1500, undefined, 0, level.components);
   refresh();
   updateViewFocus(); // la nouvelle scène doit connaître la zone libre de l'écran
   stagePendingDiscovery();
@@ -2172,7 +2172,7 @@ function runGuidedVisit(): void {
   // La boîte s'ouvre vraiment : deux tours de vis, le couvercle sort du
   // champ, et seulement alors les fils se tracent sous les yeux.
   void scene?.removeCover();
-  scene?.revealWires(level.links.map(([a, b]) => [a, b] as [string, string]), 1500, undefined, 1600);
+  scene?.revealWires(level.links.map(([a, b]) => [a, b] as [string, string]), 1500, undefined, 1600, level.components);
   setStatus('La boîte est ouverte : reproduis sur le plan les fils qui brillent, un par un.', '');
   void wireTargets().then((all) => {
     const first = all[level.id]?.solution.wires[0];
@@ -2388,17 +2388,33 @@ function runCheck(schematic: Schematic, silent = false): void {
     // photo « boîte fermée » ci-dessous encadre ainsi exactement la même
     // boîte englobante que la photo « câblage révélé », cadrage identique à
     // la bascule de la modale. Le tracé ne démarre qu'une fois le couvercle
-    // dehors (1,6 s) : le bois d'abord, les fils ensuite.
+    // dehors (1,6 s) : le bois d'abord, les fils ensuite — puis les fils
+    // **groupe par groupe** (les dérivations ensemble, même départ même
+    // arrivée), et la fenêtre de résultat n'a droit de se poser qu'une fois
+    // le dernier trait fini : c'est `onDone` qui la commande, plus une
+    // horloge au petit bonheur qui la posait sur un tracé inachevé.
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const openModal = (): void => {
+      showResultModal(finishedIdx, photo, gained, wireScore);
+    };
     scene?.revealWires(
       level.links.map(([a, b]) => [a, b] as [string, string]),
-      2000,
-      // Couvercle entièrement levé : deuxième cliché, que la modale montrera
-      // quand on cliquera sur la boîte pour « lever » les fils.
+      reduced ? 0 : 2400,
+      // Câblage entièrement tracé : deuxième cliché, que la modale montrera
+      // quand on cliquera sur la boîte pour « lever » les fils, puis la
+      // fenêtre se pose enfin (un battement de silence entre les deux).
       () => {
         resultRevealedPhoto = scene?.capturePhoto() ?? '';
+        celebrateTimers.push(window.setTimeout(openModal, reduced ? 250 : 400));
       },
-      1600,
+      reduced ? 0 : 1600,
+      level.components,
     );
+    if (!scene) {
+      // Pas de scène (jamais en pratique) : rien ne trace, la modale vient
+      // directement après la célébration.
+      celebrateTimers.push(window.setTimeout(openModal, reduced ? 400 : CELEBRATE_MS + 300));
+    }
     // Photo du plateau TEL QU'IL ÉTAIT (boîte encore fermée) : la modale de
     // résultat la montrera pendant que le câblage se révèle en 3D.
     const photo = scene?.capturePhoto() ?? '';
@@ -2455,15 +2471,8 @@ function runCheck(schematic: Schematic, silent = false): void {
       'ok',
     );
     celebrate(); // panneau qui s'efface, caméra recentrée, confettis : 2 s
-    // La modale de résultat prend le relais juste après l'animation
-    // (presque tout de suite si les animations sont réduites).
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    celebrateTimers.push(
-      window.setTimeout(
-        () => showResultModal(finishedIdx, photo, gained, wireScore),
-        reduced ? 400 : CELEBRATE_MS + 300,
-      ),
-    );
+    // (La modale de résultat ne se pose qu'à la fin du tracé — voir
+    // `revealWires` plus haut, son `onDone` la libère.)
     setCheckState('ok', true); // le toast « Bravo » suffit, pas de doublon
     return;
   }
@@ -2496,7 +2505,7 @@ function showHint(): void {
   } else if (hint.reveal === 'all' && !solved) {
     setStatus('Indice : la boîte souvre et montre tout le câblage. Reproduis-le sur le plan.', '');
     void scene?.removeCover();
-    scene?.revealWires(level.links.map(([a, b]) => [a, b] as [string, string]), 1500, undefined, 1600);
+    scene?.revealWires(level.links.map(([a, b]) => [a, b] as [string, string]), 1500, undefined, 1600, level.components);
   }
   if (hintsShown >= level.hints.length) hintBtn.hidden = true;
 }

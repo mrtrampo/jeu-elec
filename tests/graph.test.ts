@@ -4,10 +4,11 @@ import {
   componentTerminals,
   freeTerminalKeys,
   levelToNetGraph,
+  revealGroups,
   sameTopology,
   schematicToNetGraph,
 } from '../src/game/graph';
-import type { ComponentKind, LevelDef } from '../src/game/types';
+import type { ComponentDef, ComponentKind, LevelDef } from '../src/game/types';
 import type { PlacedComponent, Schematic, Wire } from '../src/game/graph';
 import { validateSchematic } from '../src/game/validate';
 
@@ -182,5 +183,76 @@ describe('isomorphisme sur graphes réduits', () => {
     const serie = schematicToNetGraph(loopSchematic(['battery', 'switch', 'lamp', 'lamp']));
     const derivation = schematicToNetGraph(derivationSchematic());
     expect(sameTopology(serie, derivation)).toBe(false);
+  });
+});
+
+describe('groupes de tracé de la révélation (revealGroups)', () => {
+  const comp = (id: string, kind: ComponentKind, terms: [string, string]): ComponentDef => ({
+    id,
+    kind,
+    terms,
+  });
+  const B = comp('B1', 'battery', ['pos', 'neg']);
+  const LA = comp('LA', 'lamp', ['a', 'b']);
+  const LB = comp('LB', 'lamp', ['a', 'b']);
+  const S1 = comp('S1', 'switch', ['a', 'b']);
+
+  it('série : un fil par groupe, dans l’ordre du courant', () => {
+    const links: [string, string][] = [
+      ['B1.pos', 'LA.a'],
+      ['LA.b', 'LB.a'],
+      ['LB.b', 'B1.neg'],
+    ];
+    expect(revealGroups([B, LA, LB], links)).toEqual([[0], [1], [2]]);
+  });
+
+  it('dérivation : les aller ensemble, les retours ensemble', () => {
+    // l3 : pile ‖ lampe A ‖ lampe B — les deux branches se tracent en même
+    // temps et finissent en même temps, par étage.
+    const links: [string, string][] = [
+      ['B1.pos', 'LA.b'],
+      ['LA.a', 'B1.neg'],
+      ['B1.pos', 'LB.b'],
+      ['LB.a', 'B1.neg'],
+    ];
+    expect(revealGroups([B, LA, LB], links)).toEqual([[0, 2], [1, 3]]);
+  });
+
+  it('interrupteur de ligne : la dérivation démarre après lui', () => {
+    // pile → interrupteur → (lampe A ‖ lampe B)
+    const links: [string, string][] = [
+      ['B1.pos', 'S1.a'],
+      ['S1.b', 'LA.a'],
+      ['S1.b', 'LB.a'],
+      ['LA.b', 'B1.neg'],
+      ['LB.b', 'B1.neg'],
+    ];
+    expect(revealGroups([B, S1, LA, LB], links)).toEqual([[0], [1, 2], [3, 4]]);
+  });
+
+  it('les boucles isolées de la pile partent en dernier', () => {
+    const links: [string, string][] = [
+      ['B1.pos', 'LA.a'],
+      ['LA.b', 'B1.neg'],
+      ['LB.a', 'LB.b'], // lampe court-circuitée sur elle-même, hors pile
+    ];
+    expect(revealGroups([B, LA, LB], links)).toEqual([[0], [1], [2]]);
+  });
+
+  it('sans pile ou sans fil : un seul groupe, jamais de trou', () => {
+    const one: [string, string][] = [['LA.a', 'LB.a']];
+    expect(revealGroups([LA, LB], one)).toEqual([[0]]);
+    expect(revealGroups([B], [])).toEqual([]);
+  });
+
+  it('campagne entière : chaque fil dans un seul groupe, tous les fils tracés', () => {
+    for (const level of LEVELS) {
+      const links = level.links.map(([a, b]) => [a, b] as [string, string]);
+      const groups = revealGroups(level.components, links);
+      const flat = groups.flat();
+      expect(flat.length).toBe(links.length);
+      expect(new Set(flat).size).toBe(links.length);
+      for (const i of flat) expect(i).toBeGreaterThanOrEqual(0);
+    }
   });
 });
