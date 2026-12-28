@@ -94,7 +94,7 @@ export type OpeningEvent =
   | 'tutorial-closed'
   /** Le joueur ferme la vitrine (« Continuer »). */
   | 'vitrine-closed'
-  /** L'animation de montage est terminée. */
+  /** La carte « Premier circuit » qui lit le circuit né est fermée (« Continuer »). */
   | 'montage-done'
   /** Le didacticiel guidé (#08 scène, #10 schéma) est terminé ou passé. */
   | 'didac-done';

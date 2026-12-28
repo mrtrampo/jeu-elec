@@ -252,11 +252,17 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   de laiton au centre, `showOpeningVitrine`, seul sujet du cadrage ; la vitrine
   de la pile **ouvre** le script, ½ s après le plateau rangé — arbitre auteur
   du 23/12/2026, la trouvaille avant la page lue ; les **deux vitrines se
-  suivent sans page lue interposée** — arbitre du 25/12/2026), montage du
+  suivent sans page lue interposée** — arbitre du 25/12/2026 ; la carte porte
+  une promesse dorée, « Elle va servir dans un instant » (#01) et « Elle va
+  servir avec la pile » (#03)), montage du
   premier circuit **avec ses fils** (#05, les deux trouvailles s'assemblent,
   `playMontage(MONTAGE_MS, links)` :
   planche, pièces, puis tracé des fils dans le dernier tiers), **tenu 1 s de
-  plan fixe** (`MONTAGE_TEMPO_MS`) avant la **fanfare #06** — les anciennes
+  plan fixe** (`MONTAGE_TEMPO_MS`), puis la carte **« Premier circuit »** au
+  style vitrine (`showVitrineCard('circuit')`, titre = « Une pile et une
+  ampoule reliées par des fils électriques forment un circuit électrique »)
+  que **« Continuer »** ferme — ce clic envoie `montage-done` et ouvre la
+  **fanfare #06** — les anciennes
   pages #02/#04/#06 sont fondues dans ce moment : `playTutorialSplash` en
   variante **multi-pages** (liste en colonne des trois notions, étape
   `tuto-pages`) et `openTutorial(page, true, OPENING_TUTO_PAGES)` fait

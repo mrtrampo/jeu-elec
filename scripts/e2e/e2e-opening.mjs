@@ -4,8 +4,9 @@
 // neutralisé) ; (2) chaque étape ne démarre qu'à la fermeture de la précédente
 // — les deux vitrines #01/#03 se suivent sans page lue interposée (arbitre du
 // 25/12/2026), le montage #05 assemble les deux trouvailles en un circuit câblé
-// (immédiat en mouvement réduit) tenu 1 s, puis la fanfare #06 ouvre la fenêtre
-// sur les trois pages parcourables (« La pile », « L'ampoule », « Le circuit
+// (immédiat en mouvement réduit) tenu 1 s, puis la carte « Premier circuit »
+// (style vitrine, « Continuer ») ouvre la fanfare #06 qui donne la fenêtre sur
+// les trois pages parcourables (« La pile », « L'ampoule », « Le circuit
 // électrique ») ; à sa fermeture, le cache #07 dérobe les fils : la fiche
 // « But du jeu » n'arrive qu'après le cache posé + 1 s de tempo ; la fiche
 // #09 s'ouvre 1 s après le geste d'ambiance qui clôt #08 ; (3) #09
@@ -103,7 +104,8 @@ const trayVisible = (page) =>
   page.evaluate(() => !!window.__scene?.children.find((o) => o.name === 'tray')?.visible);
 // Fermer la fenêtre : soit elle reste fermée (étape vitrine), soit la machine
 // enchaîne (mouvement réduit : le montage #05 se pose dans la même tâche JS
-// que la fermeture des vitrines, puis 1 s de tempo avant la fanfare #06).
+// que la fermeture des vitrines, puis 1 s de tempo, la carte « Premier
+// circuit » et sa fanfare #06).
 const closeTuto = async (page) => {
   const before = await page.evaluate(() => window.__opening());
   await page.click('#tutorial-close');
@@ -130,6 +132,11 @@ const closeTuto = async (page) => {
   ok(await vitrineVisible(page), '#01 : la vitrine « pile » s’est levée au bout d’une demi-seconde');
   ok(!(await trayVisible(page)), '#01 : plateau rangé — la table ne porte que la vitrine');
   ok((await vitrineTitle(page)).includes('pile'), '#01 : titre « Vous avez trouvé une pile »');
+  ok(
+    (await page.evaluate(() => document.getElementById('vitrine-note').textContent)) ===
+      'Elle va servir dans un instant',
+    '#01 : promesse « Elle va servir dans un instant »',
+  );
   ok(!(await tutoOpen(page)), 'jamais deux pédagogies : pas de fenêtre tuto sur la vitrine');
 
 // --- 2) #03 : vitrine « ampoule », la 2ᵉ trouvaille suit la 1ʳᵉ sans lire ----
@@ -138,6 +145,11 @@ const closeTuto = async (page) => {
   await page.waitForFunction(() => window.__opening() === 'vitrine-ampoule', null, { timeout: 8000 });
   await page.waitForTimeout(700);
   ok(await vitrineVisible(page) && (await vitrineTitle(page)).includes('ampoule'), '#03 : vitrine « ampoule »');
+  ok(
+    (await page.evaluate(() => document.getElementById('vitrine-note').textContent)) ===
+      'Elle va servir avec la pile',
+    '#03 : promesse « Elle va servir avec la pile »',
+  );
   ok(!(await tutoOpen(page)), '#03 : aucune page lue entre les deux trouvailles');
   ok(!(await trayVisible(page)), '#03 : plateau toujours rangé — la table ne porte que la vitrine');
 
@@ -153,6 +165,27 @@ const closeTuto = async (page) => {
   }));
   ok(montageHold.step === 'montage' && !montageHold.modal, '#05 : tempo — la fanfare n’écrase pas le montage');
   ok(montageHold.wires, '#05 : tempo sur le circuit câblé, fils en place');
+  // Après le plan fixe : carte « style vitrine » qui lit le circuit né ; c'est
+  // « Continuer » qui ouvre la fanfare #06 (la machine ne bouge pas sans lui).
+  await page.waitForFunction(
+    () =>
+      !document.getElementById('vitrine').hidden &&
+      document.getElementById('vitrine-title').textContent.includes('circuit électrique'),
+    null,
+    { timeout: 8000 },
+  );
+  const circuitCard = await page.evaluate(() => ({
+    kicker: document.getElementById('vitrine-kicker').textContent,
+    title: document.getElementById('vitrine-title').textContent,
+    note: document.getElementById('vitrine-note').hidden,
+  }));
+  ok(
+    circuitCard.kicker === 'Premier circuit' &&
+      circuitCard.title.includes('forment un circuit électrique') &&
+      circuitCard.note,
+    '#05 : carte « Premier circuit » au style vitrine après le plan fixe',
+  );
+  await page.click('#vitrine-continue');
   await page.waitForFunction(() => window.__opening() === 'tuto-pages', null, { timeout: 8000 });
   ok((await notion(page)) === 'La pile', '#06 : la fenêtre s’ouvre sur « La pile », première de la liste');
   ok(await openingWires(page), '#05-#06 : le montage a posé les fils, visibles sous la page');

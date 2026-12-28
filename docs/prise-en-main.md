@@ -99,14 +99,17 @@ sauver l'élève seul.
   animation **« Vous avez trouvé une pile »** : introduction de la pile comme
   nouvel élément utilisable sur le circuit. La pile est au centre en 3D, on
   peut la faire bouger ; mise en valeur dans le même esprit que les badges de
-  réussite. *(Arbitre auteur du 23/12/2026 : le jeu s'ouvre sur la trouvaille,
-  pas sur une page lue — la fiche « But du jeu » ne vient qu'après.)*
+  réussite. La carte porte en plus la promesse **« Elle va servir dans un
+  instant »** (ligne dorée sous la description). *(Arbitre auteur du 23/12/2026 :
+  le jeu s'ouvre sur la trouvaille, pas sur une page lue — la fiche « But du
+  jeu » ne vient qu'après.)*
 - **#02 — (fondu le 25/12/2026)** La page « La pile » ne s'ouvre plus seule :
   elle est la première des trois pages annoncées par la fanfare #06.
 - **#03 — Découverte de l'ampoule 1.** Animation **« Vous avez trouvé une
-  ampoule »** : introduction de l'ampoule comme nouvel élément de circuit.
-  La 2ᵉ trouvaille **suit la 1ʳᵉ immédiatement**, sans page lue entre les
-  deux (arbitre du 25/12/2026).
+  ampoule »** : introduction de l'ampoule comme nouvel élément de circuit. La
+  carte porte la promesse **« Elle va servir avec la pile »**. La 2ᵉ trouvaille
+  **suit la 1ʳᵉ immédiatement**, sans page lue entre les deux (arbitre du
+  25/12/2026).
 - **#04 — (fondu le 25/12/2026)** La page « L'ampoule » rejoint la fanfare #06.
 - **#05 — Découverte du premier circuit.** En **4 secondes**, la **planche de
   bois taillée au circuit** (trou percé par pièce) apparaît dans la scène 3D,
@@ -114,9 +117,12 @@ sauver l'élève seul.
   le 1ᵉʳ circuit du jeu, **puis les fils électriques se tracent à la surface
   du bois** : les deux trouvailles ne font plus qu'un circuit, **planche
   ouverte** (le couvercle n'existe pas encore à ce stade du spectacle). Une
-  fois l'animation terminée, **1 seconde de plan fixe** laisse voir le
-  circuit né avant que la fanfare n'arrive. *(Arbitre auteur du 24/12/2026 :
-  un spectacle se regarde, il ne s'écrase pas.)*
+  fois l'animation terminée, **1 seconde de plan fixe** laisse voir le circuit
+  né, puis arrive une carte **au style vitrine** — kicker « Premier circuit »,
+  titre : *« Une pile et une ampoule reliées par des fils électriques forment
+  un circuit électrique »* — que **« Continuer »** ferme : c'est ce clic qui
+  ouvre la fanfare #06 (le circuit reste visible au-dessus de la carte).
+  *(Arbitre auteur du 24/12/2026 : un spectacle se regarde, il ne s'écrase pas.)*
 - **#06 — Fanfare « Nouvelles pages de tutoriel ».** L'écran d'acquisition
   annonce les **trois notions gagnées d'un coup**, listées **en colonne**
   (« La pile », « L'ampoule », « Le circuit électrique »), sur le circuit

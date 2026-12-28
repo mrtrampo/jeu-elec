@@ -3123,8 +3123,10 @@ function maybeAutoOpenTutorial(): void {
 // l'élève ne voit jamais deux pédagogies en même temps.
 
 const vitrineEl = $('vitrine');
+const vitrineKicker = $('vitrine-kicker');
 const vitrineTitle = $('vitrine-title');
 const vitrineDesc = $('vitrine-desc');
+const vitrineNote = $('vitrine-note');
 const vitrineContinueBtn = $('vitrine-continue') as HTMLButtonElement;
 
 /** Durée du montage #05 (planche, pièces, puis fils), dictée par le scénario. */
@@ -3163,14 +3165,24 @@ function openingTempo(ms: number): Promise<void> {
   });
 }
 
-const VITRINE_TEXTS: Record<'battery' | 'lamp' | 'lamp2' | 'switch1', { title: string; desc: string }> = {
+/**
+ * Textes de la carte vitrine. `note` est la promesse posée sous la description
+ * (#01/#03 : « Elle va servir… ») ; `desc` peut manquer quand le titre porte
+ * seul le message (carte du circuit #05).
+ */
+const VITRINE_TEXTS: Record<
+  'battery' | 'lamp' | 'lamp2' | 'switch1' | 'circuit',
+  { kicker?: string; title: string; desc?: string; note?: string }
+> = {
   battery: {
     title: 'Vous avez trouvé une pile',
     desc: 'Une pile stocke l’énergie qui fait vivre les circuits. Ses deux bornes, « + » et « − », attendent des fils : ce sera la première pièce de tes schémas.',
+    note: 'Elle va servir dans un instant',
   },
   lamp: {
     title: 'Vous avez trouvé une ampoule',
     desc: 'Le courant qui traverse une ampoule porte son filament au rouge brillant. Dans la boîte, on la visse et on la dévisse à la main.',
+    note: 'Elle va servir avec la pile',
   },
   lamp2: {
     title: 'Vous avez découvert une nouvelle ampoule',
@@ -3179,6 +3191,12 @@ const VITRINE_TEXTS: Record<'battery' | 'lamp' | 'lamp2' | 'switch1', { title: s
   switch1: {
     title: 'Vous avez découvert un interrupteur',
     desc: 'Un interrupteur ! Il ferme et ouvre le circuit sans dévisser l’ampoule : fermé, le courant passe ; ouvert, il s’arrête. Ton schéma devra dire dans quel état il est.',
+  },
+  // #05 : après l'animation et le plan fixe, le circuit né se lit dans une carte
+  // au style vitrine — c'est le clic sur « Continuer » qui ouvre la fanfare #06.
+  circuit: {
+    kicker: 'Premier circuit',
+    title: 'Une pile et une ampoule reliées par des fils électriques forment un circuit électrique',
   },
 };
 
@@ -3262,8 +3280,12 @@ let didacSchemaPrimed = false;
 /** Dresse la carte de la vitrine (le calque laisse orbiter autour de l'objet). */
 function showVitrineCard(textId: keyof typeof VITRINE_TEXTS): void {
   const t = VITRINE_TEXTS[textId];
+  vitrineKicker.textContent = t.kicker ?? 'Découverte';
   vitrineTitle.textContent = t.title;
-  vitrineDesc.textContent = t.desc;
+  vitrineDesc.textContent = t.desc ?? '';
+  vitrineDesc.hidden = !t.desc;
+  vitrineNote.textContent = t.note ?? '';
+  vitrineNote.hidden = !t.note;
   vitrineEl.hidden = false;
   vitrineContinueBtn.focus();
 }
@@ -3401,15 +3423,16 @@ function applyOpeningStage(opts: { panelReturn?: boolean } = {}): void {
   if (active && step === 'montage') {
     // #05 : le montage assemble planche et pièces, puis trace les fils — les
     // deux trouvailles ne font plus qu'un circuit, déjà câblé. Puis **1 s de
-    // plan fixe** avant la fanfare #06 : le temps de voir le circuit né avant
-    // qu'on ne le lise.
+    // plan fixe** avant la carte « style vitrine » qui lit le circuit né :
+    // c'est le clic sur « Continuer » de cette carte qui ouvre la fanfare #06
+    // (le circuit reste visible au-dessus de la carte basse).
     void scene
       ?.playMontage(MONTAGE_MS, links)
       .then(() => openingTempo(MONTAGE_TEMPO_MS))
       .then(() => {
         // L'étape (ou le niveau) a pu changer pendant le tempo.
         if (progress.opening !== 'montage' || !openingRunning()) return;
-        openingFeed('montage-done');
+        showVitrineCard('circuit');
       });
   }
   if (active && step === 'tuto-pages') {
@@ -3538,7 +3561,12 @@ let openingVitrineTimer = 0;
 
 vitrineContinueBtn.addEventListener('click', () => {
   if (pendingEntryVitrine) closeEntryVitrine();
-  else openingFeed('vitrine-closed');
+  else if (progress.opening === 'montage' && !vitrineEl.hidden) {
+    // Carte « Premier circuit » de #05 : le circuit a été vu et lu, la fanfare
+    // peut s'ouvrir (la machine enchaîne montage → tuto-pages).
+    vitrineEl.hidden = true;
+    openingFeed('montage-done');
+  } else openingFeed('vitrine-closed');
 });
 
 // --- album de collection (pièces des niveaux-jalons + notions du tutoriel) ----

@@ -3688,6 +3688,15 @@ html[data-fire] #board {
   line-height: 1.45;
 }
 
+/* Promesse posée sous la description (« Elle va servir dans un instant… ») :
+   ligne courte dorée, plus vive que le hint mais moins que le titre. */
+.vitrine-note {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--gold, #ffc45c);
+}
+
 .vitrine-hint {
   margin: 0;
   font-size: 12.5px;
