@@ -5,7 +5,7 @@ import * as THREE from 'three';
 // ajoute un décor de plateau (cylindre ouvert + sol) et adapte l'éclairage.
 // ---------------------------------------------------------------------------
 
-export const BACKDROPS = ['atelier', 'espace', 'piscine', 'escalade', 'labo', 'noir'] as const;
+export const BACKDROPS = ['atelier', 'espace', 'piscine', 'escalade', 'gymnase', 'labo', 'noir'] as const;
 
 /** Hauteur du sol de la scène : la boîte est posée sur une table au-dessus. */
 export const FLOOR_Y = -1.35;
@@ -17,6 +17,7 @@ export const BACKDROP_LABELS: Record<BackdropName, string> = {
   espace: 'Nuit étoilée',
   piscine: 'Piscine',
   escalade: 'Escalade',
+  gymnase: 'Gymnase',
   labo: 'Laboratoire',
   noir: 'Noir',
 };
@@ -482,6 +483,337 @@ function gymRoom(group: THREE.Group, textures: THREE.Texture[]): void {
 }
 
 /**
+ * Salle de gymnase artistique (agrès féminins) : pièce close comme la salle
+ * de bloc, mais ici le tapis de sol occupe le centre et les quatre agrès
+ * gravitent autour — poutre, barres asymétriques, table de saut (piste,
+ * tremplin, tapis de réception) — avec échelles de mur et guirlandes de
+ * fanions. La caméra (rayon max 5.2, y max ≈ 5.3) reste dans la pièce ; les
+ * agrès hauts (barres : sommet à +1,85 au-dessus du sol) sont près des murs.
+ */
+
+/** Mur de salle des sports : plâtrière claire, bandeau bas bleu, liserés. */
+function gymWallTexture(): THREE.CanvasTexture {
+  return canvasTexture(1024, 512, (c) => {
+    c.fillStyle = '#e8e3d7'; // plâtrière claire
+    c.fillRect(0, 0, 1024, 512);
+    const bandTop = 288; // bandeau bas : 44 % de la hauteur du mur
+    c.fillStyle = '#2f4f78';
+    c.fillRect(0, bandTop, 1024, 512 - bandTop);
+    c.fillStyle = '#f5f2ea'; // liseré clair au sommet du bandeau
+    c.fillRect(0, bandTop - 7, 1024, 9);
+    c.fillStyle = '#c0453a'; // fin liseré rouge
+    c.fillRect(0, bandTop + 11, 1024, 6);
+    c.strokeStyle = 'rgba(18, 32, 54, 0.45)'; // joints des panneaux du bandeau
+    c.lineWidth = 2;
+    for (let x = 64; x < 1024; x += 128) {
+      c.beginPath();
+      c.moveTo(x, bandTop + 22);
+      c.lineTo(x, 512);
+      c.stroke();
+    }
+    c.fillStyle = 'rgba(24, 30, 42, 0.5)'; // plinthe
+    c.fillRect(0, 468, 1024, 44);
+  });
+}
+
+/** Prairie de lattes (sol en bois clair), pour le tour du tapis. */
+function mapleFloorTexture(): THREE.CanvasTexture {
+  return canvasTexture(512, 512, (c) => {
+    c.fillStyle = '#c9a26b';
+    c.fillRect(0, 0, 512, 512);
+    const rnd = makeRnd(2718);
+    for (let i = 0; i < 8; i++) {
+      const light = 56 + ((i * 29) % 10);
+      c.fillStyle = `hsl(35, 40%, ${light}%)`;
+      c.fillRect(0, i * 64 + 2, 512, 60);
+      c.strokeStyle = `hsla(32, 34%, ${light - 10}%, 0.5)`; // veines
+      c.lineWidth = 1.4;
+      for (let v = 0; v < 4; v++) {
+        const vy = i * 64 + 10 + v * 14;
+        c.beginPath();
+        c.moveTo(0, vy);
+        c.bezierCurveTo(170, vy + 6, 340, vy - 6, 512, vy + 3);
+        c.stroke();
+      }
+      c.fillStyle = 'rgba(96, 66, 30, 0.35)'; // joint de latte
+      c.fillRect(0, i * 64, 512, 2);
+    }
+    // quelques marques de pas / scotch usé, discrètes
+    for (let i = 0; i < 40; i++) {
+      c.fillStyle = `rgba(70, 50, 25, ${0.05 + rnd() * 0.08})`;
+      c.fillRect(rnd() * 512, rnd() * 512, 3 + rnd() * 8, 2 + rnd() * 4);
+    }
+  });
+}
+
+/** Tapis de sol (sol de gymnastique) : bleu, ligne blanche de bord. */
+function carpetTexture(): THREE.CanvasTexture {
+  return canvasTexture(512, 512, (c) => {
+    c.fillStyle = '#2e5e9e';
+    c.fillRect(0, 0, 512, 512);
+    const rnd = makeRnd(31415);
+    for (let i = 0; i < 2800; i++) {
+      // grain du tapis
+      c.fillStyle = `rgba(255, 255, 255, ${0.015 + rnd() * 0.03})`;
+      c.fillRect(rnd() * 512, rnd() * 512, 2, 1);
+      c.fillStyle = `rgba(10, 25, 55, ${0.02 + rnd() * 0.04})`;
+      c.fillRect(rnd() * 512, rnd() * 512, 2, 1);
+    }
+    c.strokeStyle = '#f2efe6'; // ligne blanche de délimitation
+    c.lineWidth = 9;
+    c.strokeRect(26, 26, 460, 460);
+  });
+}
+
+/** Guirlande de fanions triangulaires le long d'un mur (axe X ou Z). */
+function pennantGarland(
+  group: THREE.Group,
+  x1: number,
+  z1: number,
+  x2: number,
+  z2: number,
+  y: number,
+  alongZ: boolean,
+): void {
+  const colors = [0xe0483c, 0xf2c33c, 0x3f7fbf, 0xe8e2d4];
+  const n = 13;
+  const w = 0.085;
+  const h = 0.22;
+  for (let i = 0; i < n; i++) {
+    const t = (i + 0.5) / n;
+    const cx = x1 + (x2 - x1) * t;
+    const cz = z1 + (z2 - z1) * t;
+    const sag = Math.sin(t * Math.PI) * 0.16; // la guirlande pend entre deux murs
+    const geo = new THREE.BufferGeometry();
+    if (alongZ) {
+      geo.setAttribute(
+        'position',
+        new THREE.Float32BufferAttribute(
+          [cx, y - sag, cz - w, cx, y - sag, cz + w, cx, y - sag - h, cz],
+          3,
+        ),
+      );
+    } else {
+      geo.setAttribute(
+        'position',
+        new THREE.Float32BufferAttribute(
+          [cx - w, y - sag, cz, cx + w, y - sag, cz, cx, y - sag - h, cz],
+          3,
+        ),
+      );
+    }
+    geo.computeVertexNormals();
+    group.add(
+      new THREE.Mesh(
+        geo,
+        new THREE.MeshBasicMaterial({
+          color: colors[i % colors.length]!,
+          side: THREE.DoubleSide,
+        }),
+      ),
+    );
+  }
+  // le fil tendu
+  const len = Math.hypot(x2 - x1, z2 - z1);
+  const string = new THREE.Mesh(
+    new THREE.BoxGeometry(len, 0.016, 0.016),
+    new THREE.MeshBasicMaterial({ color: 0x55483a }),
+  );
+  string.position.set((x1 + x2) / 2, y, (z1 + z2) / 2);
+  // rotation de +X vers la direction (dx, dz) du fil
+  string.rotation.y = Math.atan2(-(z2 - z1), x2 - x1);
+  group.add(string);
+}
+
+/** Échelle de mur (barres russes) : deux montants + barreaux. */
+function wallLadder(group: THREE.Group, x: number, z: number, ry: number): void {
+  const wood = new THREE.MeshStandardMaterial({ color: 0xb98a55, roughness: 0.75 });
+  const railH = 3.0;
+  for (const dx of [-0.32, 0.32]) {
+    const rail = addBox(group, 0.07, railH, 0.07, wood, x + dx * Math.cos(ry), FLOOR_Y + railH / 2 + 0.15, z - dx * Math.sin(ry));
+    rail.rotation.y = ry;
+  }
+  const rungGeo = new THREE.CylinderGeometry(0.022, 0.022, 0.64, 8);
+  for (let i = 0; i < 8; i++) {
+    const rung = new THREE.Mesh(rungGeo, wood);
+    const ly = FLOOR_Y + 0.45 + i * 0.33;
+    rung.position.set(x, ly, z);
+    rung.rotation.z = Math.PI / 2;
+    rung.rotation.y = ry;
+    group.add(rung);
+  }
+}
+
+function gymnaseRoom(group: THREE.Group, textures: THREE.Texture[]): void {
+  const HALF = 5.9;
+  const CEIL = 5.6;
+
+  // --- murs fermés (plâtrière + bandeau bleu, self-éclairés comme l'escalade)
+  const wallTex = gymWallTexture();
+  textures.push(wallTex);
+  const wallMat = new THREE.MeshStandardMaterial({
+    map: wallTex,
+    emissiveMap: wallTex,
+    emissive: 0xffffff,
+    emissiveIntensity: 0.42,
+    roughness: 0.92,
+    side: THREE.DoubleSide,
+  });
+  const wallH = CEIL - FLOOR_Y;
+  const addWall = (x: number, z: number, ry: number): void => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(HALF * 2, wallH), wallMat);
+    m.position.set(x, FLOOR_Y + wallH / 2, z);
+    m.rotation.y = ry;
+    group.add(m);
+  };
+  addWall(0, -HALF, 0);
+  addWall(0, HALF, Math.PI);
+  addWall(-HALF, 0, Math.PI / 2);
+  addWall(HALF, 0, -Math.PI / 2);
+
+  // --- plafond industriel : dalle sombre, poutrelles, rampes LED ------------
+  const ceil = new THREE.Mesh(
+    new THREE.PlaneGeometry(HALF * 2, HALF * 2),
+    new THREE.MeshStandardMaterial({ color: 0x272c34, roughness: 0.95, side: THREE.DoubleSide }),
+  );
+  ceil.rotation.x = Math.PI / 2;
+  ceil.position.y = CEIL;
+  group.add(ceil);
+  const beamMat = new THREE.MeshStandardMaterial({ color: 0x40474f, roughness: 0.55, metalness: 0.5 });
+  for (const bx of [-4.4, -1.5, 1.5, 4.4]) {
+    addBox(group, HALF * 2, 0.16, 0.16, beamMat, bx, CEIL - 0.16, 0);
+  }
+  const ledMat = new THREE.MeshBasicMaterial({ color: 0xeef5ff });
+  for (const lx of [-2.95, 0, 2.95]) {
+    addBox(group, 9.6, 0.035, 0.2, ledMat, lx, CEIL - 0.3, 0);
+  }
+  for (const px of [-2.8, 2.8]) {
+    const fill = new THREE.PointLight(0xeaf2ff, 20, 16, 1.7);
+    fill.position.set(px, CEIL - 0.55, 0);
+    group.add(fill);
+  }
+
+  // --- guirlandes de fanions en haut des murs ------------------------------
+  pennantGarland(group, -HALF + 0.3, -HALF + 0.25, HALF - 0.3, -HALF + 0.25, 3.55, false);
+  pennantGarland(group, -HALF + 0.25, -HALF + 0.3, -HALF + 0.25, HALF - 0.3, 3.55, true);
+  pennantGarland(group, HALF - 0.25, -HALF + 0.3, HALF - 0.25, HALF - 0.3, 3.55, true);
+
+  // --- sol : parquet clair, tapis de sol central, modules de tapis ----------
+  const maple = mapleFloorTexture();
+  maple.wrapS = maple.wrapT = THREE.RepeatWrapping;
+  maple.repeat.set(6, 6);
+  textures.push(maple);
+  group.add(floorDisc(new THREE.MeshStandardMaterial({ map: maple, roughness: 0.8 })));
+  const carpet = carpetTexture();
+  textures.push(carpet);
+  const carpetMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(7.6, 7.6),
+    new THREE.MeshStandardMaterial({ map: carpet, roughness: 0.98 }),
+  );
+  carpetMesh.rotation.x = -Math.PI / 2;
+  carpetMesh.position.y = FLOOR_Y + 0.015;
+  carpetMesh.receiveShadow = true;
+  group.add(carpetMesh);
+  // modules de tapis (rouge/bleu comme en salle) : 4 côtés + 4 coins
+  const matRed = new THREE.MeshStandardMaterial({ color: 0xa63d33, roughness: 0.95 });
+  const matBlue = new THREE.MeshStandardMaterial({ color: 0x28538f, roughness: 0.95 });
+  const matH = 0.14;
+  const addMat = (w: number, d: number, x: number, z: number, mat: THREE.Material): void => {
+    addBox(group, w, matH, d, mat, x, FLOOR_Y + matH / 2, z);
+  };
+  addMat(7.6, 0.9, 0, -4.25, matRed);
+  addMat(7.6, 0.9, 0, 4.25, matRed);
+  addMat(0.9, 7.6, -4.25, 0, matBlue);
+  addMat(0.9, 7.6, 4.25, 0, matBlue);
+  addMat(0.9, 0.9, -4.25, -4.25, matBlue);
+  addMat(0.9, 0.9, 4.25, -4.25, matBlue);
+  addMat(0.9, 0.9, -4.25, 4.25, matBlue);
+  addMat(0.9, 0.9, 4.25, 4.25, matBlue);
+
+  // --- poutre : à droite, dans le sens de la profondeur (Z) ----------------
+  {
+    const beamMatP = new THREE.MeshStandardMaterial({ color: 0x3f6fb5, roughness: 0.75 });
+    const steel = new THREE.MeshStandardMaterial({ color: 0x6a7480, roughness: 0.4, metalness: 0.6 });
+    const g = new THREE.Group();
+    const top = addBox(g, 0.32, 0.1, 2.4, beamMatP, 0, 1.2, 0);
+    top.castShadow = true;
+    for (const lz of [-0.85, 0.85]) {
+      addBox(g, 0.09, 1.15, 0.09, steel, 0, 0.575, lz); // pied
+      addBox(g, 0.55, 0.06, 0.16, steel, 0, 0.03, lz); // platine
+    }
+    addBox(g, 0.07, 0.07, 1.7, steel, 0, 0.35, 0); // traverse
+    g.position.set(4.25, FLOOR_Y + matH, 0);
+    group.add(g);
+  }
+
+  // --- barres asymétriques : au fond à gauche, dans la largeur (X) ----------
+  {
+    const post = new THREE.MeshStandardMaterial({ color: 0x3d5f8a, roughness: 0.35, metalness: 0.55 });
+    const bar = new THREE.MeshStandardMaterial({ color: 0xc9a06a, roughness: 0.4, metalness: 0.15 });
+    const g = new THREE.Group();
+    for (const px of [-1.05, 1.05]) {
+      addBox(g, 0.14, 0.07, 0.95, post, px, 0.035, 0); // embase
+      const tall = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.85, 10), post);
+      tall.position.set(px, 0.925, -0.26);
+      g.add(tall);
+      const short = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.95, 10), post);
+      short.position.set(px, 0.475, 0.26);
+      g.add(short);
+    }
+    const barGeo = new THREE.CylinderGeometry(0.023, 0.023, 2.5, 10);
+    const hi = new THREE.Mesh(barGeo, bar);
+    hi.rotation.z = Math.PI / 2;
+    hi.position.set(0, 1.85, -0.26);
+    g.add(hi);
+    const lo = new THREE.Mesh(barGeo, bar);
+    lo.rotation.z = Math.PI / 2;
+    lo.position.set(0, 0.95, 0.26);
+    g.add(lo);
+    g.position.set(-2.55, FLOOR_Y + matH, -4.55);
+    group.add(g);
+  }
+
+  // --- saut : en avant à gauche, face au centre (piste → tremplin → table) --
+  {
+    const base = new THREE.MeshStandardMaterial({ color: 0x3a4450, roughness: 0.6, metalness: 0.25 });
+    const tableMat = new THREE.MeshStandardMaterial({ color: 0x2e5e9e, roughness: 0.8 });
+    const runwayMat = new THREE.MeshStandardMaterial({ color: 0x55606e, roughness: 0.85 });
+    const matRed = new THREE.MeshStandardMaterial({ color: 0xa63d33, roughness: 0.95 });
+    const g = new THREE.Group();
+    addBox(g, 0.85, 0.05, 2.2, runwayMat, 0, 0.025, 1.9); // piste
+    const board = addBox(g, 0.5, 0.06, 0.7, new THREE.MeshStandardMaterial({ color: 0xd9cbb4, roughness: 0.7 }), 0, 0.14, 0.75);
+    board.rotation.x = -0.14; // tremplin
+    addBox(g, 0.6, 0.95, 0.75, base, 0, 0.475, 0); // socle
+    const table = addBox(g, 0.9, 0.09, 1.25, tableMat, 0, 1.06, -0.05);
+    table.rotation.x = 0.22; // plateau incliné
+    table.castShadow = true;
+    addBox(g, 1.7, 0.5, 1.5, matRed, 0, 0.25, -1.5); // tapis de réception
+    addBox(g, 1.72, 0.08, 1.52, new THREE.MeshStandardMaterial({ color: 0x28538f, roughness: 0.9 }), 0, 0.52, -1.5);
+    g.position.set(-3.45, FLOOR_Y, 3.55);
+    g.rotation.y = Math.atan2(3.45, -3.55); // la piste regarde le centre
+    group.add(g);
+  }
+
+  // --- échelle de mur (décor) : au fond à droite ----------------------------
+  wallLadder(group, 3.1, -HALF + 0.12, 0);
+
+  // --- pile de tapis : coin avant droit --------------------------------------
+  {
+    const matRed = new THREE.MeshStandardMaterial({ color: 0xa63d33, roughness: 0.95 });
+    const matBlue = new THREE.MeshStandardMaterial({ color: 0x28538f, roughness: 0.95 });
+    const slabs: [THREE.Material, number, number][] = [
+      [matRed, 0.11, 0.1],
+      [matBlue, 0.33, -0.06],
+      [matRed, 0.55, 0.04],
+    ];
+    for (const [mat, y, rot] of slabs) {
+      const m = addBox(group, 1.5, 0.22, 0.75, mat, 4.7, FLOOR_Y + y, 4.55);
+      m.rotation.y = rot;
+    }
+  }
+}
+
+/**
  * Tapis de réception de bloc (crash pads) : modules bleu foncé avec coutures,
  * léger dégradé de volume et variations de teinte.
  */
@@ -703,6 +1035,19 @@ export function applyBackdrop(scene: THREE.Scene, rig: LightRig, name: BackdropN
       rig.hemi.intensity = 1.0;
       rig.sun.color.set(0xf3f7ff);
       rig.sun.intensity = 1.3;
+      break;
+    }
+    case 'gymnase': {
+      // Salle des sports close : le décor gravite autour de la table (boîte au
+      // centre du tapis de sol), agrès féminins autour — poutre, barres, saut.
+      scene.background = new THREE.Color(0xdde4ea);
+      scene.fog = new THREE.Fog(0xcfd8e0, 13, 34);
+      gymnaseRoom(group, textures);
+      rig.hemi.color.set(0xfdfbf4);
+      rig.hemi.groundColor.set(0x8a7a5e); // rebond du parquet clair
+      rig.hemi.intensity = 1.15;
+      rig.sun.color.set(0xfff6e8);
+      rig.sun.intensity = 1.45;
       break;
     }
     case 'labo': {

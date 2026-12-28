@@ -911,6 +911,7 @@ export function createScene3D(
     espace: 0.5, // pilier de pierre au centre du cratère
     piscine: 0.1, // la boîte flotte, tout près de l'eau
     escalade: 0.2, // à ras des tapis, presque au sol
+    gymnase: 0.25, // posée sur une pile de tapis, au ras du tapis de sol
     labo: 0.55, // paillasse de laboratoire, la plus haute
     noir: 0.4, // table dans la pénombre
   };
@@ -1073,12 +1074,36 @@ export function createScene3D(
     return g;
   }
 
+  function gymMatStack(): THREE.Group {
+    // Pile de tapis de gym (bleu/rouge/crème) : la boîte est posée dessus,
+    // à ras du tapis de sol — comme un matelas de sol retourné en estrade.
+    const g = new THREE.Group();
+    const h = (supportTop - FLOOR_Y) / 4;
+    const colors = [0x28538f, 0xa63d33, 0x2e5e9e, 0xf2efe6];
+    for (let i = 0; i < 4; i++) {
+      const w = 2.35 - i * 0.08;
+      const d = 1.55 - i * 0.05;
+      const mat = new THREE.Mesh(
+        new THREE.BoxGeometry(w, h, d),
+        new THREE.MeshStandardMaterial({ color: colors[i]!, roughness: 0.98 }),
+      );
+      mat.position.set(((i * 7919) % 7) * 0.006 - 0.02, FLOOR_Y + h * (i + 0.5), ((i * 104729) % 5) * 0.008 - 0.016);
+      mat.rotation.y = (((i * 6151) % 11) - 5) * 0.008;
+      mat.castShadow = true;
+      mat.receiveShadow = true;
+      g.add(mat);
+    }
+    return g;
+  }
+
   function buildSupport(name: BackdropName): THREE.Group {
     switch (name) {
       case 'labo':
         return labBench();
       case 'escalade':
         return padPile();
+      case 'gymnase':
+        return gymMatStack();
       case 'piscine':
         return buoy();
       case 'espace':

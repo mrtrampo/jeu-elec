@@ -45,6 +45,10 @@ html[data-backdrop='escalade'] {
   --accent: #ffab63; --accent-ink: #301300; --focus: #ffd0a8;
   --schem-hint: #ffe082;
 }
+html[data-backdrop='gymnase'] {
+  --accent: #ff9d7e; --accent-ink: #3a1206; --focus: #ffd2c0;
+  --schem-hint: #ffe082;
+}
 html[data-backdrop='labo'] {
   --panel: rgba(18, 30, 31, 0.62); --panel-strong: rgba(16, 27, 28, 0.82);
   --accent: #6fd8cf; --accent-ink: #042724; --focus: #b2fff6;
