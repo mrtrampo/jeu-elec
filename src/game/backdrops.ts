@@ -488,7 +488,7 @@ function gymRoom(group: THREE.Group, textures: THREE.Texture[]): void {
  * gravitent autour — poutre, barres asymétriques, table de saut (piste,
  * tremplin, tapis de réception) — avec échelles de mur et guirlandes de
  * fanions. La caméra (rayon max 5.2, y max ≈ 5.3) reste dans la pièce ; les
- * agrès hauts (barres : sommet à +1,85 au-dessus du sol) sont près des murs.
+ * agrès hauts (barres : sommet à ≈ 2,7 au-dessus du sol) sont près des murs.
  */
 
 /** Mur de salle des sports : plâtrière claire, bandeau bas bleu, liserés. */
@@ -731,43 +731,62 @@ function gymnaseRoom(group: THREE.Group, textures: THREE.Texture[]): void {
   addMat(0.9, 0.9, 4.25, 4.25, matBlue);
 
   // --- poutre : à droite, dans le sens de la profondeur (Z) ----------------
+  // Dimensions FIG : 5 m de long, 10 cm de large, haut 1,25 m ; corps beige
+  // sangle comme les poutres de compétition récentes (et non le vieux bleu).
   {
-    const beamMatP = new THREE.MeshStandardMaterial({ color: 0x3f6fb5, roughness: 0.75 });
+    const beamMatP = new THREE.MeshStandardMaterial({ color: 0xd2bc92, roughness: 0.85 });
     const steel = new THREE.MeshStandardMaterial({ color: 0x6a7480, roughness: 0.4, metalness: 0.6 });
     const g = new THREE.Group();
-    const top = addBox(g, 0.32, 0.1, 2.4, beamMatP, 0, 1.2, 0);
+    const top = addBox(g, 0.1, 0.09, 5.0, beamMatP, 0, 1.205, 0);
     top.castShadow = true;
-    for (const lz of [-0.85, 0.85]) {
-      addBox(g, 0.09, 1.15, 0.09, steel, 0, 0.575, lz); // pied
-      addBox(g, 0.55, 0.06, 0.16, steel, 0, 0.03, lz); // platine
+    for (const lz of [-1.8, 1.8]) {
+      addBox(g, 0.08, 1.16, 0.08, steel, 0, 0.58, lz); // pied
+      addBox(g, 0.5, 0.05, 0.16, steel, 0, 0.025, lz); // platine
     }
-    addBox(g, 0.07, 0.07, 1.7, steel, 0, 0.35, 0); // traverse
+    addBox(g, 0.06, 0.06, 3.6, steel, 0, 0.35, 0); // traverse
     g.position.set(4.25, FLOOR_Y + matH, 0);
     group.add(g);
   }
 
   // --- barres asymétriques : au fond à gauche, dans la largeur (X) ----------
+  // Modèle récent (FIG) : montants en tube carré galvanisé, barres aluminium
+  // de 2,4 m (Ø 4 cm) à 2,5 m / 1,75 m, colliers d'extrémité sombres et
+  // câbles de tension ancrés au sol — plus les quatre rondins d'autrefois.
   {
-    const post = new THREE.MeshStandardMaterial({ color: 0x3d5f8a, roughness: 0.35, metalness: 0.55 });
-    const bar = new THREE.MeshStandardMaterial({ color: 0xc9a06a, roughness: 0.4, metalness: 0.15 });
+    const post = new THREE.MeshStandardMaterial({ color: 0x8d979f, roughness: 0.42, metalness: 0.6 });
+    const bar = new THREE.MeshStandardMaterial({ color: 0xb9c0c6, roughness: 0.35, metalness: 0.55 });
+    const clamp = new THREE.MeshStandardMaterial({ color: 0x4a5158, roughness: 0.5, metalness: 0.4 });
+    const cable = new THREE.MeshStandardMaterial({ color: 0x7d858c, roughness: 0.5, metalness: 0.6 });
     const g = new THREE.Group();
-    for (const px of [-1.05, 1.05]) {
-      addBox(g, 0.14, 0.07, 0.95, post, px, 0.035, 0); // embase
-      const tall = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.85, 10), post);
-      tall.position.set(px, 0.925, -0.26);
-      g.add(tall);
-      const short = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.95, 10), post);
-      short.position.set(px, 0.475, 0.26);
-      g.add(short);
+    const HIGH = 2.5; // hauteurs FIG au-dessus du tapis
+    const LOW = 1.75;
+    const OFF = 0.6; // écart entre les deux plans de barres
+    const barGeo = new THREE.CylinderGeometry(0.02, 0.02, 2.4, 10);
+    for (const sx of [-1, 1]) {
+      for (const [z, h] of [
+        [-OFF, HIGH],
+        [OFF, LOW],
+      ] as const) {
+        addBox(g, 0.18, 0.05, 0.18, clamp, sx * 1.2, 0.025, z); // platine
+        addBox(g, 0.07, h, 0.07, post, sx * 1.2, h / 2, z); // montant carré
+        addBox(g, 0.1, 0.1, 0.1, clamp, sx * 1.2, h, z); // collier d'extrémité
+        // câble de tension : du sommet du montant vers une ancre au sol
+        const a = new THREE.Vector3(sx * 1.2, h, z);
+        const b = new THREE.Vector3(sx * 2.05, 0.02, z);
+        const dir = b.clone().sub(a);
+        const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, dir.length(), 6), cable);
+        wire.position.copy(a).addScaledVector(dir, 0.5);
+        wire.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+        g.add(wire);
+      }
     }
-    const barGeo = new THREE.CylinderGeometry(0.023, 0.023, 2.5, 10);
     const hi = new THREE.Mesh(barGeo, bar);
     hi.rotation.z = Math.PI / 2;
-    hi.position.set(0, 1.85, -0.26);
+    hi.position.set(0, HIGH, -OFF);
     g.add(hi);
     const lo = new THREE.Mesh(barGeo, bar);
     lo.rotation.z = Math.PI / 2;
-    lo.position.set(0, 0.95, 0.26);
+    lo.position.set(0, LOW, OFF);
     g.add(lo);
     g.position.set(-2.55, FLOOR_Y + matH, -4.55);
     group.add(g);
@@ -781,8 +800,10 @@ function gymnaseRoom(group: THREE.Group, textures: THREE.Texture[]): void {
     const matRed = new THREE.MeshStandardMaterial({ color: 0xa63d33, roughness: 0.95 });
     const g = new THREE.Group();
     addBox(g, 0.85, 0.05, 2.2, runwayMat, 0, 0.025, 1.9); // piste
-    const board = addBox(g, 0.5, 0.06, 0.7, new THREE.MeshStandardMaterial({ color: 0xd9cbb4, roughness: 0.7 }), 0, 0.14, 0.75);
-    board.rotation.x = -0.14; // tremplin
+    // Tremplin : caleiforme qui s'élève vers la table (FIG : côté piste
+    // ≤ 3 cm, côté appareil 20 cm) — l'inverse de l'ancien modèle penché.
+    const board = addBox(g, 0.5, 0.06, 0.9, new THREE.MeshStandardMaterial({ color: 0xd9cbb4, roughness: 0.7 }), 0, 0.13, 0.85);
+    board.rotation.x = 0.17;
     addBox(g, 0.6, 0.95, 0.75, base, 0, 0.475, 0); // socle
     const table = addBox(g, 0.9, 0.09, 1.25, tableMat, 0, 1.06, -0.05);
     table.rotation.x = 0.22; // plateau incliné
