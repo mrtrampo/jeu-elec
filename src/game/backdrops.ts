@@ -516,6 +516,46 @@ function gymWallTexture(): THREE.CanvasTexture {
   });
 }
 
+/**
+ * miroir de salle : faux reflet stylisé (dégradé froid + coulées de lumière),
+ * auto-éclairé comme les murs — un vrai Reflector coûterait un rendu
+ * supplémentaires par frame pour des écrans d'élève modestes.
+ */
+function mirrorTexture(): THREE.CanvasTexture {
+  return canvasTexture(256, 384, (c) => {
+    const g = c.createLinearGradient(0, 0, 0, 384);
+    g.addColorStop(0, '#e9f0f4'); // le haut reflète le mur clair
+    g.addColorStop(0.55, '#bccdd8');
+    g.addColorStop(0.8, '#93a7b4');
+    g.addColorStop(1, '#7c8f9c'); // le bas reflète le sol/tapis
+    c.fillStyle = g;
+    c.fillRect(0, 0, 256, 384);
+    // ligne d'horizon reflétée, à peine marquée
+    c.fillStyle = 'rgba(58, 78, 96, 0.35)';
+    c.fillRect(0, 300, 256, 3);
+    // coulées de lumière en biais
+    c.fillStyle = 'rgba(255, 255, 255, 0.34)';
+    c.beginPath();
+    c.moveTo(30, 0);
+    c.lineTo(86, 0);
+    c.lineTo(6, 384);
+    c.lineTo(-30, 384);
+    c.closePath();
+    c.fill();
+    c.fillStyle = 'rgba(255, 255, 255, 0.18)';
+    c.beginPath();
+    c.moveTo(150, 0);
+    c.lineTo(178, 0);
+    c.lineTo(112, 384);
+    c.lineTo(92, 384);
+    c.closePath();
+    c.fill();
+    // joint entre deux modules de miroir
+    c.fillStyle = 'rgba(40, 54, 68, 0.4)';
+    c.fillRect(126, 0, 3, 384);
+  });
+}
+
 /** Prairie de lattes (sol en bois clair), pour le tour du tapis. */
 function mapleFloorTexture(): THREE.CanvasTexture {
   return canvasTexture(512, 512, (c) => {
@@ -625,15 +665,26 @@ function pennantGarland(
   group.add(string);
 }
 
-/** Échelle de mur (barres russes) : deux montants + barreaux. */
-function wallLadder(group: THREE.Group, x: number, z: number, ry: number): void {
+/**
+ * Échelle de mur (barres russes / espalyr) : deux montants + barreaux.
+ * `half` = demi-largeur entre montants, `rungLen` = longueur des barreaux —
+ * le gymnase en double deux et les élargis (0.45 / 0.9).
+ */
+function wallLadder(
+  group: THREE.Group,
+  x: number,
+  z: number,
+  ry: number,
+  half = 0.32,
+  rungLen = 0.64,
+): void {
   const wood = new THREE.MeshStandardMaterial({ color: 0xb98a55, roughness: 0.75 });
   const railH = 3.0;
-  for (const dx of [-0.32, 0.32]) {
+  for (const dx of [-half, half]) {
     const rail = addBox(group, 0.07, railH, 0.07, wood, x + dx * Math.cos(ry), FLOOR_Y + railH / 2 + 0.15, z - dx * Math.sin(ry));
     rail.rotation.y = ry;
   }
-  const rungGeo = new THREE.CylinderGeometry(0.022, 0.022, 0.64, 8);
+  const rungGeo = new THREE.CylinderGeometry(0.022, 0.022, rungLen, 8);
   for (let i = 0; i < 8; i++) {
     const rung = new THREE.Mesh(rungGeo, wood);
     const ly = FLOOR_Y + 0.45 + i * 0.33;
@@ -707,35 +758,43 @@ function gymnaseRoom(group: THREE.Group, textures: THREE.Texture[]): void {
   const carpet = carpetTexture();
   textures.push(carpet);
   const carpetMesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(7.6, 7.6),
+    new THREE.PlaneGeometry(6.6, 6.6),
     new THREE.MeshStandardMaterial({ map: carpet, roughness: 0.98 }),
   );
   carpetMesh.rotation.x = -Math.PI / 2;
   carpetMesh.position.y = FLOOR_Y + 0.015;
   carpetMesh.receiveShadow = true;
   group.add(carpetMesh);
-  // modules de tapis (rouge/bleu comme en salle) : 4 côtés + 4 coins
+  // modules de tapis (rouge/bleu comme en salle) : 4 côtés + 4 coins.
+  // Le praticable est reculé (bords à ±4.1) : la couronne libre jusqu'aux
+  // murs (±5.9) reçoit les agrès — disposés AUTOUR de lui, jamais dessus.
   const matRed = new THREE.MeshStandardMaterial({ color: 0xa63d33, roughness: 0.95 });
   const matBlue = new THREE.MeshStandardMaterial({ color: 0x28538f, roughness: 0.95 });
   const matH = 0.14;
   const addMat = (w: number, d: number, x: number, z: number, mat: THREE.Material): void => {
     addBox(group, w, matH, d, mat, x, FLOOR_Y + matH / 2, z);
   };
-  addMat(7.6, 0.9, 0, -4.25, matRed);
-  addMat(7.6, 0.9, 0, 4.25, matRed);
-  addMat(0.9, 7.6, -4.25, 0, matBlue);
-  addMat(0.9, 7.6, 4.25, 0, matBlue);
-  addMat(0.9, 0.9, -4.25, -4.25, matBlue);
-  addMat(0.9, 0.9, 4.25, -4.25, matBlue);
-  addMat(0.9, 0.9, -4.25, 4.25, matBlue);
-  addMat(0.9, 0.9, 4.25, 4.25, matBlue);
+  addMat(6.6, 0.8, 0, -3.7, matRed);
+  addMat(6.6, 0.8, 0, 3.7, matRed);
+  addMat(0.8, 6.6, -3.7, 0, matBlue);
+  addMat(0.8, 6.6, 3.7, 0, matBlue);
+  addMat(0.8, 0.8, -3.7, -3.7, matBlue);
+  addMat(0.8, 0.8, 3.7, -3.7, matBlue);
+  addMat(0.8, 0.8, -3.7, 3.7, matBlue);
+  addMat(0.8, 0.8, 3.7, 3.7, matBlue);
 
-  // --- poutre : à droite, dans le sens de la profondeur (Z) ----------------
+  // --- poutre : au nord, dans la largeur (X), sur sa protection -------------
   // Dimensions FIG : 5 m de long, 10 cm de large, haut 1,25 m ; corps beige
   // sangle comme les poutres de compétition récentes (et non le vieux bleu).
+  // Entourée de ses tapis : dessous, sortie (est) et tremplin d'entrée (ouest).
   {
     const beamMatP = new THREE.MeshStandardMaterial({ color: 0xd2bc92, roughness: 0.85 });
     const steel = new THREE.MeshStandardMaterial({ color: 0x6a7480, roughness: 0.4, metalness: 0.6 });
+    // tapis de protection sous la poutre (bleu, comme en salle)
+    addBox(group, 6.2, matH, 1.7, matBlue, -0.5, FLOOR_Y + matH / 2, -5.0);
+    // tapis de réception en sortie (est) : plus épais, rouge sur bleu
+    addBox(group, 1.4, 0.2, 1.7, matRed, 3.3, FLOOR_Y + 0.1, -5.0);
+    addBox(group, 1.42, 0.05, 1.72, matBlue, 3.3, FLOOR_Y + 0.2 + 0.025, -5.0);
     const g = new THREE.Group();
     const top = addBox(g, 0.1, 0.09, 5.0, beamMatP, 0, 1.205, 0);
     top.castShadow = true;
@@ -744,19 +803,29 @@ function gymnaseRoom(group: THREE.Group, textures: THREE.Texture[]): void {
       addBox(g, 0.5, 0.05, 0.16, steel, 0, 0.025, lz); // platine
     }
     addBox(g, 0.06, 0.06, 3.6, steel, 0, 0.35, 0); // traverse
-    g.position.set(4.25, FLOOR_Y + matH, 0);
+    g.position.set(-0.5, FLOOR_Y + matH, -5.0);
+    g.rotation.y = Math.PI / 2; // la poutre court dans X
     group.add(g);
+    // tremplin d'entrée : cale au sol, haute côté poutre (FIG : ≤ 3 cm côté
+    // prise, 20 cm côté appareil) — posé sur le tapis, à l'ouest de la poutre.
+    const wood = new THREE.MeshStandardMaterial({ color: 0xd9cbb4, roughness: 0.7 });
+    addBox(group, 0.56, 0.04, 0.94, steel, -3.3, FLOOR_Y + matH + 0.02, -4.62);
+    const board = addBox(group, 0.5, 0.06, 0.9, wood, -3.3, FLOOR_Y + matH + 0.11, -4.62);
+    board.rotation.x = 0.17; // le bord −Z (côté poutre) se relève
   }
 
-  // --- barres asymétriques : au fond à gauche, dans la largeur (X) ----------
+  // --- barres asymétriques : à l'est, pivotées de 90° (dans la profondeur) ---
   // Modèle récent (FIG) : montants en tube carré galvanisé, barres aluminium
   // de 2,4 m (Ø 4 cm) à 2,5 m / 1,75 m, colliers d'extrémité sombres et
   // câbles de tension ancrés au sol — plus les quatre rondins d'autrefois.
+  // Le tapis de protection couvre tout le dessous, entrées et sorties compris.
   {
     const post = new THREE.MeshStandardMaterial({ color: 0x8d979f, roughness: 0.42, metalness: 0.6 });
     const bar = new THREE.MeshStandardMaterial({ color: 0xb9c0c6, roughness: 0.35, metalness: 0.55 });
     const clamp = new THREE.MeshStandardMaterial({ color: 0x4a5158, roughness: 0.5, metalness: 0.4 });
     const cable = new THREE.MeshStandardMaterial({ color: 0x7d858c, roughness: 0.5, metalness: 0.6 });
+    // tapis : sous les barres et jusqu'aux ancres de câbles (z ±2.05)
+    addBox(group, 1.7, matH, 4.6, matBlue, 5.0, FLOOR_Y + matH / 2, 0);
     const g = new THREE.Group();
     const HIGH = 2.5; // hauteurs FIG au-dessus du tapis
     const LOW = 1.75;
@@ -788,11 +857,12 @@ function gymnaseRoom(group: THREE.Group, textures: THREE.Texture[]): void {
     lo.rotation.z = Math.PI / 2;
     lo.position.set(0, LOW, OFF);
     g.add(lo);
-    g.position.set(-2.55, FLOOR_Y + matH, -4.55);
+    g.position.set(5.0, FLOOR_Y + matH, 0);
+    g.rotation.y = Math.PI / 2; // pivotées de 90° : les barres courent en Z
     group.add(g);
   }
 
-  // --- saut : en avant à gauche, face au centre (piste → tremplin → table) --
+  // --- saut : au sud, parallèle au mur (piste → tremplin → table → réception)
   {
     const base = new THREE.MeshStandardMaterial({ color: 0x3a4450, roughness: 0.6, metalness: 0.25 });
     const tableMat = new THREE.MeshStandardMaterial({ color: 0x2e5e9e, roughness: 0.8 });
@@ -810,13 +880,37 @@ function gymnaseRoom(group: THREE.Group, textures: THREE.Texture[]): void {
     table.castShadow = true;
     addBox(g, 1.7, 0.5, 1.5, matRed, 0, 0.25, -1.5); // tapis de réception
     addBox(g, 1.72, 0.08, 1.52, new THREE.MeshStandardMaterial({ color: 0x28538f, roughness: 0.9 }), 0, 0.52, -1.5);
-    g.position.set(-3.45, FLOOR_Y, 3.55);
-    g.rotation.y = Math.atan2(3.45, -3.55); // la piste regarde le centre
+    g.position.set(0.4, FLOOR_Y, 5.0);
+    g.rotation.y = -Math.PI / 2; // la piste court dans X, réception vers l'est
     group.add(g);
   }
 
-  // --- échelle de mur (décor) : au fond à droite ----------------------------
-  wallLadder(group, 3.1, -HALF + 0.12, 0);
+  // --- espalyr doublé + miroirs : au mur ouest --------------------------------
+  // Deux escalades de mur élargies (montants à ±0.45, barreaux de 0.9 m),
+  // encadrées de deux miroirs de salle — le quatrième côté du carré des
+  // agrès, en face des barres pivotées.
+  {
+    const mirrorTex = mirrorTexture();
+    textures.push(mirrorTex);
+    const mirrorMat = new THREE.MeshStandardMaterial({
+      map: mirrorTex,
+      emissiveMap: mirrorTex,
+      emissive: 0xffffff,
+      emissiveIntensity: 0.5,
+      roughness: 0.12,
+      metalness: 0.3,
+    });
+    const frameMat = new THREE.MeshStandardMaterial({ color: 0x555c63, roughness: 0.45, metalness: 0.55 });
+    for (const mz of [-1.95, 1.95]) {
+      addBox(group, 0.05, 2.42, 1.62, frameMat, -HALF + 0.03, FLOOR_Y + 1.35, mz); // cadre
+      const pane = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 2.3), mirrorMat);
+      pane.position.set(-HALF + 0.065, FLOOR_Y + 1.35, mz);
+      pane.rotation.y = Math.PI / 2; // face vers l'intérieur de la salle
+      group.add(pane);
+    }
+    wallLadder(group, -HALF + 0.12, -0.55, Math.PI / 2, 0.45, 0.9);
+    wallLadder(group, -HALF + 0.12, 0.55, Math.PI / 2, 0.45, 0.9);
+  }
 
   // --- pile de tapis : coin avant droit --------------------------------------
   {
