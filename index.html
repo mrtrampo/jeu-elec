@@ -491,17 +491,23 @@
       </div>
     </div>
 
-    <!-- Vitrine du script d'ouverture : l'objet trouvé trône au centre de la
-         scène 3D. Le calque est transparent et laisse passer les gestes (on
-         orbite autour de l'objet) ; seule la carte basse capte le clic. -->
+    <!-- Cartes du script d'ouverture : superposées à la vue 3D **vivante** (la
+         pièce se pose sur la planche pendant que la carte commente), le calque
+         est transparent et laisse passer les gestes (on orbite) ; seule la carte
+         basse capte le clic. Il héberge aussi l'écran de choix (« Commencer » /
+         « Me montrer comment jouer »). -->
     <div id="vitrine" hidden>
       <div class="vitrine-card" role="status" aria-live="polite" aria-labelledby="vitrine-title">
         <p class="vitrine-kicker" id="vitrine-kicker">Découverte</p>
         <h2 class="vitrine-title" id="vitrine-title"></h2>
         <p class="vitrine-desc" id="vitrine-desc"></p>
         <p class="vitrine-note" id="vitrine-note" hidden></p>
-        <p class="vitrine-hint">Fais glisser autour de l’objet pour le regarder</p>
+        <p class="vitrine-hint" id="vitrine-hint">Fais glisser autour de l’objet pour le regarder</p>
         <button id="vitrine-continue" type="button" class="primary">Continuer</button>
+        <div class="vitrine-choices" id="vitrine-choices">
+          <button id="vitrine-commencer" type="button" class="primary" hidden>Commencer</button>
+          <button id="vitrine-montrer" type="button" hidden>Me montrer comment jouer</button>
+        </div>
       </div>
     </div>
 

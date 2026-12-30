@@ -3,7 +3,7 @@ import { LEVELS } from './levels';
 import { applyLatestShift, migrateLevelId, MIGRATION_STAMP } from './levels/migration';
 import { Board, type GoldTrace, type Tool } from './game/board';
 import { createScene3D } from './game/scene3d';
-import type { Scene3D } from './game/scene3d';
+import type { OpeningBeat, Scene3D } from './game/scene3d';
 import { BACKDROPS, BACKDROP_LABELS, type BackdropName } from './game/backdrops';
 import { simulate } from './game/solver';
 import type { SimResult } from './game/solver';
@@ -50,15 +50,14 @@ import { ACHIEVEMENTS, evaluateAchievements, normalizeEarned } from './game/achi
 import type { AchievementContext } from './game/achievements';
 import {
   OPENING_FIRST,
-  OPENING_TUTO_PAGES,
   TUTORIAL_REPLAY_PAGES,
   normalizeOpening,
   openingActive,
   openingAtOrAfter,
   openingEntryVitrine,
   openingNext,
-  openingTutorialPage,
-  openingVitrineKind,
+  openingShowsGoal,
+  openingTutorialPages,
   sessionKindForStep,
   stepForSessionKind,
   type OpeningEvent,
@@ -528,11 +527,13 @@ function armNudge(step: CoachStep | null): void {
 }
 
 /**
- * #13 du script : le but tracé **en trace dorée** sur le plan vierge —
- * « pile horizontale, ampoule 2 rangs sous la pile, deux fils verticaux
- * d'une longueur de 2 chacun » (dictée de l'auteur du 22/12/2026). C'est un
- * conseil visuel posé d'avance, pas une assistance cliquable : le joueur qui
- * a été guidé pas à pas n'en demande plus d'autre.
+ * Le but tracé **en trace dorée** sur le plan vierge — « pile horizontale,
+ * ampoule 2 rangs sous la pile, deux fils verticaux d'une longueur de 2
+ * chacun » (dictée de l'auteur du 22/12/2026). Posé dès la fiche « But du
+ * jeu » du script d'ouverture (étape `objectif`) et tenu pendant la lecture
+ * du tutoriel, le choix, les didacticiels et le jeu du niveau : c'est un
+ * conseil visuel posé d'avance, pas une assistance cliquable — le premier
+ * trait du joueur le remplace par sa propre reproduction.
  */
 const GOLD_GOAL: GoldTrace = {
   components: [
@@ -696,13 +697,10 @@ function coachFeed(e: CoachEvent): void {
       didacSchemaDone = true;
       checkAchievements({}, 'hold');
     }
-    // Didacticiel terminé par le geste : place au tutoriel qui le suit
-    // (#09 après la scène, #11 après le schéma) — ou, en session rejouée,
-    // `openingFeed` intercepte l'événement et rend le jeu où il en était.
+    // Didacticiel terminé par le geste (ou passé) : la machine d'ouverture
+    // enchaîne — ou, en session rejouée, `openingFeed` intercepte l'événement
+    // et rend le jeu où il en était.
     if (progress.opening === 'didac-scene' || progress.opening === 'didac-schema') {
-      // Le dernier geste de la scène est le changement d'ambiance : la fiche
-      // #09 attendra 1 s que le nouvel atelier s'installe à l'écran.
-      if (coachSeqKind === 'scene') ambianceJustShown = true;
       openingFeed('didac-done');
     }
   }
@@ -754,7 +752,13 @@ function applyCoachLayout(): void {
   coachEl.classList.toggle('coach--over-modal', coachSeqKind === 'result');
   const wide =
     !coachEl.hidden && root.dataset['ui'] !== 'phone' && root.dataset['flow'] !== 'stack';
-  const zone = coachSeqKind === 'scene' && wide ? panelDockRect() : null;
+  // La zone du panneau ne reçoit la bannière que si le panneau y est **rangé**
+  // (effacé mais réservé) : replié simple, la bande est trop étroite et la
+  // consigne reprend sa place centrale habituelle.
+  const zone =
+    coachSeqKind === 'scene' && wide && schemaPanel.classList.contains('tucked')
+      ? panelDockRect()
+      : null;
   if (zone) {
     coachEl.classList.add('coach--panel-zone');
     coachEl.style.left = `${zone.left + 12}px`;
@@ -945,9 +949,10 @@ function syncGoldHint(): void {
     );
     return;
   }
-  // Hors drill : l'invitation dorée (script `golden`, ou badge du drill acquis
-  // en jeu libre), posée tant que le plan est vierge et le niveau non réussi.
-  const invited = progress.opening === 'golden' && currentLevel().id === 'l1';
+  // Hors drill : l'invitation dorée (le but posé du script — de la fiche
+  // « Compris » à l'invitation finale —, ou badge du drill acquis en jeu
+  // libre), posée tant que le plan est vierge et le niveau non réussi.
+  const invited = openingShowsGoal(progress.opening) && currentLevel().id === 'l1';
   const earned =
     !openingActive(progress.opening) &&
     currentLevel().id === 'l1' &&
@@ -985,10 +990,16 @@ const board = new Board(
       if (names[tool]) setStatus(names[tool]!, '');
     },
     onAction: (action, detail) => {
-      // #13 : le premier coup de crayon efface le but posé en doré — la
-      // reproduction est à faire, plus à regarder. (Sélectionner n'est pas
-      // encore dessiner.)
-      if (progress.opening === 'golden' && currentLevel().id === 'l1' && action !== 'select') {
+      // Le premier coup de crayon efface le but posé en doré — la reproduction
+      // est à faire, plus à regarder. (Sélectionner n'est pas encore dessiner ;
+      // pendant le drill du schéma, c'est le fantôme de l'étape qui guide le
+      // geste : un tracé isolé ne doit pas l'effacer.)
+      if (
+        openingShowsGoal(progress.opening) &&
+        coachSeqKind !== 'schema' &&
+        currentLevel().id === 'l1' &&
+        action !== 'select'
+      ) {
         board.showGoldTrace(null);
       }
       coachFeed({ kind: action, ...detail });
@@ -1035,7 +1046,8 @@ if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV) {
     openingFeed(ev);
     return progress.opening;
   };
-  // Fils de preview de l'ouverture en place ? (E2E : montage #05, cache #07)
+  // Fils de preview de l'ouverture en place ? (E2E : beat « fils », beat
+  // « couvercle » qui les emporte sous le bois)
   hooks['__openingWires'] = (): boolean => scene?.hasOpeningWires() ?? false;
   // Session de didacticiel rejouée : ce qu'elle a suspendu, et le geste pour la
   // lancer/fermer sans ouvrir la fenêtre du tutoriel (E2E du « Rejouer »).
@@ -2695,12 +2707,14 @@ let tutorialAlt = false;
  */
 let tutorialIntro = false;
 /**
- * Pages accessibles pendant la découverte de la fanfare #06 : la trouvaille
- * d'un seul geste vaut trois notions (« La pile », « L'ampoule », « Le
- * circuit électrique ») — la fenêtre les parcourt toutes les trois, les
- * autres pages restent au cadenas comme en découverte ordinaire.
+ * Pages accessibles pendant la découverte (fanfare #06, acquisition) : la
+ * trouvaille vaut plusieurs notions d'un coup — la fenêtre les parcourt
+ * toutes dans **l'ordre pédagogique annoncé** (celui de la liste, cf.
+ * `OPENING_TUTO_PAGES`), les autres pages restent au cadenas comme en
+ * découverte ordinaire. L'ordre compte : « Le but du jeu » ouvre la
+ * bibliothèque mais clôt la découverte.
  */
-let tutorialIntroPages: ReadonlySet<string> | null = null;
+let tutorialIntroPages: readonly string[] | null = null;
 /** Auto-ouverture unique par session : réouvrir à chaque « Recommencer » serait lourd. */
 const tutorialAutoShown = new Set<string>();
 
@@ -2721,7 +2735,7 @@ function tutorialViewable(i: number): boolean {
   // (ou comme le trio annoncé par la fanfare #06, cf. `tutorialIntroPages`).
   // Les pages déjà présentées (et celles qui viendront) se retrouvent en
   // consultation, par le bouton « Tutoriel » de l'espace de jeu.
-  if (tutorialIntro) return tutorialIntroPages ? tutorialIntroPages.has(p.id) : i === tutorialIdx;
+  if (tutorialIntro) return tutorialIntroPages ? tutorialIntroPages.includes(p.id) : i === tutorialIdx;
   // Consultation : les pages eues, rien de plus. (`i === tutorialIdx` ne fait
   // que déverrouiller la page d'atterrissage quand aucune notion n'est encore
   // eue — le joueur démarre et « But du jeu » s'affiche sans clic préalable.)
@@ -2729,6 +2743,17 @@ function tutorialViewable(i: number): boolean {
 }
 
 function tutorialNeighbor(from: number, dir: 1 | -1): number {
+  if (tutorialIntro && tutorialIntroPages) {
+    // Découverte multi-pages : on marche dans l'ordre pédagogique annoncé
+    // (celui de la liste de la fanfare), pas dans l'ordre de la bibliothèque —
+    // sinon « Le but du jeu » (première page de la bibliothèque, dernière de
+    // la découverte) serait inatteignable vers l'avant.
+    const order = tutorialIntroPages
+      .map((id) => TUTORIAL_PAGES.findIndex((p) => p.id === id))
+      .filter((i) => i >= 0);
+    const to = order[order.indexOf(from) + dir];
+    return to === undefined ? -1 : to;
+  }
   for (let i = from + dir; i >= 0 && i < TUTORIAL_PAGES.length; i += dir) {
     if (tutorialViewable(i)) return i;
   }
@@ -3019,7 +3044,7 @@ function playTutorialSplash(pages: TutorialPage[]): void {
  */
 function openTutorial(pageId?: string, intro = false, introPages?: readonly string[]): void {
   tutorialIntro = intro;
-  tutorialIntroPages = intro && introPages ? new Set(introPages) : null;
+  tutorialIntroPages = intro && introPages ? [...introPages] : null;
   tutorialAlt = false;
   let splashPages: TutorialPage[] | null = null;
   const wanted = pageId ? TUTORIAL_PAGES.findIndex((p) => p.id === pageId) : -1;
@@ -3116,63 +3141,39 @@ function maybeAutoOpenTutorial(): void {
 
 // --- script d'ouverture (docs/prise-en-main.md § 4) ---------------------------
 // Machine à étapes pure : src/game/opening.ts. Ici uniquement la mise en
-// scène : plateau vidé (#00), vitrine 3D de l'objet trouvé (#01/#03), pages
-// du tutoriel enchaînées (#02/#04/#06/#07), montage du premier circuit avec
-// ses fils (#05), puis cache qui recouvre ces fils quand la page « circuit »
-// se ferme (#07). Chaque étape démarre à la fermeture de la précédente :
-// l'élève ne voit jamais deux pédagogies en même temps.
+// scène : la boîte se découvre **pièce par pièce** sur la planche — chaque
+// beat 3D (pile, ampoule, fils, couvercle) anime sa pièce, puis une carte
+// superposée à la vue 3D commente la trouvaille. Vient la fiche « But du jeu »
+// (« Compris ») qui déplie le panneau avec le but en ombre dorée, la lecture
+// groupée des quatre premières pages du tutoriel, puis le **choix** du joueur :
+// « Commencer » ou « Me montrer comment jouer » (didacticiel scène 3D puis
+// didacticiel du schéma). Les deux branches convergent vers l'acquisition des
+// pages « Scène 3D » et « Tracer le schéma », puis le jeu du niveau. Chaque
+// étape démarre à la fermeture (ou au choix) de la précédente : l'élève ne voit
+// jamais deux pédagogies en même temps.
 
 const vitrineEl = $('vitrine');
 const vitrineKicker = $('vitrine-kicker');
 const vitrineTitle = $('vitrine-title');
 const vitrineDesc = $('vitrine-desc');
 const vitrineNote = $('vitrine-note');
+const vitrineHint = $('vitrine-hint');
 const vitrineContinueBtn = $('vitrine-continue') as HTMLButtonElement;
-
-/** Durée du montage #05 (planche, pièces, puis fils), dictée par le scénario. */
-const MONTAGE_MS = 3800;
-
-/** Durée du cache #07 qui recouvre le circuit et emporte les fils de preview. */
-const CACHE_MS = 1100;
+const vitrineCommencerBtn = $('vitrine-commencer') as HTMLButtonElement;
+const vitrineMontrerBtn = $('vitrine-montrer') as HTMLButtonElement;
 
 /**
- * Tempos du scénario (arbitre auteur du 24/12/2026) : un spectacle se regarde,
- * il ne s'écrase pas. 1 s de plan fixe après le montage câblé avant que la
- * page « circuit » n'arrive ; 1 s de circuit recouvert avant que la fiche
- * « But du jeu » n'annonce la consigne — la page ne doit jamais masquer
- * l'animation du cache en train de se refermer.
- */
-const MONTAGE_TEMPO_MS = 1000;
-const CACHE_TEMPO_MS = 1000;
-
-/**
- * Tempo de l'ambiance (arbitre auteur du 24/12/2026) : quand le #08 s'achève
- * sur le changement d'ambiance, le nouvel atelier vient de s'allumer dans la
- * scène — 1 s pour en profiter avant que la fenêtre du tutoriel #09 ne la
- * recouvre. Ne se joue que sur l'achèvement **par le geste** (le nouveau
- * spectacle existe) ; « Passer » et la reprise de sauvegarde ouvrent la page
- * sans attendre.
- */
-const AMBIANCE_TEMPO_MS = 1000;
-let ambianceJustShown = false;
-
-/** Temporisation du script : une nouvelle chorégraphie annule la précédente. */
-let openingTempoTimer = 0;
-function openingTempo(ms: number): Promise<void> {
-  return new Promise((resolve) => {
-    window.clearTimeout(openingTempoTimer);
-    openingTempoTimer = window.setTimeout(resolve, ms);
-  });
-}
-
-/**
- * Textes de la carte vitrine. `note` est la promesse posée sous la description
- * (#01/#03 : « Elle va servir… ») ; `desc` peut manquer quand le titre porte
- * seul le message (carte du circuit #05).
+ * Textes des cartes de découverte. `note` est la promesse posée sous la
+ * description ; `desc` peut manquer quand le titre porte seul le message ;
+ * `button` remplace le libellé « Continuer » (« Compris » pour la fiche du
+ * but) ; `noHint` retire la phrase « Fais glisser autour de l'objet » (la
+ * fiche du but, dont l'attention est sur le plan qui se déplie). Les étapes
+ * de pose ne commentent que ce que la scène montre : la pièce se pose, la
+ * carte la nomme.
  */
 const VITRINE_TEXTS: Record<
-  'battery' | 'lamp' | 'lamp2' | 'switch1' | 'circuit',
-  { kicker?: string; title: string; desc?: string; note?: string }
+  'battery' | 'lamp' | 'lamp2' | 'switch1' | 'fils' | 'couvercle' | 'objectif',
+  { kicker?: string; title: string; desc?: string; note?: string; button?: string; noHint?: boolean }
 > = {
   battery: {
     title: 'Vous avez trouvé une pile',
@@ -3192,12 +3193,36 @@ const VITRINE_TEXTS: Record<
     title: 'Vous avez découvert un interrupteur',
     desc: 'Un interrupteur ! Il ferme et ouvre le circuit sans dévisser l’ampoule : fermé, le courant passe ; ouvert, il s’arrête. Ton schéma devra dire dans quel état il est.',
   },
-  // #05 : après l'animation et le plan fixe, le circuit né se lit dans une carte
-  // au style vitrine — c'est le clic sur « Continuer » qui ouvre la fanfare #06.
-  circuit: {
+  // Les fils relient les deux trouvailles : le circuit est né.
+  fils: {
     kicker: 'Premier circuit',
-    title: 'Une pile et une ampoule reliées par des fils électriques forment un circuit électrique',
+    title: 'Les deux sont reliées par des fils pour former un circuit',
   },
+  // Le couvercle descend : le câblage, montré une fois, se cache désormais.
+  couvercle: {
+    title: 'Dans chaque niveau, le câblage est masqué par un couvercle',
+  },
+  // Le but du jeu, posé sur le plan en ombre dorée pendant que la carte parle.
+  objectif: {
+    kicker: 'Objectif',
+    title: 'Le but du jeu est d’interagir avec les éléments du circuit pour le comprendre et le dessiner',
+    button: 'Compris',
+    noHint: true,
+  },
+};
+
+/**
+ * Beat 3D et carte de chaque étape de pose : la pièce se pose (scene3d),
+ * puis la carte commente. La table est le seul pont entre les deux noms —
+ * les étapes de la machine et les beats de la chorégraphie.
+ */
+const POSE_CARDS: Partial<
+  Record<OpeningStep, { beat: OpeningBeat; card: keyof typeof VITRINE_TEXTS }>
+> = {
+  'pose-pile': { beat: 'pile', card: 'battery' },
+  'pose-ampoule': { beat: 'ampoule', card: 'lamp' },
+  'pose-fils': { beat: 'fils', card: 'fils' },
+  'pose-couvercle': { beat: 'couvercle', card: 'couvercle' },
 };
 
 /**
@@ -3277,7 +3302,9 @@ let openingWasActive = false;
 // chargement : le reste du didacticiel est justement de le déplier.
 let didacSchemaPrimed = false;
 
-/** Dresse la carte de la vitrine (le calque laisse orbiter autour de l'objet). */
+/** Dresse une carte de découverte : superposée à la vue 3D, elle laisse
+ *  orbiter autour de la scène ; le bouton porte le libellé de la carte
+ *  (« Continuer », ou « Compris » pour la fiche du but). */
 function showVitrineCard(textId: keyof typeof VITRINE_TEXTS): void {
   const t = VITRINE_TEXTS[textId];
   vitrineKicker.textContent = t.kicker ?? 'Découverte';
@@ -3286,8 +3313,34 @@ function showVitrineCard(textId: keyof typeof VITRINE_TEXTS): void {
   vitrineDesc.hidden = !t.desc;
   vitrineNote.textContent = t.note ?? '';
   vitrineNote.hidden = !t.note;
+  vitrineHint.hidden = t.noHint ?? false;
+  vitrineContinueBtn.hidden = false;
+  vitrineContinueBtn.textContent = t.button ?? 'Continuer';
+  vitrineCommencerBtn.hidden = true;
+  vitrineMontrerBtn.hidden = true;
   vitrineEl.hidden = false;
   vitrineContinueBtn.focus();
+}
+
+/**
+ * Écran de choix (étape `choix`), posé après la fermeture du tutoriel :
+ * deux portes, aucune autre sortie — « Commencer » (on joue) ou « Me montrer
+ * comment jouer » (didacticiel scène 3D puis didacticiel du schéma). Ni Échap
+ * ni clic dehors ne le ferment : le joueur choisit, ou il n'avance pas.
+ */
+function showChoiceCard(): void {
+  vitrineKicker.textContent = 'À toi de jouer';
+  vitrineTitle.textContent = 'Et maintenant ?';
+  vitrineDesc.textContent =
+    'Tu peux commencer à jouer directement, ou être guidé pas à pas à chaque geste.';
+  vitrineDesc.hidden = false;
+  vitrineNote.hidden = true;
+  vitrineHint.hidden = true;
+  vitrineContinueBtn.hidden = true;
+  vitrineCommencerBtn.hidden = false;
+  vitrineMontrerBtn.hidden = false;
+  vitrineEl.hidden = false;
+  vitrineCommencerBtn.focus();
 }
 
 // --- vitrines « première découverte » de l'entrée d'un niveau (#17/#22) -------
@@ -3373,10 +3426,12 @@ function closeEntryVitrine(): void {
 }
 
 /**
- * Met la scène à l'heure de l'étape courante : plateau caché tant que le
- * montage n'a pas joué, vitrine sur les étapes de découverte (½ seconde
- * après la fermeture précédente), page du tutoriel de l'étape, bouton
- * d'indices remisé (#13) et plan de schéma effacé (#00). Idempotent :
+ * Met la scène à l'heure de l'étape courante : la planche est le décor de
+ * tout le script — les pièces se dévoilent une à une (beats 3D puis cartes
+ * superposées), le plan est verrouillé tant que la boîte se découvre (sauf
+ * pendant le didacticiel du schéma, qui vit sur le plan), la fenêtre du
+ * tutoriel s'ouvre sur `tuto-pages`/`acquisition`, l'écran de choix sur
+ * `choix`, le but se pose en doré dès la fiche « But du jeu ». Idempotent :
  * appelé à l'entrée du niveau comme à chaque avancée du script.
  * `panelReturn: false` dispense de faire revenir le panneau : la réussite
  * célèbre et rend la main elle-même (panneau effacé jusqu'à la modale).
@@ -3390,120 +3445,96 @@ function applyOpeningStage(opts: { panelReturn?: boolean } = {}): void {
     coach.skip();
     saveProgress();
   }
-  // #08 : la séquence « scène 3D » occupe la bannière le temps de son étape.
+  // La séquence « scène 3D » occupe la bannière le temps de son étape.
   syncCoachSequence();
   renderCoach();
-  // Plateau rangé jusqu'au montage ; depuis que le circuit est né, il reste
-  // EN SCÈNE jusqu'au bout du script (#05 en animation, #06 en tuto, #07 sous
-  // le cache qui recouvre les fils, #08 en gestes, #09 en fiche, puis #10-#13
-  // où la boîte fermée est justement l'objet à tracer — elle ne doit jamais
-  // se dérober sous prétexte que l'atelier se joue désormais sur le plan).
-  const circuitMounted = openingAtOrAfter(step, 'montage');
-  scene?.setOpeningVoid(active && !circuitMounted);
+  // La planche est en scène dès la première étape : c'est le décor où chaque
+  // pièce vient se poser, et la boîte fermée reste l'objet à tracer jusqu'au
+  // bout du script. Le vide de scène (et la vitrine sur socle) est réservé
+  // aux vitrines d'entrée des niveaux (#17/#22) — le script ne montre jamais
+  // d'objet seul.
+  scene?.setOpeningVoid(false);
   scene?.showOpeningVitrine(null);
   vitrineEl.hidden = true;
-  window.clearTimeout(openingVitrineTimer);
-  const kind = active ? openingVitrineKind(step) : null;
-  if (kind) {
-    openingVitrineTimer = window.setTimeout(() => {
-      // l'étape (ou le niveau) a pu changer pendant la demi-seconde
-      if (openingVitrineKind(progress.opening) !== kind || !openingRunning()) return;
-      showVitrineCard(kind);
-      scene?.showOpeningVitrine(kind);
-    }, 500);
-  }
-  const page = active ? openingTutorialPage(step) : null;
-  if (page && step !== 'tuto-objectif' && step !== 'tuto-scene3d') {
-    // #06 : la fanfare annonce trois notions d'un coup et la fenêtre les
-    // parcourt — les autres pages restent au cadenas pendant la découverte.
-    if (step === 'tuto-pages') openTutorial(page, true, OPENING_TUTO_PAGES);
-    else openTutorial(page, true);
-  }
+  // Le plan est verrouillé tant que la boîte se découvre — personne ne dessine
+  // encore —, sauf pendant le didacticiel du schéma (il vit sur le plan) et
+  // l'invitation finale (c'est déjà le jeu). Une session rejouée est un terrain
+  // d'entraînement libre : le script ne la verrouille jamais.
+  board.setLocked(!tutorialSession && active && step !== 'didac-schema' && step !== 'golden');
   const links = currentLevel().links.map(([a, b]) => [a, b] as [string, string]);
-  if (active && step === 'montage') {
-    // #05 : le montage assemble planche et pièces, puis trace les fils — les
-    // deux trouvailles ne font plus qu'un circuit, déjà câblé. Puis **1 s de
-    // plan fixe** avant la carte « style vitrine » qui lit le circuit né :
-    // c'est le clic sur « Continuer » de cette carte qui ouvre la fanfare #06
-    // (le circuit reste visible au-dessus de la carte basse).
-    void scene
-      ?.playMontage(MONTAGE_MS, links)
-      .then(() => openingTempo(MONTAGE_TEMPO_MS))
-      .then(() => {
-        // L'étape (ou le niveau) a pu changer pendant le tempo.
-        if (progress.opening !== 'montage' || !openingRunning()) return;
-        showVitrineCard('circuit');
-      });
+  const pose = active ? POSE_CARDS[step] : undefined;
+  if (pose) {
+    // Chaque étape de pose : la pièce vient se poser sur la planche (beat 3D),
+    // puis la carte commente ce que la scène vient de montrer. Le beat est
+    // idempotent — une reprise de sauvegarde ne rejoue que le manque, et la
+    // carte revient une fois l'animation terminée.
+    const show = (): void => {
+      // L'étape (ou le niveau) a pu changer pendant l'animation.
+      if (progress.opening !== step || !openingRunning()) return;
+      showVitrineCard(pose.card);
+    };
+    if (scene) void scene.openingBeat(pose.beat, links).then(show);
+    else show();
+  } else if (active && step === 'objectif') {
+    // La fiche « But du jeu » se pose **sans beat 3D** : le couvercle est déjà
+    // scellé, et le plan se déplie derrière la carte avec le but en ombre dorée
+    // (syncGoldHint, branche `invited`).
+    showVitrineCard('objectif');
   }
-  if (active && step === 'tuto-pages') {
-    // Reprise de sauvegarde en plein #06 : la fanfare et ses pages se rouvrent
-    // sur un circuit qui ne doit pas avoir perdu ses fils (idempotent en
-    // parcours normal).
-    scene?.showOpeningWires(links);
+  const pages = active ? openingTutorialPages(step) : null;
+  if (pages) {
+    // Lecture groupée : la fanfare annonce les notions et la fenêtre les fait
+    // parcourir — les autres pages restent au cadenas pendant la découverte.
+    openTutorial(pages[0], true, pages);
   }
-  if (active && step === 'tuto-objectif') {
-    // #07 : le cache descend sur le circuit et dérobe les fils aux regards —
-    // le câblage était un spectacle, le schéma reste à tracer. La fiche « But
-    // du jeu » n'arrive qu'une fois le cache **posé** + 1 s de silence : rien
-    // ne doit masquer la boîte qui se referme sur le circuit.
-    void (scene?.closeOpeningWires(CACHE_MS) ?? Promise.resolve())
-      .then(() => openingTempo(CACHE_TEMPO_MS))
-      .then(() => {
-        if (progress.opening !== 'tuto-objectif' || !openingRunning()) return;
-        openTutorial('objectif', true);
-      });
-  }
-  if (active && step === 'tuto-scene3d' && page) {
-    // #09 : achevé **par le geste**, le didacticiel de la scène rend la main
-    // sur un changement d'ambiance — 1 s pour regarder le nouvel atelier
-    // s'allumer avant que la fenêtre ne recouvre la scène. « Passer » et la
-    // reprise de sauvegarde n'ont aucun spectacle à montrer : page directe.
-    if (ambianceJustShown) {
-      ambianceJustShown = false;
-      void openingTempo(AMBIANCE_TEMPO_MS).then(() => {
-        if (progress.opening !== 'tuto-scene3d' || !openingRunning()) return;
-        openTutorial(page, true);
-      });
-    } else {
-      openTutorial(page, true);
-    }
-  }
+  if (active && step === 'choix') showChoiceCard();
   // #13 : pas d'indices tant que le guide pas à pas tient la main (un joueur
   // qui rejoue l1, script terminé, les retrouve).
   hintBtn.hidden = active;
-  // #00 : le panneau de tracé s'efface — même mécanisme que la célébration
-  // (glissement hors écran, desktop y compris), sans toucher au réglage
-  // persisté de repliage. Trois régimes selon l'étape :
-  // - avant #10 : plan rangé, personne ne dessine ;
-  // - #10 : le plan se présente **replié contre le bord** — bande verticale à
-  //   droite en paysage, ligne ancrée en bas en portrait — avec sa tête
-  //   « Mon schéma » et son bouton, l'état que le joueur retrouve en jeu
-  //   normal ; l'étape 1 du didacticiel est justement de le déplier avec ce
-  //   bouton ;
-  // - à partir de #11 : le panneau est chez lui et ne se replie plus, sinon
-  //   un « Passer » fait pendant le #10 laisserait le joueur sans atelier.
+  // Le panneau de tracé suit les étapes : pendant les poses la planche est le
+  // décor (plan rangé, même mécanisme que la célébration), à partir de la fiche
+  // « But du jeu » le plan est chez lui (déplié, le but en ombre dorée), et les
+  // deux didacticiels ont chacun leur régime. Le réglage persisté de repliage
+  // n'est touché que là où le chevron doit rester visible.
   // Session « scène 3D » rejouée : le plan de schéma est **totalement absent**
-  // (pas seulement rangé) — la scène 3D est seule à l'écran. `display:none`
-  // éteint aussi la zone réservée : `panelDockRect` rend `null`, la 3D reprend
-  // tout le cadre et la bannière reprend sa place usuelle. Retirée hors session
-  // scène, la classe laisse le régime ci-dessous reprendre le pli normal.
+  // (pas seulement rangé) — la scène 3D est seule à l'écran, cadrée plein écran.
   schemaPanel.classList.toggle('panel-hidden', !!tutorialSession && tutorialSession.kind === 'scene');
   if (active && step === 'didac-schema') {
-    // Règle tenue à **chaque** appel : à #10 le plan est à l'écran (une consigne
-    // ne pointe jamais un élément rangé hors écran, quelle que soit la route qui
-    // l'y avait mis) et replié contre le bord. Le pli d'office, lui, ne se
-    // décide qu'une fois par chargement (reprise de sauvegarde en plein #10) :
-    // le joueur qui l'a déjà déplié ne se le fait pas remettre.
+    // Drill du schéma : le plan est à l'écran (une consigne ne pointe jamais un
+    // élément rangé hors écran, quelle que soit la route qui l'y avait mis) et
+    // replié contre le bord — bande verticale à droite en paysage, ligne ancrée
+    // en bas en portrait — avec sa tête « Mon schéma » et son bouton, l'état que
+    // le joueur retrouve en jeu normal ; l'étape 1 du drill est justement de le
+    // déplier avec ce bouton. Le pli d'office, lui, ne se décide qu'une fois par
+    // chargement (reprise de sauvegarde en plein drill) : le joueur qui l'a déjà
+    // déplié ne se le fait pas remettre.
     schemaPanel.classList.remove('tucked');
     if (!didacSchemaPrimed) {
       schemaCollapse.setCollapsed(true);
       didacSchemaPrimed = true;
     }
-  } else if (active && openingAtOrAfter(step, 'tuto-schema')) {
+  } else if (active && step === 'didac-scene') {
+    // « Me montrer comment jouer » : le panneau de schéma se replie contre le
+    // bord — la scène 3D prend la scène, le chevron reste à l'écran (le panneau
+    // se dépliera tout de suite pour le drill du schéma). En session rejouée, le
+    // plan est totalement absent (`panel-hidden`) : on le range pour que la scène
+    // soit cadrée plein écran (`panelAway`).
+    if (tutorialSession) schemaPanel.classList.add('tucked');
+    else {
+      schemaPanel.classList.remove('tucked');
+      schemaCollapse.setCollapsed(true);
+    }
+    updateViewFocus();
+  } else if (active && openingAtOrAfter(step, 'objectif')) {
+    // De la fiche « But du jeu » jusqu'au bout du script, le plan est chez lui :
+    // déplié avec le but en ombre dorée, il ne se replie plus, sinon un « Passer »
+    // fait pendant un drill laisserait le joueur sans atelier.
     schemaPanel.classList.remove('tucked');
     schemaCollapse.setCollapsed(false);
     updateViewFocus();
   } else if (active) {
+    // Étapes de pose : personne ne dessine encore — le plan est rangé (il glisse
+    // hors écran, desktop y compris), sans toucher au réglage persisté.
     schemaPanel.classList.add('tucked');
     updateViewFocus();
   } else if (openingWasActive && opts.panelReturn !== false && !resultModal.classList.contains('open')) {
@@ -3512,6 +3543,12 @@ function applyOpeningStage(opts: { panelReturn?: boolean } = {}): void {
     schemaPanel.classList.remove('tucked');
     followPanelReturn();
   }
+  // #13 : le but est posé en doré sur le plan vierge dès la fiche « But du jeu »
+  // (invitation dorée du script, ou badge du drill en jeu libre) — syncGoldHint
+  // le calcule. RenderCoach ne l'appelle que quand la bannière a une consigne,
+  // or le script neutralise l'ancien coach : sans cet appel, le but ne serait
+  // posé qu'à `golden`, pas pendant la lecture ni le choix.
+  syncGoldHint();
   // #13 : le but est posé en doré sur le plan vierge, et la ligne d'objectif
   // reste affichée jusqu'à la réussite — premier geste de tracé, effacement.
   if (active && step === 'golden') {
@@ -3557,17 +3594,17 @@ function openingFeed(ev: OpeningEvent): void {
 // signalé par l'écouteur branché sous `wireCollapse` — plus de languette
 // flottante, qui ressemblait à du texte.
 
-let openingVitrineTimer = 0;
-
+// La carte de découverte se ferme par son bouton (« Continuer », ou « Compris »
+// pour la fiche du but) : la machine avance d'une étape. La vitrine d'entrée
+// (l2/l4) passe devant — sa fermeture est une récolte, pas une étape du script.
 vitrineContinueBtn.addEventListener('click', () => {
   if (pendingEntryVitrine) closeEntryVitrine();
-  else if (progress.opening === 'montage' && !vitrineEl.hidden) {
-    // Carte « Premier circuit » de #05 : le circuit a été vu et lu, la fanfare
-    // peut s'ouvrir (la machine enchaîne montage → tuto-pages).
-    vitrineEl.hidden = true;
-    openingFeed('montage-done');
-  } else openingFeed('vitrine-closed');
+  else if (!vitrineEl.hidden) openingFeed('card-closed');
 });
+
+// Les deux portes du choix (étape `choix`) : jouer directement, ou être guidé.
+vitrineCommencerBtn.addEventListener('click', () => openingFeed('commencer'));
+vitrineMontrerBtn.addEventListener('click', () => openingFeed('me-montrer'));
 
 // --- album de collection (pièces des niveaux-jalons + notions du tutoriel) ----
 

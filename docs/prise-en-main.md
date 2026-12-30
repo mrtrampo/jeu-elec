@@ -92,81 +92,122 @@ sauver l'élève seul.
 > (#01, #03) se suivent **sans page lue interposée** ; les pages « La pile »
 > et « L'ampoule » (#02, #04) sont **fondues dans la fanfare #06**, qui
 > annonce les trois notions d'un coup et les fait parcourir dans la fenêtre.
+>
+> **Réorganisation du 30/12/2026 (découverte progressive, canonique)** : la
+> boîte se découvre **pièce par pièce sur la planche** — plus de vitrine sur
+> socle ni de montage tout-en-un. Chaque pose est une animation existante
+> (`scene3d.openingBeat`, idempotent) commentée par une **carte superposée à
+> la vue 3D** (la scène reste orbitable autour). Le montage se débite en beats
+> (`pile`, `ampoule`, `fils`, `couvercle`) ; la fanfare #06 annonce désormais
+> **quatre** notions (la page « But du jeu » les rejoint) ; un **choix** du
+> joueur (#07bis) ouvre la branche guidée (#08 + #10) ou la branche directe ;
+> les deux branches convergent vers l'acquisition des pages « Scène 3D » et
+> « Tracer le schéma » (#09/#11), depuis lesquelles les didacticiels se
+> rejouent. L'ordre chronologique des étapes de la machine
+> (`src/game/opening.ts`) :
+>
+> ```text
+> pose-pile → pose-ampoule → pose-fils → pose-couvercle → objectif
+>   → tuto-pages → choix ─┬─ commencer ──────────────┐
+>                         └─ me-montrer → didac-scene
+>                              → didac-schema ───────┤
+>                                                    ▼
+>                          acquisition → golden → done (réussite de l1)
+> ```
+>
+> Les `#NN` restent des ancres de concepts (certaines fondues ou déplacées) ;
+> c'est la table ci-dessus qui fait foi pour l'ordre.
 
-- **#00 — Ouverture à vide.** La scène 3D est vide, le panneau de tracé est
-  replié.
-- **#01 — Découverte de la pile.** ½ seconde après l'ouverture à vide,
-  animation **« Vous avez trouvé une pile »** : introduction de la pile comme
-  nouvel élément utilisable sur le circuit. La pile est au centre en 3D, on
-  peut la faire bouger ; mise en valeur dans le même esprit que les badges de
-  réussite. La carte porte en plus la promesse **« Elle va servir dans un
-  instant »** (ligne dorée sous la description). *(Arbitre auteur du 23/12/2026 :
-  le jeu s'ouvre sur la trouvaille, pas sur une page lue — la fiche « But du
-  jeu » ne vient qu'après.)*
+- **#00 — Ouverture sur la planche.** La scène 3D montre **seule la planche
+  taillée au circuit** (trou percé par pièce) : c'est le décor où chaque pièce
+  vient se poser. Le panneau de tracé est rangé. *(30/12/2026 : la planche
+  est là dès la première étape — le vide de scène et l'objet sur socle sont
+  réservés aux vitrines d'entrée des niveaux (#17/#22).)*
+- **#01 — Découverte de la pile.** La pile **se pose sur la planche**
+  (animation de pose existante, beat `pile`), puis une carte **« Vous avez
+  trouvé une pile »** s'affiche **superposée à la vue 3D** — l'objet est visible
+  en train de se poser, la scène reste orbitable. La carte porte la promesse
+  **« Elle va servir dans un instant »** ; « Continuer » la referme. *(30/12/2026 :
+  plus de mise en scène avec l'objet seul sur socle — l'arbitre du 23/12
+  (« le jeu s'ouvre sur la trouvaille ») est servi par la pose sur la planche.)*
 - **#02 — (fondu le 25/12/2026)** La page « La pile » ne s'ouvre plus seule :
-  elle est la première des trois pages annoncées par la fanfare #06.
-- **#03 — Découverte de l'ampoule 1.** Animation **« Vous avez trouvé une
-  ampoule »** : introduction de l'ampoule comme nouvel élément de circuit. La
-  carte porte la promesse **« Elle va servir avec la pile »**. La 2ᵉ trouvaille
-  **suit la 1ʳᵉ immédiatement**, sans page lue entre les deux (arbitre du
-  25/12/2026).
+  elle est la première des pages annoncées par la fanfare #06.
+- **#03 — Découverte de l'ampoule 1.** L'ampoule **se pose à côté de la pile,
+  qui reste visible**, puis sa carte **« Vous avez trouvé une ampoule »** — la
+  promesse **« Elle va servir avec la pile »**. La 2ᵉ trouvaille **suit la 1ʳᵉ
+  immédiatement**, sans page lue entre les deux (arbitre du 25/12/2026).
 - **#04 — (fondu le 25/12/2026)** La page « L'ampoule » rejoint la fanfare #06.
-- **#05 — Découverte du premier circuit.** En **4 secondes**, la **planche de
-  bois taillée au circuit** (trou percé par pièce) apparaît dans la scène 3D,
-  la pile et l'ampoule viennent se loger dans leurs trousses pour constituer
-  le 1ᵉʳ circuit du jeu, **puis les fils électriques se tracent à la surface
-  du bois** : les deux trouvailles ne font plus qu'un circuit, **planche
-  ouverte** (le couvercle n'existe pas encore à ce stade du spectacle). Une
-  fois l'animation terminée, **1 seconde de plan fixe** laisse voir le circuit
-  né, puis arrive une carte **au style vitrine** — kicker « Premier circuit »,
-  titre : *« Une pile et une ampoule reliées par des fils électriques forment
-  un circuit électrique »* — que **« Continuer »** ferme : c'est ce clic qui
-  ouvre la fanfare #06 (le circuit reste visible au-dessus de la carte).
-  *(Arbitre auteur du 24/12/2026 : un spectacle se regarde, il ne s'écrase pas.)*
-- **#06 — Fanfare « Nouvelles pages de tutoriel ».** L'écran d'acquisition
-  annonce les **trois notions gagnées d'un coup**, listées **en colonne**
-  (« La pile », « L'ampoule », « Le circuit électrique »), sur le circuit
-  monté **et câblé** (les fils restent visibles sous la fenêtre). « Voir »
-  lève le voile et la fenêtre les **parcourt toutes les trois** ; les trois
-  pages sont tenues pour vues dès l'ouverture. *(Arbitre du 25/12/2026 : la
-  trouvaille d'un seul geste vaut trois notions — lecture groupée après le
-  spectacle, pas trois allers-retours page ↔ vitrine.)*
-- **#07 — Cache et tuto « But du jeu ».** À la fermeture des pages lues,
-  le **couvercle de bois descend sur la planche** et dérobe le câblage aux
-  regards — il ne reste que les pièces dépassant par leurs trous ; les fils
-  de preview s'évanouissent à l'atterrissage. Le couvercle, lui, **reste
-  posé** : c'est la boîte fermée du jeu, pas un artifice de mise en scène.
-  La page tuto **« But du jeu »** ne s'ouvre qu'une fois **le couvercle
-  reposé puis 1 seconde de silence** : la boîte qui se referme doit se voir
-  en entier, sans fenêtre par-dessus. *(Arbitre auteur du 23/12/2026 : la
-  fiche « But du jeu » est décrochée de l'ouverture et recalée ici ; le
-  couvercle est le geste visuel qui referme le spectacle du circuit. Tempo
-  du 24/12/2026 : le cache se termine avant la fiche, puis 1 s.)*
+- **#05 — Découverte du premier circuit.** Les **fils électriques se tracent
+  sur le bois** et relient les deux trouvailles (beat `fils`) : le circuit est
+  né. Une carte **superposée à la vue 3D** — kicker « Premier circuit », titre :
+  *« Les deux sont reliées par des fils pour former un circuit »* — que
+  **« Continuer »** referme. *(30/12/2026 : le montage tout-en-un (planche +
+  pièces + fils, ~4 s puis 1 s de plan fixe) se débite en beats par pièce ;
+  les animations de pose, jugées « parlantes » par l'auteur, sont conservées.)*
+- **#07 — Cache et but du jeu** *(avant la fanfare, 30/12/2026)*. Le
+  **couvercle de bois descend sur la planche** (beat `couvercle`) et dérobe le
+  câblage aux regards — il ne reste que les pièces dépassant par leurs trous ;
+  les fils de preview s'évanouissent à l'atterrissage. Le couvercle, lui,
+  **reste posé** : c'est la boîte fermée du jeu, pas un artifice de mise en
+  scène ; sa carte **« Dans chaque niveau, le câblage est masqué par un
+  couvercle »** commente le geste (« Continuer »). Puis le **panneau se déplie
+  avec le but en ombre dorée** sur le plan vierge, et la carte — kicker
+  « Objectif », titre *« Le but du jeu est d'interagir avec les éléments du
+  circuit pour le comprendre et le dessiner »* — se referme par **« Compris »**
+  *(fiche sans beat 3D : le couvercle est déjà scellé, l'attention passe au
+  plan)*. *(30/12/2026 : le cache et le but se succèdent en deux cartes ; la
+  page tuto « But du jeu » ne s'ouvre plus seule, elle rejoint la lecture
+  groupée #06.)*
+- **#06 — Fanfare « Nouvelles pages de tutoriel » (après #07, 30/12/2026).** À
+  la fermeture de la fiche « Compris », la fanfare annonce les **quatre notions
+  gagnées d'un coup**, listées **en colonne** (« La pile », « L'ampoule », « Le
+  circuit électrique », « Le but du jeu »), **la boîte fermée** derrière (le
+  couvercle est déjà descendu). « Voir » (clic sur la carte, sur le fond,
+  Entrée ou Espace) lève le voile et la fenêtre les **parcourt toutes les
+  quatre** ; « Fermer » (ou Échap) éteint aussi la fenêtre — les quatre pages
+  sont tenues pour vues **dès l'ouverture**, dans les deux cas ; c'est la
+  fermeture de la fenêtre qui mène au choix (#07bis). *(Arbitre du 25/12/2026 :
+  la trouvaille d'un seul geste vaut trois notions — lecture groupée après le
+  spectacle, pas trois allers-retours page ↔ vitrine ; 30/12/2026 : la page «
+  But du jeu » rejoint la liste, et la fanfare glisse après le cache et la
+  fiche du but.)*
+- **#07bis — Le choix (nouveau le 30/12/2026).** Après la fermeture de la
+  lecture #06, deux portes, **aucune autre sortie** (ni Échap ni clic dehors) :
+  **« Commencer »** (on joue directement → acquisition #09/#11) ou **« Me
+  montrer comment jouer »** (le panneau se replie, didacticiel scène 3D #08
+  puis didacticiel du schéma #10, puis acquisition #09/#11). Kicker « À toi de
+  jouer », titre « Et maintenant ? ».
 - **#08 — Didacticiel scène 3D.** La scène 3D reste plein écran mais se
   centre comme quand le panneau est déployé (sans le déployer) ; le texte du
-  didacticiel s'affiche dans la zone habituellement occupée par le panneau.
-  À chaque étape, la commande d'interface ou l'élément de circuit à utiliser
-  est **mis en surbrillance**. Le didacticiel invite à :
+  didacticiel s'affiche **au centre de la vue 3D** *(30/12/2026 : le panneau
+  est replié contre le bord mais pas rangé — plus d'épinglage dans la zone
+  panneau, la consigne reprend sa place centrale habituelle)*. À chaque étape,
+  la commande d'interface ou l'élément de circuit à utiliser est **mis en
+  surbrillance**. Le didacticiel invite à :
   1. pivoter la vue (souris/doigt ou bouton) ;
   2. zoomer/dézoomer (molette, doigts ou bouton) ;
   3. dévisser l'ampoule ;
   4. revisser l'ampoule ;
   5. réinitialiser la vue ;
   6. changer l'ambiance.
-- **#09 — Tuto « Scène 3D ».** À la fin du didacticiel, recentrage normal de
-  la vue 3D et affichage de la page tuto qui reprend les commandes vues dans
-  le didacticiel (existe en morceaux dans la page « interface » ; **à créer
-  de façon isolée**). Lorsque le didacticiel s'achève sur le **changement
-  d'ambiance** (geste 6), **1 seconde** s'écoule avant l'ouverture de la
-  page : le nouvel atelier allumé doit être vu. *(Arbitre auteur du
-  24/12/2026 ; « Passer » et la reprise de sauvegarde ouvrent la page sans
-  attendre — aucun spectacle à montrer.)*
-- **#10 — Didacticiel schéma.** À la fermeture du tuto, la scène 3D est
-  toujours plein écran ; le texte du didacticiel s'affiche **au centre de la
-  vue** (et doit s'y maintenir quand le panneau schéma sera déployé). À
-  chaque étape, la commande d'interface concernée est mise en surbrillance ;
-  lorsqu'il s'agit de placer des éléments sur le schéma, **leur empreinte
-  apparaît en trace dorée**. Le didacticiel invite à :
+  Le sixième geste (ou **« Passer »**) enchaîne **directement sur le didacticiel
+  du schéma** (#10) — la bannière lui passe la main, sans fiche intermédiaire
+  ni tempo *(30/12/2026 : l'ancienne fiche #09 et son tempo d'ambiance sont
+  supprimés)*.
+- **#09 — Tuto « Scène 3D » (déplacé le 30/12/2026).** La page tuto qui reprend
+  les commandes vues dans le didacticiel s'acquiert **à la convergence des
+  deux branches** (#07bis), dans la fenêtre d'acquisition avec « Tracer le
+  schéma » (#11) — qu'elle suive le didacticiel vécu ou le choix « Commencer ».
+  C'est depuis cette page qu'on **rejoue** le didacticiel (session autonome,
+  cf. plus bas). *(L'ancienne fiche ouverte à la fin de #08, avec son tempo
+  d'ambiance, est supprimée.)*
+- **#10 — Didacticiel schéma.** Il suit #08 (dans la branche « Me montrer
+  comment jouer ») ; la scène 3D est toujours plein écran, le texte du
+  didacticiel s'affiche **au centre de la vue** (et doit s'y maintenir quand le
+  panneau schéma sera déployé). À chaque étape, la commande d'interface
+  concernée est mise en surbrillance ; lorsqu'il s'agit de placer des éléments
+  sur le schéma, **leur empreinte apparaît en trace dorée**. Le didacticiel
+  invite à :
   1. déployer le panneau de tracé du schéma *(jusque-là rangé hors écran,
      **sans un pixel qui dépasse** ; à l'entrée de #10 le panneau revient,
      visible, **replié contre le bord**, et se déplie par son bouton de repli —
@@ -198,12 +239,20 @@ sauver l'élève seul.
   du plan) : l'attention est sur le schéma, le texte peut donc rester sur la
   zone 3D même quand le panneau de tracé est déployé *(décision du
   22/12/2026)*.
-- **#11 — Tuto « Schéma ».** À la fin du didacticiel, affichage de la page
-  tuto qui reprend les commandes du schéma (existe en morceaux dans la page
-  « interface » ; **à créer de façon isolée**).
-- **#12 — Réussite « Didacticiel terminé ».** À la fermeture de la page de
-  tuto, animation de réussite **« Didacticiel terminé »** (**récompense à
-  créer**).
+- **#11 — Tuto « Schéma » (déplacé le 30/12/2026).** La page tuto qui reprend
+  les commandes du schéma s'acquiert, comme « Scène 3D » (#09), **à la
+  convergence des deux branches** (#07bis), dans la même fenêtre
+  d'acquisition ; c'est depuis cette page qu'on rejoue le drill (session
+  autonome). Le treizième geste (« Tout effacer ») ou **« Passer »** y mènent
+  directement — plus de fiche isolée ni de tempo.
+- **#12 — Réussites « Aux commandes ! » et « Bon coup de crayon ! ».** *(30/12/2026 :
+  l'ancienne récompense unique « Didacticiel terminé » est devenue **deux
+  badges** — un par didacticiel.)* Chacun ne se décerne que **par le geste**
+  (fin de séquence menée jusqu'au bout, « Passer » ne décerne rien) et sa carte
+  se présente **à l'invitation dorée** (#13), tenue muette pendant le script :
+  « Aux commandes ! » pour la scène 3D, « Bon coup de crayon ! » pour le
+  schéma. Hors script, les mêmes badges se décernent à la fermeture d'une
+  session rejouée (cf. plus bas).
 - **#13 — Terminer le niveau 1.** Invitation à terminer le niveau ; le schéma
   à réaliser est tracé **en trace dorée** sur le plan : pile horizontale,
   ampoule 2 rangs sous la pile, deux fils verticaux d'une longueur de 2
@@ -276,6 +325,12 @@ fin **rend le jeu exactement où il en était** : niveau, brouillon de l1
 du script.
 
 ### 4.1 Inventaire : ce qui existe, ce qui manque
+
+> *Cadrage du 22/12/2026 — **historique** : tout est désormais codé, et les
+> briques ont évolué avec la réorganisation du 30/12/2026 (poses sur la
+> planche, choix #07bis, acquisition #09/#11, badges #12 doublés). La liste
+> ci-dessous garde ses `#NN` et son esprit d'inventaire ; pour l'état réel,
+> voir § 4 et la puce « Script d'ouverture » de `AGENTS.md`.*
 
 | Étape | Brique | Statut |
 |---|---|---|

@@ -3709,6 +3709,26 @@ html[data-fire] #board {
   min-width: 150px;
 }
 
+/* Rangée des deux portes du choix (« Commencer » / « Me montrer comment jouer ») :
+   côte à côte, l'action principale à gauche ; elles se replient l'une sous l'autre
+   quand la carte est trop étroite. La rangée ne laisse aucun espace superflu quand
+   aucune porte n'y est visible (cartes de découverte). */
+.vitrine-choices {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.vitrine-choices:not(:has(button:not([hidden]))) {
+  display: none;
+}
+
+.vitrine-choices button {
+  min-width: 150px;
+}
+
 /* --- Poignée d'ajustement du panneau de dessin ------------------------------
    Le bord libre du panneau (bord du haut en empilé, bord gauche en colonnes)
    se saisit à la souris, au doigt ou au clavier. La taille est bornée et

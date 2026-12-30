@@ -140,15 +140,15 @@ const bump = async (id, keep = false) => {
 
 // ————— 1. Script d'ouverture : le filet reste coit (rang 1) —————
 console.log('— mutisme du filet pendant le script d’ouverture —')
-await seed({ ...SEED_DONE, opening: 'vitrine-pile', level: 0 })
+await seed({ ...SEED_DONE, opening: 'pose-pile', level: 0 })
+// Les pièces se posent une à une sur la planche (beats animés), chacune
+// commentée par une carte superposée à la vue 3D ; le filet ne montre rien.
 await page.waitForSelector('#vitrine:not([hidden])', { timeout: 30000 })
 await page.evaluate(() => document.getElementById('vitrine-continue')?.click())
-await page.waitForFunction(() => window.__opening() !== 'vitrine-pile', null, { timeout: 5000 })
-// Nouvel ordre (25/12/2026) : la 2ᵉ trouvaille suit la 1ʳᵉ sans page lue —
-// on ferme aussi la vitrine de l'ampoule ; le montage qui suit ne montre
-// encore rien au filet (aucune fenêtre avant la fanfare).
-await page.waitForSelector('#vitrine:not([hidden])', { timeout: 5000 })
+await page.waitForFunction(() => window.__opening() === 'pose-ampoule', null, { timeout: 5000 })
+await page.waitForSelector('#vitrine:not([hidden])', { timeout: 30000 })
 await page.evaluate(() => document.getElementById('vitrine-continue')?.click())
+await page.waitForFunction(() => window.__opening() === 'pose-fils', null, { timeout: 5000 })
 await page.waitForTimeout(300)
 // 50 s d'inactivité remontées à l'horloge : ni halo, ni toast de veille.
 await tick()

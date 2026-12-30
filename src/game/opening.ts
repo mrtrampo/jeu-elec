@@ -1,28 +1,20 @@
 /**
- * Script d'ouverture du jeu (étapes #00-#07 du scénario auteur,
- * docs/prise-en-main.md § 4) — machine à étapes **pure**, testable sans DOM,
- * alimentée par les fermetures réelles du joueur. Chaque étape ne démarre
- * qu'à la fermeture de la précédente : l'élève ne voit jamais deux pédagogies
- * en même temps.
+ * Script d'ouverture du jeu (prise en main progressive, docs/prise-en-main.md
+ * § 4) — machine à étapes **pure**, testable sans DOM, alimentée par les
+ * fermetures réelles du joueur et par les deux choix qu'il fait. Chaque étape
+ * ne démarre qu'à la fermeture (ou au choix) de la précédente : l'élève ne voit
+ * jamais deux pédagogies en même temps.
  *
- * Étapes réalisées ici (tronçon B) : #01 vitrine de la pile (dès ½ seconde
- * après l'entrée sur le plateau rangé), #03 vitrine de l'ampoule, #05 montage
- * du premier circuit — les deux trouvailles s'assemblent (planche, pièces,
- * puis fils) —, #06 fanfare « Nouvelles pages de tutoriel » : la liste des
- * trois notions vues, posée en colonne (« La pile », « L'ampoule », « Le
- * circuit électrique ») et lisible dans la fenêtre, #07 cache des fils +
- * tutoriel « But du jeu », #08 didacticiel guidé scène 3D (les six commandes,
- * voir coach.ts) et #09 tutoriel « Scène 3D ». Le didacticiel schéma #10+
- * prolonge `tuto-scene3d` (tronçons D-E).
- *
- * Ordre décidé par l'auteur (arbitre du 25/12/2026) : les DEUX trouvailles
- * d'abord (pile puis ampoule, sans page lue interposée), puis l'assemblage
- * des deux en un circuit (#05), puis la lecture groupée — la fanfare #06
- * annonce les trois pages et la fenêtre les fait parcourir (les anciennes
- * étapes #02/#04/#06, une page chacune, sont fusionnées dans ce moment).
- * Le « But du jeu » n'arrive qu'au moment où le circuit tout câblé se
- * recouvre de son cache — le but (« tracer le schéma de ce que tu as vu »)
- * se pose juste avant de devoir le faire.
+ * Scénario (arbitre auteur du 30/12/2026) : la boîte se découvre **pièce par
+ * pièce**, chaque trouvaille posée sur la planche commentée par une carte
+ * superposée à la vue 3D — « Vous avez trouvé une pile », puis l'ampoule à
+ * côté, puis les fils qui relient les deux en un circuit, puis le couvercle
+ * qui masque le câblage. Vient la fiche « But du jeu » (« Compris »), la
+ * lecture groupée des quatre premières pages du tutoriel, puis un **choix** :
+ * jouer directement (« Commencer ») ou être guidé pas à pas (« Me montrer
+ * comment jouer » — didacticiel scène 3D puis didacticiel du schéma). Les deux
+ * branches convergent vers l'acquisition des pages « Scène 3D » et « Tracer le
+ * schéma », puis l'invitation dorée à finir le niveau.
  *
  * Les niveaux 2-4 (#17-#24, tronçon F) ne sont pas des étapes de la machine :
  * `progress.opening` s'arrête à `done` (réussite du niveau 1). Les vitrines
@@ -36,47 +28,52 @@
 export type OpeningStep =
   /** Sauvegarde antérieure au script ou script terminé pour ce joueur. */
   | 'off'
-  /** #01 — vitrine 3D « Vous avez trouvé une pile » : la première étape. */
-  | 'vitrine-pile'
-  /** #03 — vitrine 3D « Vous avez trouvé une ampoule » : la 2ᵉ trouvaille
-   *  suit la première sans page lue interposée (arbitre du 25/12/2026). */
-  | 'vitrine-ampoule'
-  /** #05 — animation de montage : les deux trouvailles s'assemblent en un
-   *  circuit (planche, pile + ampoule, puis les fils). */
-  | 'montage'
-  /** #06 — fanfare « Nouvelles pages de tutoriel » : la liste en colonne des
-   *  trois notions montrées (cf. `OPENING_TUTO_PAGES`), lisibles dans la
-   *  fenêtre, sur le circuit assemblé et câblé. */
+  /** La planche accueille la pile : pose animée, puis carte « Vous avez trouvé
+   *  une pile ». */
+  | 'pose-pile'
+  /** L'ampoule se pose à côté de la pile (encore visible), puis sa carte. */
+  | 'pose-ampoule'
+  /** Les fils relient les deux pièces en un circuit, puis la carte « …forment
+   *  un circuit ». */
+  | 'pose-fils'
+  /** Le couvercle descend et masque le câblage, puis sa carte. */
+  | 'pose-couvercle'
+  /** Le panneau se déplie avec le but en ombre dorée ; carte « Le but du jeu
+   *  est d'interagir… » fermée par « Compris ». */
+  | 'objectif'
+  /** Lecture groupée des quatre pages « La pile », « L'ampoule », « Le circuit
+   *  électrique », « But du jeu » (cf. `OPENING_TUTO_PAGES`). */
   | 'tuto-pages'
-  /** #07 — le cache recouvre les fils ; page « But du jeu ». */
-  | 'tuto-objectif'
-  /** #08 — didacticiel guidé scène 3D : six gestes vécus (coach.ts). */
+  /** Choix du joueur : « Commencer » ou « Me montrer comment jouer ». */
+  | 'choix'
+  /** Didacticiel guidé scène 3D : six gestes vécus (coach.ts). */
   | 'didac-scene'
-  /** #09 — page « Scène 3D » : les commandes viennent d'être vécues. */
-  | 'tuto-scene3d'
-  /** #10 — didacticiel guidé schéma : treize gestes vécus (coach.ts). */
+  /** Didacticiel guidé schéma : treize gestes vécus (coach.ts). */
   | 'didac-schema'
-  /** #11 — page « Tracer le schéma » : les gestes du plan viennent d'être faits. */
-  | 'tuto-schema'
-  /** #13 — invitation à finir le niveau : le but est tracé en doré sur le plan. */
+  /** Acquisition des pages « Scène 3D » et « Tracer le schéma » — les deux
+   *  branches du choix y convergent ; depuis ces pages on rejoue les
+   *  didacticiels. */
+  | 'acquisition'
+  /** Invitation à finir le niveau : le but est tracé en doré sur le plan. */
   | 'golden'
   /** Script terminé (ne se rejoue pas, même après « Recommencer »). */
   | 'done';
 
-/** Première étape pour toute sauvegarde neuve : la trouvaille avant la page. */
-export const OPENING_FIRST: OpeningStep = 'vitrine-pile';
+/** Première étape pour toute sauvegarde neuve : la planche, puis la pile. */
+export const OPENING_FIRST: OpeningStep = 'pose-pile';
 
 const ALL_STEPS: readonly OpeningStep[] = [
   'off',
-  'vitrine-pile',
-  'vitrine-ampoule',
-  'montage',
+  'pose-pile',
+  'pose-ampoule',
+  'pose-fils',
+  'pose-couvercle',
+  'objectif',
   'tuto-pages',
-  'tuto-objectif',
+  'choix',
   'didac-scene',
-  'tuto-scene3d',
   'didac-schema',
-  'tuto-schema',
+  'acquisition',
   'golden',
   'done',
 ];
@@ -84,36 +81,38 @@ const ALL_STEPS: readonly OpeningStep[] = [
 /**
  * Ordre canonique du script, de la première étape à la dernière (`off` et
  * `done` compris en borne). Sert à l'écran pour savoir si une étape en suit
- * une autre — par exemple à partir de « didac-schema », le panneau de tracé
- * ne se replie plus jamais.
+ * une autre — par exemple à partir de « objectif », le panneau de tracé se
+ * déplie et le but reste posé en doré.
  */
 export const OPENING_PATH: readonly OpeningStep[] = ALL_STEPS;
 
 export type OpeningEvent =
+  /** Le joueur ferme une carte de découverte (« Continuer », ou « Compris »
+   *  pour la fiche du but). */
+  | 'card-closed'
   /** Le joueur ferme la fenêtre du tutoriel (quelle qu'en soit la cause). */
   | 'tutorial-closed'
-  /** Le joueur ferme la vitrine (« Continuer »). */
-  | 'vitrine-closed'
-  /** La carte « Premier circuit » qui lit le circuit né est fermée (« Continuer »). */
-  | 'montage-done'
-  /** Le didacticiel guidé (#08 scène, #10 schéma) est terminé ou passé. */
+  /** Choix « Commencer » : on joue directement. */
+  | 'commencer'
+  /** Choix « Me montrer comment jouer » : on enchaîne les didacticiels. */
+  | 'me-montrer'
+  /** Le didacticiel guidé (scène ou schéma) est terminé ou passé. */
   | 'didac-done';
 
 /** Transitions canoniques : un événement qui ne colle pas à l'étape ne fait rien. */
 const NEXT: Partial<Record<OpeningStep, Partial<Record<OpeningEvent, OpeningStep>>>> = {
-  'vitrine-pile': { 'vitrine-closed': 'vitrine-ampoule' },
-  'vitrine-ampoule': { 'vitrine-closed': 'montage' },
-  montage: { 'montage-done': 'tuto-pages' },
-  // #06 fermée → #07 : le cache descend sur le circuit (les fils de preview
-  // disparaissent) et la fiche « But du jeu » s'ouvre sur le plateau recouvert.
-  'tuto-pages': { 'tutorial-closed': 'tuto-objectif' },
-  'tuto-objectif': { 'tutorial-closed': 'didac-scene' },
-  'didac-scene': { 'didac-done': 'tuto-scene3d' },
-  'tuto-scene3d': { 'tutorial-closed': 'didac-schema' },
-  'didac-schema': { 'didac-done': 'tuto-schema' },
-  'tuto-schema': { 'tutorial-closed': 'golden' },
-  // #13 « golden » n'a pas d'événement : c'est la réussite du niveau qui
-  // clôt le script (main.ts marque `done` à la validation).
+  'pose-pile': { 'card-closed': 'pose-ampoule' },
+  'pose-ampoule': { 'card-closed': 'pose-fils' },
+  'pose-fils': { 'card-closed': 'pose-couvercle' },
+  'pose-couvercle': { 'card-closed': 'objectif' },
+  objectif: { 'card-closed': 'tuto-pages' },
+  'tuto-pages': { 'tutorial-closed': 'choix' },
+  choix: { commencer: 'acquisition', 'me-montrer': 'didac-scene' },
+  'didac-scene': { 'didac-done': 'didac-schema' },
+  'didac-schema': { 'didac-done': 'acquisition' },
+  acquisition: { 'tutorial-closed': 'golden' },
+  // « golden » n'a pas d'événement : c'est la réussite du niveau qui clôt le
+  // script (main.ts marque `done` à la validation).
 };
 
 /** L'étape `step` est-elle à `from` ou après elle dans le scénario ? */
@@ -131,11 +130,18 @@ export function openingActive(step: OpeningStep): boolean {
   return step !== 'off' && step !== 'done';
 }
 
-/** Objet à mettre en vitrine à cette étape (#01/#03), sinon null. */
-export function openingVitrineKind(step: OpeningStep): 'battery' | 'lamp' | null {
-  if (step === 'vitrine-pile') return 'battery';
-  if (step === 'vitrine-ampoule') return 'lamp';
-  return null;
+/**
+ * Le script pose-t-il déjà le but en doré sur le plan ? Vrai de la fiche
+ * « Compris » jusqu'à l'invitation finale — le circuit en ombre dorée accompagne
+ * la lecture du tutoriel, les didacticiels et le jeu du niveau. (Pendant le
+ * didacticiel du schéma, c'est le fantôme de l'étape qui prend le relais ;
+ * main.ts tranche.)
+ */
+export function openingShowsGoal(step: OpeningStep): boolean {
+  return (
+    ALL_STEPS.indexOf(step) >= ALL_STEPS.indexOf('objectif') &&
+    ALL_STEPS.indexOf(step) <= ALL_STEPS.indexOf('golden')
+  );
 }
 
 /**
@@ -163,38 +169,53 @@ export function openingEntryVitrine(levelId: string, owned: ReadonlySet<string>)
 }
 
 /**
- * Les trois notions que la fanfare #06 annonce en colonne et que la fenêtre
- * fait parcourir : « La pile », « L'ampoule », « Le circuit électrique ».
- * La consultation (bouton « Tutoriel ») les retrouve toutes, comme toujours.
+ * Les quatre notions que la fanfare annonce en colonne et que la fenêtre fait
+ * parcourir après la découverte : « La pile », « L'ampoule », « Le circuit
+ * électrique », « But du jeu ». La consultation (bouton « Tutoriel ») les
+ * retrouve toutes, comme toujours.
  */
-export const OPENING_TUTO_PAGES: readonly string[] = ['pile', 'lampe', 'circuit'];
+export const OPENING_TUTO_PAGES: readonly string[] = ['pile', 'lampe', 'circuit', 'objectif'];
 
-/** Page du tutoriel où cette étape ouvre la fenêtre, sinon null
- *  (la fanfare #06 atterrit sur « La pile », première de sa liste). */
-export function openingTutorialPage(step: OpeningStep): string | null {
+/**
+ * Les deux pages acquises quand les branches du choix convergent : « Scène 3D »
+ * et « Tracer le schéma ». Ce sont les pages qui portent le bouton « Rejouer le
+ * didacticiel » — d'où leur acquisition, même pour qui n'a pas joué les
+ * didacticiels (branche « Commencer »).
+ */
+export const OPENING_ACQUISITION_PAGES: readonly string[] = ['scene3d', 'schema'];
+
+/** Les pages du tutoriel où cette étape ouvre la fenêtre (liste, sinon null —
+ *  la fanfare atterrit sur la première de sa liste). */
+export function openingTutorialPages(step: OpeningStep): readonly string[] | null {
   switch (step) {
-    case 'tuto-objectif':
-      return 'objectif';
     case 'tuto-pages':
-      return OPENING_TUTO_PAGES[0]!;
-    case 'tuto-scene3d':
-      return 'scene3d';
-    case 'tuto-schema':
-      return 'schema';
+      return OPENING_TUTO_PAGES;
+    case 'acquisition':
+      return OPENING_ACQUISITION_PAGES;
     default:
       return null;
   }
 }
 
 /**
- * Réorganisation du 25/12/2026 : les trois pages de tête (#02 « La pile »,
- * #04 « L'ampoule », #06 « Circuit électrique ») sont fondues dans la
- * fanfare #06 et les vitrines se suivent. Une sauvegarde arrêtée sur une
- * étape disparue reprend à sa voisine neuve (jamais un retour en arrière).
+ * Réorganisations successives : chaque table a fusionné ou renommé des étapes.
+ * Une sauvegarde arrêtée sur une étape disparue reprend à sa voisine neuve
+ * (jamais un retour en arrière), en **un seul saut** — la table n'est pas
+ * idempotente, ses clés sont d'anciennes valeurs que le chargement ne peut
+ * plus rencontrer une fois migrées.
  */
 const MOVED_STEPS: Readonly<Record<string, OpeningStep>> = {
-  'tuto-pile': 'vitrine-ampoule',
-  'tuto-ampoule': 'montage',
+  // Scénario du 30/12/2026 : vitrines sur socle → pose sur la planche ; le
+  // montage tout-en-un se débite en beats (la sauvegarde repart des fils).
+  'vitrine-pile': 'pose-pile',
+  'vitrine-ampoule': 'pose-ampoule',
+  montage: 'pose-fils',
+  'tuto-objectif': 'objectif',
+  'tuto-scene3d': 'didac-schema',
+  'tuto-schema': 'acquisition',
+  // Traces de la réorganisation du 25/12/2026 (anciennes → anciennes → nouvelles).
+  'tuto-pile': 'pose-ampoule',
+  'tuto-ampoule': 'pose-fils',
   'tuto-circuit': 'tuto-pages',
 };
 
@@ -209,11 +230,11 @@ export function normalizeOpening(raw: unknown): OpeningStep | undefined {
    Les deux didacticiels guidés — « scène 3D » et « schéma » — sont des
    **sessions** : une séquence de gestes vécue sur la base du niveau 1,
    indépendante des niveaux. On les joue une première fois dans le script
-   d'ouverture, on les rejoue ensuite à volonté depuis leur page du tutoriel
-   (bouton « Rejouer le didacticiel ») : l'état du jeu est suspendu, la
-   machine ci-dessous les pilote, et la fin (ou le saut) de la session rend
-   le jeu à l'endroit exact où il l'avait pris. Ces helpers sont purs ;
-   c'est main.ts qui suspend, restaure et décerne les badges. */
+   d'ouverture (branche « Me montrer comment jouer »), on les rejoue ensuite à
+   volonté depuis leur page du tutoriel (bouton « Rejouer le didacticiel ») :
+   l'état du jeu est suspendu, la machine ci-dessous les pilote, et la fin (ou
+   le saut) de la session rend le jeu à l'endroit exact où il l'avait pris. Ces
+   helpers sont purs ; c'est main.ts qui suspend, restaure et décerne les badges. */
 
 /** Quel didacticiel autonome pilote une étape du script (null hors session). */
 export function sessionKindForStep(step: OpeningStep): 'scene' | 'schema' | null {

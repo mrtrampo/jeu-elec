@@ -1,11 +1,11 @@
-// Contrôle E2E du didacticiel schéma #10–#13 du script d'ouverture
+// Contrôle E2E du drill schéma #10 et de la fin du script d'ouverture
 // (docs/prise-en-main.md § 4, tronçon D). Posée directement à l'entrée de
 // #10 (didac-schema), la suite joue les treize gestes réels — bouton de
 // repli, poignée, poses, sélection, déplacement, rotation, fil, gomme, Tout
-// effacer — puis la fiche #11 (« Tracer le schéma ») et l'invitation dorée
-// #13 : la trace dorée montre le but, s'efface au premier coup de crayon,
-// aucune carte du filet ne passe, et c'est la réussite du niveau qui clôt le
-// script (done + modale de résultat).
+// effacer — puis la fenêtre d'acquisition (« La scène 3D », « Tracer le
+// schéma ») et l'invitation dorée (golden) : la trace dorée montre le but,
+// s'efface au premier coup de crayon, aucune carte du filet ne passe, et
+// c'est la réussite du niveau qui clôt le script (done + modale de résultat).
 // Présuppose le serveur de dev : npx vite --port 5199.
 const { chromium } = await import(
   process.env.PLAYWRIGHT_CORE_URL ??
@@ -179,16 +179,16 @@ for (const [gx, gy] of [[4, 3], [3, 3], [5, 3], [2, 3], [3, 2], [4, 2], [5, 2]])
 }
 ok(wireErased, 'étape 12 : un fil gommé');
 
-// --- étape 13 : « Tout effacer » clôt le didacticiel → fiche #11 --------------
+// --- étape 13 : « Tout effacer » clôt le drill → fenêtre d'acquisition ----------
 await clickTool('tools-edit', 'Tout effacer');
-await page.waitForFunction(() => window.__opening() === 'tuto-schema', null, { timeout: 8000 });
-ok(true, 'étape 13 : « Tout effacer » achève le parcours → fiche #11');
+await page.waitForFunction(() => window.__opening() === 'acquisition', null, { timeout: 8000 });
+ok(true, 'étape 13 : « Tout effacer » achève le drill → acquisition des pages');
 const notion = await page.evaluate(() => document.querySelector('#tutorial-modal h3')?.textContent ?? '');
-ok(notion.includes('schéma'), `fiche #11 ouverte (${notion})`);
-ok(!(await panelTucked()), 'le panneau reste déployé derrière la fiche');
+ok(notion.includes('scène 3D'), `fenêtre d'acquisition ouverte (${notion})`);
+ok(!(await panelTucked()), 'le panneau reste à l’écran derrière la fenêtre');
 await page.click('#tutorial-close');
 await page.waitForFunction(() => window.__opening() === 'golden', null, { timeout: 8000 });
-ok(true, 'fermeture de la fiche → invitation dorée #13 (golden)');
+ok(true, 'fermeture de la fenêtre → invitation dorée #13 (golden)');
 // Le boîtier doit être resté en scène tout du long : à #13, c'est lui qu'on trace.
 const trayOn = await page.evaluate(() => !!window.__scene?.children.find((o) => o.name === 'tray')?.visible);
 ok(trayOn, '#13 : le circuit monté est toujours en scène sous l’invitation dorée');

@@ -1,7 +1,9 @@
 // Fumée du chemin « réussite pendant le script » : le joueur finit le script
 // enValidant le niveau 1 (runCheck → done avec panelReturn:false → célébration
-// → modale de résultat → niveau suivant). Le panneau doit rester effacé jusque
-// derrière la modale, puis revenir au niveau 2 sans erreur JS.
+// qui range le panneau → modale de résultat → niveau suivant). Le panneau doit
+// rester effacé jusque derrière la modale, puis revenir au niveau 2 sans erreur
+// JS. À l'étape des pages lues, le plan est déjà chez lui (déplié depuis la
+// fiche « But du jeu ») : c'est la célébration qui le range pour la révélation.
 import { homedir } from 'node:os';
 const { chromium } = await import('playwright-core').then((m) => (m.chromium ? m : m.default));
 const EXE = process.env.CHROME_BIN
@@ -20,18 +22,19 @@ await page.waitForFunction(() => typeof window.__opening === 'function', null, {
 await page.evaluate(() => localStorage.clear());
 await page.reload({ waitUntil: 'load' });
 await page.waitForFunction(() => typeof window.__opening === 'function', null, { timeout: 20000 });
-// Le joueur ferme les deux vitrines d'affilée → arrive au montage, qu'il
-// laisse se poser (mouvement réduit) → fanfare #06 (les trois pages).
-for (const ev of ['vitrine-closed', 'vitrine-closed', 'montage-done']) {
-  await page.evaluate((e) => window.__openingFeed(e), ev);
+// Le joueur ferme les quatre cartes de pose d'affilée (pile, ampoule, fils,
+// couvercle — beats immédiats en mouvement réduit), puis la fiche « But du jeu »
+// → lecture groupée des quatre pages du tutoriel.
+for (let i = 0; i < 5; i++) {
+  await page.evaluate(() => window.__openingFeed('card-closed'));
 }
-ok((await page.evaluate(() => window.__opening())) === 'tuto-pages', 'script avancé jusqu’à #06 (fenêtre ouverte, étapes actives)');
+ok((await page.evaluate(() => window.__opening())) === 'tuto-pages', 'script avancé jusqu’à la lecture des pages (fenêtre ouverte, étapes actives)');
 // Il ne ferme PAS la fenêtre : il trace et valide le bon schéma par-dessus.
 const sol = await page.evaluate(async () => (await fetch('/tests/fixtures/wire-targets.json').then((r) => r.json()))['l1'].solution);
 await page.evaluate((b) => window.__setBoard(b), sol);
 await page.waitForFunction(() => document.getElementById('result-modal').classList.contains('open'), null, { timeout: 10000 });
 ok((await page.evaluate(() => window.__opening())) === 'done', 'réussite pendant le script → done');
-ok(await page.evaluate(() => document.getElementById('schema-panel').classList.contains('tucked')), 'panneau resté effacé sous la modale de résultat');
+ok(await page.evaluate(() => document.getElementById('schema-panel').classList.contains('tucked')), 'panneau rangé par la célébration, resté effacé sous la modale de résultat');
 ok(await page.evaluate(() => !document.getElementById('hint-btn').hidden), 'indices rendus dès done');
 // La réussite clot le script : l'écran des primes appartient au jeu normal
 // (spéc. #15 — « aucune carte pendant le script » ne survit pas au done).

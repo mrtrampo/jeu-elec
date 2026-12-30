@@ -58,9 +58,10 @@ node scripts/e2e/e2e-album.mjs
 | `e2e-accompaniment.mjs` | filet d'accompagnement § 3 (carte conseil en boucle, fil fantôme, fiche depuis le conseil) — seede `opening:'done'` + `help` tenu pour que seul § 3 se manifeste |
 | `e2e-filet.mjs` | filet § 5 (veille muette halo 20 s/toast 45 s, fenêtre « bloqué » à la 3ᵉ occurrence sans jamais cliquer à la place du joueur, opt-out, visite guidée sur impasse, mutisme au script) — horloges remontées via `__filetRewind`, plans « qui butent » construits depuis `tests/fixtures/wire-targets.json` |
 | `e2e-normal.mjs` | parcours normal du niveau 1 hors script (outils, gomme, validation) |
-| `e2e-opening.mjs` | script d'ouverture #00–#09 (machine, vitrines, didacticiel #08 joué, indices, sauvegarde ancienne) |
-| `e2e-didac.mjs` | didacticiel guidé scène 3D #08 + fiche « Scène 3D » #09 (zone panneau, passe + ligne d'objectif) |
-| `e2e-didac-schema.mjs` | didacticiel du schéma #10 (13 gestes) + carte #12 servie à l'invitation dorée #13 |
+| `e2e-opening.mjs` | script d'ouverture (machine, poses sur la planche + cartes superposées, fiche « But du jeu », choix, les deux branches convergent, sauvegardes anciennes et migrations) |
+| `e2e-didac.mjs` | didacticiel guidé scène 3D #08 (bannière au centre, six gestes, passe + ligne d'objectif) |
+| `e2e-didac-schema.mjs` | didacticiel du schéma #10 (13 gestes) + acquisition + invitation dorée (badges servis, trace, `done` à la réussite) |
+| `e2e-splash.mjs` | fanfare « Nouvelle page de tutoriel » : annonce et attend le joueur, « Voir »/« Fermer », garde `isTrusted` |
 | `e2e-result-didac.mjs` | didacticiel de la fenêtre de résultat #16 (6 gestes + variante « Passer ») |
 | `e2e-reveal-modal.mjs` | révélation de fin de niveau : les dérivations se tracent ensemble et la modale ne se pose qu'une fois le dernier trait fini (repère : l'heure de l'ancien bug, 2,3 s) |
 | `e2e-replay-session.mjs` | sessions « Rejouer le didacticiel » depuis les pages scène 3D/schéma : bouton sur les deux pages pilotes seulement, suspension du jeu (niveau, étape, brouillon l1, plan absent en scène), session persistée au rechargement, rendu à l'identique à la fin |

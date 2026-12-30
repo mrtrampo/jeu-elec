@@ -82,6 +82,17 @@ const noteVisible = (page) =>
 // --- 1) L'outil Fil est dans la réserve -------------------------------------
 {
   const page = await newPage(1280, 800);
+  // La suite teste la réserve hors script d'ouverture (qui verrouille le plan
+  // tant que la boîte se découvre) : sauvegarde « née avant le script », la
+  // convention des autres suites E2E (cf. e2e-panel, e2e-prize).
+  await page.evaluate(() => {
+    const p = JSON.parse(localStorage.getItem('jeu-elec.v1') ?? '{}');
+    p.opening = 'off';
+    p.coach = true;
+    localStorage.setItem('jeu-elec.v1', JSON.stringify(p));
+  });
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForFunction(() => typeof window.__board === 'object', null, { timeout: 20000 });
   const pal = await page.evaluate(() => {
     const btns = [...document.querySelectorAll('#tools-palette .tool-btn')];
     const wire = btns.find((b) => b.textContent.includes('Fil'));

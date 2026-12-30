@@ -298,14 +298,14 @@ const setViewport = async (page, w, h) => {
         solved: [],
         schemas: {},
         migratedIds: true,
-        opening: 'vitrine-pile',
+        opening: 'pose-pile',
         coach: true,
         ui: {},
       }),
     );
   });
   await page.reload({ waitUntil: 'load' });
-  await page.waitForFunction(() => window.__opening?.() === 'vitrine-pile', null, { timeout: 20000 });
+  await page.waitForFunction(() => window.__opening?.() === 'pose-pile', null, { timeout: 20000 });
   await page.waitForTimeout(400);
   const t = await page.evaluate(() => {
     const r = document.getElementById('scene-tools').getBoundingClientRect();

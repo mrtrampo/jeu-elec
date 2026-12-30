@@ -165,6 +165,11 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   (`openTutorial(pageId?, intro)`, `src/main.ts`) : **découverte** (auto-ouverture
   au premier passage sur un niveau pourvoyeur — **seule la page neuve est
   accessible** (chips cadenas, « Précédent » grisé, bouton de droite « Fermer ») ;
+  quand plusieurs notions sont gagnées d'un coup (fanfare #06, acquisition), la
+  fenêtre les parcourt **toutes, dans l'ordre pédagogique de la liste**
+  (`tutorialIntroPages`, ex. pile → lampe → circuit → objectif) et non dans
+  l'ordre de la bibliothèque (« Le but du jeu » l'ouvre mais clôt la
+  découverte) ;
   son acquisition est **annoncée par un écran de fanfare** « Nouvelle page de
   tutoriel » (`playTutorialSplash`, posé sur la page déjà rendue, hors
   `prefers-reduced-motion`) — la fanfare **attend le joueur** (aucune
@@ -247,121 +252,96 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   exactement à sa valeur d'avant. Hooks dev E2E : `__tutorialSession`,
   `__startSession`, `__endSession` ; suite `e2e-replay-session.mjs`.
 - **Script d'ouverture** (`src/game/opening.ts`, machine pure ; spec canonique :
-  `docs/prise-en-main.md` § 4) : avant le premier circuit, l1 se découvre —
-  plateau rangé (#00), vitrines 3D « objet trouvé » (#01/#03, socle
-  de laiton au centre, `showOpeningVitrine`, seul sujet du cadrage ; la vitrine
-  de la pile **ouvre** le script, ½ s après le plateau rangé — arbitre auteur
-  du 23/12/2026, la trouvaille avant la page lue ; les **deux vitrines se
-  suivent sans page lue interposée** — arbitre du 25/12/2026 ; la carte porte
-  une promesse dorée, « Elle va servir dans un instant » (#01) et « Elle va
-  servir avec la pile » (#03)), montage du
-  premier circuit **avec ses fils** (#05, les deux trouvailles s'assemblent,
-  `playMontage(MONTAGE_MS, links)` :
-  planche, pièces, puis tracé des fils dans le dernier tiers), **tenu 1 s de
-  plan fixe** (`MONTAGE_TEMPO_MS`), puis la carte **« Premier circuit »** au
-  style vitrine (`showVitrineCard('circuit')`, titre = « Une pile et une
-  ampoule reliées par des fils électriques forment un circuit électrique »)
-  que **« Continuer »** ferme — ce clic envoie `montage-done` et ouvre la
-  **fanfare #06** — les anciennes
-  pages #02/#04/#06 sont fondues dans ce moment : `playTutorialSplash` en
-  variante **multi-pages** (liste en colonne des trois notions, étape
-  `tuto-pages`) et `openTutorial(page, true, OPENING_TUTO_PAGES)` fait
-  parcourir les trois pages (`pile`, `lampe`, `circuit`) dans la fenêtre,
-  toutes trois poussées à `progress.tutorial` dès l'ouverture
-  (`tutorialIntroPages` tient le cadenas en dehors du trio) ; à la fermeture
-  de celle-ci, **cache** qui recouvre le circuit et dérobe les fils de
-  preview (`closeOpeningWires`, `CACHE_MS`), **posé + 1 s de silence**
-  (`CACHE_TEMPO_MS`) avant que la fiche « But du jeu » (#07) se débloque —
-  arbitre auteur du 23/12/2026 : le but se pose au moment où le spectacle du
-  câblage se referme ; tempos du 24/12/2026 : un spectacle se regarde,
-  aucune fenêtre ne doit l'écraser ; les deux tempos sont des
-  `openingTempo()` gardées (l'étape et le niveau sont revalidés à l'échéance,
-  un changement d'étape ou de niveau éteint le tempo), didacticiel
-  guidé scène 3D (#08, `didac-scene`, les six commandes vécues — le circuit
-  monté reste visible de #05 à #13 — flag `circuitMounted = openingAtOrAfter(step,
-'montage')` : la boîte fermée est l'objet à tracer, elle ne se dérobe jamais
-avant `done` ; achevé **par le
-  geste** de l'ambiance, la fiche #09 attend 1 s avant de s'ouvrir — le
-  nouvel atelier allumé doit être vu : `AMBIANCE_TEMPO_MS`, drapeau
-  `ambianceJustShown` posé par `coachFeed` et consommé par
-  `applyOpeningStage` ; « Passer » et la reprise de sauvegarde ouvrent la
-  page sans attendre), **didacticiel du
-  schéma** (#10, `didac-schema` : 13 gestes réels sur le plan — déplier le
-  panneau, poignée, poser pile et lampe, sélectionner puis déplacer, tourner,
-  tracer un fil, gommer l'ampoule puis un fil, « Tout effacer »), fiche
-  « Tracer le schéma » (#11, `tuto-schema`) et **invitation dorée** (#13,
-  `golden` : trace `GoldTrace` du circuit-but **en fantôme pointillé
-  gris doré foncé** (`--gold-ghost` #5c5339, à peine plus clair que le fond
-  du plan — une empreinte à reproduire, jamais un dessin posé : symboles
-  **et** fils au même vocabulaire, avec léger halo chaud et marche lente des
-  pointillés (`gold-ghost-march`, 4 s ; écrasée par le reduced-motion
-  global) ; la règle `.gold-trace-wire` prend le pas
-  sur `.suggested-wire` (même élément, règle postérieure), la pastille dorée
-  animée ne restant qu'au fil jumeau du filet/conseil ; verrouillé par
-  assertions E2E dans `e2e-didac-schema.mjs`), effacée au premier trait du
-  joueur), récompense **#12** (« Didacticiel terminé », voir
-  la puce des accomplissements) et **didacticiel de la fenêtre de résultat**
-  (#16, `resultCoachSteps` : six gestes — couvercle de la photo, bascule
-  scène ↔ schéma, pointe des cartes « Nouveau ! », pointe des cartes restantes,
-  fermeture au clic extérieur, « Niveau suivant »). #16 démarre dans
-  `showResultModal` quand `runCheck` vient de clore le script (flag de session
-  `openingJustDone`, purgé au `setLevel`) ; la bannière se perche au-dessus de
-  la modale (`coach--over-modal`, z-50, sous les cartes z-60). Quand la cible
-  d'une étape n'existe pas à l'écran (aucune carte « restant à obtenir » —
-  toutes nouvelles à la première réussite propre —, photo absente…), l'écran
-  fabrique le geste après 1,6 s (`CoachStep.nudge`, `armNudge`) : une vitrine
-  ne retient jamais le joueur en otage. « Passer » y laisse la ligne
-  d'objectif jusqu'au départ. L'étape vit
-  `progress.opening` (`off` pour une sauvegarde née avant le script, `done`
-  uniquement à la réussite de l1 — `golden` n'a pas d'événement, `runCheck`
-  clôt le script) ; chaque étape démarre **à la
-  fermeture de la précédente** (`openingFeed('tutorial-closed' |
-  'vitrine-closed' | 'montage-done' | 'didac-done')`, les événements mal placés
-  sont ignorés — testés). Pendant le script : calque `#vitrine` (z-index 25, le
-  plan de schéma laisse orbiter), panneau de tracé **`tucked`** (même mécanisme
-  que la célébration, desktop compris ; retour en glisse au `done`, sauf si la
-  modale de résultat reprend — `applyOpeningStage({ panelReturn: false })` dans
-  `runCheck`), bouton Indices masqué (#13), aucune carte de récompense
-  (`schedulePrizeFlush` muet), **filet § 5 muet** (`setCheckState` force
-  `silent` tant qu'`openingRunning()`, la pastille d'état reste véridique),
-  ancien coach neutralisé (`progress.coach = true`). À `didac-schema`, le
-  panneau ne se range plus hors écran : la règle « **non rangé + replié** » est
-  tenue à **chaque** `applyOpeningStage` (une consigne ne pointe jamais un
-  élément sorti de l'écran, quelle que soit la route qui l'y avait mis), le pli
-  d'office ne se décidant qu'une fois par chargement (drapeau
-  `didacSchemaPrimed`) pour ne pas remettre dans son pli le joueur qui l'a déjà
-  déplié. Le repli prend la forme du bord : bande verticale à droite en paysage,
-  ligne en bas en portrait — et l'étape 1 du didacticiel pointe son **bouton
-  de repli** `#schema-toggle` — le même qu'en jeu normal (la vieille languette
-  flottante `#panel-deploy`, qui ressemblait à du texte cliquable, a été
-  supprimée). Le clic sur ce bouton envoie `coachFeed({ kind: 'panel' })`
-  (écouteur branché après `wireCollapse`, donc le flash de validation termine
-  la séquence, et la ligne d'objectif d'un « Passer » se range au même
-  geste — écouteur non conditionné) ; **garde** : `coachResolveTarget` ne
-  déplie jamais un panneau replié quand la cible est `#schema-toggle`
-  lui-même, sinon l'étape se volerait son propre geste — mais il **ramène
-  toujours un panneau rangé hors écran** (`remove('tucked')` sans toucher au
-  pli), faute de quoi l'étape 1 demanderait un clic sur une porte invisible.
-  Les E2E mesurent ces deux
-  vérités (« pas un pixel du panneau » avant #10, « chevron à l'écran **et sous
-  le pointeur** » à #10, repli venu de la sauvegarde compris) : `isVisible` ne
-  voyait pas la lamelle, un panneau rangé hors écran garde des rectangles
-  non nuls. Dès `tuto-schema` le
-  panneau est déplié
-  d'office. À #08 la bannière s'épingle dans la **zone réservée du panneau**
-  (desktop +
-  colonnes seulement, `panelDockRect` : rect du panneau `tucked` dont on annule
-  le `translateX(115%)` — `#schema-panel` est fixe et frère de `#scene`,
-  jamais d'`offsetParent` ici) et la 3D se cadre « panneau déployé »
-  (`coachReservesPanel`) ; à #10 la consigne du didacticiel se centre sur la
-  vue 3D (`coach--view-center`, arbitrage auteur 2026-12-22). Les E2E qui
-  mesurent primes et poignée au niveau 1
-  seedent `opening: 'off', coach: true` (sauvegarde née avant le script :
-  aucune vitrine d'entrée, l'ancien parcours en cartes reste). Hooks dev E2E :
-  `__opening`,
-  `__openingFeed`, `__openingWires` (fils de preview en place) ; suites
-  `e2e-opening.mjs`, `e2e-didac.mjs`, `e2e-didac-schema.mjs` +
-  `e2e-opening-success.mjs`.
+  `docs/prise-en-main.md` § 4, réorganisé le 30/12/2026 — découverte
+  progressive) : avant le premier circuit, l1 se découvre **pièce par pièce sur
+  la planche** — plus de vitrine sur socle ni de montage tout-en-un : chaque
+  beat 3D (`scene.openingBeat`, **idempotent** — une reprise de sauvegarde ne
+  rejoue que le manque) pose la pièce, puis une carte **superposée à la vue 3D**
+  (`showVitrineCard`, calque `#vitrine`, tables `POSE_CARDS`/`VITRINE_TEXTS`)
+  commente la trouvaille — la scène reste orbitable, **aucun vide ni socle**
+  (`setOpeningVoid(false)` + `showOpeningVitrine(null)` ; le vide et le socle
+  sont réservés aux vitrines d'entrée #17/#22). Étapes : `off` → `pose-pile` →
+  `pose-ampoule` → `pose-fils` → `pose-couvercle` → `objectif` → `tuto-pages` →
+  `choix` → branche A `commencer` → `acquisition` / branche B `me-montrer` →
+  `didac-scene` → `didac-schema` → `acquisition` → `golden` → `done`
+  (`OPENING_FIRST = 'pose-pile'` : une sauvegarde neuve démarre directement à
+  la pile). Textes exacts : pile « Vous avez trouvé une pile » (note « Elle va
+  servir dans un instant »), ampoule « Vous avez trouvé une ampoule » (note «
+  Elle va servir avec la pile »), fils kicker « Premier circuit » « Les deux
+  sont reliées par des fils pour former un circuit », couvercle « Dans chaque
+  niveau, le câblage est masqué par un couvercle ». `objectif` n'a **pas de beat
+  3D** : la carte (kicker « Objectif », bouton « Compris », indication masquée)
+  se pose pendant que le plan se déplie derrière avec le but en ombre dorée
+  (`openingShowsGoal` vrai de `objectif` à `golden`). À `tuto-pages`, la fanfare
+  `playTutorialSplash` (seulement s'il y a des pages inédites, et hors
+  `prefers-reduced-motion`) annonce **quatre** notions et
+  `openTutorial(page, true, OPENING_TUTO_PAGES)` (`pile`, `lampe`, `circuit`,
+  `objectif`) les fait parcourir — les quatre sont poussées à
+  `progress.tutorial` **dès l'ouverture**, les autres pages restant au cadenas
+  pendant la découverte ; « Voir » = clic sur la carte, sur le fond, Entrée ou
+  Espace ; « Fermer » ou Échap éteint la fenêtre ; seul `closeTutorial` émet
+  `tutorial-closed` → `choix`. À `choix`, `showChoiceCard` offre **deux portes,
+  aucune autre sortie** (ni Échap ni clic dehors ; focus sur « Commencer ») :
+  « Commencer » (`commencer`) va directement à `acquisition`, « Me montrer
+  comment jouer » (`me-montrer`) enchaîne les deux didacticiels guidés —
+  `didac-scene` (six gestes, `sceneCoachSteps`) puis `didac-schema` (treize
+  gestes sur le plan, `schemaCoachSteps`) ; hors session, le panneau est replié
+  **mais pas rangé** et la bannière reprend sa place **centrale**
+  (`applyCoachLayout` n'épingle la bannière scène dans la zone panneau que si le
+  panneau y est `tucked` — cas de la session « scène 3D » rejouée) ; à
+  `didac-schema` la consigne se centre sur la vue 3D (`coach--view-center`,
+  arbitrage auteur 2026-12-22). « Passer » = `coach.skip()` +
+  `openingFeed('didac-done')`, en laissant la ligne d'objectif jusqu'au geste
+  attendu. Achever **par le geste** (`coach.done` dans `coachFeed`, jamais après
+  « Passer ») décerne le badge de la séquence (`didacSceneDone`/`didacSchemaDone`,
+  carte tenue muette par `checkAchievements({}, 'hold')`) et enchaîne la
+  machine. À `acquisition`, les deux branches convergent :
+  `openTutorial('scene3d', true, OPENING_ACQUISITION_PAGES)` (`scene3d`,
+  `schema` — les pages qui portent « Rejouer le didacticiel »),
+  `tutorial-closed` → `golden`. À `golden` : `board.showGoldTrace(GOLD_GOAL)`
+  (fantôme pointillé doré `--gold-ghost` #5c5339, marche lente
+  `gold-ghost-march` ; la règle `.gold-trace-wire` prend le pas sur
+  `.suggested-wire`, verrouillé par assertions E2E dans
+  `e2e-didac-schema.mjs`) + ligne d'objectif « À toi de finir le niveau :
+  reproduis le schéma en pointillés dorés, puis vérifie. » + **flush forcé** des
+  cartes tenues (`goldenCardFlushed`, `schedulePrizeFlush(600, true)`).
+  `golden` n'a **aucun événement** : c'est la réussite de l1 qui clôt le script
+  (`progress.opening = 'done'`, drapeau `openingJustDone` → didacticiel de la
+  fenêtre de résultat #16, `resultCoachSteps`, voir la puce résultat) ; chaque
+  étape démarre **à la fermeture de la précédente** (`openingFeed('card-closed' |
+  'tutorial-closed' | 'commencer' | 'me-montrer' | 'didac-done')`, les
+  événements mal placés sont ignorés — testés). Panneau par étape
+  (`applyOpeningStage`, idempotent) : poses = `tucked` ; `didac-schema` =
+  dé-rangé + replié **une fois par chargement** (`didacSchemaPrimed` — le
+  joueur qui l'a déjà déplié ne se le fait pas remettre) ; `didac-scene` hors
+  session = dé-rangé + replié, en session = `tucked` (session scène =
+  `panel-hidden`) ; de `objectif` à `golden` (`openingAtOrAfter`) = dé-rangé
+  + déplié ; reprise de main = retour en glisse (`panelReturn`, sauf si la
+  modale de résultat a repris la main — `runCheck` passe `panelReturn: false`).
+  Le plan est verrouillé tant que la boîte se découvre
+  (`board.setLocked(!tutorialSession && active && step !== 'didac-schema' &&
+  step !== 'golden')`), bouton Indices masqué (#13, `hintBtn.hidden = active`).
+  L'entrée en scène du drill `didac-schema` est le **bouton de repli** du
+  panneau `#schema-toggle` (le même qu'en jeu normal ; la languette flottante
+  `#panel-deploy` a été supprimée) : le clic envoie `coachFeed({ kind: 'panel' })`
+  (écouteur branché après `wireCollapse`) ; **garde** : `coachResolveTarget` ne
+  déplie jamais un panneau replié quand la cible est `#schema-toggle` lui-même,
+  mais ramène toujours un panneau rangé hors écran (`remove('tucked')`), faute
+  de quoi l'étape 1 demanderait un clic sur une porte invisible. Pendant le
+  script (`openingRunning()` = active && niveau l1) : filet § 5 muet (`filetTick`
+  sort, `setCheckState` force `silent`, la pastille d'état reste véridique),
+  cartes de récompense muettes (`schedulePrizeFlush` sort sans `force`), ancien
+  coach neutralisé (`progress.coach = true`). Migration : `MOVED_STEPS`
+  (**non idempotente**, appliquée une seule fois au chargement via
+  `normalizeOpening`) reprend une sauvegarde arrêtée sur une étape disparue à sa
+  voisine neuve (ex. `vitrine-pile`→`pose-pile`, `montage`→`pose-fils`,
+  `tuto-objectif`→`objectif`, `tuto-scene3d`→`didac-schema`,
+  `tuto-schema`→`acquisition`). Les E2E qui mesurent primes et poignée au
+  niveau 1 seedent `opening: 'off', coach: true` (sauvegarde née avant le
+  script : l'ancien parcours en cartes reste). Hooks dev E2E : `__opening`,
+  `__openingFeed`, `__openingWires` (fils de preview en place), `__setBoard`
+  (`runCheck` direct, contourne le verrou) ; suites `e2e-opening.mjs`,
+  `e2e-didac.mjs`, `e2e-didac-schema.mjs` + `e2e-opening-success.mjs`.
   **Vitrines d'entrée #17/#22** (arbitre § 4.3-④) : la 2ᵉ douille (l2) et le
   1ᵉʳ interrupteur (l4) se présentent comme les trouvailles #01/#03 — plateau
   rangé, objet sur son socle — **seulement pour les sauvegardes `done`** ;
@@ -441,7 +421,8 @@ avant `done` ; achevé **par le
   `schedulePrizeFlush(800)` dans `showResultModal`, fin de chargement
   `schedulePrizeFlush(1100)` en fin de `setLevel`) et par la moisson de
   collection ; le second paramètre `force` de `schedulePrizeFlush` est
-  l'exception du script — la carte #12 se présente à l'invitation dorée alors
+  l'exception du script — les cartes tenues muettes (les badges didac gagnés
+  par le geste pendant le script) se présentent à l'invitation dorée, alors
   que la file y est d'ordinaire muette (one-shot `goldenCardFlushed`).
   `resetPrizes()` en début de `setLevel` purge la file (la 1ʳᵉ carte
   d'un niveau quitté ne suit pas ; `stopCelebration` ne touche pas à la file).
@@ -450,13 +431,14 @@ avant `done` ; achevé **par le
 - Les **accomplissements** (`src/game/achievements.ts`, logique pure) sont un
   catalogue figé de défis (paliers de rang, complétudes d'album/tutoriel,
   nids de fils, « 666 », **défis d'usure** cumulés, « Malin » = réussir un
-  niveau où l'on a demandé de l'aide, « Didacticiel terminé » = le drill #10
-  joué jusqu'à son dernier geste — `AchievementContext.didacFinished`, posé
-  par `coachFeed` sur l'achèvement **par le geste** de la séquence schéma du
-  script, jamais après « Passer » ; sa carte tenue par le script est servie à
-  l'entrée de `golden`) ; clés stables persistées
-  dans `progress.achievements` (jamais d'ids de niveaux en dur, `normalizeEarned`
-  écarte l'inconnu). Seuls
+  niveau où l'on a demandé de l'aide, « Aux commandes ! » et « Bon coup de
+  crayon ! » = les didacticiels scène 3D et schéma joués jusqu'à leur dernier
+  geste — `AchievementContext.didacSceneFinished`/`didacSchemaFinished`, posés
+  par `coachFeed` sur l'achèvement **par le geste** de chaque séquence (dans
+  le script comme en session rejouée), jamais après « Passer » ; leurs cartes
+  tenues muettes sont servies à l'invitation dorée (`golden`) ; clés stables
+  persistées dans `progress.achievements` (jamais d'ids de niveaux en dur,
+  `normalizeEarned` écarte l'inconnu). Seuls
   « Diabolique » et « Infernal » regardent un rang — `DIABLE_RANK = 666`,
   garanti par le calibrage du drapeau `diable` (voir Campagne exhaustive). L'état du
   monde (`rank`, `solvedCurrent`, `wireLength`, `shortCurrent`, `fireCurrent`…)

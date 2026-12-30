@@ -15,6 +15,16 @@ import { revealGroups } from './graph';
  */
 export const PARTS_Y = 0;
 
+/**
+ * Beats de la chorégraphie d'ouverture (scénario du 30/12/2026) : chaque
+ * trouvaille se pose sur la planche dans son propre temps, commentée par une
+ * carte superposée à la vue 3D (main.ts). « pile » (la planche arrive, la
+ * pile s'y pose), « ampoule » (l'ampoule vient s'asseoir à côté), « fils »
+ * (le circuit se câble sur le bois), « couvercle » (le couvercle descend et
+ * masque le câblage).
+ */
+export type OpeningBeat = 'pile' | 'ampoule' | 'fils' | 'couvercle';
+
 /** Interface d'affichage 3D : la scène Three.js est pilotée depuis main.ts. */
 export interface Scene3D {
   registerLamp(def: ComponentDef, pos: [number, number, number], onAction: () => void, variant?: number): void;
@@ -97,27 +107,30 @@ export interface Scene3D {
   /** Diagnostic (test) : une étagère de découverte est-elle posée ? */
   hasDiscoveryProp(): boolean;
   /**
-   * Décor du script d'ouverture (`docs/prise-en-main.md` § 4) : `true` range
-   * plateau et pièces — scène vide, la vue retombe sur le cadrage par
-   * défaut ; `false` remet la boîte en place (et annule les restes d'un
-   * montage).
+   * Décor des vitrines d'entrée (#17/#22, `docs/prise-en-main.md` § 4.3-④) :
+   * `true` range plateau et pièces — scène vide, la vue retombe sur le cadrage
+   * par défaut ; `false` remet la boîte en place (et annule les restes d'une
+   * vitrine).
    */
   setOpeningVoid(on: boolean): void;
   /**
-   * Vitrine du script d'ouverture : réplique de l'objet découvert dressée sur
-   * un socle au centre de la scène, seule sujet du cadrage le temps de la
-   * présentation (orbite libre, rien de cliquable) ; `null` la range.
-   * `variant` choisit la géométrie (vitrine #17 : la 2ᵉ ampoule, pas la 1ʳᵉ).
+   * Vitrine d'entrée : réplique de l'objet découvert dressée sur un socle au
+   * centre de la scène, seul sujet du cadrage le temps de la présentation
+   * (orbite libre, rien de cliquable) ; `null` la range. `variant` choisit la
+   * géométrie (vitrine #17 : la 2ᵉ ampoule, pas la 1ʳᵉ).
    */
   showOpeningVitrine(kind: 'battery' | 'lamp' | 'switch' | null, variant?: number): void;
   /**
-   * Montage du premier circuit (#05) : la planche apparaît, les pièces déjà
-   * montées viennent s'y poser une à une, puis les **fils de la liaison** se
-   * tracent sur la planche (`links`, routés pendant que les pièces sont au
-   * repos). Résout quand le montage est fini — `prefers-reduced-motion` ou
-   * durée nulle : pose finale immédiate, fils posés d'un coup.
+   * Beat de la chorégraphie d'ouverture (scénario du 30/12/2026) : assure
+   * l'état antérieur instantanément (pièces posées, fils tracés, couvercle
+   * rangé ou posé selon le beat) puis anime SA pièce — la planche arrive avec
+   * un rebond au beat « pile », les pièces viennent se poser, les fils se
+   * tracent sur le bois, le couvercle descend en masquant le câblage.
+   * Idempotent : un beat déjà atteint ne rejoue rien (reprise de sauvegarde :
+   * la chorégraphie rattrape ce qu'elle n'a pas vu). Résout quand l'animation
+   * est finie — `prefers-reduced-motion` ou durée nulle : pose immédiate.
    */
-  playMontage(durationMs: number, links?: [string, string][]): Promise<void>;
+  openingBeat(beat: OpeningBeat, links?: [string, string][]): Promise<void>;
   /**
    * Fils de preview de l'ouverture déjà en place ? (diagnostic/test)
    */
@@ -1338,16 +1351,17 @@ export function createScene3D(
     ensureRunning();
   }
 
-  // --- script d'ouverture (docs/prise-en-main.md § 4) -------------------------
-  // Avant le premier circuit, la boîte se découvre pièce par pièce : plateau
-  // rangé (#00), objet trouvé dressé au centre sur un socle de laiton
-  // (#02/#04), puis montage rejouant la naissance du circuit (#06). Rien n'y
-  // est cliquable : l'élève orbite avec les gestes du jeu.
+  // --- vitrines d'entrée (#17/#22) et décor de réserve -------------------------
+  // Les deux vitrines « première découverte » (2ᵉ douille au niveau 2, 1ᵉʳ
+  // interrupteur au niveau 4) rangent le plateau et dressent la réplique de
+  // l'objet sur son socle ; la découverte du niveau 1, elle, se joue en beats
+  // granulaires sur la planche (plus bas, `openingBeat`). Rien n'y est
+  // cliquable : l'élève orbite avec les gestes du jeu.
 
   function setOpeningVoid(on: boolean): void {
     trayGroup.visible = !on;
     if (!on) {
-      // sortie de montage ou retour au jeu : rien ne doit rester décalé
+      // sortie de vitrine ou retour au jeu : rien ne doit rester décalé
       // (sauf la hauteur du support, qui est l'état normal du boîtier).
       trayGroup.scale.setScalar(1);
       trayGroup.position.set(0, lift, 0);
@@ -1388,18 +1402,39 @@ export function createScene3D(
     ensureRunning();
   }
 
-  let montageAnim: {
+  // --- script d'ouverture : beats granulaires (scénario du 30/12/2026) ---------
+  // La boîte se découvre pièce par pièce : chaque beat assure l'état antérieur
+  // instantanément puis anime SA pièce, commenté par une carte superposée à la
+  // vue 3D (main.ts attend la fin du beat avant de la poser). La planche est
+  // visible dès le départ — son arrivée en rebond se joue au beat « pile ».
+  // Rien n'y est cliquable : l'élève orbite avec les gestes du jeu.
+
+  /** Jalon de chorégraphie atteint (`'idle'` : hors script, tout est à jouer). */
+  let openingPhase: OpeningBeat | 'idle' = 'idle';
+
+  /** Ordre canonique des beats — sert à rattraper l'antérieur d'un saut. */
+  const BEAT_ORDER: readonly OpeningBeat[] = ['pile', 'ampoule', 'fils', 'couvercle'];
+
+  /** Durée de chaque beat (ms) ; le couvercle descend par placeCover. */
+  const BEAT_MS: Record<OpeningBeat, number> = {
+    pile: 2400,
+    ampoule: 1400,
+    fils: 2000,
+    couvercle: 1600,
+  };
+
+  let openingAnim: {
+    beat: OpeningBeat;
     t: number;
     dur: number;
-    parts: Array<{ g: THREE.Group; y0: number }>;
-    /** Fils de preview construits au repos, tracés dans le dernier tiers. */
+    /** Le beat « pile » fait aussi arriver la planche (rebond). */
+    tray: boolean;
+    /** Pièce qui vient se poser (null pour « fils »). */
+    part: { g: THREE.Group; y0: number } | null;
+    /** Fils tracés au fur et à mesure (portée de tracé, beat « fils »). */
     wires: RevealWire[];
-    wiresShown: boolean;
     resolve: () => void;
   } | null = null;
-
-  /** Le montage garde ses pièces posées jusqu'ici, puis les fils se tracent. */
-  const MONTAGE_WIRES_AT = 0.66;
 
   /** Révèle (et, sans animation, trace d'un coup) les fils de preview posés. */
   function showMontageWires(wires: RevealWire[]): void {
@@ -1414,88 +1449,159 @@ export function createScene3D(
     return 1 + (c + 1) * p * p * p + c * p * p;
   }
 
-  /** Pose du montage à l'instant normalisé `p` (0 → 1). */
-  function stepMontage(p: number): void {
-    if (!montageAnim) return;
-    const { parts, wires } = montageAnim;
-    // D'abord la planche (0 → 30 % de la durée), puis les pièces une à une,
-    // enfin les fils se tracent sur le bois (dès 66 %, tout est posé).
-    const trayK = Math.min(1, p / 0.3);
-    trayGroup.scale.setScalar(0.55 + 0.45 * backOut(trayK));
-    // Le rebond d'arrivée se joue PAR-DESSUS la hauteur du support : sans ce
-    // rappel, la planche atterrirait à y = 0, dans le bois de la table.
-    trayGroup.position.y = lift + (1 - backOut(trayK)) * 0.22;
-    for (let i = 0; i < parts.length; i++) {
-      const part = parts[i]!;
-      const t0 = 0.3 + (0.28 * i) / Math.max(1, parts.length);
-      const k = Math.min(1, Math.max(0, (p - t0) / 0.2));
+  /** Le groupe 3D d'une pièce par nature (« pile », « ampoule »), ou null. */
+  function openingPieceGroup(kind: 'battery' | 'lamp'): THREE.Group | null {
+    for (let i = 0; i < componentGroups.length; i++) {
+      if (partsList[i]?.kind === kind) return componentGroups[i]!;
+    }
+    return null;
+  }
+
+  /**
+   * Pose nette de l'état qui précède `beat` : la planche est en place, les
+   * pièces qui la précèdent sont posées (les autres rangées), les fils suivent
+   * le beat (tracés d'un coup pour le « couvercle », absents avant), le
+   * couvercle est rangé tant qu'il n'a pas son tour. C'est ce qui rattrape
+   * d'un saut une reprise de sauvegarde, sans rejouer le passé.
+   */
+  function settleOpeningBefore(beat: OpeningBeat, links?: [string, string][]): void {
+    const target = BEAT_ORDER.indexOf(beat);
+    trayGroup.visible = true;
+    trayGroup.scale.setScalar(1);
+    trayGroup.position.set(0, lift, 0);
+    const battery = openingPieceGroup('battery');
+    const lamp = openingPieceGroup('lamp');
+    for (const g of componentGroups) {
+      const placed = (g === battery && target > 0) || (g === lamp && target > 1);
+      g.visible = placed;
+      if (placed) g.scale.setScalar(1);
+    }
+    if (target >= BEAT_ORDER.indexOf('couvercle')) {
+      // Les fils existent déjà (beat « fils » joué) ou se construisent ici :
+      // ils s'évanouiront sous le bois à l'atterrissage du couvercle.
+      if (revealGroup.children.length === 0 && links && links.length > 0) {
+        showMontageWires(buildRevealWires(links));
+      }
+    } else if (revealGroup.children.length > 0) {
+      clearRevealWires();
+    }
+    if (target < BEAT_ORDER.indexOf('couvercle')) {
+      if (coverAnim) clearCoverAnim();
+      coverGroup.visible = false;
+      coverGroup.position.y = 0;
+    }
+    refreshContentBox();
+  }
+
+  /** Pose du beat à l'instant normalisé `p` (0 → 1). */
+  function stepOpening(p: number): void {
+    if (!openingAnim) return;
+    const { tray, part, wires } = openingAnim;
+    if (tray) {
+      // D'abord la planche (0 → 30 % du beat). Le rebond d'arrivée se joue
+      // PAR-DESSUS la hauteur du support : sans ce rappel, la planche
+      // atterrirait à y = 0, dans le bois de la table.
+      const k = Math.min(1, p / 0.3);
+      trayGroup.scale.setScalar(0.55 + 0.45 * backOut(k));
+      trayGroup.position.y = lift + (1 - backOut(k)) * 0.22;
+    }
+    if (part) {
+      // …puis la pièce vient se poser (la pile après l'arrivée du bois,
+      // l'ampoule seule : sa fenêtre occupe tout le beat).
+      const t0 = tray ? 0.35 : 0;
+      const k = Math.min(1, Math.max(0, (p - t0) / (1 - t0)));
       const e = Math.min(1, (1 - (1 - k) * (1 - k)) * 1.12); // sortie douce
       part.g.position.y = part.y0 + 0.55 * (1 - e);
       part.g.scale.setScalar(0.9 + 0.1 * e);
     }
-    if (wires.length > 0 && p >= MONTAGE_WIRES_AT) {
-      if (!montageAnim.wiresShown) {
-        montageAnim.wiresShown = true;
-        for (const c of revealGroup.children) c.visible = true;
-      }
+    if (wires.length > 0) {
       // Comme à la révélation : chaque fil se dessine pendant ~60 % de la
       // fenêtre, les départs s'échelonnent sur le reste.
-      const T = (p - MONTAGE_WIRES_AT) / (1 - MONTAGE_WIRES_AT);
       const draw = 0.62;
       const delay = wires.length > 1 ? (1 - draw) / (wires.length - 1) : 0;
       wires.forEach((w, i) => {
-        const k = Math.min(1, Math.max(0, (T - i * delay) / draw));
+        const k = Math.min(1, Math.max(0, (p - i * delay) / draw));
         w.tube.geometry.setDrawRange(0, Math.round(w.indices * (k * k * (3 - 2 * k))));
       });
     }
     if (p >= 1) {
-      for (const part of parts) {
+      if (tray) {
+        trayGroup.scale.setScalar(1);
+        trayGroup.position.set(0, lift, 0);
+      }
+      if (part) {
         part.g.position.y = part.y0;
         part.g.scale.setScalar(1);
       }
       for (const w of wires) w.tube.geometry.setDrawRange(0, w.indices);
-      trayGroup.scale.setScalar(1);
-      trayGroup.position.set(0, lift, 0);
-      const done = montageAnim.resolve;
-      montageAnim = null;
-      done();
+      const { beat, resolve } = openingAnim;
+      openingAnim = null;
+      openingPhase = beat;
+      refreshContentBox();
+      resolve();
     }
   }
 
-  function playMontage(durationMs: number, links?: [string, string][]): Promise<void> {
+  function openingBeat(beat: OpeningBeat, links?: [string, string][]): Promise<void> {
+    const target = BEAT_ORDER.indexOf(beat);
+    if (openingPhase !== 'idle' && BEAT_ORDER.indexOf(openingPhase) >= target) {
+      return Promise.resolve(); // beat déjà garanti (rejeté, ou reprise après)
+    }
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-    trayGroup.visible = true;
-    // Le montage se joue planche ouverte : le couvercle attendra #07.
-    clearCoverAnim();
-    coverGroup.visible = false;
-    const parts = componentGroups.map((g) => ({ g, y0: g.position.y }));
-    // Les fils se routent maintenant, pendant que les pièces sont au repos :
-    // leurs extrémités suivent les broches telles qu'elles seront posées.
-    const wires = links && links.length > 0 ? buildRevealWires(links) : [];
-    if (reduce || durationMs <= 0) {
-      showMontageWires(wires);
-      montageAnim = { t: 0, dur: 0, parts, wires: [], wiresShown: true, resolve: () => {} };
-      stepMontage(1);
+    const dur = reduce ? 0 : BEAT_MS[beat];
+    settleOpeningBefore(beat, links);
+
+    if (beat === 'couvercle') {
+      // Pas de driver propre : le couvercle descend (vis puis chute) et les
+      // fils s'évanouissent à l'atterrissage — closeOpeningWires porte déjà
+      // tout, le couvercle RESTE posé (la boîte fermée est celle du jeu).
+      const flight = closeOpeningWires(dur);
+      void flight.then(() => {
+        openingPhase = 'couvercle';
+      });
+      return flight;
+    }
+
+    const g = beat === 'pile' ? openingPieceGroup('battery') : openingPieceGroup('lamp');
+    if (dur <= 0) {
+      // Mouvement réduit : l'état du beat est posé d'un coup.
+      if (beat === 'pile') {
+        trayGroup.scale.setScalar(1);
+        trayGroup.position.set(0, lift, 0);
+      }
+      if (g) {
+        g.visible = true;
+        g.scale.setScalar(1);
+      }
+      if (beat === 'fils' && links && links.length > 0) {
+        showMontageWires(buildRevealWires(links));
+      }
+      openingPhase = beat;
       refreshContentBox();
       ensureRunning();
       return Promise.resolve();
     }
-    // En attente de leur tour : invisibles, la boîte englobante les ignore
-    // (`walk` saute ce qui est caché) — la caméra ne zoome qu'à leur tracé.
-    for (const c of revealGroup.children) c.visible = false;
+
+    // Les fils se routent maintenant, pièces au repos : leurs extrémités
+    // suivent les broches telles qu'elles seront posées.
+    const wires = beat === 'fils' && links && links.length > 0 ? buildRevealWires(links) : [];
+    // La pièce du beat revient à l'écran (settle l'avait rangée : ce beat la
+    // pose, les beats suivants la tiennent pour posée).
+    if (g) g.visible = true;
+    const part = g ? { g, y0: g.position.y } : null;
     const flight = new Promise<void>((resolve) => {
-      montageAnim = { t: 0, dur: Math.max(0.05, durationMs / 1000), parts, wires, wiresShown: false, resolve };
+      openingAnim = { beat, t: 0, dur: Math.max(0.05, dur / 1000), tray: beat === 'pile', part, wires, resolve };
     });
-    stepMontage(0);
+    stepOpening(0);
     refreshContentBox();
     ensureRunning();
     return flight;
   }
 
   /**
-   * Repose d'office les fils du montage (#06) : une sauvegarde reprise en
-   * plein page « circuit électrique » ne doit pas montrer un circuit oublié
-   * de câbler. Idempotent — la pièce est déjà posée si le groupe a des fils.
+   * Repose d'office les fils de la découverte : une reprise de sauvegarde ne
+   * doit pas montrer un circuit oublié de câbler. Idempotent — la pièce est
+   * déjà posée si le groupe a des fils.
    */
   function showOpeningWires(links: [string, string][]): void {
     if (revealGroup.children.length > 0 || links.length === 0) return;
@@ -1522,8 +1628,8 @@ export function createScene3D(
   }
 
   /**
-   * Cache #07 : le couvercle de bois descend sur la planche — le circuit
-   * monté (pièces et fils de preview) disparaît sous le bois plein, ne
+   * Beat « couvercle » : le couvercle de bois descend sur la planche — le
+   * circuit monté (pièces et fils de preview) disparaît sous le bois plein, ne
    * laissant voir que les pièces qui dépassent par leurs trous. Les fils
    * s'évanouissent à l'atterrissage et le couvercle RESTE posé : la boîte
    * fermée est celle du jeu. Muet et instantané en mouvement réduit.
@@ -2073,9 +2179,9 @@ export function createScene3D(
       stepFly(Math.min(1, flyAnim.t / flyAnim.dur));
       animating = true;
     }
-    if (montageAnim) {
-      montageAnim.t += dt;
-      stepMontage(Math.min(1, montageAnim.t / montageAnim.dur));
+    if (openingAnim) {
+      openingAnim.t += dt;
+      stepOpening(Math.min(1, openingAnim.t / openingAnim.dur));
       animating = true;
     }
     if (coverAnim) {
@@ -2345,7 +2451,7 @@ export function createScene3D(
     hasDiscoveryProp: (): boolean => discoveryGroup !== null,
     setOpeningVoid,
     showOpeningVitrine,
-    playMontage,
+    openingBeat,
     hasOpeningWires,
     showOpeningWires,
     closeOpeningWires,
