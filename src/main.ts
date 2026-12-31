@@ -1,6 +1,5 @@
 import './style.css';
 import { LEVELS } from './levels';
-import { applyLatestShift, migrateLevelId, MIGRATION_STAMP } from './levels/migration';
 import { Board, type GoldTrace, type Tool } from './game/board';
 import { createScene3D } from './game/scene3d';
 import type { OpeningBeat, Scene3D } from './game/scene3d';
@@ -32,7 +31,6 @@ import {
   rewardCount,
   wireLength,
   type RewardKey,
-  type StoredRewards,
 } from './game/rewards';
 import { collectibleCatalog, collectibleMeta, milestonesByLevel } from './game/collection';
 import { initialBurn, isHeating, stepBurn, burnRatio } from './game/fire';
@@ -51,7 +49,6 @@ import type { AchievementContext } from './game/achievements';
 import {
   OPENING_FIRST,
   TUTORIAL_REPLAY_PAGES,
-  normalizeOpening,
   openingActive,
   openingAtOrAfter,
   openingEntryVitrine,
@@ -64,135 +61,8 @@ import {
   type OpeningStep,
 } from './game/opening';
 import type { LevelDef } from './game/types';
-
-interface Progress {
-  level: number;
-  solved: string[];
-  schemas: Record<string, Schematic>;
-  /** Progression déjà renumérotée une 1ʳᵉ fois (campagne « exhaustive ») : ne pas rejouer la table composée. */
-  migratedIds?: true;
-  /**
-   * Génération de renumérotation suivie par cette sauvegarde (voir
-   * src/levels/migration.ts) : si elle est plus vieille que la campagne,
-   * le décalage récent (LATEST_SHIFT) est appliqué une seule fois.
-   */
-  migrationStamp?: number;
-  backdrop?: BackdropName;
-  /** Récompenses acquises par niveau (définitives, même après « Recommencer »). */
-  rewards: Record<string, StoredRewards>;
-  /** Pages du tutoriel déjà débloquées (leur niveau pourvoyeur a été réussi au moins une fois). */
-  tutorial: string[];
-  /** Didacticiel guidé déjà terminé ou passé (le reset le remet à zéro). */
-  coach: boolean;
-  /**
-   * Étape du script d'ouverture (docs/prise-en-main.md § 4) ; une sauvegarde
-   * antérieure au script est « off » (le joueur garde indices et filets).
-   */
-  opening: OpeningStep;
-  /** Pièces de l'album récoltées aux niveaux-jalons (clés stables, indépendantes des ids de niveaux). */
-  collection: string[];
-  /** Taille de l'album à sa dernière ouverture : la pastille « nouveauté » compare avec la taille courante. */
-  collectionSeen: number;
-  /** Accomplissements débloqués (clés stables du catalogue, voir src/game/achievements.ts). */
-  achievements: string[];
-  /** Compteurs cumulés des défis d'usure (Jour/nuit, Twister, Va-et-vient). */
-  tally: Tally;
-  /**
-   * Filet § 5 : occurrences d'erreurs par niveau (la 3ᵉ propose la fenêtre
-   * « bloqué »), niveaux déjà servis (modale, visite guidée) et drapeau
-   * global « ne plus proposer ». Persistant : un « Recommencer » n'efface
-   * pas ce qui a déjà été proposé.
-   */
-  help: HelpState;
-  /** Panneaux repliés (utile sur téléphone, où l'espace est compté). */
-  ui: UiState;
-  /**
-   * Session de didacticiel en cours (rejouée depuis une page du tutoriel) :
-   * l'endroit exact où rendre le jeu quand la séquence s'achève. `null` (ou
-   * absent) hors session. Persistant : recharger en pleine session la reprend.
-   */
-  session?: TutorialSession | null;
-}
-
-interface UiState {
-  topCollapsed: boolean;
-  schemaCollapsed: boolean;
-  /** Panneau « Ambiance et caméra » (repliable sur téléphone). */
-  sceneCollapsed: boolean;
-  /**
-   * Taille réglée à la poignée sur le bord libre du panneau de dessin :
-   * hauteur (empilé) ou largeur (colonnes) en px ; undefined = par défaut.
-   */
-  panelH?: number;
-  panelW?: number;
-}
-
-/**
- * Compteurs cumulés (défis d'usure) : persistés, ils ne dépendent d'aucun
- * niveau. `lampFlips` compte chaque ampoule qui s'allume ou s'éteint (une
- * série éteinte d'un geste = autant d'extinctions), `rotations` chaque rotation
- * d'outil ou de symbole, `switchFlips` chaque activation d'interrupteur.
- */
-interface Tally {
-  lampFlips: number;
-  rotations: number;
-  switchFlips: number;
-}
-
-const EMPTY_TALLY: Tally = { lampFlips: 0, rotations: 0, switchFlips: 0 };
-
-/** Nettoie des compteurs cumulés : entiers ≥ 0 seulement (le reste → 0). */
-function sanitizeTally(raw: unknown): Tally {
-  const v = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
-  const int = (x: unknown): number =>
-    typeof x === 'number' && Number.isFinite(x) && x > 0 ? Math.floor(x) : 0;
-  return {
-    lampFlips: int(v['lampFlips']),
-    rotations: int(v['rotations']),
-    switchFlips: int(v['switchFlips']),
-  };
-}
-
-const STORAGE_KEY = 'jeu-elec.v1';
-
-/**
- * Filet § 5 (logique de déclenchement pure : src/game/filet.ts) : l'état dont
- * le jeu se souvient pour ne harceler personne. `errs` compte les occurrences
- * d'erreurs par niveau (la 3ᵉ propose la fenêtre « bloqué »), `modalSeen` et
- * `impasseSeen` mémorisent ce qui a déjà été proposé dans le niveau — un
- * « Recommencer » compris —, `off` porte la case « Ne plus proposer cette
- * fenêtre » : seul le reset complet la ramène.
- */
-interface HelpState {
-  errs: Record<string, number>;
-  modalSeen: string[];
-  impasseSeen: string[];
-  off: boolean;
-}
-
-/** Nettoie l'état du filet : occurrences entières > 0, listes de clés sans doublon. */
-function sanitizeHelp(raw: unknown): HelpState {
-  const v = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
-  const errs: Record<string, number> = {};
-  if (v['errs'] && typeof v['errs'] === 'object') {
-    for (const [id, n] of Object.entries(v['errs'] as Record<string, unknown>)) {
-      if (typeof n === 'number' && Number.isFinite(n) && n > 0) errs[id] = Math.floor(n);
-    }
-  }
-  const ids = (x: unknown): string[] => {
-    const out: string[] = [];
-    if (Array.isArray(x)) for (const k of x) if (typeof k === 'string' && !out.includes(k)) out.push(k);
-    return out;
-  };
-  return {
-    errs,
-    modalSeen: ids(v['modalSeen']),
-    impasseSeen: ids(v['impasseSeen']),
-    off: v['off'] === true,
-  };
-}
-
-const REWARD_KEYS: RewardKey[] = ['success', 'no-help', 'wire', 'norms'];
+import { EMPTY_TALLY, loadProgress, saveProgress } from './state/persistence';
+import type { Tally, TutorialSession } from './state/persistence';
 
 /**
  * Album de collection : jalons « premières fois » calculés sur la campagne
@@ -200,135 +70,6 @@ const REWARD_KEYS: RewardKey[] = ['success', 'no-help', 'wire', 'norms'];
  */
 const MILESTONES = milestonesByLevel(LEVELS);
 const COLLECTIBLE_KEYS = collectibleCatalog(LEVELS);
-
-/** Nettoie la liste de collecte : clés connues seulement, sans doublons, dans l'ordre du catalogue. */
-function sanitizeCollection(raw: unknown): string[] {
-  const owned = new Set(
-    Array.isArray(raw) ? raw.filter((k): k is string => typeof k === 'string') : [],
-  );
-  return COLLECTIBLE_KEYS.filter((k) => owned.has(k));
-}
-
-/** Nettoie des récompenses venant de localStorage : clés connues, valeurs vraies. */
-function sanitizeRewards(raw: unknown): Record<string, StoredRewards> {
-  const out: Record<string, StoredRewards> = {};
-  if (!raw || typeof raw !== 'object') return out;
-  for (const [id, v] of Object.entries(raw as Record<string, unknown>)) {
-    if (!v || typeof v !== 'object') continue;
-    const r: StoredRewards = {};
-    for (const k of REWARD_KEYS) if ((v as Record<string, unknown>)[k] === true) r[k] = true;
-    out[id] = r;
-  }
-  return out;
-}
-
-/** État de repli venant de localStorage : booléens connus, sinon déplié. */
-/**
- * Scission de la page « interface » du tutoriel en trois pages du script
- * d'ouverture (« objectif », « scene3d », « schema ») : un joueur qui
- * l'avait débloquée (réussite du niveau 1) reçoit les trois nouvelles,
- * pourvues par le même niveau. Jamais de doublon.
- */
-function migrateTutorialIds(raw: unknown): string[] {
-  const ids = Array.isArray(raw) ? raw.filter((id): id is string => typeof id === 'string') : [];
-  const out: string[] = [];
-  for (const id of ids) {
-    for (const t of id === 'interface' ? ['objectif', 'scene3d', 'schema'] : [id]) {
-      if (!out.includes(t)) out.push(t);
-    }
-  }
-  return out;
-}
-
-function sanitizeUi(raw: unknown): UiState {
-  const v = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
-  const px = (x: unknown): number | undefined =>
-    typeof x === 'number' && Number.isFinite(x) && x >= 160 && x <= 6000 ? Math.round(x) : undefined;
-  return {
-    topCollapsed: v['topCollapsed'] === true,
-    schemaCollapsed: v['schemaCollapsed'] === true,
-    // « Ambiance et caméra » se replie par défaut sur **toutes** les tailles
-    // d'écran (la scène 3D respire dès le premier lancement) ; un choix
-    // explicite du joueur — y compris « déplié » — est respecté.
-    sceneCollapsed: v['sceneCollapsed'] !== false,
-    panelH: px(v['panelH']),
-    panelW: px(v['panelW']),
-  };
-}
-
-/** Session de didacticiel stockée : forme valide uniquement (sinon `null`). */
-function sanitizeSession(raw: unknown): TutorialSession | null {
-  if (!raw || typeof raw !== 'object') return null;
-  const v = raw as Record<string, unknown>;
-  const kind = v['kind'] === 'scene' || v['kind'] === 'schema' ? (v['kind'] as 'scene' | 'schema') : null;
-  const level = typeof v['level'] === 'number' && Number.isFinite(v['level']) ? Math.floor(v['level']) : -1;
-  const opening = normalizeOpening(v['opening']);
-  if (!kind || level < 0 || !opening) return null;
-  return {
-    kind,
-    level,
-    opening,
-    savedL1:
-      v['savedL1'] && typeof v['savedL1'] === 'object' ? (v['savedL1'] as Schematic) : null,
-    schemaCollapsed: v['schemaCollapsed'] === true,
-  };
-}
-
-function loadProgress(): Progress {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const p = JSON.parse(raw) as Partial<Progress>;
-      // Renumérotations de la campagne (voir src/levels/migration.ts), deux
-      // tables et deux publics, chacun appliqué une seule fois :
-      //  - sauvegarde d'avant la 1ʳᵉ renumérotation (sans migratedIds) :
-      //    table composée ID_MIGRATION (elle mène déjà aux ids courants) ;
-      //  - sauvegarde de la génération précédente (stamp < MIGRATION_STAMP) :
-      //    uniquement le décalage récent LATEST_SHIFT.
-      const legacy = p.migratedIds !== true;
-      const stamp = typeof p.migrationStamp === 'number' ? p.migrationStamp : legacy ? 0 : 1;
-      const remap = legacy ? migrateLevelId : stamp < MIGRATION_STAMP ? applyLatestShift : (id: string): string => id;
-      const fix = (ids: string[]): string[] => ids.map(remap);
-      const fixMap = <T>(obj: Record<string, T> | undefined): Record<string, T> => {
-        const out: Record<string, T> = {};
-        for (const [k, v] of Object.entries(obj ?? {})) out[remap(k)] = v;
-        return out;
-      };
-      // Le filet se souvient par niveau : ses clés suivent la migration.
-      const help = sanitizeHelp(p.help);
-      help.errs = fixMap(help.errs);
-      help.modalSeen = help.modalSeen.map(remap);
-      help.impasseSeen = help.impasseSeen.map(remap);
-      return {
-        level: typeof p.level === 'number' ? p.level : 0,
-        solved: fix(Array.isArray(p.solved) ? p.solved : []),
-        schemas: fixMap(p.schemas && typeof p.schemas === 'object' ? p.schemas : {}) as Record<string, Schematic>,
-        migratedIds: true,
-        migrationStamp: MIGRATION_STAMP,
-        backdrop: BACKDROPS.includes(p.backdrop as BackdropName) ? (p.backdrop as BackdropName) : 'atelier',
-        rewards: fixMap(sanitizeRewards(p.rewards)),
-        tutorial: migrateTutorialIds(p.tutorial),
-        coach: p.coach === true,
-        // Sauvegarde née avant le script d'ouverture : étape absente = « off ».
-        opening: normalizeOpening(p.opening) ?? 'off',
-        collection: sanitizeCollection(p.collection),
-        collectionSeen: typeof p.collectionSeen === 'number' && p.collectionSeen > 0 ? Math.floor(p.collectionSeen) : 0,
-        achievements: normalizeEarned(Array.isArray(p.achievements) ? p.achievements : []),
-        tally: sanitizeTally(p.tally),
-        help,
-        ui: sanitizeUi(p.ui),
-        session: sanitizeSession(p.session),
-      };
-    }
-  } catch {
-    // Progression corrompue : on repart de zéro.
-  }
-  return { level: 0, solved: [], schemas: {}, migratedIds: true, migrationStamp: MIGRATION_STAMP, backdrop: 'atelier', rewards: {}, tutorial: [], coach: false, opening: OPENING_FIRST, collection: [], collectionSeen: 0, achievements: [], tally: { ...EMPTY_TALLY }, help: sanitizeHelp(null), ui: sanitizeUi(null), session: null };
-}
-
-function saveProgress(): void {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
-}
 
 const progress = loadProgress();
 
@@ -418,24 +159,6 @@ let coachReservesPanel = false;
  *  accord de `evaluateAchievements`. */
 let didacSceneDone = false;
 let didacSchemaDone = false;
-/** Rejouées depuis une page du tutoriel, les deux séquences sont des
- *  **sessions autonomes** : l'état du jeu est suspendu (niveau, schéma en
- *  cours, étape du script), la session se joue sur la base du niveau 1, et sa
- *  fin — menée ou passée — rend le jeu exactement où il était.
- *  `scratch` : le schéma tracé sur le niveau 1 pendant la session ; il est
- *  jeté à la fin (jamais le brouillon d'un vrai niveau). `resume` : tout ce
- *  qu'il faut reposer, prise avant de suspendre, y compris le brouillon de l1. */
-interface TutorialSession {
-  kind: 'scene' | 'schema';
-  /** Niveau où reprendre. */
-  level: number;
-  /** Étape du script où reprendre (le plus souvent `done`). */
-  opening: OpeningStep;
-  /** Brouillon du niveau 1 avant la session — jamais écrasé par le drill. */
-  savedL1: Schematic | null;
-  /** Pli du panneau de dessin avant la session. */
-  schemaCollapsed: boolean;
-}
 // Rechargement en pleine session : la reprise passe par la même variable que
 // le lancement d'une session (l'étape `didac-*` et le niveau 1 sont déjà ceux
 // de la session, le brouillon de l1 est restauré à sa fin).
@@ -684,7 +407,7 @@ function coachFeed(e: CoachEvent): void {
   if (coach.done || !coach.feed(e)) return;
   if (coach.done) {
     progress.coach = true;
-    saveProgress();
+    saveProgress(progress);
     // Badge de fin de didacticiel : menée **par le geste** (jamais après un
     // « Passer »), la séquence décerne le sien — scène 3D ou schéma. La carte
     // part en file ; le script la tient muette jusqu'à l'invitation dorée, une
@@ -863,7 +586,7 @@ function renderCoach(opts: { animate?: boolean } = {}): void {
       // d'objectif jusqu'au départ vers le niveau suivant (§ 4.3-③).
       coach.skip();
       progress.coach = true;
-      saveProgress();
+      saveProgress(progress);
       coachObjective = {
         text: '« Niveau suivant » quand tu veux. Le jeu est à toi !',
         target: 'hud-next',
@@ -872,7 +595,7 @@ function renderCoach(opts: { animate?: boolean } = {}): void {
     } else {
       coach.skip();
       progress.coach = true;
-      saveProgress();
+      saveProgress(progress);
     }
     renderCoach();
   });
@@ -970,7 +693,7 @@ const board = new Board(
   {
     onChange: (schematic) => {
       progress.schemas[currentLevel().id] = schematic;
-      saveProgress();
+      saveProgress(progress);
       runCheck(schematic);
       // L'invitation dorée « indice gratuit » s'efface au premier trait et
       // revient quand le plan redevient vierge (badge du drill du schéma).
@@ -1062,7 +785,7 @@ if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV) {
   hooks['__lastReveal'] = (): unknown => scene?.lastReveal() ?? null;
   hooks['__unlockAll'] = (): void => {
     progress.solved = [...LEVEL_IDS];
-    saveProgress();
+    saveProgress(progress);
     updateNavButtons();
     refreshLevelViews();
   };
@@ -1105,7 +828,7 @@ if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV) {
   };
   hooks['__filetErrs'] = (n: number): void => {
     progress.help.errs[currentLevel().id] = Math.max(0, Math.floor(n));
-    saveProgress();
+    saveProgress(progress);
   };
 }
 
@@ -1428,7 +1151,7 @@ function flipLamp(id: string): void {
  */
 function addTally(kind: keyof Tally, n: number): void {
   progress.tally[kind] += n;
-  saveProgress();
+  saveProgress(progress);
   checkAchievements({});
 }
 
@@ -1505,7 +1228,7 @@ function gotoNextLevel(): void {
   progress.collection = COLLECTIBLE_KEYS.filter(
     (k) => progress.collection.includes(k) || staged.keys.includes(k),
   );
-  saveProgress();
+  saveProgress(progress);
   updateAlbumBadge();
   const note = $('discovery-note');
   note.textContent = `Tu as trouvé : ${staged.names} ! Tu t'en serviras dès le niveau ${targetIdx + 1}.`;
@@ -1639,7 +1362,7 @@ function updateNavButtons(): void {
 function setLevel(next: number): void {
   idx = Math.min(Math.max(next, 0), LEVELS.length - 1);
   progress.level = idx;
-  saveProgress();
+  saveProgress(progress);
   stopCelebration();
 
   const level = currentLevel();
@@ -1733,7 +1456,7 @@ function harvestCollectibles(reserveKey: string | null = null): void {
   const grew = next.length !== progress.collection.length;
   if (grew) {
     progress.collection = next;
-    saveProgress();
+    saveProgress(progress);
   }
   if (fresh.length === 0) return;
   updateAlbumBadge();
@@ -1772,7 +1495,7 @@ function presentNextMilestones(): void {
   const keys = fresh.filter((k) => !staged.has(k) && k !== vitrineKey);
   if (!keys.length) return;
   progress.collection = COLLECTIBLE_KEYS.filter((k) => progress.collection.includes(k) || keys.includes(k));
-  saveProgress();
+  saveProgress(progress);
   updateAlbumBadge();
   queuePrizes(keys.map((k) => collectiblePrize(k, nextLevel.title)), -1);
 }
@@ -1816,7 +1539,7 @@ function checkAchievements(extra: Partial<AchievementContext> = {}, when: 'now' 
   );
   if (!fresh.length) return [];
   progress.achievements = normalizeEarned([...progress.achievements, ...fresh]);
-  saveProgress();
+  saveProgress(progress);
   const names = fresh.map((id) => ACHIEVEMENTS.find((a) => a.id === id)!.name);
   queuePrizes(
     fresh.map((id) => {
@@ -1835,7 +1558,7 @@ function restartLevel(): void {
   const level = currentLevel();
   delete progress.schemas[level.id];
   progress.solved = progress.solved.filter((id) => id !== level.id);
-  saveProgress();
+  saveProgress(progress);
   setLevel(idx);
   setStatus('Niveau relancé : la boîte est refermée, à toi de rejouer !', '');
 }
@@ -1964,7 +1687,7 @@ async function openIntervention(kind: CheckState, pageId: string): Promise<void>
       // s'ouvre même si son niveau pourvoyeur n'est pas encore rencontré.
       if (!progress.tutorial.includes(page.id)) {
         progress.tutorial.push(page.id);
-        saveProgress();
+        saveProgress(progress);
       }
       openTutorial(page.id, false);
     });
@@ -2122,7 +1845,7 @@ function offerStuck(): void {
   stuckPending = false;
   const id = currentLevel().id;
   if (!progress.help.modalSeen.includes(id)) progress.help.modalSeen.push(id);
-  saveProgress();
+  saveProgress(progress);
   closeIntervention(); // la carte conseil rend la place à la fenêtre
   filetOptout.checked = false;
   // Les indices sont épuisés ? ne rien promettre d'inexistant.
@@ -2140,7 +1863,7 @@ function closeStuck(silent = false): void {
   // ramène ; « Indices » et « Tout effacer » restent disponibles en clair).
   if (!silent && filetOptout.checked) {
     progress.help.off = true;
-    saveProgress();
+    saveProgress(progress);
   }
 }
 
@@ -2154,7 +1877,7 @@ function offerImpasse(): void {
   impassePending = false;
   const id = currentLevel().id;
   if (!progress.help.impasseSeen.includes(id)) progress.help.impasseSeen.push(id);
-  saveProgress();
+  saveProgress(progress);
   closeIntervention();
   impasseModal.classList.add('open');
   impasseModal.setAttribute('aria-hidden', 'false');
@@ -2176,7 +1899,7 @@ function closeImpasse(): void {
 function runGuidedVisit(): void {
   const level = currentLevel();
   delete progress.schemas[level.id];
-  saveProgress();
+  saveProgress(progress);
   board.load(null);
   board.showSuggestedWire(null);
   aidUsed = true; // une boîte ouverte est l'aide suprême : « Sans aide » s'envole
@@ -2203,7 +1926,7 @@ function filetOccurrence(): void {
   const count = (progress.help.errs[id] ?? 0) + 1;
   progress.help.errs[id] = count;
   failStreak++;
-  saveProgress();
+  saveProgress(progress);
   if (wantsImpasseVisit({ fails: failStreak, emptyMs: 0, seen: progress.help.impasseSeen.includes(id) })) {
     offerImpasse(); // l'impasse est une sortie plus franche que la fenêtre : prioritaire
     return;
@@ -2466,7 +2189,7 @@ function runCheck(schematic: Schematic, silent = false): void {
     const wireScore = wireLength(schematic);
     const before = progress.rewards[level.id] ?? {};
     progress.rewards[level.id] = mergeRewards(before, fresh);
-    saveProgress();
+    saveProgress(progress);
     const gained = [...fresh].filter((k) => !before[k]);
     renderRewardSlots();
     updateRewardCounter();
@@ -2543,7 +2266,7 @@ backdropSelect.addEventListener('change', () => {
   coachFeed({ kind: 'backdrop' });
   const name = backdropSelect.value as BackdropName;
   progress.backdrop = name;
-  saveProgress();
+  saveProgress(progress);
   scene?.setBackdrop(name);
   applyTheme(name);
 });
@@ -3059,7 +2782,7 @@ function openTutorial(pageId?: string, intro = false, introPages?: readonly stri
       : [];
     if (freshIds.length) {
       for (const id of freshIds) progress.tutorial.push(id);
-      saveProgress();
+      saveProgress(progress);
       splashPages = (introPages ?? [opened.id])
         .map((id) => TUTORIAL_PAGES.find((p) => p.id === id))
         .filter((p): p is TutorialPage => !!p);
@@ -3252,7 +2975,7 @@ function startTutorialSession(kind: 'scene' | 'schema'): void {
   // Le drill du plan démarre toujours par la porte d'entrée : planche repliée
   // contre le bord (le repli « d'office » se rejoue pour cette session).
   didacSchemaPrimed = kind !== 'schema';
-  saveProgress();
+  saveProgress(progress);
   setLevel(0);
 }
 
@@ -3271,7 +2994,7 @@ function endTutorialSession(): void {
   if (s.savedL1) progress.schemas['l1'] = s.savedL1;
   else delete progress.schemas['l1'];
   progress.ui.schemaCollapsed = s.schemaCollapsed;
-  saveProgress();
+  saveProgress(progress);
   // Les cartes des badges gagnés pendant la session (tenues en file muette
   // jusqu'ici) sont sauvées de la purge : `setLevel` vide la file à chaque
   // changement de niveau. On les remet en file APRÈS la restauration, pour
@@ -3418,7 +3141,7 @@ function closeEntryVitrine(): void {
     progress.collection = COLLECTIBLE_KEYS.filter((k) => progress.collection.includes(k) || k === v.key);
     // La vitrine vient de la montrer : pas de pastille « neuve » pour autant.
     if (progress.collectionSeen < progress.collection.length) progress.collectionSeen = progress.collection.length;
-    saveProgress();
+    saveProgress(progress);
   }
   updateAlbumBadge();
   maybeAutoOpenTutorial();
@@ -3443,7 +3166,7 @@ function applyOpeningStage(opts: { panelReturn?: boolean } = {}): void {
     // L'ancien didacticiel guidé est remplacé par le script : il ne démarrera pas.
     progress.coach = true;
     coach.skip();
-    saveProgress();
+    saveProgress(progress);
   }
   // La séquence « scène 3D » occupe la bannière le temps de son étape.
   syncCoachSequence();
@@ -3583,7 +3306,7 @@ function openingFeed(ev: OpeningEvent): void {
   const next = openingNext(progress.opening, ev);
   if (next === progress.opening) return;
   progress.opening = next;
-  saveProgress();
+  saveProgress(progress);
   applyOpeningStage();
 }
 
@@ -3721,7 +3444,7 @@ function closeAlbum(): void {
   // Les cartes vues deviennent « vues » : la pastille nouveauté s'éteint.
   if (progress.collectionSeen !== progress.collection.length) {
     progress.collectionSeen = progress.collection.length;
-    saveProgress();
+    saveProgress(progress);
   }
   updateAlbumBadge();
   albumBtn.focus();
@@ -3871,7 +3594,7 @@ $('reset-progress-btn').addEventListener('click', () => {
   // Mémoire d'auto-ouverture purement mémoire : sans ce vidage, la
   // découverte du niveau 1 ne se rejouerait pas avant le rechargement.
   tutorialAutoShown.clear();
-  saveProgress();
+  saveProgress(progress);
   // On retourne à l'accueil de l'apprenant qui reprend : la fenêtre des
   // niveaux se ferme, le niveau 1 s'affiche et sa découverte (ces trois
   // pages) s'ouvre d'elle-même, comme à la toute première visite.
@@ -4331,7 +4054,7 @@ function hidePrizes(): void {
     prizeOverlay.hidden = true;
     if (prizeCollectibleShown && progress.collection.length > progress.collectionSeen) {
       progress.collectionSeen = progress.collection.length;
-      saveProgress();
+      saveProgress(progress);
       updateAlbumBadge();
     }
     prizeCollectibleShown = false;
@@ -4403,7 +4126,7 @@ function wireCollapse(opts: { toggleId: string; panel: HTMLElement; key: Collaps
   const setCollapsed = (v: boolean): void => {
     if (progress.ui[opts.key] === v) return;
     progress.ui[opts.key] = v;
-    saveProgress();
+    saveProgress(progress);
     apply();
     updateViewFocus();
   };
@@ -4474,7 +4197,7 @@ function persistPanelSize(): void {
   const w = root.style.getPropertyValue('--panel-w');
   if (h) progress.ui.panelH = parseInt(h, 10);
   if (w) progress.ui.panelW = parseInt(w, 10);
-  saveProgress();
+  saveProgress(progress);
 }
 
 let gripDrag: { mode: 'h' | 'w'; start: number; base: number } | null = null;
@@ -4510,7 +4233,7 @@ panelGrip.addEventListener('dblclick', () => {
   root.style.removeProperty('--panel-w');
   progress.ui.panelH = undefined;
   progress.ui.panelW = undefined;
-  saveProgress();
+  saveProgress(progress);
   updateViewFocus();
   // Le double-clic remet la taille par défaut sans passer par setPanelSize :
   // #10 doit le compter comme un redimensionnement.
