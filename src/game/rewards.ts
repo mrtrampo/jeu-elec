@@ -427,3 +427,13 @@ export function rewardCount(all: Iterable<StoredRewards>): number {
   for (const r of all) for (const k of Object.keys(r) as RewardKey[]) if (r[k]) n += 1
   return n
 }
+
+/** Spécification d'une récompense de niveau : critère affiché dans le HUD,
+ *  la grille des niveaux et la modale de résultat. */
+export interface RewardSpec {
+  key: RewardKey;
+  icon: 'bulb' | 'medal';
+  label: string;
+  /** Critère, affiché tant que la récompense n'est pas obtenue. */
+  criterion: string;
+}

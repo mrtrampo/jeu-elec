@@ -7,7 +7,7 @@
  */
 import { LEVELS } from '../levels';
 import type { Board } from '../game/board';
-import type { RewardKey } from '../game/rewards';
+import type { RewardKey, RewardSpec } from '../game/rewards';
 import type { Scene3D } from '../game/scene3d';
 import type { LevelDef } from '../game/types';
 import type { Progress } from '../state/persistence';
@@ -26,21 +26,13 @@ const resultViewToggle = $('result-view-toggle') as HTMLButtonElement;
 const resultRewards = $('result-rewards');
 const schemaPanel = $('schema-panel');
 
-/** Spécification d'une récompense de niveau (forme structurelle de
- *  `RewardSpec`, domaine des récompenses du HUD, dans main.ts). */
-export interface ResultRewardSpec {
-  key: RewardKey;
-  icon: 'bulb' | 'medal';
-  label: string;
-  criterion: string;
-}
 
 // --- Dépendances injectées par initResultUi ----------------------------------
 let progress: Progress;
 let board: Board;
 let getScene: () => Scene3D | null;
 let isUnlocked: (i: number) => boolean;
-let rewardSpecs: (level: LevelDef) => ResultRewardSpec[];
+let rewardSpecs: (level: LevelDef) => RewardSpec[];
 let REWARD_NAMES: Record<RewardKey, string>;
 let followPanelReturn: () => void;
 let restartLevel: () => void;
@@ -274,7 +266,7 @@ export interface ResultUiDeps {
   board: Board;
   getScene: () => Scene3D | null;
   isUnlocked: (i: number) => boolean;
-  rewardSpecs: (level: LevelDef) => ResultRewardSpec[];
+  rewardSpecs: (level: LevelDef) => RewardSpec[];
   rewardNames: Record<RewardKey, string>;
   followPanelReturn: () => void;
   restartLevel: () => void;
