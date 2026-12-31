@@ -25,15 +25,6 @@ import {
 import { collectibleCatalog, collectibleMeta, milestonesByLevel } from './game/collection';
 import { initialBurn, isHeating, stepBurn, burnRatio } from './game/fire';
 import type { BurnState } from './game/fire';
-import {
-  idleTarget,
-  idleWatchEnabled,
-  IDLE_TARGET_MS,
-  IDLE_TOAST_MS,
-  IDLE_TOAST_TEXT,
-  wantsImpasseVisit,
-  wantsStuckModal,
-} from './game/filet';
 import { ACHIEVEMENTS, evaluateAchievements, normalizeEarned } from './game/achievements';
 import type { AchievementContext } from './game/achievements';
 import {
@@ -57,10 +48,8 @@ import {
   applyCoachLayout,
   clearCoachObjective,
   coachFeed,
-  coachResolveTarget,
   coachReservesPanelActive,
   coachSequenceKind,
-  coachTargetElement,
   didacSchemaFinished,
   didacSceneFinished,
   initCoachUi,
@@ -73,6 +62,16 @@ import {
   syncCoachSequence,
   syncGoldHint,
 } from './ui/coach-ui';
+import {
+  filetDebugStats,
+  filetEscapeClose,
+  filetGuideActive,
+  filetLevelReset,
+  filetOccurrence,
+  filetRewind,
+  filetValidationSucceeded,
+  initFiletUi,
+} from './ui/filet-ui';
 
 /**
  * Album de collection : jalons « premières fois » calculés sur la campagne
@@ -292,16 +291,9 @@ if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV) {
     modalSeen: progress.help.modalSeen.includes(currentLevel().id),
     impasseSeen: progress.help.impasseSeen.includes(currentLevel().id),
     off: progress.help.off,
-    failStreak,
-    idleMs: Date.now() - lastGestureTs,
-    emptyMs: planEmptySinceTs ? Date.now() - planEmptySinceTs : 0,
+    ...filetDebugStats(),
   });
-  hooks['__filetRewind'] = (ms: number): void => {
-    const d = Math.max(0, Math.floor(ms));
-    lastGestureTs -= d;
-    if (planEmptySinceTs) planEmptySinceTs -= d;
-    filetTick();
-  };
+  hooks['__filetRewind'] = (ms: number): void => filetRewind(ms);
   hooks['__filetErrs'] = (n: number): void => {
     progress.help.errs[currentLevel().id] = Math.max(0, Math.floor(n));
     saveProgress(progress);
@@ -1217,297 +1209,12 @@ window.addEventListener(
   true,
 );
 
-// --- Filet § 5 : veille, fenêtre « bloqué » et visite guidée -----------------
-
-/**
- * Filet en cours de partie (docs/prise-en-main.md § 5, logique pure :
- * src/game/filet.ts). Trois dispositifs, jamais pendant le script d'ouverture :
- *  - **veille d'inactivité** (10 premiers rangs) : à 20 s sans geste, halo
- *    muet sur la prochaine action utile ; à 45 s de plus, toast d'amorce ;
- *  - **fenêtre « bloqué »** à la 3ᵉ occurrence d'erreurs du niveau : elle
- *    montre la sortie (focus du didacticiel sur « Indices » ou « Tout
- *    effacer »), c'est l'élève qui appuie — le jeu ne clique jamais pour lui ;
- *  - **visite guidée** sur impasse (4 échecs de suite ou 2 min de plan vide) :
- *    remise à zéro du plan, boîte ouverte et premier fil en pointillés.
- * Le tick d'horloge (1 s) ne fait que consulter ces états ; toute fenêtre
- * ouverte, l'écran des primes ou l'incendie tiennent le filet coite.
- */
-const filetModal = $('filet-modal');
-const filetHintAction = $('filet-hint-action') as HTMLButtonElement;
-const filetClearAction = $('filet-clear-action') as HTMLButtonElement;
-const filetAloneAction = $('filet-alone-action') as HTMLButtonElement;
-const filetOptout = $('filet-optout') as HTMLInputElement;
-const impasseModal = $('impasse-modal');
-const impasseYes = $('impasse-yes') as HTMLButtonElement;
-const impasseNo = $('impasse-no') as HTMLButtonElement;
-
-/** Horloge d'activité : n'importe quel geste la remet à zéro. */
-let lastGestureTs = Date.now();
-/** Toast des 45 s déjà dit dans la période d'inactivité courante. */
-let idleToastShown = false;
-/** Instant (0 = plan plein) depuis lequel le plan ne bouge pas, vide. */
-let planEmptySinceTs = 0;
-/** Échecs consécutifs (la validation « bon schéma » remet à zéro). */
-let failStreak = 0;
-/** Élément surligné par le filet, et à quel titre (le coach garde le sien). */
-let filetFocusEl: Element | null = null;
-let filetFocusKind: 'idle' | 'choice' | null = null;
-/** Occurrence « fenêtre » ou « visite » tombée pendant une autre fenêtre : à resservir. */
-let stuckPending = false;
-let impassePending = false;
-/** Visite guidée en cours : le fil fantôme survit aux validations intermédiaires. */
-let filetGuideOn = false;
-
 /** Le plan est-il vide (aucun symbole, aucun fil) ? */
 function planIsEmpty(): boolean {
   const s = board.exportSchematic();
   return s.components.length === 0 && s.wires.length === 0;
 }
 
-/** Une fenêtre ou un calque occupe-t-il l'écran ? Le filet attend son tour. */
-function screenBusy(): boolean {
-  return (
-    !prizeOverlay.hidden ||
-    resultModal.classList.contains('open') ||
-    albumModal.classList.contains('open') ||
-    tutorialModal.classList.contains('open') ||
-    levelModal.classList.contains('open') ||
-    filetModal.classList.contains('open') ||
-    impasseModal.classList.contains('open') ||
-    !vitrineEl.hidden ||
-    interventionOpen
-  );
-}
-
-/**
- * Halo façon coach posé (ou retiré) par le filet. Le coach a son propre
- * élément surligné : si c'est le même, on ne lui retire jamais sa cible —
- * deux propriétaires, une seule classe CSS.
- */
-function filetHighlight(el: Element | null, kind: 'idle' | 'choice' = 'idle'): void {
-  if (el instanceof HTMLElement && el.hidden) el = null;
-  // Un panneau replié ne doit jamais planquer une cible du filet : le halo
-  // pointe une porte, pas un fantôme (même règle que coachResolveTarget —
-  // « Indices » et « Tout effacer » logent dans le panneau de dessin).
-  if (el?.closest?.('#schema-panel.collapsed') && el.id !== 'schema-toggle')
-    schemaCollapse.setCollapsed(false);
-  if (filetFocusEl === el) {
-    if (el) filetFocusKind = kind;
-    return;
-  }
-  if (filetFocusEl && filetFocusEl !== coachTargetElement()) filetFocusEl.classList.remove('coach-target');
-  filetFocusEl = el;
-  filetFocusKind = el ? kind : null;
-  if (el) el.classList.add('coach-target');
-}
-
-/** Tout geste du joueur : l'horloge repart, les halos muets se rangent. */
-function filetGesture(): void {
-  lastGestureTs = Date.now();
-  idleToastShown = false;
-  filetHighlight(null);
-}
-document.addEventListener('pointerdown', filetGesture, true);
-document.addEventListener('keydown', filetGesture, true);
-document.addEventListener('wheel', filetGesture, { capture: true, passive: true });
-
-/** Fenêtre « Tu sembles bloqué » (3ᵉ occurrence) — jamais deux fois par niveau. */
-function offerStuck(): void {
-  if (filetModal.classList.contains('open') || impasseModal.classList.contains('open')) return;
-  if (screenBusy()) {
-    stuckPending = true; // la carte conseil ou une prime a la main : on repassera
-    return;
-  }
-  stuckPending = false;
-  const id = currentLevel().id;
-  if (!progress.help.modalSeen.includes(id)) progress.help.modalSeen.push(id);
-  saveProgress(progress);
-  closeIntervention(); // la carte conseil rend la place à la fenêtre
-  filetOptout.checked = false;
-  // Les indices sont épuisés ? ne rien promettre d'inexistant.
-  filetHintAction.hidden = hintBtn.hidden;
-  filetModal.classList.add('open');
-  filetModal.setAttribute('aria-hidden', 'false');
-}
-
-function closeStuck(silent = false): void {
-  if (!filetModal.classList.contains('open')) return;
-  filetModal.classList.remove('open');
-  filetModal.setAttribute('aria-hidden', 'true');
-  // Cochée à la fermeture — une seule, peu importe laquelle — la question ne
-  // se reposera plus jamais, dans aucun niveau (seul le reset complet la
-  // ramène ; « Indices » et « Tout effacer » restent disponibles en clair).
-  if (!silent && filetOptout.checked) {
-    progress.help.off = true;
-    saveProgress(progress);
-  }
-}
-
-/** Proposition de visite guidée (impasse) — jamais deux fois par niveau. */
-function offerImpasse(): void {
-  if (filetModal.classList.contains('open') || impasseModal.classList.contains('open')) return;
-  if (screenBusy()) {
-    impassePending = true;
-    return;
-  }
-  impassePending = false;
-  const id = currentLevel().id;
-  if (!progress.help.impasseSeen.includes(id)) progress.help.impasseSeen.push(id);
-  saveProgress(progress);
-  closeIntervention();
-  impasseModal.classList.add('open');
-  impasseModal.setAttribute('aria-hidden', 'false');
-}
-
-function closeImpasse(): void {
-  if (!impasseModal.classList.contains('open')) return;
-  impasseModal.classList.remove('open');
-  impasseModal.setAttribute('aria-hidden', 'true');
-}
-
-/**
- * La visite guidée acceptée : le plan se range (la copie faux ne survit pas),
- * la boîte s'ouvre sur son câblage et la première ficelle de la solution
- * s'inscrit en pointillés dorés — l'élève rebâtit, le jeu ne dessine rien à
- * sa place. `filetGuideOn` tient le fantôme vivant malgré les validations
- * intermédiaires (normalement il ne survit qu'à l'état « boucle à fermer »).
- */
-function runGuidedVisit(): void {
-  const level = currentLevel();
-  delete progress.schemas[level.id];
-  saveProgress(progress);
-  board.load(null);
-  board.showSuggestedWire(null);
-  aidUsed = true; // une boîte ouverte est l'aide suprême : « Sans aide » s'envole
-  filetGuideOn = true;
-  // La boîte s'ouvre vraiment : deux tours de vis, le couvercle sort du
-  // champ, et seulement alors les fils se tracent sous les yeux.
-  void scene?.removeCover();
-  scene?.revealWires(level.links.map(([a, b]) => [a, b] as [string, string]), 1500, undefined, 1600, level.components);
-  setStatus('La boîte est ouverte : reproduis sur le plan les fils qui brillent, un par un.', '');
-  void wireTargets().then((all) => {
-    const first = all[level.id]?.solution.wires[0];
-    if (!first || solved || currentLevel().id !== level.id) return;
-    board.showSuggestedWire([first.a, first.b]);
-  });
-}
-
-/**
- * Occurrence d'erreur (§ 3 et § 5 comptent la même chose : un état d'erreur
- * qui vient de se manifester). Le compteur vit dans progress : un
- * « Recommencer » ne remet pas les compteurs à zéro.
- */
-function filetOccurrence(): void {
-  const id = currentLevel().id;
-  const count = (progress.help.errs[id] ?? 0) + 1;
-  progress.help.errs[id] = count;
-  failStreak++;
-  saveProgress(progress);
-  if (wantsImpasseVisit({ fails: failStreak, emptyMs: 0, seen: progress.help.impasseSeen.includes(id) })) {
-    offerImpasse(); // l'impasse est une sortie plus franche que la fenêtre : prioritaire
-    return;
-  }
-  if (wantsStuckModal({ count, modalSeen: progress.help.modalSeen.includes(id), off: progress.help.off })) {
-    offerStuck();
-  }
-}
-
-/** Tick d'horloge du filet : veille d'inactivité et plan vide de 2 minutes. */
-function filetTick(): void {
-  if (openingRunning() || solved || burn.burning) return;
-  if (screenBusy()) return;
-  const id = currentLevel().id;
-  // Les propositions tenues en attente ne se resservent pas à l'aveugle :
-  // la condition doit toujours être vraie à la reprise de l'écran calme.
-  if (
-    stuckPending &&
-    wantsStuckModal({
-      count: progress.help.errs[id] ?? 0,
-      modalSeen: progress.help.modalSeen.includes(id),
-      off: progress.help.off,
-    })
-  ) {
-    offerStuck();
-    return;
-  }
-  if (impassePending && wantsImpasseVisit({ fails: failStreak, emptyMs: 0, seen: progress.help.impasseSeen.includes(id) })) {
-    offerImpasse();
-    return;
-  }
-  const now = Date.now();
-  const empty = planIsEmpty();
-  if (empty) {
-    if (!planEmptySinceTs) planEmptySinceTs = now;
-  } else {
-    planEmptySinceTs = 0;
-  }
-  // Veille d'inactivité (10 premiers rangs) — muette, jamais bavarde : le
-  // toast des 45 s ne promet que ce qu'il décrit (vider le plan pour
-  // recommencer), donc seulement plan vide. Le coach en cours a déjà la
-  // parole et la cible : le filet se tait derrière lui.
-  if (idleWatchEnabled(idx) && coachEl.hidden) {
-    const idle = now - lastGestureTs;
-    if (idle >= IDLE_TARGET_MS) {
-      filetHighlight(coachResolveTarget(idleTarget(empty)));
-      if (empty && idle >= IDLE_TOAST_MS && !idleToastShown) {
-        idleToastShown = true;
-        setStatus(IDLE_TOAST_TEXT, '');
-        filetHighlight(coachResolveTarget('palette')); // la « flèche vers la réserve » : halo sur la réserve
-      }
-    } else if (filetFocusKind === 'idle') {
-      filetHighlight(null);
-    }
-  }
-  if (
-    wantsImpasseVisit({
-      fails: 0,
-      emptyMs: planEmptySinceTs ? now - planEmptySinceTs : 0,
-      seen: progress.help.impasseSeen.includes(currentLevel().id),
-    })
-  ) {
-    offerImpasse();
-  }
-}
-
-window.setInterval(filetTick, 1000);
-
-// Les deux fenêtres se ferment par leurs boutons, Échap ou clic sur le fond —
-// le jeu n'exécute jamais l'action promise à la place du joueur, il met le
-// focus du didacticiel (halo) sur le bouton choisi.
-filetHintAction.addEventListener('click', () => {
-  closeStuck();
-  filetHighlight(hintBtn, 'choice');
-});
-filetClearAction.addEventListener('click', () => {
-  closeStuck();
-  filetHighlight(document.querySelector('#tools-edit .tool-danger'), 'choice');
-});
-filetAloneAction.addEventListener('click', () => closeStuck());
-filetModal.addEventListener('click', (e) => {
-  if (e.target === filetModal) closeStuck();
-});
-impasseYes.addEventListener('click', () => {
-  closeImpasse();
-  runGuidedVisit();
-});
-impasseNo.addEventListener('click', () => closeImpasse());
-impasseModal.addEventListener('click', (e) => {
-  if (e.target === impasseModal) closeImpasse();
-});
-
-/** Remise au propre du filet à chaque niveau (les mémoires durées vivent dans progress). */
-function filetLevelReset(): void {
-  lastGestureTs = Date.now();
-  idleToastShown = false;
-  planEmptySinceTs = 0;
-  failStreak = 0;
-  stuckPending = false;
-  impassePending = false;
-  filetGuideOn = false;
-  filetHighlight(null);
-  closeStuck(true);
-  closeImpasse();
-}
 
 const CHECK_UI: Record<CheckState, { label: string; toast: string }> = {
   count: {
@@ -1540,10 +1247,9 @@ function setCheckState(next: CheckState, silent: boolean): void {
   // en boucle reçoit le conseil (intervention) — jamais au chargement silencieux
   // d'un niveau.
   if (next === 'ok') {
-    failStreak = 0; // une copie juste clôt toute série d'échecs
-    filetGuideOn = false;
+    filetValidationSucceeded(); // une copie juste clôt toute série d'échecs
   }
-  if (next !== 'dangling' && !filetGuideOn) board.showSuggestedWire(null);
+  if (next !== 'dangling' && !filetGuideActive()) board.showSuggestedWire(null);
   if (changed && !silent && next !== 'ok') {
     intervention(next);
     // Filet § 5 : mêmes occurrences que § 3 — « À compléter » (composants
@@ -1853,9 +1559,9 @@ document.addEventListener('keydown', (e) => {
   // dos la modale de résultat sur laquelle le joueur reviendra.
   if (!prizeOverlay.hidden) return;
   // Échap ferme d'abord la fenêtre du dessus (filet, résultat, album, tutoriel, niveaux).
-  if (filetModal.classList.contains('open')) closeStuck();
-  else if (impasseModal.classList.contains('open')) closeImpasse();
-  else if (resultModal.classList.contains('open')) closeResultModal();
+  if (filetEscapeClose()) {
+    // une fenêtre du filet vient de se fermer
+  } else if (resultModal.classList.contains('open')) closeResultModal();
   else if (albumModal.classList.contains('open')) closeAlbum();
   else if (tutorialModal.classList.contains('open')) closeTutorial();
   else closeLevelModal();
@@ -3735,6 +3441,38 @@ function setPanelSizeSilent(mode: 'h' | 'w', px: number): void {
   else root.style.setProperty('--panel-w', `${Math.round(px)}px`);
 }
 
+// Le filet § 5 : les fenêtres hors filet occupent l'écran (le filet ajoute
+// les siens) ; ses dépendances sont injectées avant le premier tick.
+function screenBusyOthers(): boolean {
+  return (
+    !prizeOverlay.hidden ||
+    resultModal.classList.contains('open') ||
+    albumModal.classList.contains('open') ||
+    tutorialModal.classList.contains('open') ||
+    levelModal.classList.contains('open') ||
+    !vitrineEl.hidden ||
+    interventionOpen
+  );
+}
+initFiletUi({
+  progress,
+  board,
+  getScene: () => scene,
+  currentLevel,
+  currentLevelIndex: () => idx,
+  isSolved: () => solved,
+  isBurning: () => burn.burning,
+  openingRunning,
+  screenBusyOthers,
+  planIsEmpty,
+  setStatus,
+  closeIntervention,
+  wireTargets,
+  markAidUsed: () => {
+    aidUsed = true;
+  },
+  schemaCollapse,
+});
 // Le didacticiel guidé reçoit ses dépendances avant le premier rendu.
 initCoachUi({
   progress,
