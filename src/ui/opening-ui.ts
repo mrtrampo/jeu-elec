@@ -31,23 +31,13 @@ import {
   syncCoachSequence,
   syncGoldHint,
 } from './coach-ui';
+import type { Prize } from './prizes-ui';
 
 const $ = (id: string): HTMLElement => document.getElementById(id)!;
 
 // Références DOM locales (instances uniques partagées avec main.ts).
 const schemaPanel = $('schema-panel');
 const hintBtn = $('hint-btn') as HTMLButtonElement;
-
-/** Carte de récompense : forme structurelle de l'interface `Prize` de main.ts
- *  (domaine des primes, extrait plus tard). */
-export interface OpeningPrize {
-  kind: string;
-  icon: string;
-  title: string;
-  desc: string;
-  collectible?: boolean;
-  note?: string;
-}
 
 // --- Dépendances injectées par initOpeningUi ---------------------------------
 let progress: Progress;
@@ -67,8 +57,8 @@ let relayoutView: () => void;
 let followPanelReturn: () => void;
 let resultModalOpen: () => boolean;
 let schedulePrizeFlush: (delayMs: number, force?: boolean) => void;
-let takePrizeQueue: () => OpeningPrize[];
-let pushPrizeQueue: (items: OpeningPrize[]) => void;
+let takePrizeQueue: () => Prize[];
+let pushPrizeQueue: (items: Prize[]) => void;
 let flushGoldenCards: () => void;
 let schemaCollapse: { setCollapsed: (v: boolean) => void };
 
@@ -539,8 +529,8 @@ export interface OpeningUiDeps {
   followPanelReturn: () => void;
   resultModalOpen: () => boolean;
   schedulePrizeFlush: (delayMs: number, force?: boolean) => void;
-  takePrizeQueue: () => OpeningPrize[];
-  pushPrizeQueue: (items: OpeningPrize[]) => void;
+  takePrizeQueue: () => Prize[];
+  pushPrizeQueue: (items: Prize[]) => void;
   flushGoldenCards: () => void;
   schemaCollapse: { setCollapsed: (v: boolean) => void };
 }

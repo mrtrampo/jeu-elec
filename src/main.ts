@@ -50,7 +50,6 @@ import {
   renderCoach,
   resetCoach,
   skipCoach,
-  startResultCoachSequence,
   syncGoldHint,
 } from './ui/coach-ui';
 import {
@@ -81,11 +80,34 @@ import {
   clearTutorialAutoShown,
   closeTutorial,
   initTutorialUi,
-  levelNumber,
   maybeAutoOpenTutorial,
   openTutorial,
   tutorialModalOpen,
 } from './ui/tutorial-ui';
+import {
+  albumModalOpen,
+  closeAlbum,
+  initAlbumUi,
+  updateAlbumBadge,
+} from './ui/album-ui';
+import {
+  initPrizesUi,
+  prizeQueueLength,
+  prizesOverlayVisible,
+  pushPrizeQueue,
+  queuePrizes,
+  resetPrizes,
+  schedulePrizeFlush,
+  takePrizeQueue,
+} from './ui/prizes-ui';
+import type { Prize } from './ui/prizes-ui';
+import {
+  closeResultModal,
+  initResultUi,
+  resultModalOpen,
+  setResultRevealedPhoto,
+  showResultModal,
+} from './ui/result-ui';
 
 /**
  * Album de collection : jalons « premières fois » calculés sur la campagne
@@ -117,13 +139,6 @@ const checkLabel = $('check-state-label');
 const schemaPanel = $('schema-panel');
 const rewardCounterN = $('reward-counter-n');
 const rewardSlots = $('reward-slots');
-const resultModal = $('result-modal');
-const resultTitle = $('result-title');
-const resultPhoto = $('result-photo') as HTMLImageElement;
-const resultPhotoHint = $('result-photo-hint');
-const resultSchema = $('result-schema');
-const resultViewToggle = $('result-view-toggle') as HTMLButtonElement;
-const resultRewards = $('result-rewards');
 
 // --- progression de la campagne (déblocage séquentiel) -----------------------
 
@@ -238,7 +253,7 @@ if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV) {
   // Écran des récompenses : fabriquer une carte de test, compter ce qui reste.
   hooks['__prize'] = (): void =>
     queuePrizes([{ kind: 'accomplissement', icon: 'medal', title: 'Carte de test', desc: 'Écran plein écran.' }], 0);
-  hooks['__prizes'] = (): number => prizeQueue.length + (prizeOverlay.hidden ? 0 : 1);
+  hooks['__prizes'] = (): number => prizeQueueLength() + (prizesOverlayVisible() ? 1 : 0);
   // Découverte « objet trouvé » : ce qui attend sur la planche, ce qu'on
   // enchaînerait d'un clic « Niveau suivant » (sans le clic).
   hooks['__discovery'] = (): PendingDiscovery | null => pendingDiscovery;
@@ -1334,7 +1349,7 @@ function runCheck(schematic: Schematic, silent = false): void {
       // quand on cliquera sur la boîte pour « lever » les fils, puis la
       // fenêtre se pose enfin (un battement de silence entre les deux).
       () => {
-        resultRevealedPhoto = scene?.capturePhoto() ?? '';
+        setResultRevealedPhoto(scene?.capturePhoto() ?? '');
         celebrateTimers.push(window.setTimeout(openModal, reduced ? 250 : 400));
       },
       reduced ? 0 : 1600,
@@ -1348,7 +1363,7 @@ function runCheck(schematic: Schematic, silent = false): void {
     // Photo du plateau TEL QU'IL ÉTAIT (boîte encore fermée) : la modale de
     // résultat la montrera pendant que le câblage se révèle en 3D.
     const photo = scene?.capturePhoto() ?? '';
-    resultRevealedPhoto = ''; // la révélation en cours le rechargera en fin d'animation
+    setResultRevealedPhoto(''); // la révélation en cours le rechargera en fin d'animation
     const finishedIdx = idx;
     if (!progress.solved.includes(level.id)) progress.solved.push(level.id);
     // Résoudre le niveau prouve que l'interface est maîtrisée : le didacticiel
@@ -1570,12 +1585,12 @@ document.addEventListener('keydown', (e) => {
   // L'écran des récompenses est au-dessus de toutes les fenêtres : Échap y
   // feuillette la carte (gestionnaire dédié) et ne doit pas fermer dans son
   // dos la modale de résultat sur laquelle le joueur reviendra.
-  if (!prizeOverlay.hidden) return;
+  if (prizesOverlayVisible()) return;
   // Échap ferme d'abord la fenêtre du dessus (filet, résultat, album, tutoriel, niveaux).
   if (filetEscapeClose()) {
     // une fenêtre du filet vient de se fermer
-  } else if (resultModal.classList.contains('open')) closeResultModal();
-  else if (albumModal.classList.contains('open')) closeAlbum();
+  } else if (resultModalOpen()) closeResultModal();
+  else if (albumModalOpen()) closeAlbum();
   else if (tutorialModalOpen()) closeTutorial();
   else closeLevelModal();
 });
@@ -1588,149 +1603,6 @@ levelModal.addEventListener('keydown', (e) => {
   const last = focusables[focusables.length - 1]!;
   const active = document.activeElement;
   if (!levelModal.contains(active)) {
-    e.preventDefault();
-    first.focus();
-  } else if (e.shiftKey && active === first) {
-    e.preventDefault();
-    last.focus();
-  } else if (!e.shiftKey && active === last) {
-    e.preventDefault();
-    first.focus();
-  }
-});
-
-const albumBtn = $('album-btn') as HTMLButtonElement;
-const albumDot = $('album-dot');
-const albumModal = $('album-modal');
-const albumHardware = $('album-hardware');
-const albumNotions = $('album-notions');
-const albumAchievements = $('album-achievements');
-
-/** Pastille « nouveauté » sur le bouton : tant que la dernière carte récoltée n'a pas été vue. */
-function updateAlbumBadge(): void {
-  albumDot.hidden = progress.collection.length <= progress.collectionSeen;
-}
-
-/** Vignette de l'album : icône (ou cadenas), nom de la carte et où on l'a gagnée. */
-function albumCard(o: {
-  icon: string;
-  name: string;
-  desc: string;
-  got: boolean;
-  click?: () => void;
-}): HTMLButtonElement {
-  const card = document.createElement('button');
-  card.type = 'button';
-  card.className = `album-card${o.got ? ' got' : ' locked'}`;
-  card.disabled = !o.got;
-  card.title = o.desc;
-  card.innerHTML =
-    `<span class="album-ic" aria-hidden="true"><svg class="ic"><use href="#ic-${o.got ? o.icon : 'lock'}" /></svg></span>` +
-    `<span class="album-name"></span><span class="album-desc"></span>`;
-  card.querySelector('.album-name')!.textContent = o.name;
-  card.querySelector('.album-desc')!.textContent = o.desc;
-  if (o.click) card.addEventListener('click', o.click);
-  return card;
-}
-
-function renderAlbum(): void {
-  const owned = new Set(progress.collection);
-  // Matériel : une carte par clé du catalogue, dans l'ordre de récolte.
-  albumHardware.replaceChildren();
-  for (const key of COLLECTIBLE_KEYS) {
-    const meta = collectibleMeta(key);
-    const source = LEVELS.find((l) => MILESTONES.get(l.id)!.includes(key))!;
-    const got = owned.has(key);
-    albumHardware.appendChild(
-      albumCard({
-        icon: meta.icon,
-        name: meta.name,
-        got,
-        desc: got
-          ? `${meta.desc} Gagnée au niveau ${levelNumber(source.id)} — ${source.title}.`
-          : 'Une pièce à gagner plus loin dans la campagne.',
-      }),
-    );
-  }
-  // Notions : les pages du tutoriel déjà débloquées ; une carte menée ouvre la page.
-  albumNotions.replaceChildren();
-  for (const p of TUTORIAL_PAGES) {
-    const got = progress.tutorial.includes(p.id);
-    albumNotions.appendChild(
-      albumCard({
-        icon: 'book',
-        name: p.notion,
-        got,
-        desc: got
-          ? 'Page du tutoriel débloquée : clique pour la relire.'
-          : `Termine le niveau ${levelNumber(p.levelId)} pour débloquer cette page.`,
-        click: got
-          ? () => {
-              closeAlbum();
-              openTutorial(p.id);
-            }
-          : undefined,
-      }),
-    );
-  }
-  // Accomplissements : les défis secrets de la campagne (catalogue pur,
-  // achievements.ts) ; même gabarit que les cartes, sans action au clic.
-  albumAchievements.replaceChildren();
-  const gotAch = new Set(progress.achievements);
-  for (const a of ACHIEVEMENTS) {
-    albumAchievements.appendChild(
-      albumCard({
-        icon: a.icon,
-        name: a.name,
-        got: gotAch.has(a.id),
-        desc: gotAch.has(a.id) ? `Obtenu ! ${a.desc}` : a.desc,
-      }),
-    );
-  }
-  const total = COLLECTIBLE_KEYS.length + TUTORIAL_PAGES.length + ACHIEVEMENTS.length;
-  const count =
-    owned.size +
-    TUTORIAL_PAGES.filter((p) => progress.tutorial.includes(p.id)).length +
-    progress.achievements.length;
-  $('album-modal-progress').textContent =
-    count === 0
-      ? 'Album vide : les premières cartes se gagnent dès les tout prochains niveaux.'
-      : `${count} carte${count > 1 ? 's' : ''} sur ${total} — le matériel se gagne aux niveaux « première fois », les notions se lisent dans le tutoriel, les accomplissements se cachent dans la campagne.`;
-}
-
-function openAlbum(): void {
-  renderAlbum();
-  albumModal.classList.add('open');
-  albumModal.setAttribute('aria-hidden', 'false');
-  ($('album-modal-close') as HTMLButtonElement).focus();
-}
-
-function closeAlbum(): void {
-  if (!albumModal.classList.contains('open')) return;
-  albumModal.classList.remove('open');
-  albumModal.setAttribute('aria-hidden', 'true');
-  // Les cartes vues deviennent « vues » : la pastille nouveauté s'éteint.
-  if (progress.collectionSeen !== progress.collection.length) {
-    progress.collectionSeen = progress.collection.length;
-    saveProgress(progress);
-  }
-  updateAlbumBadge();
-  albumBtn.focus();
-}
-
-albumBtn.addEventListener('click', openAlbum);
-$('album-modal-close').addEventListener('click', closeAlbum);
-albumModal.addEventListener('click', (e) => {
-  if (e.target === albumModal) closeAlbum();
-});
-albumModal.addEventListener('keydown', (e) => {
-  if (e.key !== 'Tab' || !albumModal.classList.contains('open')) return;
-  const focusables = albumModal.querySelectorAll<HTMLElement>('button:not(:disabled)');
-  if (focusables.length === 0) return;
-  const first = focusables[0]!;
-  const last = focusables[focusables.length - 1]!;
-  const active = document.activeElement;
-  if (!albumModal.contains(active)) {
     e.preventDefault();
     first.focus();
   } else if (e.shiftKey && active === first) {
@@ -1955,7 +1827,7 @@ function stopCelebration(): void {
   celebrateTimers.forEach((t) => window.clearTimeout(t));
   celebrateTimers = [];
   cancelAnimationFrame(celebrateRaf);
-  resultRevealedPhoto = ''; // une célébration interrompue n'aura pas de photo « boîte levée »
+  setResultRevealedPhoto(''); // une célébration interrompue n'aura pas de photo « boîte levée »
   closeResultModal(); // restaure panneau et caméra si la modale était ouverte
   if (schemaPanel.classList.contains('tucked')) {
     schemaPanel.classList.remove('tucked');
@@ -1963,389 +1835,6 @@ function stopCelebration(): void {
   }
   document.getElementById('confetti')?.remove();
 }
-
-// --- modale de résultat du niveau --------------------------------------------
-
-/** La modale de résultat affiche-t-elle une photo de la scène 3D ? */
-let resultHasPhoto = false;
-
-/**
- * Cliché du plan de dessin dans la modale : clone du SVG du board (états des
- * traits et symboles figés à l'instant de la victoire), recadré sur la portion
- * réellement dessinée — symboles et fils — pour que le circuit remplisse la
- * fenêtre même si le joueur a tracé dans un coin du plan. Les styles du
- * schéma viennent de classes globales et les variables d'encre de `:root` —
- * le clone se peint donc à l'identique hors de son panneau d'origine.
- */
-function buildResultSchema(): void {
-  resultSchema.replaceChildren();
-  const svg = document.getElementById('board');
-  if (!svg) return;
-  const clone = svg.cloneNode(true) as SVGSVGElement;
-  clone.removeAttribute('id'); // éviter les doublons d'id (curseurs outillés)
-  clone.removeAttribute('data-tool');
-  clone.removeAttribute('class');
-  clone.removeAttribute('width'); // la CSS de .result-schema dimensionne
-  clone.removeAttribute('height');
-  const bounds = board.contentBounds();
-  // Ratio du contenu recadré, porté en style : le CSS dimensionne le SVG
-  // dessus (« contain ») — aucune marge de letterbox ne peut donc laisser
-  // passer des points de grille hors du recadrage.
-  let ratio: string;
-  if (bounds) {
-    clone.setAttribute('viewBox', `${bounds.x} ${bounds.y} ${bounds.w} ${bounds.h}`);
-    ratio = `${bounds.w} / ${bounds.h}`;
-  } else {
-    const vb = (svg.getAttribute('viewBox') ?? '0 0 456 324').trim().split(/\s+/).map(Number);
-    ratio = `${vb[2]!} / ${vb[3]!}`;
-  }
-  clone.style.aspectRatio = ratio;
-  clone.setAttribute('role', 'img');
-  clone.setAttribute('aria-label', 'Le schéma que j’ai tracé pour ce niveau');
-  resultSchema.appendChild(clone);
-}
-
-/**
- * Bascule de la modale de résultat entre la scène 3D (photo du plateau avant
- * l’ouverture de la boîte) et le schéma tracé par le joueur.
- */
-function setResultView(showSchema: boolean): void {
-  const hasSchema = resultSchema.childElementCount > 0;
-  const show = showSchema && hasSchema;
-  resultSchema.hidden = !show;
-  resultPhoto.hidden = show || !resultHasPhoto;
-  resultPhotoHint.hidden = resultPhoto.hidden;
-  resultViewToggle.hidden = !resultHasPhoto || !hasSchema;
-  const label = resultViewToggle.querySelector('span');
-  const use = resultViewToggle.querySelector('use');
-  if (label) label.textContent = show ? 'Voir la scène 3D' : 'Voir mon schéma';
-  if (use) use.setAttribute('href', show ? '#ic-target' : '#ic-grid');
-}
-
-// Le bouton n'est cliquable que si les deux vues existent : la photo visible
-// ⇔ le schéma est caché, et réciproquement.
-resultViewToggle.addEventListener('click', () => {
-  setResultView(!resultPhoto.hidden);
-  coachFeed({ kind: 'view' }); // #16 : comparer scène et schéma est le deuxième geste
-});
-
-// --- bascule « lever / baisser la boîte » au clic sur la photo --------------------
-
-/** Photo de la boîte fermée, prise à la victoire : on la remet en baissant le couvercle. */
-let resultPhotoClosedSrc = '';
-/** Photo du couvercle entièrement levé (câblage visible), prise à la fin de la révélation. */
-let resultRevealedPhoto = '';
-/** La photo de la modale montre-t-elle le couvercle levé (câblage révélé) ? */
-let resultPhotoOpen = false;
-
-/** Met l'état de bascule dans les textes : mot d'accessibilité de la photo et consigne. */
-function syncResultPhotoState(): void {
-  resultPhoto.setAttribute('aria-pressed', String(resultPhotoOpen));
-  resultPhoto.alt = resultPhotoOpen
-    ? 'Le couvercle soulevé laisse voir le câblage caché de la boîte'
-    : 'Le circuit avant l’ouverture de la boîte';
-  resultPhotoHint.textContent = resultPhotoOpen
-    ? 'Clique encore sur la boîte : le couvercle redescend et cache de nouveau les fils.'
-    : 'Clique sur la boîte : le couvercle se soulève et laisse voir le câblage caché.';
-}
-
-/**
- * Lève ou baisse le couvercle sur la photo de la modale, en basculant entre la
- * photo de la boîte fermée et celle prise une fois le câblage révélé. Si
- * l'animation de révélation n'est pas encore terminée (clic très précoce en
- * animations réduites), la scène est photographiée sur le moment — sans mise
- * en cache — et un clic suivant prendra la photo finie.
- */
-function toggleResultPhoto(): void {
-  if (!resultHasPhoto) return;
-  const open = !resultPhotoOpen;
-  const src = open ? resultRevealedPhoto || (scene?.capturePhoto() ?? '') : resultPhotoClosedSrc;
-  if (!src) return;
-  resultPhotoOpen = open;
-  resultPhoto.src = src;
-  syncResultPhotoState();
-  coachFeed({ kind: 'photo' }); // #16 : lever le couvercle est le premier geste de la fenêtre
-  // Petit fondu : le couvercle semble coulisser plutôt que clignoter.
-  resultPhoto.animate([{ opacity: 0.15 }, { opacity: 1 }], { duration: 280, easing: 'ease-out' });
-}
-
-resultPhoto.addEventListener('click', toggleResultPhoto);
-resultPhoto.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' || e.key === ' ') {
-    e.preventDefault();
-    toggleResultPhoto();
-  }
-});
-
-/**
- * Fenêtre de résultat ouverte après l'animation de fin de niveau : titre,
- * photo du plateau prise avant la révélation du câblage, ligne des récompenses
- * (les nouveautés s'animent l'une après l'autre), puis « Recommencer » et
- * « Niveau suivant ».
- */
-function showResultModal(levelIdx: number, photo: string, gained: RewardKey[], wireScore?: number): void {
-  const level = LEVELS[levelIdx]!;
-  resultTitle.textContent = `Niveau ${levelIdx + 1} — ${level.title}`;
-  if (photo) {
-    resultPhoto.src = photo;
-    resultPhoto.hidden = false;
-  } else {
-    // Aucune capture possible (scène absente) : on masque l'image plutôt
-    // que d'afficher une photo cassée.
-    resultPhoto.removeAttribute('src');
-    resultPhoto.hidden = true;
-  }
-  // La bascule « lever / baisser la boîte » repart couvercle baissé.
-  resultPhotoClosedSrc = photo;
-  resultPhotoOpen = false;
-  syncResultPhotoState();
-  // Bascule « scène 3D ↔ schéma » : cliché du plan de dessin (qui porte
-  // encore le schéma vainqueur, le panneau n'est que glissé hors écran).
-  resultHasPhoto = !resultPhoto.hidden;
-  buildResultSchema();
-  setResultView(!resultHasPhoto);
-  const got = progress.rewards[level.id] ?? {};
-  resultRewards.replaceChildren();
-  let rank = 0;
-  for (const spec of rewardSpecs(level)) {
-    const li = document.createElement('li');
-    const isNew = gained.includes(spec.key);
-    li.className = `rr-item rr-kind-${spec.icon}${got[spec.key] ? ' earned' : ''}${isNew ? ' gain' : ''}`;
-    // Le badge « Économie de fils » s'affiche chiffré : carreaux posés vs
-    // objectif. Le score tient lieu de vérification — il remplace la coche
-    // (et la rainure latérale, qui faisait déborder la fenêtre).
-    const wirePill =
-      spec.key === 'wire' && level.wireTarget !== undefined && wireScore !== undefined
-        ? `${wireScore} / ${level.wireTarget}`
-        : null;
-    if (wirePill) {
-      li.title = `Fils posés : ${wireScore} carreau${wireScore! > 1 ? 'x' : ''} — objectif ${level.wireTarget}.`;
-    }
-    // Médaillon façon médaille (pièce pour les ampoules, rosette pour les
-    // badges). Pastille centrale : coche si obtenu, cadenas sinon — l'état se
-    // lit sans la couleur. Trois régimes bien distincts : « À obtenir » (gris
-    // verrouillé), « Obtenu » (doré calme, sans halo ni animation) et
-    // « Nouveau ! » (halo de rayons pulsants, cf. style.css).
-    const medal = document.createElement('span');
-    medal.className = 'rr-medal';
-    medal.innerHTML =
-      '<span class="rr-rays" aria-hidden="true"></span>' +
-      `<span class="rr-coin"><svg class="ic" aria-hidden="true"><use href="#ic-${spec.icon}" /></svg></span>` +
-      (wirePill
-        ? `<span class="rr-pip rr-pip-score">${wirePill}</span>`
-        : `<span class="rr-pip" aria-hidden="true">${
-            got[spec.key]
-              ? '<svg viewBox="0 0 24 24"><path d="M5 12.5 10 17.5 19 7" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
-              : '<svg viewBox="0 0 24 24"><rect x="5.5" y="10.5" width="13" height="9.5" rx="2.2" fill="currentColor"/><path d="M8.4 10.5V8a3.6 3.6 0 0 1 7.2 0v2.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>'
-          }</span>`);
-    li.appendChild(medal);
-    const label = document.createElement('span');
-    label.className = 'rr-name';
-    // Dans la fenêtre, le nom court suffit : la silhouette du médaillon (ronde
-    // ou rosette) dit déjà ampoule ou badge ; le nom complet reste en infobulle.
-    label.textContent = spec.label;
-    li.appendChild(label);
-    const state = document.createElement('span');
-    state.className = `rr-state${isNew ? ' new' : ''}`;
-    state.textContent = isNew ? 'Nouveau !' : got[spec.key] ? 'Obtenu' : 'À obtenir';
-    li.appendChild(state);
-    if (!li.title) li.title = got[spec.key] ? `Obtenu : ${REWARD_NAMES[spec.key]}.` : spec.criterion;
-    if (isNew) {
-      // Animations successives : chaque nouveauté part 0,55 s après la
-      // précédente ; la brillante balaie le médaillon une fois le pop fini.
-      const delay = `${0.2 + rank * 0.55}s`;
-      li.style.animationDelay = delay;
-      li.style.setProperty('--rr-delay', delay);
-      rank++;
-    }
-    // #16 : les cartes se découvrent au doigt — pointer (ou toucher) une
-    // carte « Nouveau ! » ou une carte encore à obtenir est un geste reconnu
-    // par le didacticiel de la fenêtre.
-    if (isNew) {
-      const ping = () => coachFeed({ kind: 'badge-new' });
-      li.addEventListener('pointerenter', ping);
-      li.addEventListener('click', ping);
-    } else if (!got[spec.key]) {
-      const ping = () => coachFeed({ kind: 'badge-rest' });
-      li.addEventListener('pointerenter', ping);
-      li.addEventListener('click', ping);
-    }
-    resultRewards.appendChild(li);
-  }
-  ($('result-next') as HTMLButtonElement).hidden = !isUnlocked(levelIdx + 1);
-  resultModal.classList.add('open');
-  resultModal.setAttribute('aria-hidden', 'false');
-  // La modale est posée : l'écran plein écran des récompenses peut prendre le
-  // relais (accomplissements de la copie, pièces du niveau qui arrive).
-  schedulePrizeFlush(800);
-  // #16 : quand c'est cette réussite qui clôt le script d'ouverture, le
-  // didacticiel continue ici — six gestes pour apprivoiser la fenêtre.
-  if (openingJustDone) {
-    openingJustDone = false;
-    startResultCoachSequence();
-  }
-}
-
-function closeResultModal(): void {
-  if (!resultModal.classList.contains('open')) return;
-  // #16 : refermer la fenêtre est un geste du didacticiel (clic à côté,
-  // Échap, bouton de la fenêtre — tous passent par ici).
-  coachFeed({ kind: 'modal-outside' });
-  resultModal.classList.remove('open');
-  resultModal.setAttribute('aria-hidden', 'true');
-  // La modale se referme : le panneau de dessin revient en glissant et la
-  // caméra recadre la scène dans la zone libre en suivant cette glissade.
-  schemaPanel.classList.remove('tucked');
-  followPanelReturn();
-  renderCoach(); // la bannière #16 quitte son perchoir au-dessus de la modale
-}
-
-$('result-restart').addEventListener('click', () => {
-  closeResultModal();
-  restartLevel();
-});
-$('result-next').addEventListener('click', () => {
-  coachFeed({ kind: 'next-level' }); // #16 : partir est le dernier geste appris
-  closeResultModal();
-  gotoNextLevel();
-});
-resultModal.addEventListener('click', (e) => {
-  if (e.target === resultModal) closeResultModal();
-});
-
-// --- écran plein écran des récompenses ---------------------------------------
-
-/**
- * Carte présentée par l'écran de récompenses : un accomplissement ou une
- * pièce d'album. L'écran est unique et plein format — aucune fanfare ne doit
- * passer inaperçue —, les cartes défilent une par une dans l'ordre d'achat.
- */
-interface Prize {
-  /** Bandeau au-dessus du médaillon : 'accomplissement' | 'pièce'. */
-  kind: string;
-  /** Sprite SVG (#ic-…), variante de collection incluse (bulb2, switch3…). */
-  icon: string;
-  title: string;
-  desc: string;
-  /** Gagnée « pour le niveau d'après » : marque la moisson comme vue. */
-  collectible?: boolean;
-  /** Ligne verte : à quoi sert la pièce, ou mode d'emploi de la carte. */
-  note?: string;
-}
-
-const KIND_LABEL: Record<string, string> = {
-  accomplissement: 'Accomplissement débloqué',
-  pièce: 'Nouvelle pièce pour l’album',
-};
-
-const prizeOverlay = $('prize-overlay');
-const prizeKindEl = $('prize-kind');
-const prizeUse = $('prize-use') as unknown as SVGUseElement;
-const prizeNameEl = $('prize-name');
-const prizeDescEl = $('prize-desc');
-const prizeNoteEl = $('prize-note');
-const prizeDots = $('prize-dots');
-const prizeNext = $('prize-next') as HTMLButtonElement;
-
-/** File des cartes en attente ; `prizeTimer` ne cadence que l'ouverture. */
-const prizeQueue: Prize[] = [];
-let prizeTimer = 0;
-let prizeCollectibleShown = false;
-
-/**
- * Met des cartes en file. `delayMs` : l'écran s'ouvre après ce délai ;
- * -1 = « en file simple » : c'est l'appelant qui déclenchera le moment venu
- * (`schedulePrizeFlush`), par exemple à l'ouverture de la modale de résultat.
- */
-function queuePrizes(prizes: Prize[], delayMs: number): void {
-  if (!prizes.length) return;
-  prizeQueue.push(...prizes);
-  if (delayMs >= 0) schedulePrizeFlush(delayMs);
-}
-
-/** Programme l'ouverture (ou la poursuite) de l'écran ; la pile à gauche suit.
- *  `force` est l'exception du script (#12) : la carte du « Didacticiel
- *  terminé » se présente à l'invitation dorée malgré la muet de la file. */
-function schedulePrizeFlush(delayMs: number, force = false): void {
-  if (openingRunning() && !force) return; // aucune carte ne passe pendant le script d'ouverture
-  window.clearTimeout(prizeTimer);
-  prizeTimer = window.setTimeout(() => {
-    if (!prizeOverlay.hidden || prizeQueue.length) nextPrizePage();
-  }, Math.max(delayMs, 0));
-}
-
-/**
- * Carte suivante — uniquement sur demande du joueur (clic, Échap, Entrée, →) :
- * une prime se mérite des yeux, aucune carte ne tourne ni ne se ferme toute
- * seule. File épuisée, l'écran se referme.
- */
-function nextPrizePage(): void {
-  window.clearTimeout(prizeTimer);
-  const p = prizeQueue.shift();
-  if (!p) {
-    hidePrizes();
-    return;
-  }
-  showPrize(p);
-}
-
-function showPrize(p: Prize): void {
-  prizeKindEl.textContent = KIND_LABEL[p.kind] ?? 'Récompense';
-  prizeUse.setAttribute('href', `#ic-${p.icon}`);
-  prizeNameEl.textContent = p.title;
-  prizeDescEl.textContent = p.desc;
-  prizeNoteEl.textContent = p.note ?? '';
-  prizeNoteEl.hidden = !p.note;
-  // Pastilles de pagination : la carte courante + ce qui reste derrière.
-  const total = prizeQueue.length + 1;
-  prizeDots.hidden = total <= 1;
-  prizeDots.replaceChildren(
-    ...Array.from({ length: total }, (_, i) => {
-      const dot = document.createElement('i');
-      if (i === 0) dot.className = 'now';
-      return dot;
-    }),
-  );
-  if (p.collectible) prizeCollectibleShown = true;
-  prizeOverlay.hidden = false;
-  prizeNext.focus({ preventScroll: true });
-}
-
-/** Ferme l'écran : les pièces présentées sont considérées « vues » (pastille). */
-function hidePrizes(): void {
-  window.clearTimeout(prizeTimer);
-  prizeTimer = 0;
-  if (!prizeOverlay.hidden) {
-    prizeOverlay.hidden = true;
-    if (prizeCollectibleShown && progress.collection.length > progress.collectionSeen) {
-      progress.collectionSeen = progress.collection.length;
-      saveProgress(progress);
-      updateAlbumBadge();
-    }
-    prizeCollectibleShown = false;
-  }
-}
-
-/** Changement de niveau : on repart d'une page nette (les file non jouées meurent). */
-function resetPrizes(): void {
-  window.clearTimeout(prizeTimer);
-  prizeTimer = 0;
-  prizeQueue.length = 0;
-  hidePrizes();
-}
-
-// Un clic N'IMPORTE OÙ sur l'écran tourne la page (et referme la dernière
-// carte) : l'écran se ferme « par un clic », sans temporisation. Le bouton
-// « Continuer » n'est qu'un appui visuel — son clic remonte jusqu'à l'overlay,
-// d'où un seul gestionnaire pour ne pas avancer deux fois.
-prizeOverlay.addEventListener('click', nextPrizePage);
-window.addEventListener('keydown', (e) => {
-  if (prizeOverlay.hidden) return;
-  if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') {
-    e.preventDefault();
-    nextPrizePage();
-  }
-});
 
 // --- fils des boutons ---------------------------------------------------------
 
@@ -2527,6 +2016,31 @@ function setPanelSizeSilent(mode: 'h' | 'w', px: number): void {
   else root.style.setProperty('--panel-w', `${Math.round(px)}px`);
 }
 
+// La modale de résultat reçoit ses dépendances avant runCheck (premier flush).
+initResultUi({
+  progress,
+  board,
+  getScene: () => scene,
+  isUnlocked,
+  rewardSpecs,
+  rewardNames: REWARD_NAMES,
+  followPanelReturn,
+  restartLevel,
+  gotoNextLevel,
+  consumeOpeningJustDone: () => {
+    if (!openingJustDone) return false;
+    openingJustDone = false;
+    return true;
+  },
+});
+// L'écran des primes reçoit sa progression avant tout flush programmé.
+initPrizesUi({ progress });
+// L'album reçoit ses dépendances (catalogue de collection calculé dans main).
+initAlbumUi({
+  progress,
+  collectibleKeys: COLLECTIBLE_KEYS,
+  milestones: MILESTONES,
+});
 // Le tutoriel reçoit ses dépendances avant les autres modules (le script
 // d'ouverture et le filet injectent openTutorial/maybeAutoOpenTutorial).
 initTutorialUi({
@@ -2554,14 +2068,12 @@ initOpeningUi({
   updateViewFocus,
   relayoutView,
   followPanelReturn,
-  resultModalOpen: () => resultModal.classList.contains('open'),
+  resultModalOpen,
   schedulePrizeFlush,
-  takePrizeQueue: () => prizeQueue.splice(0),
-  pushPrizeQueue: (items) => {
-    prizeQueue.push(...items);
-  },
+  takePrizeQueue,
+  pushPrizeQueue,
   flushGoldenCards: () => {
-    if (!goldenCardFlushed && prizeQueue.length) {
+    if (!goldenCardFlushed && prizeQueueLength() > 0) {
       goldenCardFlushed = true;
       schedulePrizeFlush(600, true);
     }
@@ -2572,9 +2084,9 @@ initOpeningUi({
 // les siens) ; ses dépendances sont injectées avant le premier tick.
 function screenBusyOthers(): boolean {
   return (
-    !prizeOverlay.hidden ||
-    resultModal.classList.contains('open') ||
-    albumModal.classList.contains('open') ||
+    prizesOverlayVisible() ||
+    resultModalOpen() ||
+    albumModalOpen() ||
     tutorialModalOpen() ||
     levelModal.classList.contains('open') ||
     vitrineVisible() ||
