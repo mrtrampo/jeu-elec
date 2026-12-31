@@ -75,7 +75,12 @@ Node.js est installé hors dépôt : `export PATH="$HOME/.local/node/bin:$PATH"`
   ses solutions peuvent donc être marquées `clean: false` (ou être retouchées à la main à
   longueur égale, comme ce fut fait pour quelques niveaux historiques).
 - `src/game/scene3d.ts` (Three.js) et `src/game/board.ts` (SVG) : affichage et
-  interactions uniquement ; l'état du jeu vit dans `src/main.ts`. `Board.load()`
+  interactions uniquement ; l'état du jeu vit dans `src/main.ts`. **Décomposition
+  en cours (2026-12-31)** : `src/state/persistence.ts` porte la forme persistée
+  `Progress`, le nettoyage localStorage et les migrations ; `src/ui/coach-ui.ts`
+  porte l'orchestration UI du didacticiel guidé, dont les dépendances sont
+  injectées une fois par `initCoachUi` (pattern : module par domaine + init,
+  main.ts reste l'orchestrateur et les points de contact). `Board.load()`
   (appelé à chaque début de niveau) remet la sélection par défaut : outil Pile
   pris dans la réserve, rotation de pose à 0°. **La réserve contient aussi
   l'outil Fil** (dernier bouton de la palette, pastille « ∞ », jamais masqué ni
