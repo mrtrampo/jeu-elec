@@ -5,7 +5,6 @@ import { createScene3D } from './game/scene3d';
 import type { Scene3D } from './game/scene3d';
 import { BACKDROPS, BACKDROP_LABELS, type BackdropName } from './game/backdrops';
 import { simulate } from './game/solver';
-import type { SimResult } from './game/solver';
 import { initialSimState, parseTerminal } from './game/types';
 import type { ComponentKind, SimState } from './game/types';
 import { componentCounts, samePoint, type Point, type Schematic } from './game/graph';
@@ -130,6 +129,15 @@ import {
   isBurning,
   updateFireFromResult,
 } from './ui/fire-ui';
+import { addTally, initTallyUi, openLampWindow, tallyLampFlips } from './ui/tally-ui';
+import {
+  gotoNextLevel,
+  initDiscoveryUi,
+  pendingDiscoveryState,
+  stagePendingDiscovery,
+  stagedDiscoveryKeys,
+} from './ui/discovery-ui';
+import type { PendingDiscovery } from './ui/discovery-ui';
 
 /**
  * Album de collection : jalons « premières fois » calculés sur la campagne
@@ -262,7 +270,7 @@ if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV) {
   hooks['__prizes'] = (): number => prizeQueueLength() + (prizesOverlayVisible() ? 1 : 0);
   // Découverte « objet trouvé » : ce qui attend sur la planche, ce qu'on
   // enchaînerait d'un clic « Niveau suivant » (sans le clic).
-  hooks['__discovery'] = (): PendingDiscovery | null => pendingDiscovery;
+  hooks['__discovery'] = (): PendingDiscovery | null => pendingDiscoveryState();
   hooks['__stagedAt'] = (i: number): string[] => stagedDiscoveryKeys(i);
   // Vitrine « première découverte » en attente ou posée à l'entrée (#17/#22).
   hooks['__entryVitrine'] = (): string | null => pendingEntryVitrineKey();
@@ -382,37 +390,6 @@ function refresh(): void {
 }
 
 // --- gestes de la boîte et compteurs d'usure ----------------------------------
-
-/**
- * État allumé/éteint de chaque ampoule à la dernière simulation, pour compter
- * les bascules (défi Jour/nuit). À chaque geste sur la boîte, `refresh()`
- * compare l'état lumineux avant/après : une cascade (dévisser en série,
- * interrupteur qui coupe une branche) compte ampoule par ampoule. Les autres
- * rafraîchissements (entrée de niveau, recommencer…) ne font que reposer la
- * référence, sans rien compter.
- */
-let lampOnState: Record<string, boolean> = {};
-let lampTallyWindow = false;
-
-/** Un geste vient d'avoir lieu dans la boîte : la prochaine diff est comptée. */
-function openLampWindow(): void {
-  lampTallyWindow = true;
-}
-
-function tallyLampFlips(level: LevelDef, result: SimResult): void {
-  const next: Record<string, boolean> = {};
-  let flips = 0;
-  for (const c of level.components) {
-    if (c.kind !== 'lamp') continue;
-    const on = (result.brightness[c.id] ?? 0) > 1e-4;
-    if (lampTallyWindow && (lampOnState[c.id] ?? false) !== on) flips++;
-    next[c.id] = on;
-  }
-  lampOnState = next;
-  lampTallyWindow = false;
-  if (flips) addTally('lampFlips', flips);
-}
-
 /** Tourner un interrupteur de la boîte (ou le faire tomber en fire-test). */
 function flipSwitch(id: string): void {
   if (isBurning()) return; // l'incendie est bloquant : plus de geste utile
@@ -429,112 +406,6 @@ function flipLamp(id: string): void {
   simState.present[id] = !simState.present[id];
   openLampWindow();
   refresh();
-}
-
-/**
- * Incrémenter un compteur cumulé, le persister et tendre le catalogue
- * d'accomplissements à la nouvelle valeur (fanfare seulement au franchissement).
- */
-function addTally(kind: keyof Tally, n: number): void {
-  progress.tally[kind] += n;
-  saveProgress(progress);
-  checkAchievements({});
-}
-
-// --- découverte « objet trouvé » ------------------------------------------------
-/**
- * Jalons matériels qui ne se « trouvent » pas à la caméra : la 2ᵉ douille et
- * le 1ᵉʳ interrupteur arrivent trop tôt et trop modestement pour le voyage ;
- * eux gardent la carte de l'écran des primes.
- */
-const DISCOVERY_EXEMPT = new Set(['ampoule-2', 'interrupteur-1']);
-
-/**
- * Clés des objets à mettre en scène pour le niveau `nextIdx` : premières fois
- * matérielles (ampoules, interrupteurs) pas encore acquises, hors exceptions.
- */
-function stagedDiscoveryKeys(nextIdx: number): string[] {
-  const nextLevel = LEVELS[nextIdx];
-  if (!nextLevel) return [];
-  return (MILESTONES.get(nextLevel.id) ?? []).filter(
-    (k) =>
-      !DISCOVERY_EXEMPT.has(k) &&
-      (k.startsWith('ampoule-') || k.startsWith('interrupteur-')) &&
-      !progress.collection.includes(k),
-  );
-}
-
-interface PendingDiscovery {
-  keys: string[];
-  names: string;
-}
-
-/** Réplique posée sur la planche (calculée à chaque scène construite) et
- *  garde anti double-départ du vol. */
-let pendingDiscovery: PendingDiscovery | null = null;
-let discoveryRunning = false;
-
-/** Pose sur la planche du plateau la réplique de l'objet à débloquer au
- *  niveau suivant ; le vol, lui, ne partira qu'au clic sur « Niveau suivant ». */
-function stagePendingDiscovery(): void {
-  pendingDiscovery = null;
-  if (!scene) return;
-  const staged = stagedDiscoveryKeys(idx + 1);
-  if (!staged.length) return;
-  scene.stageDiscovery(
-    staged.map((k) => ({
-      kind: k.startsWith('ampoule') ? ('lamp' as const) : ('switch' as const),
-      variant: collectibleMeta(k).variant,
-    })),
-  );
-  pendingDiscovery = { keys: staged, names: andList(staged.map((k) => collectibleMeta(k).name)) };
-}
-
-/**
- * Bouton « Niveau suivant » (modale de résultat ou plateau terminé) : quand
- * une réplique « objet trouvé » est posée sur la planche, la caméra fait
- * d'abord le voyage jusqu'à elle — l'objet est octroyé dès le départ du vol,
- * l'album en porte la pastille — puis le niveau s'enchaîne. La navigation
- * libre (flèches, grille) n'a pas droit à la mise en scène : la moisson de
- * l'album à l'entrée du niveau y pourvoit.
- */
-function gotoNextLevel(): void {
-  const from = idx;
-  if (discoveryRunning) return;
-  const staged = pendingDiscovery;
-  const sc = scene;
-  if (!staged || !sc) {
-    setLevel(from + 1);
-    return;
-  }
-  const targetIdx = from + 1;
-  discoveryRunning = true;
-  pendingDiscovery = null;
-  // Octroi silencieux : la pièce est à toi dès que la caméra part la chercher.
-  progress.collection = COLLECTIBLE_KEYS.filter(
-    (k) => progress.collection.includes(k) || staged.keys.includes(k),
-  );
-  saveProgress(progress);
-  updateAlbumBadge();
-  const note = $('discovery-note');
-  note.textContent = `Tu as trouvé : ${staged.names} ! Tu t'en serviras dès le niveau ${targetIdx + 1}.`;
-  note.hidden = false;
-  let done = false;
-  const finish = (): void => {
-    if (done) return;
-    done = true;
-    window.removeEventListener('pointerdown', finish);
-    window.removeEventListener('keydown', finish);
-    note.hidden = true;
-    sc.skipDiscovery();
-    discoveryRunning = false;
-    setLevel(targetIdx);
-  };
-  // Un clic, un geste ou une touche passe le vol comme sa portion de garde :
-  // la mise en scène ne retient jamais le joueur contre son gré.
-  window.addEventListener('pointerdown', finish);
-  window.addEventListener('keydown', finish);
-  void sc.flyToDiscovery(2600).then(() => window.setTimeout(finish, 1900));
 }
 
 function buildScene(): void {
@@ -1328,6 +1199,18 @@ $('reset-view-btn').addEventListener('click', () => {
 });
 
 
+// La découverte « objet trouvé » reçoit ses dépendances avant buildScene.
+initDiscoveryUi({
+  progress,
+  currentIndex: () => idx,
+  getScene: () => scene,
+  setLevel,
+  milestones: MILESTONES,
+  collectibleKeys: COLLECTIBLE_KEYS,
+  andList,
+});
+// Les compteurs d'usure reçoivent leurs dépendances avant les gestes de boîte.
+initTallyUi({ progress, checkAchievements });
 // Le feu reçoit ses dépendances avant le premier refresh de simulation.
 initFireUi({
   board,
