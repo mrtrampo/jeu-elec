@@ -219,6 +219,7 @@ export function initLevelsUi(deps: LevelsUiDeps): void {
   currentIndex = deps.currentIndex;
   isUnlocked = deps.isUnlocked;
   setLevel = deps.setLevel;
+  levelsBtn.addEventListener('click', openLevelModal);
   levelModal.addEventListener('click', (e) => {
     if (e.target === levelModal) closeLevelModal();
   });
