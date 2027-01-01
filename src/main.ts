@@ -3,7 +3,6 @@ import { LEVELS } from './levels';
 import { Board } from './game/board';
 import { createScene3D } from './game/scene3d';
 import type { Scene3D } from './game/scene3d';
-import { BACKDROPS, BACKDROP_LABELS, type BackdropName } from './game/backdrops';
 import { simulate } from './game/solver';
 import { initialSimState, parseTerminal } from './game/types';
 import type { ComponentKind, SimState } from './game/types';
@@ -144,6 +143,7 @@ import {
   wireTargets,
 } from './ui/intervention-ui';
 import type { CheckState } from './ui/intervention-ui';
+import { initThemeUi } from './ui/theme-ui';
 
 /**
  * Album de collection : jalons « premières fois » calculés sur la campagne
@@ -870,30 +870,7 @@ function showHint(): void {
 
 // --- décor ------------------------------------------------------------------
 
-const backdropSelect = $('backdrop-select') as HTMLSelectElement;
-for (const name of BACKDROPS) {
-  const opt = document.createElement('option');
-  opt.value = name;
-  opt.textContent = BACKDROP_LABELS[name];
-  backdropSelect.appendChild(opt);
-}
-
-/** Le thème CSS (couleurs du HUD et du schéma) suit l'ambiance 3D. */
-function applyTheme(name: BackdropName): void {
-  document.documentElement.dataset['backdrop'] = name;
-}
-
-backdropSelect.value = progress.backdrop ?? 'atelier';
-applyTheme(backdropSelect.value as BackdropName);
-backdropSelect.addEventListener('change', () => {
-  coachFeed({ kind: 'backdrop' });
-  const name = backdropSelect.value as BackdropName;
-  progress.backdrop = name;
-  saveProgress(progress);
-  scene?.setBackdrop(name);
-  applyTheme(name);
-});
-
+// --- décor : le sélecteur d'ambiance et le thème CSS sont dans src/ui/theme-ui.ts.
 // Chaîne Échap globale : ferme la fenêtre du dessus (les gestionnaires des
 // primes, du filet, de la résultat, de l'album, du tutoriel et des niveaux
 // sont injectés depuis leurs modules).
@@ -986,6 +963,16 @@ initFireUi({
 // La vue (layout, view-focus, célébration) est armée en premier : les
 // observers de disposition sont posés avant les premiers rendus.
 initViewUi({ getScene: () => scene });
+// Le thème (sélecteur d'ambiance + thème CSS) suit la même initialisation.
+initThemeUi({
+  getBackdrop: () => progress.backdrop,
+  setBackdrop: (name) => {
+    progress.backdrop = name;
+    saveProgress(progress);
+  },
+  applySceneBackdrop: (name) => scene?.setBackdrop(name),
+  coachFeed,
+});
 // Les panneaux repliables et réglables sont armés en premier : leurs
 // contrôleurs de pli sont injectés dans le coach, le filet et le script.
 const { schemaCollapse, sceneToolsCollapse } = initPanelsUi({
