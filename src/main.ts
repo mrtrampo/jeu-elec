@@ -32,7 +32,6 @@ import {
   renderCoach,
   resetCoach,
   skipCoach,
-  syncGoldHint,
 } from './ui/coach-ui';
 import {
   filetDebugStats,
@@ -197,10 +196,6 @@ const board = new Board(
       progress.schemas[currentLevel().id] = schematic;
       saveProgress(progress);
       runCheck(schematic);
-      // Synchronise le trace doré : l'invitation dorée du script reste visible
-      // tant que le niveau n'est pas réussi ; le badge du drill ne s'affiche
-      // que sur plan vierge.
-      syncGoldHint();
     },
     onMessage: (msg) => setStatus(msg, 'warn'),
     onToolChange: (tool) => {
