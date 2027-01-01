@@ -196,6 +196,11 @@ export class Board {
     this.render();
   }
 
+  /** État actuel de la trace dorée (debug E2E). */
+  getGoldTrace(): GoldTrace | null {
+    return this.goldTrace;
+  }
+
   /**
    * Recalcule la trace dorée à partir des composants déjà posés par le joueur.
    * Chaque composant cible est remplacé par le composant du joueur de même
