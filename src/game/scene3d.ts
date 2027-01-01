@@ -1668,9 +1668,10 @@ export function createScene3D(
     // suivent les broches telles qu'elles seront posées.
     const wires = beat === 'fils' && links && links.length > 0 ? buildRevealWires(links) : [];
     // La pièce du beat revient à l'écran (settle l'avait rangée : ce beat la
-    // pose, les beats suivants la tiennent pour posée).
+    // pose, les beats suivants la tiennent pour posée). Pour le beat « fils »,
+    // il n'y a PAS de pièce à animer : seulement les fils se dessinent.
     if (g) g.visible = true;
-    const part = g ? { g, y0: g.position.y } : null;
+    const part = beat !== 'fils' && g ? { g, y0: g.position.y } : null;
     const flight = new Promise<void>((resolve) => {
       openingAnim = {
         beat,
