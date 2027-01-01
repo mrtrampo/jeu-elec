@@ -121,6 +121,7 @@ export class Board {
   >();
 
   private gGrid!: SVGGElement;
+  private gGold!: SVGGElement;
   private gWires!: SVGGElement;
   private gComps!: SVGGElement;
   private gOverlay!: SVGGElement;
@@ -145,6 +146,7 @@ export class Board {
     svg.setAttribute('viewBox', `0 0 ${WIDTH} ${HEIGHT}`);
     for (const [name, cls] of [
       ['grid', 'g-grid'],
+      ['gold', 'g-gold'],
       ['wires', 'g-wires'],
       ['comps', 'g-comps'],
       ['overlay', 'g-overlay'],
@@ -153,6 +155,7 @@ export class Board {
       g.setAttribute('class', cls);
       svg.appendChild(g);
       if (name === 'grid') this.gGrid = g;
+      if (name === 'gold') this.gGold = g;
       if (name === 'wires') this.gWires = g;
       if (name === 'comps') this.gComps = g;
       if (name === 'overlay') this.gOverlay = g;
@@ -1555,6 +1558,7 @@ export class Board {
 
   private render(): void {
     this.updatePalette();
+    this.gGold.replaceChildren();
     this.gWires.replaceChildren();
     this.gComps.replaceChildren();
     this.gOverlay.replaceChildren();
@@ -1590,14 +1594,28 @@ export class Board {
       line.setAttribute('class', 'suggested-wire');
       this.gOverlay.appendChild(line);
     }
-    // Invitation dorée du didacticiel (#10, #13) : symboles fantais, fils à
-    // tracer et anneaux de borne — décoratif, sous le cadre de sélection.
+    // Invitation dorée du didacticiel (#10, #13) : dessinée **derrière** le
+    // schéma du joueur (couche `gGold`, sous `gWires`/`gComps`). Seuls les
+    // éléments **pas encore posés** sont affichés : la trace s'adapte au
+    // placement réel (position + orientation) et guide la suite du circuit.
     const gold = this.goldTrace;
     if (gold) {
-      const gGold = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-      for (const c of gold.components ?? []) this.drawComponent(gGold, c, false, 'gold-trace');
-      this.gOverlay.appendChild(gGold);
+      const playerComps = this.components;
+      const playerWires = this.wires;
+      const compMatches = (gc: PlacedComponent): boolean =>
+        playerComps.some(
+          (pc) => pc.kind === gc.kind && pc.x === gc.x && pc.y === gc.y && pc.rot === gc.rot,
+        );
+      const wireMatches = (a: Point, b: Point): boolean =>
+        playerWires.some(
+          (w) =>
+            (samePoint(w.a, a) && samePoint(w.b, b)) || (samePoint(w.a, b) && samePoint(w.b, a)),
+        );
+      for (const c of gold.components ?? []) {
+        if (!compMatches(c)) this.drawComponent(this.gGold, c, false, 'gold-trace');
+      }
       for (const [a, b] of gold.wires ?? []) {
+        if (wireMatches(a, b)) continue;
         const [x1, y1] = this.px(a);
         const [x2, y2] = this.px(b);
         const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
@@ -1606,9 +1624,9 @@ export class Board {
         line.setAttribute('x2', String(x2));
         line.setAttribute('y2', String(y2));
         line.setAttribute('class', 'suggested-wire gold-trace-wire');
-        this.gOverlay.appendChild(line);
+        this.gGold.appendChild(line);
       }
-      for (const p of gold.rings ?? []) this.drawMarker(this.gOverlay, p, 'gold-ring');
+      for (const p of gold.rings ?? []) this.drawMarker(this.gGold, p, 'gold-ring');
     }
 
     // surbrillance gomme
