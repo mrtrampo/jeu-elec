@@ -13,6 +13,23 @@ export default defineConfig({
     // refuse les requêtes dont l'en-tête Host n'est pas localhost ou une IP (403).
     allowedHosts: ['.tail17add7.ts.net'],
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          // Three.js est lourd et change rarement : chunk séparé, mis en cache
+          // par le navigateur entre les versions.
+          three: ['three'],
+          // Le solveur DC et la logique de jeu pure sont partagés.
+          game: [
+            './src/game/solver.ts',
+            './src/game/graph.ts',
+            './src/game/validate.ts',
+          ],
+        },
+      },
+    },
+  },
   plugins: [
     VitePWA({
       registerType: 'autoUpdate',
