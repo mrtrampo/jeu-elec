@@ -49,7 +49,7 @@ interface Branch {
 }
 
 /** Élimination de Gauss avec pivot partiel. */
-function solveLinear(A: number[][], y: number[]): number[] {
+export function solveLinear(A: number[][], y: number[]): number[] {
   const n = y.length;
   const M = A.map((row, i) => [...row, y[i]!]);
   for (let col = 0; col < n; col++) {
@@ -57,6 +57,12 @@ function solveLinear(A: number[][], y: number[]): number[] {
     for (let r = col + 1; r < n; r++) if (Math.abs(M[r]![col]!) > Math.abs(M[piv]![col]!)) piv = r;
     if (piv !== col) [M[col], M[piv]] = [M[piv]!, M[col]!];
     const d = M[col]![col]!;
+    // Garde-fou : pivot nul → matrice singulière (nœud flottant, boucle de
+    // sources de tension). On lève une erreur explicite plutôt que de
+    // propager NaN/Infinity silencieusement.
+    if (Math.abs(d) < 1e-12) {
+      throw new Error(`Matrice singulière : pivot nul à la colonne ${col}.`);
+    }
     for (let r = 0; r < n; r++) {
       if (r === col) continue;
       const f = M[r]![col]! / d;

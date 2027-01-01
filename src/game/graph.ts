@@ -346,7 +346,7 @@ function signature(adj: Adj): Map<number, string> {
  * graphes identiques, tandis que série et dérivation restent distinctes
  * (une dérivation a un nœud de degré ≥ 3, jamais réduit).
  */
-function reduceSeries(g: NetGraph): NetGraph {
+export function reduceSeries(g: NetGraph): NetGraph {
   let edges = g.edges.map((e) => ({ ...e }));
   const [a1, a2] = g.batteryNodes;
   const suppressed = new Set<number>();

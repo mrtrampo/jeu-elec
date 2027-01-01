@@ -21,11 +21,7 @@ export default defineConfig({
           // par le navigateur entre les versions.
           three: ['three'],
           // Le solveur DC et la logique de jeu pure sont partagés.
-          game: [
-            './src/game/solver.ts',
-            './src/game/graph.ts',
-            './src/game/validate.ts',
-          ],
+          game: ['./src/game/solver.ts', './src/game/graph.ts', './src/game/validate.ts'],
         },
       },
     },
