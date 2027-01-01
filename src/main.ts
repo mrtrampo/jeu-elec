@@ -22,8 +22,6 @@ import {
   type RewardSpec,
 } from './game/rewards';
 import { collectibleCatalog, collectibleMeta, milestonesByLevel } from './game/collection';
-import { initialBurn, isHeating, stepBurn, burnRatio } from './game/fire';
-import type { BurnState } from './game/fire';
 import { ACHIEVEMENTS, evaluateAchievements, normalizeEarned } from './game/achievements';
 import type { AchievementContext } from './game/achievements';
 import {
@@ -124,6 +122,14 @@ import {
   stopCelebration,
   updateViewFocus,
 } from './ui/view-ui';
+import {
+  clearFire,
+  fireDebugState,
+  forceFire,
+  initFireUi,
+  isBurning,
+  updateFireFromResult,
+} from './ui/fire-ui';
 
 /**
  * Album de collection : jalons « premières fois » calculés sur la campagne
@@ -139,12 +145,6 @@ const scenePane = $('scene');
 const titleEl = $('level-title');
 const promptEl = $('prompt');
 const statusEl = $('status');
-const warningEl = $('warning');
-const warningText = $('warning-text');
-const burnGauge = $('burn-gauge');
-const burnGaugeFill = $('burn-gauge-fill');
-const burnGaugeLabel = $('burn-gauge-label');
-const fireOverlay = $('fire-overlay');
 const hintBtn = $('hint-btn') as HTMLButtonElement;
 const hintCountEl = $('hint-count');
 const hintList = $('hint-list');
@@ -171,15 +171,6 @@ let messageTimer = 0;
 /** Un indice a été ouvert pendant l'essai courant (ampoule « Sans aide »). */
 let aidUsed = false;
 
-/**
- * Jauge d'incendie de la pile (logique pure : src/game/fire.ts). L'horloge
- * est portée par requestAnimationFrame tant que ça chauffe ; `shortNow` est
- * l'état du court-circuit lu à chaque refresh de la simulation.
- */
-let burn: BurnState = initialBurn();
-let shortNow = false;
-let burnRaf = 0;
-let burnLast = 0;
 
 /** Nombre de composants de chaque sorte présents dans la boîte (= la solution). */
 let required: Record<ComponentKind, number> = { battery: 0, switch: 0, lamp: 0 };
@@ -310,16 +301,8 @@ if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV) {
   };
   // Incendie et accomplissements : état de la jauge, forçage du feu, palette
   // des clés obtenues (tests E2E dédiés).
-  hooks['__burn'] = (): { timeLeft: number; burning: boolean; short: boolean } => ({
-    timeLeft: burn.timeLeft,
-    burning: burn.burning,
-    short: shortNow,
-  });
-  hooks['__forceFire'] = (): void => {
-    if (burn.burning) return;
-    burn = { timeLeft: 0, burning: true };
-    onFireTaken();
-  };
+  hooks['__burn'] = (): { timeLeft: number; burning: boolean; short: boolean } => fireDebugState();
+  hooks['__forceFire'] = (): void => forceFire();
   hooks['__achievements'] = (): string[] => [...progress.achievements];
   // Compteurs d'usure et gestes de la boîte (tests E2E des défis Jour/nuit,
   // Twister, Va-et-vient) : le chemin réel des handlers, sans clics souris.
@@ -395,105 +378,7 @@ function refresh(): void {
   }
   scene?.updateState(states, result.currents);
   tallyLampFlips(level, result);
-  // Seul un vrai court-circuit (I(pile) > 1 A) déclenche cet avertisseur —
-  // textuel, pour ne pas prêter à confusion avec un composant de la boîte.
-  const shortWas = shortNow;
-  shortNow = result.shortCircuit;
-  if (!burn.burning) {
-    warningEl.hidden = !shortNow;
-    if (shortNow) {
-      warningText.textContent =
-        'Court-circuit ! Le courant part du + au − sans rencontrer de lampe : il devient énorme, la tension de la pile s’effondre et tes lampes s’éteignent. La pile et l’interrupteur traversés par ce courant rougissent : ils chauffent, c’est ce qui déclenche les départs de feu. Rouvre un interrupteur ou dévisse une lampe pour faire disparaître.';
-    }
-  }
-  // Diabolique et Radiateur se jouent maintenant : instantané du court-circuit
-  // (longueur des fils compris), à la seule apparition du défaut — pas à
-  // chaque frame de la chauffe.
-  if (shortNow && !shortWas) {
-    checkAchievements({ shortCurrent: true, wireLength: wireLength(board.exportSchematic()) });
-  }
-  syncFireClock();
-}
-
-// --- incendie de la pile ------------------------------------------------------
-
-/** Jauge et avertisseur à l'état courant de la chauffe. */
-function renderBurnUi(): void {
-  if (burn.burning) {
-    burnGauge.hidden = true; // l'incendie lui-même est plus parlant que la jauge
-    return;
-  }
-  const active = shortNow || isHeating(burn);
-  burnGauge.hidden = !active;
-  if (!active) return;
-  burnGaugeFill.style.width = `${Math.round(100 * (1 - burnRatio(burn)))}%`;
-  burnGaugeLabel.textContent = shortNow
-    ? `Départ de feu dans ${Math.max(1, Math.ceil(burn.timeLeft))} s — coupe le courant !`
-    : 'La pile refroidit…';
-}
-
-/**
- * Horloge de la jauge : elle tourne tant que le court-circuit dure ou que la
- * pile est encore chaude, et s'arrête quand tout est rentré dans l'ordre.
- * Le pas de temps est plafonné : un onglet laissé en arrière-plan ne doit
- * offrir ni incendie gratuit ni immunité au retour.
- */
-function syncFireClock(): void {
-  if (burnRaf) {
-    cancelAnimationFrame(burnRaf);
-    burnRaf = 0;
-  }
-  if (burn.burning || (!shortNow && !isHeating(burn))) {
-    renderBurnUi();
-    return;
-  }
-  burnLast = performance.now();
-  const tick = (now: number): void => {
-    const dt = Math.min(0.25, Math.max(0, (now - burnLast) / 1000));
-    burnLast = now;
-    const step = stepBurn(burn, shortNow, dt);
-    burn = step.state;
-    if (step.ignited) onFireTaken();
-    renderBurnUi();
-    if (!burn.burning && (shortNow || isHeating(burn))) burnRaf = requestAnimationFrame(tick);
-    else burnRaf = 0;
-  };
-  burnRaf = requestAnimationFrame(tick);
-}
-
-/**
- * Le feu a pris : état bloquant, le plus pédagogique du jeu. Le plan est
- * verrouillé, les indices sont morts, les flammes envahissent la zone de
- * schéma — seule issue « Recommencer » (ou changer de niveau par le bandeau).
- */
-function onFireTaken(): void {
-  document.documentElement.dataset['fire'] = 'on';
-  fireOverlay.hidden = false;
-  board.setLocked(true);
-  warningEl.hidden = false;
-  warningText.textContent =
-    'Ça prend feu ! À force de laisser le court-circuit débiter la pile sans lampe pour freiner le courant, fils et isolant ont pris feu : plus rien n’est récupérable.';
-  hintBtn.disabled = true;
-  restartBtn.hidden = false;
-  const gained = checkAchievements({ fireCurrent: true }, 'now');
-  if (gained.length) warningText.textContent += ` Accomplissement : ${andList(gained)} !`;
-  setStatus('Incendie ! Seule issue : recommencer le niveau, ou en changer.', 'warn');
-}
-
-/** Niveau neuf = pile froide : jauge pleine, feu éteint, plan déverrouillé. */
-function clearFire(): void {
-  if (burnRaf) {
-    cancelAnimationFrame(burnRaf);
-    burnRaf = 0;
-  }
-  burn = initialBurn();
-  shortNow = false;
-  delete document.documentElement.dataset['fire'];
-  fireOverlay.hidden = true;
-  board.setLocked(false);
-  hintBtn.disabled = false;
-  warningEl.hidden = true;
-  renderBurnUi();
+  updateFireFromResult(result);
 }
 
 // --- gestes de la boîte et compteurs d'usure ----------------------------------
@@ -530,7 +415,7 @@ function tallyLampFlips(level: LevelDef, result: SimResult): void {
 
 /** Tourner un interrupteur de la boîte (ou le faire tomber en fire-test). */
 function flipSwitch(id: string): void {
-  if (burn.burning) return; // l'incendie est bloquant : plus de geste utile
+  if (isBurning()) return; // l'incendie est bloquant : plus de geste utile
   simState.closed[id] = !simState.closed[id];
   addTally('switchFlips', 1);
   openLampWindow();
@@ -539,7 +424,7 @@ function flipSwitch(id: string): void {
 
 /** Visser / dévisser une ampoule de la boîte. */
 function flipLamp(id: string): void {
-  if (burn.burning) return;
+  if (isBurning()) return;
   coachFeed({ kind: 'toggle-lamp' });
   simState.present[id] = !simState.present[id];
   openLampWindow();
@@ -1198,7 +1083,7 @@ function setCheckState(next: CheckState, silent: boolean): void {
  * est confronté au comportement observé (validation topologique).
  */
 function runCheck(schematic: Schematic, silent = false): void {
-  if (solved || burn.burning) return; // feu pris : plus de vérification, plus d'espoir
+  if (solved || isBurning()) return; // feu pris : plus de vérification, plus d'espoir
   // Session de didacticiel : le plan est un terrain d'entraînement, jamais une
   // copie à corriger. On ne valide rien (et on ne résout pas le niveau 1 par
   // chance en plein drill) tant que la séquence tient le plan.
@@ -1443,6 +1328,13 @@ $('reset-view-btn').addEventListener('click', () => {
 });
 
 
+// Le feu reçoit ses dépendances avant le premier refresh de simulation.
+initFireUi({
+  board,
+  checkAchievements,
+  setStatus,
+  andList,
+});
 // La vue (layout, view-focus, célébration) est armée en premier : les
 // observers de disposition sont posés avant les premiers rendus.
 initViewUi({ getScene: () => scene });
@@ -1546,7 +1438,7 @@ initFiletUi({
   currentLevel,
   currentLevelIndex: () => idx,
   isSolved: () => solved,
-  isBurning: () => burn.burning,
+  isBurning,
   openingRunning,
   screenBusyOthers,
   planIsEmpty,
