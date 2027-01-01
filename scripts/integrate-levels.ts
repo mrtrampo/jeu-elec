@@ -33,7 +33,10 @@ interface Entry {
 // --- 1. campagne complète + tri -------------------------------------------------
 const rawExisting = new Map<string, Record<string, unknown>>();
 for (const l of LEVELS) {
-  rawExisting.set(l.id, JSON.parse(readFileSync(path(`${l.id}.json`), 'utf8')) as Record<string, unknown>);
+  rawExisting.set(
+    l.id,
+    JSON.parse(readFileSync(path(`${l.id}.json`), 'utf8')) as Record<string, unknown>,
+  );
 }
 const newLevels = buildNewLevels();
 console.log(`nouveaux niveaux générés : ${newLevels.length}`);
@@ -64,8 +67,8 @@ entries.sort((a, b) => {
   const nB = b.def.components.length;
   if (nA !== nB) return nA - nB;
   if (a.isNew !== b.isNew) return a.isNew ? 1 : -1;
-  const kA = a.def.diable ? DIABLE_TIE_KEY : a.candidate?.key ?? a.oldId ?? '';
-  const kB = b.def.diable ? DIABLE_TIE_KEY : b.candidate?.key ?? b.oldId ?? '';
+  const kA = a.def.diable ? DIABLE_TIE_KEY : (a.candidate?.key ?? a.oldId ?? '');
+  const kB = b.def.diable ? DIABLE_TIE_KEY : (b.candidate?.key ?? b.oldId ?? '');
   return kA.localeCompare(kB);
 });
 {
@@ -75,7 +78,7 @@ entries.sort((a, b) => {
       diableIdx < 0
         ? `aucun niveau marqué « diable » — le clin d'œil du rang ${DIABLE_RANK} est perdu`
         : `le niveau « diable » tombe au rang ${diableIdx + 1}, pas ${DIABLE_RANK} — ` +
-          "recalibrer le poids `diable` (progression.ts) et la clé de départage (ce script)",
+            'recalibrer le poids `diable` (progression.ts) et la clé de départage (ce script)',
     );
   }
   console.log(`clin d'œil du diable : rang ${DIABLE_RANK} = un niveau court-circuitable ✓`);
@@ -86,7 +89,8 @@ entries.sort((a, b) => {
 // réparation après tri — vérifier ici que la calibration tient, sinon le tri
 // canonique serait déjà une faute pédagogique.
 const firstCcIdx = entries.findIndex((e) => detectStrategies(e.def).shortCircuit);
-const viol = firstCcIdx < 0 ? [] : entries.slice(0, firstCcIdx).filter((e) => detectStrategies(e.def).shunt);
+const viol =
+  firstCcIdx < 0 ? [] : entries.slice(0, firstCcIdx).filter((e) => detectStrategies(e.def).shunt);
 if (viol.length)
   throw new Error(
     `règle « danger avant détournement » violée par le tri pur : ${viol
@@ -110,7 +114,18 @@ console.log(
 );
 
 // --- 3. JSON de niveaux ------------------------------------------------------------
-const KEEP_ORDER = ['id', 'title', 'prompt', 'goal', 'mayShortCircuit', 'diable', 'components', 'links', 'wireTarget', 'hints'];
+const KEEP_ORDER = [
+  'id',
+  'title',
+  'prompt',
+  'goal',
+  'mayShortCircuit',
+  'diable',
+  'components',
+  'links',
+  'wireTarget',
+  'hints',
+];
 const written = new Set<string>();
 for (const e of entries) {
   const id = e.def.id;
@@ -203,7 +218,10 @@ export { LEVELS };
 const prevMigration: Record<string, string> = {};
 // Lire UNIQUEMENT le bloc ID_MIGRATION : LATEST_SHIFT et ID_MIGRATION partagent
 // la même forme, tout capturer composerait deux fois la même génération.
-const migBlock = /export const ID_MIGRATION[^{]*\{([\s\S]*?)\n\};/.exec(readFileSync(path('migration.ts'), 'utf8'))?.[1] ?? '';
+const migBlock =
+  /export const ID_MIGRATION[^{]*\{([\s\S]*?)\n\};/.exec(
+    readFileSync(path('migration.ts'), 'utf8'),
+  )?.[1] ?? '';
 for (const m of migBlock.matchAll(/^\s*"?(l\d+)"?:\s*"(l\d+)",/gm)) {
   prevMigration[m[1]!] = m[2]!;
 }
@@ -215,7 +233,9 @@ for (const [oldId, newId] of Object.entries(migration)) {
   if (src) finalMigration[src] = newId;
 }
 if (Object.keys(prevMigration).length) {
-  console.log(`migration : composée avec la table existante (${Object.keys(prevMigration).length} clés)`);
+  console.log(
+    `migration : composée avec la table existante (${Object.keys(prevMigration).length} clés)`,
+  );
 }
 // Version de la table : les sauvegardes publiées sous une génération donnée
 // portent la leur (progress.migrationStamp) et ne reçoivent QUE le décalage
@@ -286,7 +306,10 @@ console.log(`fixture wire-targets : ${Object.keys(sortedFixture).length} clés r
 // présent par son nouveau numéro, en une seule passe (pas de double application).
 const pagesUrl = new URL('../src/tutorial/pages.ts', import.meta.url);
 const before = readFileSync(pagesUrl, 'utf8');
-const after = before.replace(/levelId: '(l\d+)'/g, (_m, id: string) => `levelId: '${migration[id] ?? id}'`);
+const after = before.replace(
+  /levelId: '(l\d+)'/g,
+  (_m, id: string) => `levelId: '${migration[id] ?? id}'`,
+);
 if (after !== before) writeFileSync(pagesUrl, after, 'utf8');
 console.log(`tutoriel : ${before.split('levelId').length - 1} références balayées`);
 console.log('références du tutoriel mises à jour ; ids de sauvegarde → ids finaux :');

@@ -20,11 +20,7 @@ function seriesLoop(ids: string[], kinds: ComponentKind[]): Schematic {
     y: 1,
     rot: 0 as const,
   }));
-  const wires: Wire[] = [
-    wire(10, 1, 10, 4),
-    wire(10, 4, 0, 4),
-    wire(0, 4, 0, 1),
-  ];
+  const wires: Wire[] = [wire(10, 1, 10, 4), wire(10, 4, 0, 4), wire(0, 4, 0, 1)];
   return { components, wires };
 }
 
@@ -41,8 +37,7 @@ describe('schémas équivalents validés (non-régression l11)', () => {
     ];
     for (const kinds of permutations) {
       const ids = kinds.map((_, i) => `C${i}`);
-      expect(validateSchematic(seriesLoop(ids, kinds), l11), kinds.join(','))
-        .toBe('ok');
+      expect(validateSchematic(seriesLoop(ids, kinds), l11), kinds.join(',')).toBe('ok');
     }
   });
 
@@ -50,8 +45,7 @@ describe('schémas équivalents validés (non-régression l11)', () => {
     // Progression sauvegardée par d'anciennes versions de board.ts, qui
     // numérotaient mal les composants posés (L1, L1, L2, …).
     const kinds: ComponentKind[] = ['battery', 'lamp', 'lamp', 'switch', 'lamp'];
-    expect(validateSchematic(seriesLoop(['L1', 'L1', 'L2', 'S1', 'L2'], kinds), l11))
-      .toBe('ok');
+    expect(validateSchematic(seriesLoop(['L1', 'L1', 'L2', 'S1', 'L2'], kinds), l11)).toBe('ok');
   });
 
   it('bornes accolées sans fil entre elles (partage d’un point de grille)', () => {

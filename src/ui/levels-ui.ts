@@ -40,7 +40,13 @@ function renderLevelGrid(): void {
     const got = progress.rewards[level.id] ?? {};
     const isSolved = progress.solved.includes(level.id);
     const locked = !isUnlocked(i);
-    const state = isSolved ? 'réussi' : locked ? 'verrouillé' : i === currentIndex() ? 'en cours' : 'à jouer';
+    const state = isSolved
+      ? 'réussi'
+      : locked
+        ? 'verrouillé'
+        : i === currentIndex()
+          ? 'en cours'
+          : 'à jouer';
 
     const card = document.createElement('button');
     card.type = 'button';

@@ -6,30 +6,18 @@
     {
       "id": "B1",
       "kind": "battery",
-      "terms": [
-        "pos",
-        "neg"
-      ]
+      "terms": ["pos", "neg"]
     },
     {
       "id": "LA",
       "kind": "lamp",
       "label": "A",
-      "terms": [
-        "a",
-        "b"
-      ]
+      "terms": ["a", "b"]
     }
   ],
   "links": [
-    [
-      "B1.pos",
-      "LA.b"
-    ],
-    [
-      "LA.a",
-      "B1.neg"
-    ]
+    ["B1.pos", "LA.b"],
+    ["LA.a", "B1.neg"]
   ],
   "wireTarget": 2,
   "hints": [

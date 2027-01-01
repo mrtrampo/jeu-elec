@@ -35,7 +35,7 @@ interface Streamer {
 }
 
 const rand = (a: number, b: number): number => a + Math.random() * (b - a);
-const pick = <T,>(arr: T[]): T => arr[Math.floor(Math.random() * arr.length)]!;
+const pick = <T>(arr: T[]): T => arr[Math.floor(Math.random() * arr.length)]!;
 
 function spawnConfetti(w: number, h: number): Confetti[] {
   return Array.from({ length: N_CONFETTI }, () => ({

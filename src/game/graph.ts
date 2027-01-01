@@ -270,9 +270,7 @@ export function revealGroups(
     list.push(i);
     byLayer.set(d, list);
   });
-  return [...byLayer.entries()]
-    .sort((x, y) => x[0] - y[0])
-    .map(([, idx]) => idx);
+  return [...byLayer.entries()].sort((x, y) => x[0] - y[0]).map(([, idx]) => idx);
 }
 
 /** Bornes « libres » : ni fil, ni autre borne posée sur le même point. */
@@ -480,5 +478,3 @@ function backtrack(
   }
   return false;
 }
-
-

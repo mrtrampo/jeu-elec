@@ -189,19 +189,17 @@ describe('coach #10 : le didacticiel schéma du script d’ouverture', () => {
 
   it('les cibles surlignées désignent le bouton précis, pas la rangée entière', () => {
     const targets = new Set(schemaCoachSteps().map((s) => s.target));
-    for (
-      const t of [
-        'toggle',
-        'grip',
-        'board',
-        'tool-lamp',
-        'tool-select',
-        'btn-rotate',
-        'tool-wire',
-        'tool-erase',
-        'btn-clear',
-      ] as const
-    ) {
+    for (const t of [
+      'toggle',
+      'grip',
+      'board',
+      'tool-lamp',
+      'tool-select',
+      'btn-rotate',
+      'tool-wire',
+      'tool-erase',
+      'btn-clear',
+    ] as const) {
       expect(targets.has(t), t).toBe(true);
     }
     expect(targets.has('edit'), 'la rangée entière ne se surligne plus').toBe(false);
@@ -226,8 +224,12 @@ describe('coach #10 : le didacticiel schéma du script d’ouverture', () => {
     expect(coach.feed({ kind: 'panel' })).toBe(true);
     expect(coach.feed({ kind: 'resize' })).toBe(true);
     // Une pose à la mauvaise case n'est pas le geste attendu.
-    expect(coach.feed({ kind: 'place', subject: 'battery', x: d.battery.x, y: d.battery.y + 1 })).toBe(false);
-    expect(coach.feed({ kind: 'place', subject: 'battery', x: d.battery.x, y: d.battery.y })).toBe(true);
+    expect(
+      coach.feed({ kind: 'place', subject: 'battery', x: d.battery.x, y: d.battery.y + 1 }),
+    ).toBe(false);
+    expect(coach.feed({ kind: 'place', subject: 'battery', x: d.battery.x, y: d.battery.y })).toBe(
+      true,
+    );
     // Un outil Sélection pris d'avance ne saute pas l'étape 4 : la pose de
     // l'ampoule reste le seul geste qui la ferme. (Étapes 1 et 2 déjà closes.)
     expect(coach.feed({ kind: 'tool', tool: 'select' })).toBe(false);
@@ -241,7 +243,9 @@ describe('coach #10 : le didacticiel schéma du script d’ouverture', () => {
     // Un quart de tour tenté avant d'avoir déplacé l'ampoule ne compte pas.
     expect(coach.feed({ kind: 'rotate-piece', subject: 'lamp', rot: d.moved.rot })).toBe(false);
     // Un déplacement qui n'atteint pas la case cerclée ne compte pas.
-    expect(coach.feed({ kind: 'move', subject: 'lamp', x: d.moved.x + 1, y: d.moved.y })).toBe(false);
+    expect(coach.feed({ kind: 'move', subject: 'lamp', x: d.moved.x + 1, y: d.moved.y })).toBe(
+      false,
+    );
     expect(coach.feed({ kind: 'move', subject: 'lamp', x: d.moved.x, y: d.moved.y })).toBe(true);
     // Ni une rotation qui ne vise pas la borne indiquée.
     expect(coach.feed({ kind: 'rotate-piece', subject: 'lamp', rot: 2 })).toBe(false);
@@ -281,14 +285,27 @@ describe('coach #10 : le didacticiel schéma du script d’ouverture', () => {
 
   it('les invites dorées jalonnent les étapes de pose, déplacement et câblage', () => {
     const steps = schemaCoachSteps();
-    expect(steps[2]!.hint?.ghost).toEqual({ kind: 'battery', x: d.battery.x, y: d.battery.y, rot: d.battery.rot });
-    expect(steps[3]!.hint?.ghost).toEqual({ kind: 'lamp', x: d.lamp.x, y: d.lamp.y, rot: d.lamp.rot });
+    expect(steps[2]!.hint?.ghost).toEqual({
+      kind: 'battery',
+      x: d.battery.x,
+      y: d.battery.y,
+      rot: d.battery.rot,
+    });
+    expect(steps[3]!.hint?.ghost).toEqual({
+      kind: 'lamp',
+      x: d.lamp.x,
+      y: d.lamp.y,
+      rot: d.lamp.rot,
+    });
     expect(steps[6]!.hint?.rings).toEqual([{ x: d.moved.x, y: d.moved.y }]);
     expect(steps[7]!.hint?.rings).toEqual([
       { x: d.moved.x, y: d.moved.y - 1 },
       { x: d.moved.x, y: d.moved.y + 1 },
     ]);
-    expect(steps[8]!.hint?.wire).toEqual([{ x: d.wire[0].x, y: d.wire[0].y }, { x: d.wire[1].x, y: d.wire[1].y }]);
+    expect(steps[8]!.hint?.wire).toEqual([
+      { x: d.wire[0].x, y: d.wire[0].y },
+      { x: d.wire[1].x, y: d.wire[1].y },
+    ]);
     // Les étapes d'interface pure n'affichent rien sur le plan.
     expect(steps[0]!.hint).toBeUndefined();
     expect(steps[1]!.hint).toBeUndefined();

@@ -374,12 +374,19 @@ export function complexityBreakdown(
   push(
     'branches',
     'Branches parallèles',
-    branches > 0 ? marginalDetail('branche', params.branchMarginals, branches, branchPts) : 'circuit à maille unique',
+    branches > 0
+      ? marginalDetail('branche', params.branchMarginals, branches, branchPts)
+      : 'circuit à maille unique',
     branchPts,
   );
   push('strategies', 'Stratégies', strategyBits.join(', ') || 'aucune', strategyPoints);
   if (level.diable) {
-    push('diable', 'Clin d’œil du diable', `calibrage du rang 666 +${params.diable}`, params.diable);
+    push(
+      'diable',
+      'Clin d’œil du diable',
+      `calibrage du rang 666 +${params.diable}`,
+      params.diable,
+    );
   }
   push(
     'fil',
@@ -387,7 +394,12 @@ export function complexityBreakdown(
     `${wire} × ${params.wire} = ${(wire * params.wire).toFixed(1)}`,
     wire * params.wire,
   );
-  push('indices', 'Indices', `${hints} × ${params.hint} = ${hints * params.hint}`, hints * params.hint);
+  push(
+    'indices',
+    'Indices',
+    `${hints} × ${params.hint} = ${hints * params.hint}`,
+    hints * params.hint,
+  );
 
   const total = Math.round(parts.reduce((s, p) => s + p.value, 0) * 10) / 10;
   return { total, parts, strategies };

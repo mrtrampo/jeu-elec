@@ -51,10 +51,7 @@ let isSolved: () => boolean;
 let planIsEmpty: () => boolean;
 let sessionActive: () => boolean;
 let openingFeed: (ev: OpeningEvent) => void;
-let checkAchievements: (
-  extra?: Partial<AchievementContext>,
-  when?: 'now' | 'hold',
-) => string[];
+let checkAchievements: (extra?: Partial<AchievementContext>, when?: 'now' | 'hold') => string[];
 let sceneToolsCollapse: { setCollapsed: (v: boolean) => void };
 let schemaCollapse: { setCollapsed: (v: boolean) => void };
 
@@ -163,8 +160,14 @@ const GOLD_GOAL: GoldTrace = {
     { id: 'or-L', kind: 'lamp', x: 1, y: 4, rot: 0 },
   ],
   wires: [
-    [{ x: 0, y: 2 }, { x: 0, y: 4 }],
-    [{ x: 2, y: 2 }, { x: 2, y: 4 }],
+    [
+      { x: 0, y: 2 },
+      { x: 0, y: 4 },
+    ],
+    [
+      { x: 2, y: 2 },
+      { x: 2, y: 4 },
+    ],
   ],
   rings: [],
 };
@@ -257,13 +260,13 @@ window.addEventListener('wheel', coachGuardWheel, { capture: true, passive: fals
 function setToolTitlesSuppressed(on: boolean): void {
   if (on) {
     if (suppressedTitles) return;
-    suppressedTitles = [...document.querySelectorAll('#tools-palette .tool-btn, #tools-edit .tool-btn')].map(
-      (el) => {
-        const title = el.getAttribute('title');
-        el.removeAttribute('title');
-        return [el, title];
-      },
-    );
+    suppressedTitles = [
+      ...document.querySelectorAll('#tools-palette .tool-btn, #tools-edit .tool-btn'),
+    ].map((el) => {
+      const title = el.getAttribute('title');
+      el.removeAttribute('title');
+      return [el, title];
+    });
   } else if (suppressedTitles) {
     for (const [el, title] of suppressedTitles) if (title !== null) el.setAttribute('title', title);
     suppressedTitles = null;
@@ -279,7 +282,9 @@ function syncCoachSequence(): void {
   const l1 = currentLevel().id === 'l1';
   // Une session rejouée occupe la même étape que le script : même séquence,
   // même consigne. `sessionKindForStep` désigne la séquence d'après l'étape.
-  const kind: 'legacy' | 'scene' | 'schema' = l1 ? sessionKindForStep(progress.opening) ?? 'legacy' : 'legacy';
+  const kind: 'legacy' | 'scene' | 'schema' = l1
+    ? (sessionKindForStep(progress.opening) ?? 'legacy')
+    : 'legacy';
   if (kind === coachSeqKind) return;
   coachObjective = null; // une nouvelle séquence ne reprend pas la ligne de l'autre
   if (kind === 'scene') coach = new Coach(sceneCoachSteps());
@@ -390,9 +395,8 @@ function applyCoachLayout(): void {
     // La 3D est un plein écran derrière le panneau : sa zone visible va du
     // bord gauche jusqu'au panneau (ou jusqu'au viewport tant qu'il est replié).
     const dock = panelDockRect();
-    const viewRight = schemaPanel.classList.contains('tucked') || !dock
-      ? window.innerWidth
-      : dock.left;
+    const viewRight =
+      schemaPanel.classList.contains('tucked') || !dock ? window.innerWidth : dock.left;
     const w = Math.min(440, viewRight - 24);
     coachEl.classList.add('coach--view-center');
     coachEl.style.left = `${Math.max(12, Math.round((viewRight - w) / 2))}px`;
@@ -559,7 +563,15 @@ function syncGoldHint(): void {
       hint
         ? {
             components: hint.ghost
-              ? [{ id: 'or', kind: hint.ghost.kind, x: hint.ghost.x, y: hint.ghost.y, rot: (hint.ghost.rot ?? 0) as 0 | 1 | 2 | 3 }]
+              ? [
+                  {
+                    id: 'or',
+                    kind: hint.ghost.kind,
+                    x: hint.ghost.x,
+                    y: hint.ghost.y,
+                    rot: (hint.ghost.rot ?? 0) as 0 | 1 | 2 | 3,
+                  },
+                ]
               : [],
             wires: hint.wire ? [[{ ...hint.wire[0] }, { ...hint.wire[1] }]] : [],
             rings: hint.rings ? hint.rings.map((p) => ({ ...p })) : [],
@@ -593,10 +605,7 @@ export interface CoachUiDeps {
   /** true pendant une session de didacticiel rejouée depuis le tutoriel. */
   sessionActive: () => boolean;
   openingFeed: (ev: OpeningEvent) => void;
-  checkAchievements: (
-    extra?: Partial<AchievementContext>,
-    when?: 'now' | 'hold',
-  ) => string[];
+  checkAchievements: (extra?: Partial<AchievementContext>, when?: 'now' | 'hold') => string[];
   sceneToolsCollapse: { setCollapsed: (v: boolean) => void };
   schemaCollapse: { setCollapsed: (v: boolean) => void };
 }

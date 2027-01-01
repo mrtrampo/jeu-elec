@@ -9,7 +9,12 @@ import { dirname, join } from 'node:path';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 const B = { id: 'B1', kind: 'battery', terms: ['pos', 'neg'] };
-const sw = (id, initialClosed = false) => ({ id, kind: 'switch', terms: ['a', 'b'], initialClosed });
+const sw = (id, initialClosed = false) => ({
+  id,
+  kind: 'switch',
+  terms: ['a', 'b'],
+  initialClosed,
+});
 const LBL = ['A', 'B', 'C', 'D'];
 const lamp = (id) => ({ id: `L${id}`, kind: 'lamp', label: id, terms: ['a', 'b'] });
 
@@ -63,11 +68,7 @@ function pairs(gA, gB, mid) {
 }
 // --- définitions ----------------------------------------------------------------
 // { id, title, prompt, hints[3], sw: nombres/interrupteurs, lamps:lettres, links, closed?:{S1:true} }
-const H3 = (a, b, c) => [
-  { text: a },
-  { text: b, reveal: 'wire' },
-  { text: c, reveal: 'all' },
-];
+const H3 = (a, b, c) => [{ text: a }, { text: b, reveal: 'wire' }, { text: c, reveal: 'all' }];
 
 const SPECS = [
   // ---------- palier 1 : une seule boucle (série) ----------
@@ -75,7 +76,7 @@ const SPECS = [
     id: 'l5',
     title: 'La lampe éternelle',
     prompt:
-      "Dans cette boîte, aucun interrupteur… et pourtant la lampe est allumée en permanence. Trouve et dessine le schéma de ce circuit tout simple.",
+      'Dans cette boîte, aucun interrupteur… et pourtant la lampe est allumée en permanence. Trouve et dessine le schéma de ce circuit tout simple.',
     sw: 0,
     lamps: ['A'],
     links: series(['LA']),
@@ -164,7 +165,13 @@ const SPECS = [
       'Deux interrupteurs, deux lampes : chaque interrupteur commande SA lampe, sans jamais toucher l’autre. Trace le schéma.',
     sw: 2,
     lamps: ['A', 'B'],
-    links: network([], [['LA', 'S1'], ['LB', 'S2']]),
+    links: network(
+      [],
+      [
+        ['LA', 'S1'],
+        ['LB', 'S2'],
+      ],
+    ),
     hints: H3(
       'S1 fermé : seule A. S2 fermé : seule B. Les deux fermés : les deux brillent à pleine lumière. Deux montages identiques côte à côte.',
       'Chaque lampe possède sa branche ET son interrupteur dans cette même branche. Voici un premier fil.',
@@ -174,7 +181,8 @@ const SPECS = [
   {
     id: 'l12',
     title: 'Le triplett',
-    prompt: 'Trois lampes brillent à pleine lumière. Dévisse-en une : les deux autres continuent. Trace le schéma.',
+    prompt:
+      'Trois lampes brillent à pleine lumière. Dévisse-en une : les deux autres continuent. Trace le schéma.',
     sw: 0,
     lamps: ['A', 'B', 'C'],
     links: network([], [['LA'], ['LB'], ['LC']]),
@@ -279,7 +287,14 @@ const SPECS = [
       'Trois lampes, trois interrupteurs : chaque interrupteur commande sa lampe, parfaitement indépendamment des autres. Trace le schéma.',
     sw: 3,
     lamps: ['A', 'B', 'C'],
-    links: network([], [['LA', 'S1'], ['LB', 'S2'], ['LC', 'S3']]),
+    links: network(
+      [],
+      [
+        ['LA', 'S1'],
+        ['LB', 'S2'],
+        ['LC', 'S3'],
+      ],
+    ),
     hints: H3(
       'Chaque interrupteur n’allume qu’une lampe, jamais les voisines. Trois montages complets et séparés.',
       'Trois branches en dérivation, chacune avec SA lampe et SON interrupteur en série. Voici un premier fil.',
@@ -307,7 +322,13 @@ const SPECS = [
       'S1 commande tout. Le tandem A-B s’allume toujours ensemble, faiblement ; C, toute seule, s’allume fortement mais seulement avec S2. Trace le schéma.',
     sw: 2,
     lamps: ['A', 'B', 'C'],
-    links: network(['S1'], [['LA', 'LB'], ['LC', 'S2']]),
+    links: network(
+      ['S1'],
+      [
+        ['LA', 'LB'],
+        ['LC', 'S2'],
+      ],
+    ),
     hints: H3(
       'S1 fermé seul : le tandem A-B, faible. S2 ajoute C à pleine lumière. S2 ne peut rien sans S1.',
       'S1 sur le chemin principal, puis deux branches : A en série avec B, et C en série avec S2. Voici un premier fil.',
@@ -317,7 +338,8 @@ const SPECS = [
   {
     id: 'l22',
     title: 'Une libre, deux commandées',
-    prompt: 'Trois lampes : C est toujours allumée ; A et B s’allument séparément, chacune avec son interrupteur. Trace le schéma.',
+    prompt:
+      'Trois lampes : C est toujours allumée ; A et B s’allument séparément, chacune avec son interrupteur. Trace le schéma.',
     sw: 2,
     lamps: ['A', 'B', 'C'],
     links: network([], [['LA', 'S1'], ['LB', 'S2'], ['LC']]),
@@ -330,7 +352,8 @@ const SPECS = [
   {
     id: 'l23',
     title: 'La veilleuse',
-    prompt: 'Deux lampes sont allumées en permanence ; la troisième s’allume avec un interrupteur. Trace le schéma.',
+    prompt:
+      'Deux lampes sont allumées en permanence ; la troisième s’allume avec un interrupteur. Trace le schéma.',
     sw: 1,
     lamps: ['A', 'B', 'C'],
     links: network([], [['LA', 'S1'], ['LB'], ['LC']]),
@@ -358,7 +381,8 @@ const SPECS = [
   {
     id: 'l25',
     title: 'Quatuor commandé',
-    prompt: 'Un interrupteur général et quatre lampes qui brillent à pleine lumière quand il est fermé. Trace le schéma.',
+    prompt:
+      'Un interrupteur général et quatre lampes qui brillent à pleine lumière quand il est fermé. Trace le schéma.',
     sw: 1,
     lamps: ['A', 'B', 'C', 'D'],
     links: network(['S1'], [['LA'], ['LB'], ['LC'], ['LD']]),
@@ -389,7 +413,13 @@ const SPECS = [
       'Deux tandems de lampes. Dévisse une ampoule : sa partenaire s’éteint avec elle, mais l’autre tandem continue. Trace le schéma.',
     sw: 0,
     lamps: ['A', 'B', 'C', 'D'],
-    links: network([], [['LA', 'LB'], ['LC', 'LD']]),
+    links: network(
+      [],
+      [
+        ['LA', 'LB'],
+        ['LC', 'LD'],
+      ],
+    ),
     hints: H3(
       'Dévisse A : B s’éteint (même branche), mais C et D restent allumées. Deux groupes série, les groupes en parallèle.',
       'Chaque branche contient deux lampes en série ; les deux branches sont en dérivation. Voici un premier fil.',
@@ -402,7 +432,13 @@ const SPECS = [
     prompt: 'Un interrupteur général commande deux tandems de lampes. Trace le schéma.',
     sw: 1,
     lamps: ['A', 'B', 'C', 'D'],
-    links: network(['S1'], [['LA', 'LB'], ['LC', 'LD']]),
+    links: network(
+      ['S1'],
+      [
+        ['LA', 'LB'],
+        ['LC', 'LD'],
+      ],
+    ),
     hints: H3(
       'S1 fermé : deux tandems faibles s’allument. Un tandem démonté (ampoule dévissée), l’autre continue de briller.',
       'S1 d’abord sur le chemin principal, puis la séparation en deux branches-série. Voici un premier fil.',
@@ -460,7 +496,13 @@ const SPECS = [
       'A brille en permanence, comme le tandem C-D. B, elle, attend son interrupteur. Dévisse A : plus rien ne brille. Trace le schéma.',
     sw: 1,
     lamps: ['A', 'B', 'C', 'D'],
-    links: network(['LA'], [['LB', 'S1'], ['LC', 'LD']]),
+    links: network(
+      ['LA'],
+      [
+        ['LB', 'S1'],
+        ['LC', 'LD'],
+      ],
+    ),
     hints: H3(
       'Deux branches après A : le tandem C-D, et B avec son interrupteur S1. A domine : tout le courant passe par elle.',
       'A en série, puis dérivation : (B + S1) d’un côté, (C en série D) de l’autre. Voici un premier fil.',
@@ -470,7 +512,8 @@ const SPECS = [
   {
     id: 'l33',
     title: 'Le grand tableau',
-    prompt: 'Quatre lampes, trois interrupteurs : trois sont commandées séparément, une est libre comme l’air. Trace le schéma.',
+    prompt:
+      'Quatre lampes, trois interrupteurs : trois sont commandées séparément, une est libre comme l’air. Trace le schéma.',
     sw: 3,
     lamps: ['A', 'B', 'C', 'D'],
     links: network([], [['LA', 'S1'], ['LB', 'S2'], ['LC', 'S3'], ['LD']]),
@@ -514,7 +557,8 @@ const SPECS = [
   {
     id: 'l36',
     title: 'L’autoroute',
-    prompt: 'Ferme l’interrupteur : B et C s’éteignent d’un coup, et A devient très brillante. Trace le schéma.',
+    prompt:
+      'Ferme l’interrupteur : B et C s’éteignent d’un coup, et A devient très brillante. Trace le schéma.',
     sw: 1,
     lamps: ['A', 'B', 'C'],
     links: network(['LA'], [['LB'], ['LC'], ['S1']]),
@@ -527,7 +571,8 @@ const SPECS = [
   {
     id: 'l37',
     title: 'Le détour',
-    prompt: 'Fermer l’interrupteur éteint B, tandis que A et C brillent davantage. Trace le schéma.',
+    prompt:
+      'Fermer l’interrupteur éteint B, tandis que A et C brillent davantage. Trace le schéma.',
     sw: 1,
     lamps: ['A', 'B', 'C'],
     links: [...series(['LA', 'LB', 'LC']), ['S1.a', 'LB.a'], ['S1.b', 'LB.b']],
@@ -580,7 +625,14 @@ const SPECS = [
       'Trois branches : A et D ont chacune leur bouton ; le tandem B-C, lui, s’allume toujours en entier, sans interrupteur. Trace le schéma.',
     sw: 2,
     lamps: ['A', 'B', 'C', 'D'],
-    links: network([], [['LA', 'S1'], ['LB', 'LC'], ['LD', 'S2']]),
+    links: network(
+      [],
+      [
+        ['LA', 'S1'],
+        ['LB', 'LC'],
+        ['LD', 'S2'],
+      ],
+    ),
     hints: H3(
       'Repère le tandem solidaire : B et C s’allument et s’éteignent ensemble, faiblement. A et D obéissent chacune à leur bouton.',
       'Trois branches en dérivation : (A + S1), le tandem (B en série C), et (D + S2). Voici un premier fil.',
@@ -624,10 +676,17 @@ const SPECS = [
   {
     id: 'l43',
     title: 'Deux montages secrets',
-    prompt: 'Pas d’interrupteur général ici : A a son bouton ; le tandem B-C possède un bouton commun. Trace le schéma.',
+    prompt:
+      'Pas d’interrupteur général ici : A a son bouton ; le tandem B-C possède un bouton commun. Trace le schéma.',
     sw: 2,
     lamps: ['A', 'B', 'C'],
-    links: network([], [['LA', 'S1'], ['LB', 'LC', 'S2']]),
+    links: network(
+      [],
+      [
+        ['LA', 'S1'],
+        ['LB', 'LC', 'S2'],
+      ],
+    ),
     hints: H3(
       'S1 fermé : A seule, à pleine lumière. S2 fermé : B et C ensemble, faibles. Les deux mondes sont indépendants.',
       'Deux branches en dérivation : (A + S1) d’un côté, (B en série C en série S2) de l’autre. Voici un premier fil.',
@@ -658,13 +717,17 @@ const SPECS = [
 const ids = SPECS.map((s) => s.id);
 if (new Set(ids).size !== ids.length) throw new Error('Ids de niveau dupliqués.');
 if (ids[0] !== 'l5' || ids[ids.length - 1] !== 'l44' || ids.length !== 40) {
-  throw new Error(`Attendu 40 niveaux l5..l44, obtenu ${ids.length} (${ids[0]}..${ids[ids.length - 1]}).`);
+  throw new Error(
+    `Attendu 40 niveaux l5..l44, obtenu ${ids.length} (${ids[0]}..${ids[ids.length - 1]}).`,
+  );
 }
 
 for (const spec of SPECS) {
   const components = [
     B,
-    ...Array.from({ length: spec.sw }, (_, i) => sw(`S${i + 1}`, spec.closed?.[`S${i + 1}`] ?? false)),
+    ...Array.from({ length: spec.sw }, (_, i) =>
+      sw(`S${i + 1}`, spec.closed?.[`S${i + 1}`] ?? false),
+    ),
     ...spec.lamps.map(lamp),
   ];
   const level = {

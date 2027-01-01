@@ -96,7 +96,14 @@ const vitrineMontrerBtn = $('vitrine-montrer') as HTMLButtonElement;
  */
 const VITRINE_TEXTS: Record<
   'battery' | 'lamp' | 'lamp2' | 'switch1' | 'fils' | 'couvercle' | 'objectif',
-  { kicker?: string; title: string; desc?: string; note?: string; button?: string; noHint?: boolean }
+  {
+    kicker?: string;
+    title: string;
+    desc?: string;
+    note?: string;
+    button?: string;
+    noHint?: boolean;
+  }
 > = {
   battery: {
     title: 'Vous avez trouvé une pile',
@@ -128,7 +135,8 @@ const VITRINE_TEXTS: Record<
   // Le but du jeu, posé sur le plan en ombre dorée pendant que la carte parle.
   objectif: {
     kicker: 'Objectif',
-    title: 'Le but du jeu est d’interagir avec les éléments du circuit pour le comprendre et le dessiner',
+    title:
+      'Le but du jeu est d’interagir avec les éléments du circuit pour le comprendre et le dessiner',
     button: 'Compris',
     noHint: true,
   },
@@ -339,9 +347,12 @@ function closeEntryVitrine(): void {
   getScene()?.showOpeningVitrine(null);
   getScene()?.setOpeningVoid(false);
   if (!progress.collection.includes(v.key)) {
-    progress.collection = COLLECTIBLE_KEYS.filter((k) => progress.collection.includes(k) || k === v.key);
+    progress.collection = COLLECTIBLE_KEYS.filter(
+      (k) => progress.collection.includes(k) || k === v.key,
+    );
     // La vitrine vient de la montrer : pas de pastille « neuve » pour autant.
-    if (progress.collectionSeen < progress.collection.length) progress.collectionSeen = progress.collection.length;
+    if (progress.collectionSeen < progress.collection.length)
+      progress.collectionSeen = progress.collection.length;
     saveProgress(progress);
   }
   updateAlbumBadge();

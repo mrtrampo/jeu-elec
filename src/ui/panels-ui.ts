@@ -88,7 +88,8 @@ function setPanelSize(mode: 'h' | 'w', px: number): void {
   }
   updateViewFocus(); // la 3D recadre la zone libre en suivant la poignée
   // #10, étape 2 : le geste d'à côté — donner sa taille à l'atelier.
-  if (progress.opening === 'didac-schema' && currentLevel().id === 'l1') coachFeed({ kind: 'resize' });
+  if (progress.opening === 'didac-schema' && currentLevel().id === 'l1')
+    coachFeed({ kind: 'resize' });
 }
 
 function panelMode(): 'h' | 'w' {
@@ -134,9 +135,10 @@ export interface PanelsUiDeps {
 
 /** Arme les panneaux repliables et la poignée de taille, et retourne les
  *  contrôleurs de pli du panneau de dessin et de l'ambiance. */
-export function initPanelsUi(
-  deps: PanelsUiDeps,
-): { schemaCollapse: CollapseController; sceneToolsCollapse: CollapseController } {
+export function initPanelsUi(deps: PanelsUiDeps): {
+  schemaCollapse: CollapseController;
+  sceneToolsCollapse: CollapseController;
+} {
   progress = deps.progress;
   updateViewFocus = deps.updateViewFocus;
   currentLevel = deps.currentLevel;
@@ -198,7 +200,8 @@ export function initPanelsUi(
     updateViewFocus();
     // Le double-clic remet la taille par défaut sans passer par setPanelSize :
     // #10 doit le compter comme un redimensionnement.
-    if (progress.opening === 'didac-schema' && currentLevel().id === 'l1') coachFeed({ kind: 'resize' });
+    if (progress.opening === 'didac-schema' && currentLevel().id === 'l1')
+      coachFeed({ kind: 'resize' });
   });
   panelGrip.addEventListener('keydown', (e) => {
     const mode = panelMode();

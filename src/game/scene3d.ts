@@ -1,6 +1,12 @@
 import * as THREE from 'three';
 import type { ComponentDef } from './types';
-import { applyBackdrop, FLOOR_Y, type Backdrop, type BackdropName, type LightRig } from './backdrops';
+import {
+  applyBackdrop,
+  FLOOR_Y,
+  type Backdrop,
+  type BackdropName,
+  type LightRig,
+} from './backdrops';
 import { COLORS, BULB_Y_OUT, BULB_Y_REST, makeBattery, makeLamp, makeSwitch } from './models';
 import type { ComponentParts } from './models';
 import { planWires } from './wireplan';
@@ -27,15 +33,28 @@ export type OpeningBeat = 'pile' | 'ampoule' | 'fils' | 'couvercle';
 
 /** Interface d'affichage 3D : la scène Three.js est pilotée depuis main.ts. */
 export interface Scene3D {
-  registerLamp(def: ComponentDef, pos: [number, number, number], onAction: () => void, variant?: number): void;
-  registerSwitch(def: ComponentDef, pos: [number, number, number], onAction: () => void, variant?: number): void;
+  registerLamp(
+    def: ComponentDef,
+    pos: [number, number, number],
+    onAction: () => void,
+    variant?: number,
+  ): void;
+  registerSwitch(
+    def: ComponentDef,
+    pos: [number, number, number],
+    onAction: () => void,
+    variant?: number,
+  ): void;
   registerBattery(
     def: ComponentDef,
     pos: [number, number, number],
     orientation: [number, number, number],
   ): void;
   /** Applique l'état logique (interrupteurs fermés, ampoules vissées, courants). */
-  updateState(states: Record<string, { closed?: boolean; screwed?: boolean }>, currents: Record<string, number>): void;
+  updateState(
+    states: Record<string, { closed?: boolean; screwed?: boolean }>,
+    currents: Record<string, number>,
+  ): void;
   /** Fait clignoter les fils de la liaison révélée, puis met à jour l'état. */
   flashWire(a: string, b: string): void;
   /**
@@ -381,11 +400,7 @@ export function createScene3D(
    * manipulée, compte pour le zoom (elle reste dans l'image) mais pas pour le
    * centrage (la vue se centre sur ce que le joueur observe et actionne).
    */
-  function collectContentBox(
-    box: THREE.Box3,
-    includeTray = false,
-    centerBox?: THREE.Box3,
-  ): void {
+  function collectContentBox(box: THREE.Box3, includeTray = false, centerBox?: THREE.Box3): void {
     box.makeEmpty();
     if (centerBox) centerBox.makeEmpty();
     const leaf = new THREE.Box3();
@@ -503,7 +518,10 @@ export function createScene3D(
     orbit.radius = R;
     applyCamera();
     const v = new THREE.Vector3();
-    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    let x0 = Infinity,
+      x1 = -Infinity,
+      y0 = Infinity,
+      y1 = -Infinity;
     for (let i = 0; i < 8; i++) {
       v.set(
         i & 1 ? box.max.x : box.min.x,
@@ -511,8 +529,10 @@ export function createScene3D(
         i & 4 ? box.max.z : box.min.z,
       );
       v.project(camera);
-      x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x);
-      y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y);
+      x0 = Math.min(x0, v.x);
+      x1 = Math.max(x1, v.x);
+      y0 = Math.min(y0, v.y);
+      y1 = Math.max(y1, v.y);
     }
     orbit.radius = saved;
     applyCamera();
@@ -798,7 +818,10 @@ export function createScene3D(
     // avec lui et quittent le décor avec lui.
     for (const s of screwSpots(plancher)) {
       const screw = new THREE.Group();
-      const head = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.019, 0.012, 18), screwBrassMat);
+      const head = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.017, 0.019, 0.012, 18),
+        screwBrassMat,
+      );
       head.position.y = COVER_Y0 + COVER_THICK + 0.006;
       const slot = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.004, 0.006), screwSteelMat);
       slot.position.y = COVER_Y0 + COVER_THICK + 0.0125;
@@ -985,7 +1008,11 @@ export function createScene3D(
     plinth.position.y = FLOOR_Y + 0.05;
     g.add(plinth);
     const doorMat = new THREE.MeshStandardMaterial({ color: 0xc9ccc4, roughness: 0.65 });
-    const handleMat = new THREE.MeshStandardMaterial({ color: 0x8d9296, roughness: 0.4, metalness: 0.6 });
+    const handleMat = new THREE.MeshStandardMaterial({
+      color: 0x8d9296,
+      roughness: 0.4,
+      metalness: 0.6,
+    });
     for (const rowY of [supportTop - 0.35, supportTop - 0.92]) {
       for (const sx of [-1, 1]) {
         const door = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.5, 0.02), doorMat);
@@ -1012,7 +1039,11 @@ export function createScene3D(
         new THREE.BoxGeometry(w, h, d),
         new THREE.MeshStandardMaterial({ color: colors[i]!, roughness: 0.98 }),
       );
-      pad.position.set(((i * 7919) % 7) * 0.006 - 0.02, FLOOR_Y + h * (i + 0.5), ((i * 104729) % 5) * 0.008 - 0.016);
+      pad.position.set(
+        ((i * 7919) % 7) * 0.006 - 0.02,
+        FLOOR_Y + h * (i + 0.5),
+        ((i * 104729) % 5) * 0.008 - 0.016,
+      );
       pad.rotation.y = (((i * 6151) % 11) - 5) * 0.007;
       pad.castShadow = true;
       pad.receiveShadow = true;
@@ -1073,7 +1104,10 @@ export function createScene3D(
     base.castShadow = true;
     base.receiveShadow = true;
     g.add(base);
-    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.64, supportTop - GRASS - 0.16, 8), stone);
+    const shaft = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.5, 0.64, supportTop - GRASS - 0.16, 8),
+      stone,
+    );
     shaft.position.y = GRASS + 0.1 + (supportTop - GRASS - 0.16) / 2;
     shaft.rotation.y = 0.22;
     shaft.castShadow = true;
@@ -1100,7 +1134,11 @@ export function createScene3D(
         new THREE.BoxGeometry(w, h, d),
         new THREE.MeshStandardMaterial({ color: colors[i]!, roughness: 0.98 }),
       );
-      mat.position.set(((i * 7919) % 7) * 0.006 - 0.02, FLOOR_Y + h * (i + 0.5), ((i * 104729) % 5) * 0.008 - 0.016);
+      mat.position.set(
+        ((i * 7919) % 7) * 0.006 - 0.02,
+        FLOOR_Y + h * (i + 0.5),
+        ((i * 104729) % 5) * 0.008 - 0.016,
+      );
       mat.rotation.y = (((i * 6151) % 11) - 5) * 0.008;
       mat.castShadow = true;
       mat.receiveShadow = true;
@@ -1176,7 +1214,12 @@ export function createScene3D(
 
   // Le rang du composant dans le niveau décide de sa variante visuelle (les
   // pièces 1-4 sont distinctes de la boîte à l'album — voir models.ts).
-  function registerLamp(def: ComponentDef, pos: [number, number, number], onAction: () => void, variant = 1): void {
+  function registerLamp(
+    def: ComponentDef,
+    pos: [number, number, number],
+    onAction: () => void,
+    variant = 1,
+  ): void {
     const { group, parts } = makeLamp(def, variant);
     group.position.set(...pos);
     parts.onAction = onAction;
@@ -1190,7 +1233,12 @@ export function createScene3D(
     refreshContentBox(); // le cadrage doit compter ce nouveau composant
   }
 
-  function registerSwitch(def: ComponentDef, pos: [number, number, number], onAction: () => void, variant = 1): void {
+  function registerSwitch(
+    def: ComponentDef,
+    pos: [number, number, number],
+    onAction: () => void,
+    variant = 1,
+  ): void {
     const { group, parts } = makeSwitch(def, variant);
     group.position.set(...pos);
     parts.onAction = onAction;
@@ -1258,7 +1306,11 @@ export function createScene3D(
       discoveryLook.set(ex + 0.19, 0.1 + lift, cz);
       discoveryGroup = new THREE.Group();
       const wood = new THREE.MeshStandardMaterial({ color: 0x4a3324, roughness: 0.82 });
-      const brass = new THREE.MeshStandardMaterial({ color: COLORS.brass, metalness: 0.85, roughness: 0.3 });
+      const brass = new THREE.MeshStandardMaterial({
+        color: COLORS.brass,
+        metalness: 0.85,
+        roughness: 0.3,
+      });
       const shelf = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.03, 0.34), wood);
       shelf.position.set(ex + 0.18, 0.03, cz);
       shelf.castShadow = true;
@@ -1290,7 +1342,8 @@ export function createScene3D(
     const ex = plancher.cx + plancher.hx;
     items.forEach((item, i) => {
       const fake: ComponentDef = { id: `trouvaille-${i}`, kind: item.kind, terms: ['t1', 't2'] };
-      const built = item.kind === 'lamp' ? makeLamp(fake, item.variant) : makeSwitch(fake, item.variant);
+      const built =
+        item.kind === 'lamp' ? makeLamp(fake, item.variant) : makeSwitch(fake, item.variant);
       built.group.position.set(ex + 0.07 + i * 0.11, 0.046, plancher.cz + 0.02);
       discoveryGroup!.add(built.group);
     });
@@ -1379,7 +1432,11 @@ export function createScene3D(
     }
     if (kind) {
       const g = new THREE.Group();
-      const brass = new THREE.MeshStandardMaterial({ color: COLORS.brass, metalness: 0.85, roughness: 0.3 });
+      const brass = new THREE.MeshStandardMaterial({
+        color: COLORS.brass,
+        metalness: 0.85,
+        roughness: 0.3,
+      });
       const base = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.3, 0.05, 36), brass);
       base.position.y = 0.025;
       base.castShadow = true;
@@ -1388,7 +1445,11 @@ export function createScene3D(
       // même fabrique que les pièces de la boîte : la vitrine montre la VRAIE pièce.
       const fake: ComponentDef = { id: 'vitrine', kind, terms: ['v1', 'v2'] };
       const built =
-        kind === 'battery' ? makeBattery(fake) : kind === 'lamp' ? makeLamp(fake, variant) : makeSwitch(fake, variant);
+        kind === 'battery'
+          ? makeBattery(fake)
+          : kind === 'lamp'
+            ? makeLamp(fake, variant)
+            : makeSwitch(fake, variant);
       castShadows(built.group);
       built.group.position.y = 0.05;
       g.add(built.group);
@@ -1590,7 +1651,15 @@ export function createScene3D(
     if (g) g.visible = true;
     const part = g ? { g, y0: g.position.y } : null;
     const flight = new Promise<void>((resolve) => {
-      openingAnim = { beat, t: 0, dur: Math.max(0.05, dur / 1000), tray: beat === 'pile', part, wires, resolve };
+      openingAnim = {
+        beat,
+        t: 0,
+        dur: Math.max(0.05, dur / 1000),
+        tray: beat === 'pile',
+        part,
+        wires,
+        resolve,
+      };
     });
     stepOpening(0);
     refreshContentBox();
@@ -1708,7 +1777,11 @@ export function createScene3D(
   // tête de la borne (le capot laiton), le corps manchonné à la couleur du
   // fil part dans l'axe vers le point de piqué. `pos` = centre du capot de la
   // borne, `toward` = direction horizontale sortie du fil (opposée à la borne).
-  const jawMat = new THREE.MeshStandardMaterial({ color: 0xc6cad0, roughness: 0.35, metalness: 0.85 });
+  const jawMat = new THREE.MeshStandardMaterial({
+    color: 0xc6cad0,
+    roughness: 0.35,
+    metalness: 0.85,
+  });
   const jawGeo = new THREE.BoxGeometry(0.03, 0.005, 0.021);
   const clipGeo = new THREE.BoxGeometry(0.048, 0.024, 0.027);
   function addClip(wireMat: THREE.Material, pos: THREE.Vector3, toward: THREE.Vector3): void {
@@ -1783,9 +1856,15 @@ export function createScene3D(
    *  `planWires`, sans jamais mordre sur une pièce ou sortir du plateau. Un
    *  câble qui enjambe d'autres fils (`y` = plan surélevé) garde ses
    *  extrémités aux pinces : la remontée se fait sur les premières cellules. */
-  function flatCurve(pa: THREE.Vector3, pb: THREE.Vector3, route: PlanPoint[], y: number): THREE.Curve<THREE.Vector3> {
+  function flatCurve(
+    pa: THREE.Vector3,
+    pb: THREE.Vector3,
+    route: PlanPoint[],
+    y: number,
+  ): THREE.Curve<THREE.Vector3> {
     const pts: THREE.Vector3[] = [pa.clone()];
-    for (let k = 1; k < route.length - 1; k++) pts.push(new THREE.Vector3(route[k]!.x, y, route[k]!.z));
+    for (let k = 1; k < route.length - 1; k++)
+      pts.push(new THREE.Vector3(route[k]!.x, y, route[k]!.z));
     pts.push(pb.clone());
     // Rayon des coins : l'arrondi creuse au plus r(1−cos45°) ≈ 0,29r vers le
     // sommet du coin ; à 0,025 cela reste très inférieur à la garde de
@@ -1795,7 +1874,11 @@ export function createScene3D(
   }
 
   /** Retombée si le routage à plat échoue : arcade par-dessus toutes les pièces. */
-  function arcCurve(pa: THREE.Vector3, pb: THREE.Vector3, lift: number): THREE.Curve<THREE.Vector3> {
+  function arcCurve(
+    pa: THREE.Vector3,
+    pb: THREE.Vector3,
+    lift: number,
+  ): THREE.Curve<THREE.Vector3> {
     return new THREE.CatmullRomCurve3(
       [
         pa.clone(),
@@ -1957,7 +2040,8 @@ export function createScene3D(
       crossed = res.relaxed;
       lastRevealOk = res.ok;
       lastRevealNulls = routes.filter((r) => r === null).length;
-      if (!res.ok) console.warn('révélation 3D : câblage à plat incomplet, un fil passera en arcade');
+      if (!res.ok)
+        console.warn('révélation 3D : câblage à plat incomplet, un fil passera en arcade');
     }
     // 3) tubes + pinces.
     const built: RevealWire[] = [];
@@ -2249,7 +2333,8 @@ export function createScene3D(
     return obj;
   }
 
-  let dragging: { mode: 'orbit'; x: number; y: number } | { mode: 'pinch'; dist: number } | null = null;
+  let dragging: { mode: 'orbit'; x: number; y: number } | { mode: 'pinch'; dist: number } | null =
+    null;
   const downPos = { x: 0, y: 0 };
   let moved = false;
   /** Doigts actifs : au-delà d'un seul, l'orbite cède la place au pincement. */
@@ -2489,12 +2574,21 @@ export function createScene3D(
       applyCamera();
       const box = contentBox;
       const v = new THREE.Vector3();
-      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+      let x0 = Infinity,
+        x1 = -Infinity,
+        y0 = Infinity,
+        y1 = -Infinity;
       for (let i = 0; i < 8; i++) {
-        v.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z);
+        v.set(
+          i & 1 ? box.max.x : box.min.x,
+          i & 2 ? box.max.y : box.min.y,
+          i & 4 ? box.max.z : box.min.z,
+        );
         v.project(camera);
-        x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x);
-        y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y);
+        x0 = Math.min(x0, v.x);
+        x1 = Math.max(x1, v.x);
+        y0 = Math.min(y0, v.y);
+        y1 = Math.max(y1, v.y);
       }
       return {
         radius: orbit.radius,
@@ -2504,7 +2598,10 @@ export function createScene3D(
         aspect: camera.aspect,
         focus: { ...focus },
         bounds: {
-          x0: (x0 + 1) / 2, x1: (x1 + 1) / 2, y0: (1 - y1) / 2, y1: (1 - y0) / 2,
+          x0: (x0 + 1) / 2,
+          x1: (x1 + 1) / 2,
+          y0: (1 - y1) / 2,
+          y1: (1 - y0) / 2,
         },
       };
     },
@@ -2517,7 +2614,8 @@ export function createScene3D(
     },
     lastReveal() {
       return { ...lastRevealDbg, ok: lastRevealOk, nulls: lastRevealNulls };
-    },    dispose() {
+    },
+    dispose() {
       cancelAnimationFrame(raf);
       if (flyAnim) {
         // Un vol attendant son promise ne doit jamais rester pendu.

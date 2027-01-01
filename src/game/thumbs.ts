@@ -28,7 +28,10 @@ function getRenderer(): THREE.WebGLRenderer | null {
   return renderer;
 }
 
-function mat(color: number, opts: Partial<THREE.MeshStandardMaterialParameters> = {}): THREE.MeshStandardMaterial {
+function mat(
+  color: number,
+  opts: Partial<THREE.MeshStandardMaterialParameters> = {},
+): THREE.MeshStandardMaterial {
   return new THREE.MeshStandardMaterial({ color, roughness: 0.45, metalness: 0.2, ...opts });
 }
 
@@ -38,13 +41,26 @@ function cyl(r: number, h: number, material: THREE.Material, x = 0, y = 0, z = 0
   return m;
 }
 
-function box(w: number, h: number, d: number, material: THREE.Material, x = 0, y = 0, z = 0): THREE.Mesh {
+function box(
+  w: number,
+  h: number,
+  d: number,
+  material: THREE.Material,
+  x = 0,
+  y = 0,
+  z = 0,
+): THREE.Mesh {
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
   m.position.set(x, y, z);
   return m;
 }
 
-function cord(from: THREE.Vector3, to: THREE.Vector3, material: THREE.Material, r = 0.018): THREE.Mesh {
+function cord(
+  from: THREE.Vector3,
+  to: THREE.Vector3,
+  material: THREE.Material,
+  r = 0.018,
+): THREE.Mesh {
   const dir = new THREE.Vector3().subVectors(to, from);
   const geo = new THREE.CylinderGeometry(r, r, dir.length(), 10);
   const m = new THREE.Mesh(geo, material);
@@ -152,7 +168,10 @@ function buildRotate(): THREE.Group {
   const g = new THREE.Group();
   const geo = new THREE.TorusGeometry(0.55, 0.075, 12, 40, Math.PI * 1.5);
   const ring = new THREE.Mesh(geo, mat(0xffb300, { roughness: 0.35, metalness: 0.2 }));
-  const head = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.3, 16), mat(0xffb300, { roughness: 0.35 }));
+  const head = new THREE.Mesh(
+    new THREE.ConeGeometry(0.17, 0.3, 16),
+    mat(0xffb300, { roughness: 0.35 }),
+  );
   head.position.set(0.55, 0.07, 0);
   head.rotation.z = -Math.PI / 2;
   g.add(ring);

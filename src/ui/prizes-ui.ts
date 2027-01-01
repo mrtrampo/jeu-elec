@@ -32,7 +32,6 @@ export interface Prize {
 // --- Dépendances injectées par initPrizesUi ----------------------------------
 let progress: Progress;
 
-
 const KIND_LABEL: Record<string, string> = {
   accomplissement: 'Accomplissement débloqué',
   pièce: 'Nouvelle pièce pour l’album',
@@ -69,9 +68,12 @@ function queuePrizes(prizes: Prize[], delayMs: number): void {
 function schedulePrizeFlush(delayMs: number, force = false): void {
   if (openingRunning() && !force) return; // aucune carte ne passe pendant le script d'ouverture
   window.clearTimeout(prizeTimer);
-  prizeTimer = window.setTimeout(() => {
-    if (!prizeOverlay.hidden || prizeQueue.length) nextPrizePage();
-  }, Math.max(delayMs, 0));
+  prizeTimer = window.setTimeout(
+    () => {
+      if (!prizeOverlay.hidden || prizeQueue.length) nextPrizePage();
+    },
+    Math.max(delayMs, 0),
+  );
 }
 
 /**

@@ -69,7 +69,8 @@ export function sanitizeHelp(raw: unknown): HelpState {
   }
   const ids = (x: unknown): string[] => {
     const out: string[] = [];
-    if (Array.isArray(x)) for (const k of x) if (typeof k === 'string' && !out.includes(k)) out.push(k);
+    if (Array.isArray(x))
+      for (const k of x) if (typeof k === 'string' && !out.includes(k)) out.push(k);
     return out;
   };
   return {
@@ -140,7 +141,9 @@ export interface UiState {
 export function sanitizeUi(raw: unknown): UiState {
   const v = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
   const px = (x: unknown): number | undefined =>
-    typeof x === 'number' && Number.isFinite(x) && x >= 160 && x <= 6000 ? Math.round(x) : undefined;
+    typeof x === 'number' && Number.isFinite(x) && x >= 160 && x <= 6000
+      ? Math.round(x)
+      : undefined;
   return {
     topCollapsed: v['topCollapsed'] === true,
     schemaCollapsed: v['schemaCollapsed'] === true,
@@ -176,16 +179,17 @@ export interface TutorialSession {
 export function sanitizeSession(raw: unknown): TutorialSession | null {
   if (!raw || typeof raw !== 'object') return null;
   const v = raw as Record<string, unknown>;
-  const kind = v['kind'] === 'scene' || v['kind'] === 'schema' ? (v['kind'] as 'scene' | 'schema') : null;
-  const level = typeof v['level'] === 'number' && Number.isFinite(v['level']) ? Math.floor(v['level']) : -1;
+  const kind =
+    v['kind'] === 'scene' || v['kind'] === 'schema' ? (v['kind'] as 'scene' | 'schema') : null;
+  const level =
+    typeof v['level'] === 'number' && Number.isFinite(v['level']) ? Math.floor(v['level']) : -1;
   const opening = normalizeOpening(v['opening']);
   if (!kind || level < 0 || !opening) return null;
   return {
     kind,
     level,
     opening,
-    savedL1:
-      v['savedL1'] && typeof v['savedL1'] === 'object' ? (v['savedL1'] as Schematic) : null,
+    savedL1: v['savedL1'] && typeof v['savedL1'] === 'object' ? (v['savedL1'] as Schematic) : null,
     schemaCollapsed: v['schemaCollapsed'] === true,
   };
 }
@@ -256,7 +260,11 @@ export function loadProgress(): Progress {
       //    uniquement le décalage récent LATEST_SHIFT.
       const legacy = p.migratedIds !== true;
       const stamp = typeof p.migrationStamp === 'number' ? p.migrationStamp : legacy ? 0 : 1;
-      const remap = legacy ? migrateLevelId : stamp < MIGRATION_STAMP ? applyLatestShift : (id: string): string => id;
+      const remap = legacy
+        ? migrateLevelId
+        : stamp < MIGRATION_STAMP
+          ? applyLatestShift
+          : (id: string): string => id;
       const fix = (ids: string[]): string[] => ids.map(remap);
       const fixMap = <T>(obj: Record<string, T> | undefined): Record<string, T> => {
         const out: Record<string, T> = {};
@@ -271,17 +279,25 @@ export function loadProgress(): Progress {
       return {
         level: typeof p.level === 'number' ? p.level : 0,
         solved: fix(Array.isArray(p.solved) ? p.solved : []),
-        schemas: fixMap(p.schemas && typeof p.schemas === 'object' ? p.schemas : {}) as Record<string, Schematic>,
+        schemas: fixMap(p.schemas && typeof p.schemas === 'object' ? p.schemas : {}) as Record<
+          string,
+          Schematic
+        >,
         migratedIds: true,
         migrationStamp: MIGRATION_STAMP,
-        backdrop: BACKDROPS.includes(p.backdrop as BackdropName) ? (p.backdrop as BackdropName) : 'atelier',
+        backdrop: BACKDROPS.includes(p.backdrop as BackdropName)
+          ? (p.backdrop as BackdropName)
+          : 'atelier',
         rewards: fixMap(sanitizeRewards(p.rewards)),
         tutorial: migrateTutorialIds(p.tutorial),
         coach: p.coach === true,
         // Sauvegarde née avant le script d'ouverture : étape absente = « off ».
         opening: normalizeOpening(p.opening) ?? 'off',
         collection: sanitizeCollection(p.collection),
-        collectionSeen: typeof p.collectionSeen === 'number' && p.collectionSeen > 0 ? Math.floor(p.collectionSeen) : 0,
+        collectionSeen:
+          typeof p.collectionSeen === 'number' && p.collectionSeen > 0
+            ? Math.floor(p.collectionSeen)
+            : 0,
         achievements: normalizeEarned(Array.isArray(p.achievements) ? p.achievements : []),
         tally: sanitizeTally(p.tally),
         help,
@@ -292,7 +308,25 @@ export function loadProgress(): Progress {
   } catch {
     // Progression corrompue : on repart de zéro.
   }
-  return { level: 0, solved: [], schemas: {}, migratedIds: true, migrationStamp: MIGRATION_STAMP, backdrop: 'atelier', rewards: {}, tutorial: [], coach: false, opening: OPENING_FIRST, collection: [], collectionSeen: 0, achievements: [], tally: { ...EMPTY_TALLY }, help: sanitizeHelp(null), ui: sanitizeUi(null), session: null };
+  return {
+    level: 0,
+    solved: [],
+    schemas: {},
+    migratedIds: true,
+    migrationStamp: MIGRATION_STAMP,
+    backdrop: 'atelier',
+    rewards: {},
+    tutorial: [],
+    coach: false,
+    opening: OPENING_FIRST,
+    collection: [],
+    collectionSeen: 0,
+    achievements: [],
+    tally: { ...EMPTY_TALLY },
+    help: sanitizeHelp(null),
+    ui: sanitizeUi(null),
+    session: null,
+  };
 }
 
 /** Écrit la progression courante dans localStorage. */

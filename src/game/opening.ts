@@ -221,7 +221,7 @@ const MOVED_STEPS: Readonly<Record<string, OpeningStep>> = {
 
 /** Valeur persistée lisible (le reset complet repart du début du script). */
 export function normalizeOpening(raw: unknown): OpeningStep | undefined {
-  const value = typeof raw === 'string' ? MOVED_STEPS[raw] ?? raw : raw;
+  const value = typeof raw === 'string' ? (MOVED_STEPS[raw] ?? raw) : raw;
   return ALL_STEPS.includes(value as OpeningStep) ? (value as OpeningStep) : undefined;
 }
 

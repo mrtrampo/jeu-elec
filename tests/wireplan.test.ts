@@ -122,9 +122,10 @@ describe('routeur planaire (scénarios)', () => {
     // Aucun point d'une ligne à moins de 3 cm de l'autre ligne.
     for (const a of sample(r1!, 0.01)) {
       for (const b of sample(r2!, 0.01)) {
-        expect(Math.hypot(a.x - b.x, a.z - b.z), ` (${a.x},${a.z}) vs (${b.x},${b.z})`).toBeGreaterThan(
-          0.03,
-        );
+        expect(
+          Math.hypot(a.x - b.x, a.z - b.z),
+          ` (${a.x},${a.z}) vs (${b.x},${b.z})`,
+        ).toBeGreaterThan(0.03);
       }
     }
   });
@@ -262,7 +263,9 @@ describe('câblage planaire des maquettes du tutoriel', () => {
         // Les câbles ne se croisent pas entre eux.
         for (let i = 0; i < routes.length; i++) {
           for (let j = i + 1; j < routes.length; j++) {
-            expect(routesCross(routes[i]!, routes[j]!), `${label} fils ${i}/${j} croisés`).toBe(false);
+            expect(routesCross(routes[i]!, routes[j]!), `${label} fils ${i}/${j} croisés`).toBe(
+              false,
+            );
           }
         }
       });

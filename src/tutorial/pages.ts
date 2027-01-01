@@ -127,9 +127,9 @@ function lampPicto(cx: number, cy: number, lit = true): string {
     `<circle cx="${cx}" cy="${cy}" r="3.2" fill="currentColor"/>` +
     (lit
       ? `<g stroke="currentColor" stroke-width="1.6" stroke-linecap="round">` +
-          `<line x1="${cx}" y1="${cy - 18}" x2="${cx}" y2="${cy - 23}"/>` +
-          `<line x1="${cx - 12}" y1="${cy - 13}" x2="${cx - 16}" y2="${cy - 17}"/>` +
-          `<line x1="${cx + 12}" y1="${cy - 13}" x2="${cx + 16}" y2="${cy - 17}"/>` +
+        `<line x1="${cx}" y1="${cy - 18}" x2="${cx}" y2="${cy - 23}"/>` +
+        `<line x1="${cx - 12}" y1="${cy - 13}" x2="${cx - 16}" y2="${cy - 17}"/>` +
+        `<line x1="${cx + 12}" y1="${cy - 13}" x2="${cx + 16}" y2="${cy - 17}"/>` +
         `</g>`
       : '')
   );
@@ -161,12 +161,15 @@ const ceiLamp = (cx: number): string =>
 
 /** Interrupteur CEI ouvert entre (x,55) et (x+34,55) : deux bornes, lame levée. */
 const ceiSwitchOpen = (x: number): string =>
-  dot(x, 55) + dot(x + 34, 55) +
+  dot(x, 55) +
+  dot(x + 34, 55) +
   `<line x1="${x}" y1="55" x2="${x + 30}" y2="40" stroke="currentColor" stroke-width="2"/>`;
 
 /** Les deux moitiés d'un montage en boucle rectangulaire (fils de retour). */
 const loopReturn = (left: number, right: number, top: number, bottom: number): string =>
-  wire(right, top, right, bottom) + wire(right, bottom, left, bottom) + wire(left, bottom, left, top);
+  wire(right, top, right, bottom) +
+  wire(right, bottom, left, bottom) +
+  wire(left, bottom, left, top);
 
 /** Emballe une scène en SVG autonome et l'associe à sa légende. */
 const fig = (inner: string, caption: string): TutorialFigure => ({
@@ -190,40 +193,56 @@ const figCEI = (inner: string, caption: string): TutorialFigure => ({
 
 const FIG_CIRCUIT: TutorialFigure = fig(
   // en vrai : pile + ampoule sur le fil de gauche, boucle fermée
-  physBattery(44) + physLamp(165) +
-    wire(18, 55, 44, 55) + wire(106 + 1, 55, 150, 55) + wire(180, 55, 222, 55) +
+  physBattery(44) +
+    physLamp(165) +
+    wire(18, 55, 44, 55) +
+    wire(106 + 1, 55, 150, 55) +
+    wire(180, 55, 222, 55) +
     loopReturn(18, 222, 55, 145) +
-  // schéma CEI
-  ceiBattery(300) + ceiLamp(380) +
-    wire(248, 55, 300, 55) + wire(309, 55, 367, 55) + wire(393, 55, 452, 55) +
+    // schéma CEI
+    ceiBattery(300) +
+    ceiLamp(380) +
+    wire(248, 55, 300, 55) +
+    wire(309, 55, 367, 55) +
+    wire(393, 55, 452, 55) +
     loopReturn(248, 452, 55, 145) +
-  label(120, 172, 'en vrai') + label(350, 172, 'schéma normalisé (CEI)'),
+    label(120, 172, 'en vrai') +
+    label(350, 172, 'schéma normalisé (CEI)'),
   'Une pile et une lampe reliées par un fil, en boucle fermée : à gauche comme « en vrai », à droite en langage de schéma.',
 );
 
 const FIG_PILE: TutorialFigure = figCEI(
   // symbole CEI agrandi
-  wire(260, 55, 330, 55) + wire(350, 55, 430, 55) +
-  `<line x1="330" y1="25" x2="330" y2="85" stroke="currentColor" stroke-width="4"/>` +
-  `<line x1="350" y1="38" x2="350" y2="72" stroke="currentColor" stroke-width="10"/>` +
-  `<text x="318" y="18" font-size="20" font-weight="700">+</text><text x="356" y="18" font-size="16" font-weight="700">−</text>` +
-  label(345, 104, 'symbole CEI de la pile'),
+  wire(260, 55, 330, 55) +
+    wire(350, 55, 430, 55) +
+    `<line x1="330" y1="25" x2="330" y2="85" stroke="currentColor" stroke-width="4"/>` +
+    `<line x1="350" y1="38" x2="350" y2="72" stroke="currentColor" stroke-width="10"/>` +
+    `<text x="318" y="18" font-size="20" font-weight="700">+</text><text x="356" y="18" font-size="16" font-weight="700">−</text>` +
+    label(345, 104, 'symbole CEI de la pile'),
   'Le symbole de la pile : grand trait fin pour la borne « + », petit trait épais pour la borne « − ».',
 );
 
 const FIG_LAMPE: TutorialFigure = figCEI(
   // symbole CEI
-  wire(268, 58, 324, 58) + wire(376, 58, 436, 58) + dot(268, 58) + dot(436, 58) +
-  `<circle cx="350" cy="58" r="26" fill="none" stroke="currentColor" stroke-width="2.4"/>` +
-  `<line x1="332" y1="40" x2="368" y2="76" stroke="currentColor" stroke-width="2.2"/>` +
-  `<line x1="332" y1="76" x2="368" y2="40" stroke="currentColor" stroke-width="2.2"/>` +
-  label(352, 132, 'symbole CEI de la lampe'),
+  wire(268, 58, 324, 58) +
+    wire(376, 58, 436, 58) +
+    dot(268, 58) +
+    dot(436, 58) +
+    `<circle cx="350" cy="58" r="26" fill="none" stroke="currentColor" stroke-width="2.4"/>` +
+    `<line x1="332" y1="40" x2="368" y2="76" stroke="currentColor" stroke-width="2.2"/>` +
+    `<line x1="332" y1="76" x2="368" y2="40" stroke="currentColor" stroke-width="2.2"/>` +
+    label(352, 132, 'symbole CEI de la lampe'),
   'Le courant chauffe le filament jusqu’à l’incandescence : plus il est fort, plus la lampe brille.',
 );
 
 const FIG_SERIE: TutorialFigure = figCEI(
-  ceiBattery(285) + ceiLamp(345) + ceiLamp(400) +
-    wire(248, 55, 285, 55) + wire(294, 55, 332, 55) + wire(358, 55, 387, 55) + wire(413, 55, 452, 55) +
+  ceiBattery(285) +
+    ceiLamp(345) +
+    ceiLamp(400) +
+    wire(248, 55, 285, 55) +
+    wire(294, 55, 332, 55) +
+    wire(358, 55, 387, 55) +
+    wire(413, 55, 452, 55) +
     loopReturn(248, 452, 55, 145),
   'Deux lampes en série : un seul chemin, le même courant les traverse l’une après l’autre.',
 );
@@ -231,11 +250,20 @@ const FIG_SERIE: TutorialFigure = figCEI(
 const FIG_DERIVATION: TutorialFigure = figCEI(
   // schéma CEI « en échelle » : pile sur le rail du haut, deux lampes en travers entre les rails
   ceiBattery(288) +
-    wire(250, 55, 288, 55) + wire(297, 55, 430, 55) +
-    wire(250, 55, 250, 132) + wire(250, 132, 430, 132) +
-    ceiLamp2(352, 95) + wire(352, 55, 352, 82) + wire(352, 108, 352, 132) +
-    ceiLamp2(430, 95) + wire(430, 55, 430, 82) + wire(430, 108, 430, 132) +
-    dot(352, 55) + dot(430, 55) + dot(352, 132) + dot(430, 132),
+    wire(250, 55, 288, 55) +
+    wire(297, 55, 430, 55) +
+    wire(250, 55, 250, 132) +
+    wire(250, 132, 430, 132) +
+    ceiLamp2(352, 95) +
+    wire(352, 55, 352, 82) +
+    wire(352, 108, 352, 132) +
+    ceiLamp2(430, 95) +
+    wire(430, 55, 430, 82) +
+    wire(430, 108, 430, 132) +
+    dot(352, 55) +
+    dot(430, 55) +
+    dot(352, 132) +
+    dot(430, 132),
   'Deux lampes posées en travers des deux rails qui partent de la pile : la forme classique de la dérivation.',
 );
 
@@ -255,18 +283,32 @@ const FIG_DERIVATION_BOUCLES: TutorialFigure = figCEI(
   // est une boucle indépendante sur la pile : lecture immédiate de la
   // dérivation, impossible à confondre avec une série.
   ceiBatteryV(254, 84) +
-    wire(254, 55, 254, 84) + wire(254, 93, 254, 132) +
-    wire(254, 55, 424, 55) + wire(254, 132, 424, 132) +
-    ceiLamp2(337, 95) + wire(337, 55, 337, 82) + wire(337, 108, 337, 132) +
-    ceiLamp2(424, 95) + wire(424, 55, 424, 82) + wire(424, 108, 424, 132) +
-    dot(337, 55) + dot(424, 55) + dot(337, 132) + dot(424, 132),
+    wire(254, 55, 254, 84) +
+    wire(254, 93, 254, 132) +
+    wire(254, 55, 424, 55) +
+    wire(254, 132, 424, 132) +
+    ceiLamp2(337, 95) +
+    wire(337, 55, 337, 82) +
+    wire(337, 108, 337, 132) +
+    ceiLamp2(424, 95) +
+    wire(424, 55, 424, 82) +
+    wire(424, 108, 424, 132) +
+    dot(337, 55) +
+    dot(424, 55) +
+    dot(337, 132) +
+    dot(424, 132),
   'La même dérivation, en deux boucles : la pile verticale à gauche, une lampe par fenêtre — chaque fenêtre est une boucle branchée sur la pile.',
 );
 
 const FIG_INTERRUPTEUR: TutorialFigure = figCEI(
   // schéma CEI : interrupteur ouvert, lampe éteinte
-  ceiBattery(290) + ceiSwitchOpen(360) + ceiLamp(430) +
-    wire(248, 55, 290, 55) + wire(299, 55, 360, 55) + wire(394, 55, 417, 55) + wire(443, 55, 452, 55) +
+  ceiBattery(290) +
+    ceiSwitchOpen(360) +
+    ceiLamp(430) +
+    wire(248, 55, 290, 55) +
+    wire(299, 55, 360, 55) +
+    wire(394, 55, 417, 55) +
+    wire(443, 55, 452, 55) +
     loopReturn(248, 452, 55, 145) +
     label(350, 172, 'ouvert : rien ne passe'),
   'Fermé, l’interrupteur fait pont : le courant passe. Ouvert, la lame est levée : la boucle est coupée.',
@@ -280,23 +322,26 @@ const FIG_COURT_CIRCUIT: TutorialFigure = figCEI(
     `<line x1="261" y1="102" x2="275" y2="102" stroke="currentColor" stroke-width="6"/>` +
     `<text x="286" y="90" font-size="12">+</text><text x="282" y="106" font-size="12">−</text>` +
     wire(268, 102, 268, 145) +
-  //   top / bottom rails
-  wire(268, 55, 438, 55) + wire(268, 145, 438, 145) +
-  //   lampe verticale à droite (éteinte)
-  wire(438, 55, 438, 87) + wire(438, 113, 438, 145) +
+    //   top / bottom rails
+    wire(268, 55, 438, 55) +
+    wire(268, 145, 438, 145) +
+    //   lampe verticale à droite (éteinte)
+    wire(438, 55, 438, 87) +
+    wire(438, 113, 438, 145) +
     `<circle cx="438" cy="100" r="13" fill="none" stroke="currentColor" stroke-width="2"/>` +
     `<line x1="429" y1="91" x2="447" y2="109" stroke="currentColor" stroke-width="1.6"/>` +
     `<line x1="429" y1="109" x2="447" y2="91" stroke="currentColor" stroke-width="1.6"/>` +
-  //   pont rouge médian : un interrupteur fermé raccorde les deux rails →
-  //   court-circuit de la pile (lame posée = pont, cf. page « interrupteur »)
-  `<line class="danger" x1="356" y1="55" x2="356" y2="97" stroke-width="2.6"/>` +
+    //   pont rouge médian : un interrupteur fermé raccorde les deux rails →
+    //   court-circuit de la pile (lame posée = pont, cf. page « interrupteur »)
+    `<line class="danger" x1="356" y1="55" x2="356" y2="97" stroke-width="2.6"/>` +
     `<line class="danger" x1="356" y1="113" x2="356" y2="145" stroke-width="2.6"/>` +
     `<line class="danger" x1="356" y1="97" x2="356" y2="113" stroke-width="3.4"/>` +
     `<circle class="danger-txt" cx="356" cy="97" r="2.6"/>` +
     `<circle class="danger-txt" cx="356" cy="113" r="2.6"/>` +
-    dot(356, 55) + dot(356, 145) +
+    dot(356, 55) +
+    dot(356, 145) +
     `<text class="danger-txt" x="339" y="90" font-size="15" text-anchor="middle">⚡</text>` +
-  label(350, 172, 'interrupteur fermé : le pont court-circuite la pile'),
+    label(350, 172, 'interrupteur fermé : le pont court-circuite la pile'),
   'Un pont sans récepteur entre les deux bornes de la pile : tout le courant y passe, ça chauffe et les lampes s’éteignent.',
 );
 
@@ -310,23 +355,27 @@ const FIG_LAMPE_CC: TutorialFigure = figCEI(
     `<line x1="261" y1="102" x2="275" y2="102" stroke="currentColor" stroke-width="6"/>` +
     `<text x="286" y="90" font-size="12">+</text><text x="282" y="106" font-size="12">−</text>` +
     wire(268, 102, 268, 145) +
-  //   rails du haut et du bas
-  wire(268, 55, 327, 55) + wire(353, 55, 452, 55) + wire(268, 145, 452, 145) +
-  //   lampe du haut, sur le chemin unique : elle brille (le courant y passe)
-  ceiLamp(340) +
-  //   lampe de droite, en travers des rails : le pont l'a abandonnée au raccourci
-  wire(430, 55, 430, 87) + wire(430, 113, 430, 145) +
+    //   rails du haut et du bas
+    wire(268, 55, 327, 55) +
+    wire(353, 55, 452, 55) +
+    wire(268, 145, 452, 145) +
+    //   lampe du haut, sur le chemin unique : elle brille (le courant y passe)
+    ceiLamp(340) +
+    //   lampe de droite, en travers des rails : le pont l'a abandonnée au raccourci
+    wire(430, 55, 430, 87) +
+    wire(430, 113, 430, 145) +
     `<circle cx="430" cy="100" r="13" fill="none" stroke="currentColor" stroke-width="2"/>` +
     `<line x1="421" y1="91" x2="439" y2="109" stroke="currentColor" stroke-width="1.6"/>` +
     `<line x1="421" y1="109" x2="439" y2="91" stroke="currentColor" stroke-width="1.6"/>` +
-    dot(430, 55) + dot(430, 145) +
-  //   pont rouge à droite : interrupteur fermé en travers de la lampe de droite
-  `<line class="danger" x1="452" y1="55" x2="452" y2="87" stroke-width="2.6"/>` +
+    dot(430, 55) +
+    dot(430, 145) +
+    //   pont rouge à droite : interrupteur fermé en travers de la lampe de droite
+    `<line class="danger" x1="452" y1="55" x2="452" y2="87" stroke-width="2.6"/>` +
     `<line class="danger" x1="452" y1="113" x2="452" y2="145" stroke-width="2.6"/>` +
     `<circle class="danger-txt" cx="452" cy="87" r="2.6"/>` +
     `<circle class="danger-txt" cx="452" cy="113" r="2.6"/>` +
     `<line class="danger" x1="452" y1="87" x2="452" y2="113" stroke-width="2.2"/>` +
-  label(356, 172, 'le pont rouge ferme en travers de la lampe de droite'),
+    label(356, 172, 'le pont rouge ferme en travers de la lampe de droite'),
   'Un fil refermé en travers d’une seule lampe : le courant l’abandonne, elle s’éteint — mais la boucle reste saine, l’autre lampe brille et la pile ne chauffe pas.',
 );
 
@@ -336,30 +385,35 @@ const FIG_INTERFACE: TutorialFigure = fig(
   // À gauche, la boîte 3D : un boîtier, un circuit dedans, et par-dessus
   // l'arc de rotation de la caméra (le geste « glisser »).
   `<rect x="14" y="36" width="176" height="108" rx="10" fill="none" stroke="currentColor" stroke-width="2"/>` +
-    wire(26, 55, 44, 55) + physBattery(44) + wire(107, 55, 135, 55) + lampPicto(150, 55) + wire(165, 55, 178, 55) +
+    wire(26, 55, 44, 55) +
+    physBattery(44) +
+    wire(107, 55, 135, 55) +
+    lampPicto(150, 55) +
+    wire(165, 55, 178, 55) +
     `<path d="M48 30 Q102 8 156 30" fill="none" stroke="currentColor" stroke-width="2"/>` +
     `<path d="M156 30 l-9 -5 M156 30 l-2 9" fill="none" stroke="currentColor" stroke-width="2"/>` +
     label(102, 160, 'glisser autour : la caméra tourne') +
-  // Au centre, la flèche : on traduit ce qu'on a observé en schéma.
-  wire(200, 90, 228, 90) +
+    // Au centre, la flèche : on traduit ce qu'on a observé en schéma.
+    wire(200, 90, 228, 90) +
     `<path d="M228 84 l8 6 l-8 6" fill="none" stroke="currentColor" stroke-width="2"/>` +
-  // À droite, le plan quadrillé avec une lampe CEI posée dessus.
-  `<rect x="246" y="24" width="132" height="98" rx="8" fill="none" stroke="currentColor" stroke-width="2"/>` +
+    // À droite, le plan quadrillé avec une lampe CEI posée dessus.
+    `<rect x="246" y="24" width="132" height="98" rx="8" fill="none" stroke="currentColor" stroke-width="2"/>` +
     `<g stroke="currentColor" stroke-width="1" opacity="0.25">` +
-      `<line x1="279" y1="24" x2="279" y2="122"/><line x1="312" y1="24" x2="312" y2="122"/><line x1="345" y1="24" x2="345" y2="122"/>` +
-      `<line x1="246" y1="48" x2="378" y2="48"/><line x1="246" y1="73" x2="378" y2="73"/><line x1="246" y1="98" x2="378" y2="98"/>` +
+    `<line x1="279" y1="24" x2="279" y2="122"/><line x1="312" y1="24" x2="312" y2="122"/><line x1="345" y1="24" x2="345" y2="122"/>` +
+    `<line x1="246" y1="48" x2="378" y2="48"/><line x1="246" y1="73" x2="378" y2="73"/><line x1="246" y1="98" x2="378" y2="98"/>` +
     `</g>` +
-    wire(246, 73, 300, 73) + wire(324, 73, 378, 73) +
+    wire(246, 73, 300, 73) +
+    wire(324, 73, 378, 73) +
     `<circle cx="312" cy="73" r="12" fill="none" stroke="currentColor" stroke-width="2"/>` +
     `<line x1="303" y1="64" x2="321" y2="82" stroke="currentColor" stroke-width="1.6"/>` +
     `<line x1="303" y1="82" x2="321" y2="64" stroke="currentColor" stroke-width="1.6"/>` +
     label(312, 18, 'plan de schéma') +
-  // En bas, la réserve : pile, lampe, interrupteur, gomme ; une flèche
-  // montre qu'on « monte » la pièce choisie sur le plan.
-  `<g fill="none" stroke="currentColor" stroke-width="2">` +
+    // En bas, la réserve : pile, lampe, interrupteur, gomme ; une flèche
+    // montre qu'on « monte » la pièce choisie sur le plan.
+    `<g fill="none" stroke="currentColor" stroke-width="2">` +
     `<rect x="246" y="134" width="30" height="24" rx="6"/><rect x="282" y="134" width="30" height="24" rx="6"/>` +
     `<rect x="318" y="134" width="30" height="24" rx="6"/><rect x="354" y="134" width="30" height="24" rx="6"/>` +
-  `</g>` +
+    `</g>` +
     `<line x1="257" y1="140" x2="257" y2="152" stroke="currentColor" stroke-width="2"/><line x1="263" y1="143" x2="263" y2="149" stroke="currentColor" stroke-width="5"/>` +
     `<circle cx="297" cy="146" r="6" fill="none" stroke="currentColor" stroke-width="1.8"/><line x1="293" y1="142" x2="301" y2="150" stroke="currentColor" stroke-width="1.2"/><line x1="293" y1="150" x2="301" y2="142" stroke="currentColor" stroke-width="1.2"/>` +
     `<circle cx="325" cy="148" r="2" fill="currentColor"/><line x1="325" y1="148" x2="333" y2="140" stroke="currentColor" stroke-width="2"/><circle cx="337" cy="148" r="2" fill="currentColor"/>` +
@@ -373,7 +427,11 @@ const FIG_INTERFACE: TutorialFigure = fig(
 // #09) : le boîtier avec son arc de rotation de caméra.
 const FIG_SCENE3D: TutorialFigure = fig(
   `<rect x="14" y="36" width="176" height="108" rx="10" fill="none" stroke="currentColor" stroke-width="2"/>` +
-    wire(26, 55, 44, 55) + physBattery(44) + wire(107, 55, 135, 55) + lampPicto(150, 55) + wire(165, 55, 178, 55) +
+    wire(26, 55, 44, 55) +
+    physBattery(44) +
+    wire(107, 55, 135, 55) +
+    lampPicto(150, 55) +
+    wire(165, 55, 178, 55) +
     `<path d="M48 30 Q102 8 156 30" fill="none" stroke="currentColor" stroke-width="2"/>` +
     `<path d="M156 30 l-9 -5 M156 30 l-2 9" fill="none" stroke="currentColor" stroke-width="2"/>` +
     label(102, 160, 'glisser autour : la caméra tourne'),
@@ -385,27 +443,27 @@ const FIG_SCENE3D: TutorialFigure = fig(
 const FIG_SCHEMA: TutorialFigure = fig(
   `<rect x="206" y="24" width="132" height="98" rx="8" fill="none" stroke="currentColor" stroke-width="2"/>` +
     `<g stroke="currentColor" stroke-width="1" opacity="0.25">` +
-      `<line x1="239" y1="24" x2="239" y2="122"/><line x1="272" y1="24" x2="272" y2="122"/><line x1="305" y1="24" x2="305" y2="122"/>` +
-      `<line x1="206" y1="48" x2="338" y2="48"/><line x1="206" y1="73" x2="338" y2="73"/><line x1="206" y1="98" x2="338" y2="98"/>` +
+    `<line x1="239" y1="24" x2="239" y2="122"/><line x1="272" y1="24" x2="272" y2="122"/><line x1="305" y1="24" x2="305" y2="122"/>` +
+    `<line x1="206" y1="48" x2="338" y2="48"/><line x1="206" y1="73" x2="338" y2="73"/><line x1="206" y1="98" x2="338" y2="98"/>` +
     `</g>` +
-    wire(206, 73, 260, 73) + wire(284, 73, 338, 73) +
+    wire(206, 73, 260, 73) +
+    wire(284, 73, 338, 73) +
     `<circle cx="272" cy="73" r="12" fill="none" stroke="currentColor" stroke-width="2"/>` +
     `<line x1="263" y1="64" x2="281" y2="82" stroke="currentColor" stroke-width="1.6"/>` +
     `<line x1="263" y1="82" x2="281" y2="64" stroke="currentColor" stroke-width="1.6"/>` +
     label(272, 18, 'plan de schéma') +
     `<g fill="none" stroke="currentColor" stroke-width="2">` +
-      `<rect x="206" y="134" width="30" height="24" rx="6"/><rect x="242" y="134" width="30" height="24" rx="6"/>` +
-      `<rect x="278" y="134" width="30" height="24" rx="6"/><rect x="314" y="134" width="30" height="24" rx="6"/>` +
+    `<rect x="206" y="134" width="30" height="24" rx="6"/><rect x="242" y="134" width="30" height="24" rx="6"/>` +
+    `<rect x="278" y="134" width="30" height="24" rx="6"/><rect x="314" y="134" width="30" height="24" rx="6"/>` +
     `</g>` +
-      `<line x1="217" y1="140" x2="217" y2="152" stroke="currentColor" stroke-width="2"/><line x1="223" y1="143" x2="223" y2="149" stroke="currentColor" stroke-width="5"/>` +
-      `<circle cx="257" cy="146" r="6" fill="none" stroke="currentColor" stroke-width="1.8"/><line x1="253" y1="142" x2="261" y2="150" stroke="currentColor" stroke-width="1.2"/><line x1="253" y1="150" x2="261" y2="142" stroke="currentColor" stroke-width="1.2"/>` +
-      `<circle cx="285" cy="148" r="2" fill="currentColor"/><line x1="285" y1="148" x2="293" y2="140" stroke="currentColor" stroke-width="2"/><circle cx="297" cy="148" r="2" fill="currentColor"/>` +
-      `<rect x="321" y="141" width="16" height="10" rx="2" fill="currentColor" opacity="0.8"/>` +
-      `<path d="M221 130 v-6 m-4 4 l4 -4 l4 4" fill="none" stroke="currentColor" stroke-width="1.6"/>` +
-      label(272, 174, 'réserve : pile, lampe, interrupteur, gomme'),
+    `<line x1="217" y1="140" x2="217" y2="152" stroke="currentColor" stroke-width="2"/><line x1="223" y1="143" x2="223" y2="149" stroke="currentColor" stroke-width="5"/>` +
+    `<circle cx="257" cy="146" r="6" fill="none" stroke="currentColor" stroke-width="1.8"/><line x1="253" y1="142" x2="261" y2="150" stroke="currentColor" stroke-width="1.2"/><line x1="253" y1="150" x2="261" y2="142" stroke="currentColor" stroke-width="1.2"/>` +
+    `<circle cx="285" cy="148" r="2" fill="currentColor"/><line x1="285" y1="148" x2="293" y2="140" stroke="currentColor" stroke-width="2"/><circle cx="297" cy="148" r="2" fill="currentColor"/>` +
+    `<rect x="321" y="141" width="16" height="10" rx="2" fill="currentColor" opacity="0.8"/>` +
+    `<path d="M221 130 v-6 m-4 4 l4 -4 l4 4" fill="none" stroke="currentColor" stroke-width="1.6"/>` +
+    label(272, 174, 'réserve : pile, lampe, interrupteur, gomme'),
   'Le schéma se trace sur la grille : on prend un symbole dans la réserve, on le pose d’un clic, on corrige avec la gomme — deux cases qui se touchent, deux fils qui se touchent : c’est connecté.',
 );
-
 
 export const TUTORIAL_PAGES: readonly TutorialPage[] = [
   {

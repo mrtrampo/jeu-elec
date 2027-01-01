@@ -70,11 +70,16 @@ export async function twinWire(index?: number): Promise<[Point, Point] | null> {
     if (!sol) return null;
     const mine = board.exportSchematic();
     const sig = (arr: TwinSolution['components']) =>
-      arr.map((c) => `${c.kind}@${c.x},${c.y},${c.rot}`).sort().join('|');
+      arr
+        .map((c) => `${c.kind}@${c.x},${c.y},${c.rot}`)
+        .sort()
+        .join('|');
     if (sig(mine.components) !== sig(sol.components)) return null;
     const covered = (w: { a: Point; b: Point }): boolean =>
       mine.wires.some(
-        (m) => (samePoint(m.a, w.a) && samePoint(m.b, w.b)) || (samePoint(m.a, w.b) && samePoint(m.b, w.a)),
+        (m) =>
+          (samePoint(m.a, w.a) && samePoint(m.b, w.b)) ||
+          (samePoint(m.a, w.b) && samePoint(m.b, w.a)),
       );
     const pointed = index === undefined ? undefined : sol.wires[index];
     const missing = pointed && !covered(pointed) ? pointed : sol.wires.find((w) => !covered(w));

@@ -2,7 +2,13 @@
 // chronomètre solveWireTarget pour estimer le coût du calcul des 742 wireTargets.
 // Lancement : npx vite-node scripts/probe-wire-cost.ts
 import { LEVELS } from '../src/levels';
-import { enumerateClasses, markCoverage, groupCandidates, coveredBehaviorSet, healthy } from './enum-lib';
+import {
+  enumerateClasses,
+  markCoverage,
+  groupCandidates,
+  coveredBehaviorSet,
+  healthy,
+} from './enum-lib';
 import { solveWireTarget } from './wire-solver';
 
 const classes = enumerateClasses();

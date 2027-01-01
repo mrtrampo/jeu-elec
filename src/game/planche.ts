@@ -62,7 +62,7 @@ function footprint(kind: ComponentKind): { x: number; z: number } {
 
 /** Une pièce est posée par pas de 90° :pair/impair échange ses axes. */
 export function isTurned(rotDeg: number): boolean {
-  return Math.round(((((rotDeg % 360) + 360) % 360) / 90)) % 2 !== 0;
+  return Math.round((((rotDeg % 360) + 360) % 360) / 90) % 2 !== 0;
 }
 
 /** Empreinte au sol d'une pièce posée (l'emprise tourne avec la pièce). */

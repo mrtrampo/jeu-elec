@@ -5,7 +5,15 @@ import * as THREE from 'three';
 // ajoute un décor de plateau (cylindre ouvert + sol) et adapte l'éclairage.
 // ---------------------------------------------------------------------------
 
-export const BACKDROPS = ['atelier', 'espace', 'piscine', 'escalade', 'gymnase', 'labo', 'noir'] as const;
+export const BACKDROPS = [
+  'atelier',
+  'espace',
+  'piscine',
+  'escalade',
+  'gymnase',
+  'labo',
+  'noir',
+] as const;
 
 /** Hauteur du sol de la scène : la boîte est posée sur une table au-dessus. */
 export const FLOOR_Y = -1.35;
@@ -354,7 +362,11 @@ function gymRoom(group: THREE.Group, textures: THREE.Texture[]): void {
   ceil.rotation.x = Math.PI / 2;
   ceil.position.y = CEIL;
   group.add(ceil);
-  const beamMat = new THREE.MeshStandardMaterial({ color: 0x40474f, roughness: 0.55, metalness: 0.5 });
+  const beamMat = new THREE.MeshStandardMaterial({
+    color: 0x40474f,
+    roughness: 0.55,
+    metalness: 0.5,
+  });
   for (const bx of [-4.4, -1.5, 1.5, 4.4]) {
     addBox(group, HALF * 2, 0.16, 0.16, beamMat, bx, CEIL - 0.16, 0);
   }
@@ -390,9 +402,14 @@ function gymRoom(group: THREE.Group, textures: THREE.Texture[]): void {
     color: number,
   ): void => {
     const m = addBox(
-      group, w, h, d,
+      group,
+      w,
+      h,
+      d,
       new THREE.MeshStandardMaterial({ color, roughness: 0.85 }),
-      x, y, z,
+      x,
+      y,
+      z,
     );
     m.rotation.set(rx, ry, 0);
     m.updateMatrix();
@@ -408,9 +425,14 @@ function gymRoom(group: THREE.Group, textures: THREE.Texture[]): void {
 
   // --- retombée (soffit) : le haut du mur principal plombe sur la salle ------
   const soffit = addBox(
-    group, HALF * 2, 0.28, 2.1,
+    group,
+    HALF * 2,
+    0.28,
+    2.1,
     new THREE.MeshStandardMaterial({ color: 0x6f5438, roughness: 0.9 }),
-    0, 4.86, -HALF + 1.06,
+    0,
+    4.86,
+    -HALF + 1.06,
   );
   soffit.rotation.x = -0.42; // bas vers la salle, haut contre le mur
 
@@ -418,8 +440,16 @@ function gymRoom(group: THREE.Group, textures: THREE.Texture[]): void {
   const holdGeo = new THREE.IcosahedronGeometry(1, 0);
   const holdMat = new THREE.MeshStandardMaterial({ roughness: 0.6, metalness: 0.05 });
   const palette = [
-    '#e64a3b', '#2f80c3', '#f2c33c', '#4caf6d', '#8e44ad',
-    '#f57c1f', '#009688', '#d81b8c', '#e8e4da', '#2a2f36',
+    '#e64a3b',
+    '#2f80c3',
+    '#f2c33c',
+    '#4caf6d',
+    '#8e44ad',
+    '#f57c1f',
+    '#009688',
+    '#d81b8c',
+    '#e8e4da',
+    '#2a2f36',
   ].map((s) => new THREE.Color(s));
   const mats: THREE.Matrix4[] = [];
   const cols: THREE.Color[] = [];
@@ -454,22 +484,14 @@ function gymRoom(group: THREE.Group, textures: THREE.Texture[]): void {
     for (let i = 0; i < 26; i++) {
       const y = -0.5 + rnd() * 4.4;
       const z = -4.6 + rnd() * 9.2;
-      pushHold(
-        translation(0, y, z).premultiply(surf0),
-        0, 0, 0.02,
-      );
+      pushHold(translation(0, y, z).premultiply(surf0), 0, 0, 0.02);
     }
   }
   // faces des volumes (l'auto-bevant, plus grand, est plus équipé)
   for (const v of volumes) {
     const n = v.hw > 3 ? 24 : 11;
     for (let i = 0; i < n; i++) {
-      pushHold(
-        v.mesh.matrix,
-        (rnd() * 2 - 1) * v.hw * 0.86,
-        (rnd() * 2 - 1) * v.hh * 0.8,
-        v.hd,
-      );
+      pushHold(v.mesh.matrix, (rnd() * 2 - 1) * v.hw * 0.86, (rnd() * 2 - 1) * v.hh * 0.8, v.hd);
     }
   }
   const holds = new THREE.InstancedMesh(holdGeo, holdMat, mats.length);
@@ -681,7 +703,16 @@ function wallLadder(
   const wood = new THREE.MeshStandardMaterial({ color: 0xb98a55, roughness: 0.75 });
   const railH = 3.0;
   for (const dx of [-half, half]) {
-    const rail = addBox(group, 0.07, railH, 0.07, wood, x + dx * Math.cos(ry), FLOOR_Y + railH / 2 + 0.15, z - dx * Math.sin(ry));
+    const rail = addBox(
+      group,
+      0.07,
+      railH,
+      0.07,
+      wood,
+      x + dx * Math.cos(ry),
+      FLOOR_Y + railH / 2 + 0.15,
+      z - dx * Math.sin(ry),
+    );
     rail.rotation.y = ry;
   }
   const rungGeo = new THREE.CylinderGeometry(0.022, 0.022, rungLen, 8);
@@ -730,7 +761,11 @@ function gymnaseRoom(group: THREE.Group, textures: THREE.Texture[]): void {
   ceil.rotation.x = Math.PI / 2;
   ceil.position.y = CEIL;
   group.add(ceil);
-  const beamMat = new THREE.MeshStandardMaterial({ color: 0x40474f, roughness: 0.55, metalness: 0.5 });
+  const beamMat = new THREE.MeshStandardMaterial({
+    color: 0x40474f,
+    roughness: 0.55,
+    metalness: 0.5,
+  });
   for (const bx of [-4.4, -1.5, 1.5, 4.4]) {
     addBox(group, HALF * 2, 0.16, 0.16, beamMat, bx, CEIL - 0.16, 0);
   }
@@ -789,7 +824,11 @@ function gymnaseRoom(group: THREE.Group, textures: THREE.Texture[]): void {
   // Entourée de ses tapis : dessous, sortie (est) et tremplin d'entrée (ouest).
   {
     const beamMatP = new THREE.MeshStandardMaterial({ color: 0xd2bc92, roughness: 0.85 });
-    const steel = new THREE.MeshStandardMaterial({ color: 0x6a7480, roughness: 0.4, metalness: 0.6 });
+    const steel = new THREE.MeshStandardMaterial({
+      color: 0x6a7480,
+      roughness: 0.4,
+      metalness: 0.6,
+    });
     // tapis de protection sous la poutre (bleu, comme en salle)
     addBox(group, 6.2, matH, 1.7, matBlue, -0.5, FLOOR_Y + matH / 2, -5.0);
     // tapis de réception en sortie (est) : plus épais, rouge sur bleu
@@ -820,10 +859,26 @@ function gymnaseRoom(group: THREE.Group, textures: THREE.Texture[]): void {
   // câbles de tension ancrés au sol — plus les quatre rondins d'autrefois.
   // Le tapis de protection couvre tout le dessous, entrées et sorties compris.
   {
-    const post = new THREE.MeshStandardMaterial({ color: 0x8d979f, roughness: 0.42, metalness: 0.6 });
-    const bar = new THREE.MeshStandardMaterial({ color: 0xb9c0c6, roughness: 0.35, metalness: 0.55 });
-    const clamp = new THREE.MeshStandardMaterial({ color: 0x4a5158, roughness: 0.5, metalness: 0.4 });
-    const cable = new THREE.MeshStandardMaterial({ color: 0x7d858c, roughness: 0.5, metalness: 0.6 });
+    const post = new THREE.MeshStandardMaterial({
+      color: 0x8d979f,
+      roughness: 0.42,
+      metalness: 0.6,
+    });
+    const bar = new THREE.MeshStandardMaterial({
+      color: 0xb9c0c6,
+      roughness: 0.35,
+      metalness: 0.55,
+    });
+    const clamp = new THREE.MeshStandardMaterial({
+      color: 0x4a5158,
+      roughness: 0.5,
+      metalness: 0.4,
+    });
+    const cable = new THREE.MeshStandardMaterial({
+      color: 0x7d858c,
+      roughness: 0.5,
+      metalness: 0.6,
+    });
     // tapis : sous les barres et jusqu'aux ancres de câbles (z ±2.05)
     addBox(group, 1.7, matH, 4.6, matBlue, 5.0, FLOOR_Y + matH / 2, 0);
     const g = new THREE.Group();
@@ -843,7 +898,10 @@ function gymnaseRoom(group: THREE.Group, textures: THREE.Texture[]): void {
         const a = new THREE.Vector3(sx * 1.2, h, z);
         const b = new THREE.Vector3(sx * 2.05, 0.02, z);
         const dir = b.clone().sub(a);
-        const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, dir.length(), 6), cable);
+        const wire = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.006, 0.006, dir.length(), 6),
+          cable,
+        );
         wire.position.copy(a).addScaledVector(dir, 0.5);
         wire.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
         g.add(wire);
@@ -864,7 +922,11 @@ function gymnaseRoom(group: THREE.Group, textures: THREE.Texture[]): void {
 
   // --- saut : au sud, parallèle au mur (piste → tremplin → table → réception)
   {
-    const base = new THREE.MeshStandardMaterial({ color: 0x3a4450, roughness: 0.6, metalness: 0.25 });
+    const base = new THREE.MeshStandardMaterial({
+      color: 0x3a4450,
+      roughness: 0.6,
+      metalness: 0.25,
+    });
     const tableMat = new THREE.MeshStandardMaterial({ color: 0x2e5e9e, roughness: 0.8 });
     const runwayMat = new THREE.MeshStandardMaterial({ color: 0x55606e, roughness: 0.85 });
     const matRed = new THREE.MeshStandardMaterial({ color: 0xa63d33, roughness: 0.95 });
@@ -872,14 +934,32 @@ function gymnaseRoom(group: THREE.Group, textures: THREE.Texture[]): void {
     addBox(g, 0.85, 0.05, 2.2, runwayMat, 0, 0.025, 1.9); // piste
     // Tremplin : caleiforme qui s'élève vers la table (FIG : côté piste
     // ≤ 3 cm, côté appareil 20 cm) — l'inverse de l'ancien modèle penché.
-    const board = addBox(g, 0.5, 0.06, 0.9, new THREE.MeshStandardMaterial({ color: 0xd9cbb4, roughness: 0.7 }), 0, 0.13, 0.85);
+    const board = addBox(
+      g,
+      0.5,
+      0.06,
+      0.9,
+      new THREE.MeshStandardMaterial({ color: 0xd9cbb4, roughness: 0.7 }),
+      0,
+      0.13,
+      0.85,
+    );
     board.rotation.x = 0.17;
     addBox(g, 0.6, 0.95, 0.75, base, 0, 0.475, 0); // socle
     const table = addBox(g, 0.9, 0.09, 1.25, tableMat, 0, 1.06, -0.05);
     table.rotation.x = 0.22; // plateau incliné
     table.castShadow = true;
     addBox(g, 1.7, 0.5, 1.5, matRed, 0, 0.25, -1.5); // tapis de réception
-    addBox(g, 1.72, 0.08, 1.52, new THREE.MeshStandardMaterial({ color: 0x28538f, roughness: 0.9 }), 0, 0.52, -1.5);
+    addBox(
+      g,
+      1.72,
+      0.08,
+      1.52,
+      new THREE.MeshStandardMaterial({ color: 0x28538f, roughness: 0.9 }),
+      0,
+      0.52,
+      -1.5,
+    );
     g.position.set(0.4, FLOOR_Y, 5.0);
     g.rotation.y = -Math.PI / 2; // la piste court dans X, réception vers l'est
     group.add(g);
@@ -900,7 +980,11 @@ function gymnaseRoom(group: THREE.Group, textures: THREE.Texture[]): void {
       roughness: 0.12,
       metalness: 0.3,
     });
-    const frameMat = new THREE.MeshStandardMaterial({ color: 0x555c63, roughness: 0.45, metalness: 0.55 });
+    const frameMat = new THREE.MeshStandardMaterial({
+      color: 0x555c63,
+      roughness: 0.45,
+      metalness: 0.55,
+    });
     for (const mz of [-1.95, 1.95]) {
       addBox(group, 0.05, 2.42, 1.62, frameMat, -HALF + 0.03, FLOOR_Y + 1.35, mz); // cadre
       const pane = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 2.3), mirrorMat);
@@ -995,9 +1079,7 @@ export function applyBackdrop(scene: THREE.Scene, rig: LightRig, name: BackdropN
       const wall = workshopWall();
       textures.push(wall);
       group.add(cycWall(wall));
-      group.add(
-        floorDisc(new THREE.MeshStandardMaterial({ color: 0x4d3b28, roughness: 0.92 })),
-      );
+      group.add(floorDisc(new THREE.MeshStandardMaterial({ color: 0x4d3b28, roughness: 0.92 })));
       rig.hemi.color.set(0xfff3e0);
       rig.hemi.groundColor.set(0x8d7a63);
       rig.hemi.intensity = 1.05;
@@ -1142,9 +1224,7 @@ export function applyBackdrop(scene: THREE.Scene, rig: LightRig, name: BackdropN
       pads.wrapS = pads.wrapT = THREE.RepeatWrapping;
       pads.repeat.set(4, 4);
       textures.push(pads);
-      group.add(
-        floorDisc(new THREE.MeshStandardMaterial({ map: pads, roughness: 0.98 })),
-      );
+      group.add(floorDisc(new THREE.MeshStandardMaterial({ map: pads, roughness: 0.98 })));
       rig.hemi.color.set(0xf4f8fa);
       rig.hemi.groundColor.set(0x5c7484);
       rig.hemi.intensity = 1.0;
@@ -1172,9 +1252,7 @@ export function applyBackdrop(scene: THREE.Scene, rig: LightRig, name: BackdropN
       group.add(cycWall(wall));
       const floorTex = tilesTexture('#e2e8e6', '#b7c4c0', 85);
       textures.push(floorTex);
-      group.add(
-        floorDisc(new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.6 })),
-      );
+      group.add(floorDisc(new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.6 })));
       rig.hemi.color.set(0xf6fffb);
       rig.hemi.groundColor.set(0x9fb3ad);
       rig.hemi.intensity = 1.3;

@@ -20,10 +20,15 @@ const samples: string[] = [];
 for (let i = 1; i < LEVELS.length; i++) {
   if (totals[i]! < totals[i - 1]! - 1e-9) {
     inv++;
-    if (samples.length < 8) samples.push(`${LEVELS[i - 1]!.id}(${totals[i - 1]!.toFixed(1)})>${LEVELS[i]!.id}(${totals[i]!.toFixed(1)})`);
+    if (samples.length < 8)
+      samples.push(
+        `${LEVELS[i - 1]!.id}(${totals[i - 1]!.toFixed(1)})>${LEVELS[i]!.id}(${totals[i]!.toFixed(1)})`,
+      );
   }
 }
 console.log(`fixture : ${Object.keys(fx).length} clés — inversions adjacentes estimées : ${inv}`);
 console.log(samples.join(' ; '));
 const firstCc = LEVELS.findIndex((l) => l.mayShortCircuit);
-console.log(`rang premier mayShortCircuit inchangé (le tri ne touche que les scores fils) : ${firstCc + 1}`);
+console.log(
+  `rang premier mayShortCircuit inchangé (le tri ne touche que les scores fils) : ${firstCc + 1}`,
+);

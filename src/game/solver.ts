@@ -225,7 +225,6 @@ export function simulate(level: LevelDef, state: SimState): SimResult {
     // La fuite qui assure le conditionnement de la matrice ne doit produire
     // aucun courant observable : sous le seuil, le circuit est coupé.
     currents[br.id] = Math.abs(i) < 1e-4 ? 0 : i;
-
   }
 
   // Courant de pile = courant traversant la résistance interne (seul chemin

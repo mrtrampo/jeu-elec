@@ -30,36 +30,75 @@
 }
 
 /* Tons du HUD et du schéma par ambiance (ids = backdrops.ts). */
-html[data-backdrop='atelier'] { color-scheme: dark; }
+html[data-backdrop='atelier'] {
+  color-scheme: dark;
+}
 html[data-backdrop='espace'] {
-  --accent: #82b1ff; --accent-ink: #0a1430; --focus: #b3d4ff;
-  --schem-ink: #e8edff; --schem-dim: rgba(210, 222, 255, 0.45); --schem-grid: rgba(180, 200, 255, 0.26);
-  --schem-wire: #cdd8ff; --schem-accent: #92b4ff; --schem-ok: #86e8c8; --schem-select: #ffd98a; --schem-hint: #ffd54f;
+  --accent: #82b1ff;
+  --accent-ink: #0a1430;
+  --focus: #b3d4ff;
+  --schem-ink: #e8edff;
+  --schem-dim: rgba(210, 222, 255, 0.45);
+  --schem-grid: rgba(180, 200, 255, 0.26);
+  --schem-wire: #cdd8ff;
+  --schem-accent: #92b4ff;
+  --schem-ok: #86e8c8;
+  --schem-select: #ffd98a;
+  --schem-hint: #ffd54f;
 }
 html[data-backdrop='piscine'] {
-  --accent: #4dd8d0; --accent-ink: #00281f; --focus: #a8fff4;
-  --schem-ink: #eafffb; --schem-dim: rgba(200, 250, 245, 0.45); --schem-grid: rgba(140, 235, 225, 0.3);
-  --schem-wire: #c9f2ec; --schem-accent: #5ee2da; --schem-ok: #aef58a; --schem-select: #ffd98a; --schem-hint: #ffe082;
+  --accent: #4dd8d0;
+  --accent-ink: #00281f;
+  --focus: #a8fff4;
+  --schem-ink: #eafffb;
+  --schem-dim: rgba(200, 250, 245, 0.45);
+  --schem-grid: rgba(140, 235, 225, 0.3);
+  --schem-wire: #c9f2ec;
+  --schem-accent: #5ee2da;
+  --schem-ok: #aef58a;
+  --schem-select: #ffd98a;
+  --schem-hint: #ffe082;
 }
 html[data-backdrop='escalade'] {
-  --accent: #ffab63; --accent-ink: #301300; --focus: #ffd0a8;
+  --accent: #ffab63;
+  --accent-ink: #301300;
+  --focus: #ffd0a8;
   --schem-hint: #ffe082;
 }
 html[data-backdrop='gymnase'] {
-  --accent: #ff9d7e; --accent-ink: #3a1206; --focus: #ffd2c0;
+  --accent: #ff9d7e;
+  --accent-ink: #3a1206;
+  --focus: #ffd2c0;
   --schem-hint: #ffe082;
 }
 html[data-backdrop='labo'] {
-  --panel: rgba(18, 30, 31, 0.62); --panel-strong: rgba(16, 27, 28, 0.82);
-  --accent: #6fd8cf; --accent-ink: #042724; --focus: #b2fff6;
-  --schem-ink: #eefaf7; --schem-dim: rgba(200, 235, 230, 0.45); --schem-grid: rgba(120, 220, 210, 0.3);
-  --schem-wire: #d5efe9; --schem-accent: #7fd8cf; --schem-ok: #a4e88a; --schem-select: #ffd98a; --schem-hint: #ffe082;
+  --panel: rgba(18, 30, 31, 0.62);
+  --panel-strong: rgba(16, 27, 28, 0.82);
+  --accent: #6fd8cf;
+  --accent-ink: #042724;
+  --focus: #b2fff6;
+  --schem-ink: #eefaf7;
+  --schem-dim: rgba(200, 235, 230, 0.45);
+  --schem-grid: rgba(120, 220, 210, 0.3);
+  --schem-wire: #d5efe9;
+  --schem-accent: #7fd8cf;
+  --schem-ok: #a4e88a;
+  --schem-select: #ffd98a;
+  --schem-hint: #ffe082;
 }
 html[data-backdrop='noir'] {
-  --panel: rgba(10, 10, 11, 0.68); --panel-strong: rgba(8, 8, 9, 0.85);
-  --accent: #e5e7ea; --accent-ink: #121317; --focus: #ffffff;
-  --schem-ink: #f3f4f6; --schem-dim: rgba(220, 222, 228, 0.42); --schem-grid: rgba(210, 212, 220, 0.28);
-  --schem-wire: #e4e6ea; --schem-accent: #d8dade; --schem-select: #8fc7ff; --schem-hint: #ffd54f;
+  --panel: rgba(10, 10, 11, 0.68);
+  --panel-strong: rgba(8, 8, 9, 0.85);
+  --accent: #e5e7ea;
+  --accent-ink: #121317;
+  --focus: #ffffff;
+  --schem-ink: #f3f4f6;
+  --schem-dim: rgba(220, 222, 228, 0.42);
+  --schem-grid: rgba(210, 212, 220, 0.28);
+  --schem-wire: #e4e6ea;
+  --schem-accent: #d8dade;
+  --schem-select: #8fc7ff;
+  --schem-hint: #ffd54f;
 }
 
 * {
@@ -74,7 +113,13 @@ body {
 
 body {
   margin: 0;
-  font-family: 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', sans-serif;
+  font-family:
+    'Segoe UI',
+    system-ui,
+    -apple-system,
+    Roboto,
+    'Helvetica Neue',
+    sans-serif;
   color: var(--ink);
   background: #000;
   user-select: none; /* interface de jeu : on ne sélectionne pas le texte */
@@ -697,8 +742,14 @@ html[data-ui='phone'] .coach-text {
 }
 
 @keyframes toast-in {
-  from { transform: translate(-50%, -8px); opacity: 0; }
-  to { transform: translate(-50%, 0); opacity: 1; }
+  from {
+    transform: translate(-50%, -8px);
+    opacity: 0;
+  }
+  to {
+    transform: translate(-50%, 0);
+    opacity: 1;
+  }
 }
 
 /* Le message passe au-dessus des autres panneaux, jamais sous le schéma. */
@@ -723,8 +774,12 @@ html[data-ui='phone'] .coach-text {
 }
 
 @keyframes toast-timer {
-  from { transform: scaleX(1); }
-  to { transform: scaleX(0); }
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
 }
 
 #status.ok {
@@ -1097,7 +1152,10 @@ html[data-ui='phone'][data-flow='columns'] #prompt {
   font-size: 13.5px;
   font-weight: 600;
   color: var(--ink-dim);
-  transition: color 0.2s, border-color 0.2s, background 0.2s;
+  transition:
+    color 0.2s,
+    border-color 0.2s,
+    background 0.2s;
 }
 
 .check-state[data-state='dangling'],
@@ -1115,9 +1173,15 @@ html[data-ui='phone'][data-flow='columns'] #prompt {
 }
 
 @keyframes check-pop {
-  0% { transform: scale(0.85); }
-  60% { transform: scale(1.08); }
-  100% { transform: scale(1); }
+  0% {
+    transform: scale(0.85);
+  }
+  60% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 
 /* Zone de dessin : la place restante dans le panneau. C'est sa forme qui
@@ -1196,7 +1260,8 @@ html[data-ui='phone'][data-flow='columns'] #prompt {
   overflow: hidden;
   border-radius: 10px;
   border: 1px solid var(--edge);
-  background: radial-gradient(120% 140% at 30% 0%, rgba(255, 255, 255, 0.05), rgba(0, 0, 0, 0.28)),
+  background:
+    radial-gradient(120% 140% at 30% 0%, rgba(255, 255, 255, 0.05), rgba(0, 0, 0, 0.28)),
     var(--panel-strong);
   box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.35);
   /* Le plan garde ses proportions : jamais étiré (les clics tombaient à côté
@@ -1406,7 +1471,10 @@ html[data-ui='phone'][data-flow='columns'] #prompt {
   background-image: linear-gradient(rgba(255, 255, 255, 0.06), rgba(0, 0, 0, 0.16));
   color: var(--ink);
   cursor: pointer;
-  transition: background-color 0.12s ease, transform 0.06s ease, border-color 0.12s ease;
+  transition:
+    background-color 0.12s ease,
+    transform 0.06s ease,
+    border-color 0.12s ease;
 }
 
 .tool-btn:hover {
@@ -1516,7 +1584,11 @@ button {
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.1),
     0 2px 8px rgba(0, 0, 0, 0.25);
-  transition: background-color 0.12s ease, transform 0.06s ease, box-shadow 0.12s ease, filter 0.12s ease;
+  transition:
+    background-color 0.12s ease,
+    transform 0.06s ease,
+    box-shadow 0.12s ease,
+    filter 0.12s ease;
 }
 
 button:hover {
@@ -1882,7 +1954,9 @@ select:focus-visible {
      à la fin de la glissade (0 s avec un délai de 2 s) : **rangé = rien à
      voir, quel que soit son pli**. Retirée, la classe rend la visibilité
      aussitôt (la règle de base ne transitionne pas cette propriété). */
-  transition: transform 2s ease-in-out, visibility 0s 2s;
+  transition:
+    transform 2s ease-in-out,
+    visibility 0s 2s;
   transform: translateX(115%);
   visibility: hidden;
 }
@@ -2430,7 +2504,11 @@ button.danger:hover {
   position: absolute;
   inset: -6px;
   border-radius: 50%;
-  background: repeating-conic-gradient(from 0deg, rgba(255, 196, 92, 0.55) 0deg 7deg, transparent 7deg 18deg);
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(255, 196, 92, 0.55) 0deg 7deg,
+    transparent 7deg 18deg
+  );
   -webkit-mask: radial-gradient(circle, #000 46%, transparent 74%);
   mask: radial-gradient(circle, #000 46%, transparent 74%);
   opacity: 0;
@@ -2479,7 +2557,32 @@ button.danger:hover {
 
 /* Badge : rosette à douze dents (découpe franche, pas de relief rapporté). */
 .rr-kind-medal .rr-coin {
-  --rosette: polygon(50% 0%, 60.6% 10.4%, 75% 6.7%, 79% 21%, 93.3% 25%, 89.6% 39.4%, 100% 50%, 89.6% 60.6%, 93.3% 75%, 79% 79%, 75% 93.3%, 60.6% 89.6%, 50% 100%, 39.4% 89.6%, 25% 93.3%, 21% 79%, 6.7% 75%, 10.4% 60.6%, 0% 50%, 10.4% 39.4%, 6.7% 25%, 21% 21%, 25% 6.7%, 39.4% 10.4%);
+  --rosette: polygon(
+    50% 0%,
+    60.6% 10.4%,
+    75% 6.7%,
+    79% 21%,
+    93.3% 25%,
+    89.6% 39.4%,
+    100% 50%,
+    89.6% 60.6%,
+    93.3% 75%,
+    79% 79%,
+    75% 93.3%,
+    60.6% 89.6%,
+    50% 100%,
+    39.4% 89.6%,
+    25% 93.3%,
+    21% 79%,
+    6.7% 75%,
+    10.4% 60.6%,
+    0% 50%,
+    10.4% 39.4%,
+    6.7% 25%,
+    21% 21%,
+    25% 6.7%,
+    39.4% 10.4%
+  );
   clip-path: var(--rosette);
   border-radius: 0;
   box-shadow: none;
@@ -2583,7 +2686,12 @@ button.danger:hover {
   content: '';
   position: absolute;
   inset: -40%;
-  background: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, 0.9) 50%, transparent 62%);
+  background: linear-gradient(
+    115deg,
+    transparent 38%,
+    rgba(255, 255, 255, 0.9) 50%,
+    transparent 62%
+  );
   transform: translateX(-130%);
   animation: rr-shine 0.8s ease-out calc(var(--rr-delay) + 0.5s) both;
 }
@@ -3161,7 +3269,9 @@ html[data-mini='pocket'] #tools-palette .tool-icon {
    sa hauteur naturelle (ha = largeur), plus lisible sur écran étroit. */
 @container (min-width: 610px) {
   .tutorial-visuals .tutorial-fig svg {
-    height: calc(var(--tut-vis-h) - 18px); /* 18px = padding + bordure : carte à la hauteur totale du holder 3D */
+    height: calc(
+      var(--tut-vis-h) - 18px
+    ); /* 18px = padding + bordure : carte à la hauteur totale du holder 3D */
     max-height: none;
   }
 
@@ -3402,10 +3512,20 @@ html[data-ui='phone'] .tutorial-page p {
   overflow: hidden;
   pointer-events: auto;
   background:
-    radial-gradient(120% 85% at 50% 118%, rgba(255, 240, 180, 0.95) 0%, rgba(255, 150, 20, 0.9) 34%, transparent 62%),
+    radial-gradient(
+      120% 85% at 50% 118%,
+      rgba(255, 240, 180, 0.95) 0%,
+      rgba(255, 150, 20, 0.9) 34%,
+      transparent 62%
+    ),
     radial-gradient(70% 60% at 22% 112%, rgba(255, 210, 60, 0.9) 0%, transparent 55%),
     radial-gradient(80% 70% at 82% 116%, rgba(255, 90, 0, 0.9) 0%, transparent 60%),
-    linear-gradient(180deg, rgba(20, 6, 0, 0.62) 0%, rgba(120, 30, 0, 0.25) 45%, rgba(255, 120, 10, 0.28) 100%);
+    linear-gradient(
+      180deg,
+      rgba(20, 6, 0, 0.62) 0%,
+      rgba(120, 30, 0, 0.25) 45%,
+      rgba(255, 120, 10, 0.28) 100%
+    );
   animation: fire-flicker 0.62s ease-in-out infinite alternate;
 }
 
@@ -3529,8 +3649,7 @@ html[data-fire] #board {
   border: 1px solid rgba(255, 196, 92, 0.4);
   border-radius: 20px;
   background:
-    radial-gradient(130% 90% at 50% 0%, rgba(255, 196, 92, 0.12), transparent 55%),
-    var(--panel);
+    radial-gradient(130% 90% at 50% 0%, rgba(255, 196, 92, 0.12), transparent 55%), var(--panel);
   box-shadow:
     0 24px 80px rgba(0, 0, 0, 0.55),
     inset 0 1px 0 rgba(255, 255, 255, 0.08);
@@ -3571,7 +3690,11 @@ html[data-fire] #board {
   position: absolute;
   inset: -16px;
   border-radius: 50%;
-  background: repeating-conic-gradient(from 0deg, rgba(255, 196, 92, 0.5) 0deg 6deg, transparent 6deg 16deg);
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(255, 196, 92, 0.5) 0deg 6deg,
+    transparent 6deg 16deg
+  );
   -webkit-mask: radial-gradient(circle, #000 44%, transparent 72%);
   mask: radial-gradient(circle, #000 44%, transparent 72%);
   animation:
@@ -3662,8 +3785,7 @@ html[data-fire] #board {
   border: 1px solid rgba(255, 196, 92, 0.4);
   border-radius: 18px;
   background:
-    radial-gradient(130% 90% at 50% 0%, rgba(255, 196, 92, 0.12), transparent 55%),
-    var(--panel);
+    radial-gradient(130% 90% at 50% 0%, rgba(255, 196, 92, 0.12), transparent 55%), var(--panel);
   box-shadow: 0 18px 60px rgba(0, 0, 0, 0.5);
   animation: prize-pop 0.45s cubic-bezier(0.2, 1.4, 0.4, 1);
 }

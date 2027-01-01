@@ -10,11 +10,7 @@ import { componentCounts, type Schematic } from './game/graph';
 import { validateSchematic } from './game/validate';
 import { firstUnsolvedIndex, isAccessible } from './game/progression';
 import { TUTORIAL_PAGES } from './tutorial/pages';
-import {
-  evaluateRewards,
-  mergeRewards,
-  wireLength,
-} from './game/rewards';
+import { evaluateRewards, mergeRewards, wireLength } from './game/rewards';
 import { collectibleCatalog, collectibleMeta, milestonesByLevel } from './game/collection';
 import { ACHIEVEMENTS, evaluateAchievements, normalizeEarned } from './game/achievements';
 import type { AchievementContext } from './game/achievements';
@@ -72,12 +68,7 @@ import {
   openTutorial,
   tutorialModalOpen,
 } from './ui/tutorial-ui';
-import {
-  albumModalOpen,
-  closeAlbum,
-  initAlbumUi,
-  updateAlbumBadge,
-} from './ui/album-ui';
+import { albumModalOpen, closeAlbum, initAlbumUi, updateAlbumBadge } from './ui/album-ui';
 import {
   initPrizesUi,
   prizeQueueLength,
@@ -96,12 +87,7 @@ import {
   setResultRevealedPhoto,
   showResultModal,
 } from './ui/result-ui';
-import {
-  closeLevelModal,
-  initLevelsUi,
-  levelModalOpen,
-  refreshLevelViews,
-} from './ui/levels-ui';
+import { closeLevelModal, initLevelsUi, levelModalOpen, refreshLevelViews } from './ui/levels-ui';
 import { applyPanelSize, initPanelsUi } from './ui/panels-ui';
 import {
   CELEBRATE_MS,
@@ -174,7 +160,8 @@ const isUnlocked = (i: number): boolean => isAccessible(LEVEL_IDS, progress.solv
 
 /** Un niveau jamais atteint (index > premier non réussi) ramène au niveau « à jouer ». */
 let idx = Math.min(Math.max(progress.level, 0), LEVELS.length - 1);
-if (!isUnlocked(idx)) idx = Math.min(firstUnsolvedIndex(LEVEL_IDS, progress.solved), LEVELS.length - 1);
+if (!isUnlocked(idx))
+  idx = Math.min(firstUnsolvedIndex(LEVEL_IDS, progress.solved), LEVELS.length - 1);
 let scene: Scene3D | null = null;
 let simState: SimState = { closed: {}, present: {} };
 let hintsShown = 0;
@@ -182,7 +169,6 @@ let solved = false;
 let messageTimer = 0;
 /** Un indice a été ouvert pendant l'essai courant (ampoule « Sans aide »). */
 let aidUsed = false;
-
 
 /** Nombre de composants de chaque sorte présents dans la boîte (= la solution). */
 let required: Record<ComponentKind, number> = { battery: 0, switch: 0, lamp: 0 };
@@ -226,7 +212,8 @@ const board = new Board(
         switch: 'Outil Interrupteur : clique la grille pour le poser.',
         wire: 'Outil Fil : clique une borne, puis une autre.',
         erase: 'Outil Gomme : clique un élément pour l’effacer.',
-        select: 'Outil Sélection : fais glisser un élément, ou clique-le puis clique sa destination.',
+        select:
+          'Outil Sélection : fais glisser un élément, ou clique-le puis clique sa destination.',
       };
       if (names[tool]) setStatus(names[tool]!, '');
     },
@@ -266,7 +253,17 @@ if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV) {
   };
   // Écran des récompenses : fabriquer une carte de test, compter ce qui reste.
   hooks['__prize'] = (): void =>
-    queuePrizes([{ kind: 'accomplissement', icon: 'medal', title: 'Carte de test', desc: 'Écran plein écran.' }], 0);
+    queuePrizes(
+      [
+        {
+          kind: 'accomplissement',
+          icon: 'medal',
+          title: 'Carte de test',
+          desc: 'Écran plein écran.',
+        },
+      ],
+      0,
+    );
   hooks['__prizes'] = (): number => prizeQueueLength() + (prizesOverlayVisible() ? 1 : 0);
   // Découverte « objet trouvé » : ce qui attend sur la planche, ce qu'on
   // enchaînerait d'un clic « Niveau suivant » (sans le clic).
@@ -298,7 +295,13 @@ if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV) {
   hooks['__refresh'] = (): void => refresh();
   hooks['__reveal'] = (durationMs = 0): void => {
     const level = currentLevel();
-    scene?.revealWires(level.links.map(([a, b]) => [a, b] as [string, string]), durationMs, undefined, 0, level.components);
+    scene?.revealWires(
+      level.links.map(([a, b]) => [a, b] as [string, string]),
+      durationMs,
+      undefined,
+      0,
+      level.components,
+    );
   };
   hooks['__lastReveal'] = (): unknown => scene?.lastReveal() ?? null;
   hooks['__unlockAll'] = (): void => {
@@ -365,7 +368,11 @@ const MAX_SPREAD = 1.15;
 /** Emplacements sur le plateau : interrupteurs à l'avant (les plus manipulés),
  *  lampes au centre, pile au fond (rangée libre en x, elle reste centrée).
  *  La face « avant » est celle tournée vers la caméra. */
-function componentPos(kindIndex: number, kindCount: number, kind: string): [number, number, number] {
+function componentPos(
+  kindIndex: number,
+  kindCount: number,
+  kind: string,
+): [number, number, number] {
   // le pas se resserre si les éléments sont trop nombreux pour la largeur du plateau
   const spread = (step: number): number => {
     const s = kindCount > 1 ? Math.min(step, MAX_SPREAD / (kindCount - 1)) : step;
@@ -419,7 +426,11 @@ function buildScene(): void {
     onZoom: () => coachFeed({ kind: 'zoom' }),
     onComponentClick: () => {
       coachFeed({ kind: 'click-part' });
-      if (!solved) setStatus('Continue à observer : ton schéma se vérifie tout seul dès qu’il est complet.', '');
+      if (!solved)
+        setStatus(
+          'Continue à observer : ton schéma se vérifie tout seul dès qu’il est complet.',
+          '',
+        );
     },
   });
   const counts: Record<string, number> = {};
@@ -436,7 +447,14 @@ function buildScene(): void {
   // Toutes les pièces sont vissées : le bois se taille au ras du circuit, se
   // perce trou par trou, et le couvercle vient fermer la boîte par-dessus.
   scene.sealLayout();
-  if (solved) scene.revealWires(level.links.map(([a, b]) => [a, b] as [string, string]), 1500, undefined, 0, level.components);
+  if (solved)
+    scene.revealWires(
+      level.links.map(([a, b]) => [a, b] as [string, string]),
+      1500,
+      undefined,
+      0,
+      level.components,
+    );
   refresh();
   updateViewFocus(); // la nouvelle scène doit connaître la zone libre de l'écran
   stagePendingDiscovery();
@@ -548,7 +566,10 @@ function harvestCollectibles(reserveKey: string | null = null): void {
   }
   if (fresh.length === 0) return;
   updateAlbumBadge();
-  queuePrizes(fresh.map((k) => collectiblePrize(k, undefined)), -1);
+  queuePrizes(
+    fresh.map((k) => collectiblePrize(k, undefined)),
+    -1,
+  );
 }
 
 /** Carte de collection pour l'écran des récompenses (`nextTitle` : le niveau
@@ -575,22 +596,33 @@ function collectiblePrize(key: string, nextTitle: string | undefined): Prize {
 function presentNextMilestones(): void {
   const nextLevel = LEVELS[idx + 1];
   if (!nextLevel) return;
-  const fresh = (MILESTONES.get(nextLevel.id) ?? []).filter((k) => !progress.collection.includes(k));
+  const fresh = (MILESTONES.get(nextLevel.id) ?? []).filter(
+    (k) => !progress.collection.includes(k),
+  );
   const staged = new Set(stagedDiscoveryKeys(idx + 1));
   // #17/#22 : la clé que la vitrine d'entrée présentera ne fait pas carte.
   const vitrineKey =
-    progress.opening === 'off' ? null : openingEntryVitrine(nextLevel.id, new Set(progress.collection));
+    progress.opening === 'off'
+      ? null
+      : openingEntryVitrine(nextLevel.id, new Set(progress.collection));
   const keys = fresh.filter((k) => !staged.has(k) && k !== vitrineKey);
   if (!keys.length) return;
-  progress.collection = COLLECTIBLE_KEYS.filter((k) => progress.collection.includes(k) || keys.includes(k));
+  progress.collection = COLLECTIBLE_KEYS.filter(
+    (k) => progress.collection.includes(k) || keys.includes(k),
+  );
   saveProgress(progress);
   updateAlbumBadge();
-  queuePrizes(keys.map((k) => collectiblePrize(k, nextLevel.title)), -1);
+  queuePrizes(
+    keys.map((k) => collectiblePrize(k, nextLevel.title)),
+    -1,
+  );
 }
 
 /** « A, B et C » pour les fanfares. */
 function andList(names: string[]): string {
-  return names.length === 1 ? names[0]! : `${names.slice(0, -1).join(', ')} et ${names[names.length - 1]}`;
+  return names.length === 1
+    ? names[0]!
+    : `${names.slice(0, -1).join(', ')} et ${names[names.length - 1]}`;
 }
 
 /**
@@ -603,7 +635,10 @@ function andList(names: string[]): string {
  * (l'appelant cadence : après la modale de résultat, après stabilisation du
  * chargement d'un niveau). Renvoie les noms débloqués.
  */
-function checkAchievements(extra: Partial<AchievementContext> = {}, when: 'now' | 'hold' = 'now'): string[] {
+function checkAchievements(
+  extra: Partial<AchievementContext> = {},
+  when: 'now' | 'hold' = 'now',
+): string[] {
   const fresh = evaluateAchievements(
     {
       rank: idx + 1,
@@ -657,20 +692,22 @@ function planIsEmpty(): boolean {
   return s.components.length === 0 && s.wires.length === 0;
 }
 
-
 /** Libellé court de la pastille + message explicatif (toast) par état. */
 const CHECK_UI: Record<CheckState, { label: string; toast: string }> = {
   count: {
     label: 'À compléter',
-    toast: 'Compte les composants de la boîte et pose-les tous sur la grille : le schéma se vérifie dès qu’il est complet.',
+    toast:
+      'Compte les composants de la boîte et pose-les tous sur la grille : le schéma se vérifie dès qu’il est complet.',
   },
   dangling: {
     label: 'Boucle à fermer',
-    toast: 'Ton schéma n’est pas une boucle fermée : une borne n’est reliée à rien. Deux bornes qui se touchent sont déjà reliées.',
+    toast:
+      'Ton schéma n’est pas une boucle fermée : une borne n’est reliée à rien. Deux bornes qui se touchent sont déjà reliées.',
   },
   topology: {
     label: 'Branchement à revoir',
-    toast: 'Pas encore ça : compare les cheminements du courant (série ou branchements) avec tes observations.',
+    toast:
+      'Pas encore ça : compare les cheminements du courant (série ou branchements) avec tes observations.',
   },
   ok: { label: 'Bon schéma !', toast: '' },
 };
@@ -863,7 +900,13 @@ function showHint(): void {
   } else if (hint.reveal === 'all' && !solved) {
     setStatus('Indice : la boîte souvre et montre tout le câblage. Reproduis-le sur le plan.', '');
     void scene?.removeCover();
-    scene?.revealWires(level.links.map(([a, b]) => [a, b] as [string, string]), 1500, undefined, 1600, level.components);
+    scene?.revealWires(
+      level.links.map(([a, b]) => [a, b] as [string, string]),
+      1500,
+      undefined,
+      1600,
+      level.components,
+    );
   }
   if (hintsShown >= level.hints.length) hintBtn.hidden = true;
 }
@@ -939,7 +982,6 @@ $('reset-view-btn').addEventListener('click', () => {
   coachFeed({ kind: 'reset-view' });
   scene?.resetView();
 });
-
 
 // La découverte « objet trouvé » reçoit ses dépendances avant buildScene.
 initDiscoveryUi({

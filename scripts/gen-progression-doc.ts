@@ -9,8 +9,12 @@ import { TUTORIAL_PAGES } from '../src/tutorial/pages';
 import { complexityBreakdown, type Strategies } from '../src/game/progression';
 
 const flags = (s: Strategies): string =>
-  (s.series ? 'S' : '·') + (s.parallel ? 'P' : '·') + (s.mixed ? 'M' : '·') + (s.shortCircuit ? 'C' : '·') +
-  (s.shunt ? 'D' : '·') + (s.multiBranch ? 'B' : '·');
+  (s.series ? 'S' : '·') +
+  (s.parallel ? 'P' : '·') +
+  (s.mixed ? 'M' : '·') +
+  (s.shortCircuit ? 'C' : '·') +
+  (s.shunt ? 'D' : '·') +
+  (s.multiBranch ? 'B' : '·');
 
 const score = (n: number): string => String(n).replace('.', ',');
 
@@ -20,8 +24,11 @@ for (const p of TUTORIAL_PAGES) provider.set(p.levelId, [...(provider.get(p.leve
 // Liste des niveaux pourvoyeurs avec leur nombre de pages (« l1 ×4, l2, … »),
 // dans l'ordre des pages — cohérence vérifiée par tests/tutorial.test.ts.
 const providerCounts = new Map<string, number>();
-for (const p of TUTORIAL_PAGES) providerCounts.set(p.levelId, (providerCounts.get(p.levelId) ?? 0) + 1);
-const providerList = [...providerCounts.entries()].map(([id, n]) => (n > 1 ? `${id} ×${n}` : id)).join(', ');
+for (const p of TUTORIAL_PAGES)
+  providerCounts.set(p.levelId, (providerCounts.get(p.levelId) ?? 0) + 1);
+const providerList = [...providerCounts.entries()]
+  .map(([id, n]) => (n > 1 ? `${id} ×${n}` : id))
+  .join(', ');
 
 // Notions introduites par les niveaux de tête (relire la séquence si les
 // niveaux de tête bougent ; la table est vérifiée par tests/tutorial.test.ts).

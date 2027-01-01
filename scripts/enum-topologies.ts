@@ -84,8 +84,9 @@ const sortKey = (inv: string): [number, number] => {
   return m ? [Number(m[1]) + Number(m[2]), Number(m[1])] : [0, 0];
 };
 const sum = { total: 0, couvert: 0, manque: 0, manqueSp: 0, cand: 0, candSp: 0, sain: 0 };
-for (const [inv, t] of [...table].sort((a, b) =>
-  sortKey(a[0])[0] - sortKey(b[0])[0] || sortKey(a[0])[1] - sortKey(b[0])[1])) {
+for (const [inv, t] of [...table].sort(
+  (a, b) => sortKey(a[0])[0] - sortKey(b[0])[0] || sortKey(a[0])[1] - sortKey(b[0])[1],
+)) {
   console.log(
     `${inv.padEnd(12)} ${String(t.total).padStart(5)} ${String(t.couvert).padStart(5)} ${String(t.manque).padStart(6)} ` +
       `${String(t.manqueSp).padStart(7)} ${String(t.cand).padStart(10)} ${String(t.candSp).padStart(8)} ${String(t.sain).padStart(6)}`,
@@ -102,12 +103,16 @@ console.log(
   `TOTAL      ${String(sum.total).padStart(5)} ${String(sum.couvert).padStart(5)} ${String(sum.manque).padStart(6)} ` +
     `${String(sum.manqueSp).padStart(7)} ${String(sum.cand).padStart(10)} ${String(sum.candSp).padStart(8)} ${String(sum.sain).padStart(6)}`,
 );
-console.log(`(rappel : ${[...twins.values()].reduce((a, n) => a + n, 0)} topologies partagent leur signature avec une autre)`);
+console.log(
+  `(rappel : ${[...twins.values()].reduce((a, n) => a + n, 0)} topologies partagent leur signature avec une autre)`,
+);
 
 // Niveau existant non retrouvé dans l'énumération ? (sanity : attendu = hors périmètre)
 const covered = new Set([...classes.values()].flatMap((c) => c.coveredBy));
 const orphan = LEVELS.map((l) => l.id).filter((id) => !covered.has(id));
-console.log(`niveaux existants hors énumération (attendu : inventaire hors borne) : ${orphan.join(',') || 'aucun'}`);
+console.log(
+  `niveaux existants hors énumération (attendu : inventaire hors borne) : ${orphan.join(',') || 'aucun'}`,
+);
 
 const dump = (c: ClassInfo) => ({
   key: c.key,
@@ -147,4 +152,6 @@ writeFileSync(
     1,
   ),
 );
-console.log('détail écrit : scripts/out-topologies.json + scripts/out-candidates.json + scripts/out-candidates-sains.json');
+console.log(
+  'détail écrit : scripts/out-topologies.json + scripts/out-candidates.json + scripts/out-candidates-sains.json',
+);

@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { complexityBreakdown, detectStrategies, firstUnsolvedIndex, isAccessible, levelComplexity } from '../src/game/progression';
+import {
+  complexityBreakdown,
+  detectStrategies,
+  firstUnsolvedIndex,
+  isAccessible,
+  levelComplexity,
+} from '../src/game/progression';
 import { LEVELS } from '../src/levels';
 import type { LevelDef } from '../src/game/types';
 
@@ -168,10 +174,7 @@ describe('detectStrategies (par simulation du solveur)', () => {
   it('bonifie les stratégies dans le détail du score', () => {
     const level = mkLevel({
       ...SERIES,
-      components: [
-        ...SERIES.components,
-        { id: 'S', kind: 'switch', terms: ['a', 'b'] },
-      ],
+      components: [...SERIES.components, { id: 'S', kind: 'switch', terms: ['a', 'b'] }],
       links: [...SERIES.links, ['S.a', 'L1.a'], ['S.b', 'L1.b']],
     });
     const b = complexityBreakdown(level);

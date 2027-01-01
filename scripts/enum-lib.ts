@@ -129,9 +129,7 @@ export function canonKey(edges: RawEdge[], nodeCount: number, bat: [number, numb
 // borne rencontrée au nœud (même convention que les niveaux écrits à la main).
 export function syntheticLevel(edges: RawEdge[], nodeCount: number): LevelDef {
   const byNode: string[][] = Array.from({ length: nodeCount }, () => []);
-  const components: ComponentDef[] = [
-    { id: 'B1', kind: 'battery', terms: ['pos', 'neg'] },
-  ];
+  const components: ComponentDef[] = [{ id: 'B1', kind: 'battery', terms: ['pos', 'neg'] }];
   let li = 0;
   let si = 0;
   const raw: { a: string; b: string }[] = [];
@@ -203,7 +201,11 @@ export function behaviorSignature(level: LevelDef): string {
 }
 
 // --- réductible série-parallèle ? (détection des ponts type Wheatstone) ------
-export function isSeriesParallel(edges: RawEdge[], nodeCount: number, bat: [number, number]): boolean {
+export function isSeriesParallel(
+  edges: RawEdge[],
+  nodeCount: number,
+  bat: [number, number],
+): boolean {
   // Réduction bi-terminale : supprimer sommets de degré 2 (sauf bornes pile),
   // fusionner arêtes parallèles entre mêmes bornes (toutes deux réductibles).
   type E = { u: number; v: number; kind: string };
@@ -277,7 +279,8 @@ export function qualityCheck(level: LevelDef): Quality {
     const res = sim(presentMask, closedMask);
     if (!res) return 'ERR';
     return (
-      lamps.map((id) => Math.round((res.brightness[id] ?? 0) * 1e3)).join(',') + (res.shortCircuit ? '!' : '')
+      lamps.map((id) => Math.round((res.brightness[id] ?? 0) * 1e3)).join(',') +
+      (res.shortCircuit ? '!' : '')
     );
   };
   const litLamp = new Set<number>();
@@ -314,7 +317,11 @@ export function qualityCheck(level: LevelDef): Quality {
 }
 
 // --- énumération brute par multiensembles d'arêtes ----------------------------
-function* multisets(pairs: [number, number][], size: number, from = 0): Generator<[number, number][]> {
+function* multisets(
+  pairs: [number, number][],
+  size: number,
+  from = 0,
+): Generator<[number, number][]> {
   if (size === 0) {
     yield [];
     return;

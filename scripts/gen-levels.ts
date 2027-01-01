@@ -21,10 +21,7 @@ import {
 // ---------------------------------------------------------------------------
 // Arbre série-parallèle (les candidats sont tous réductibles SP, cf. healthy).
 // ---------------------------------------------------------------------------
-type Expr =
-  | { t: 'leaf'; id: string }
-  | { t: 'ser'; xs: Expr[] }
-  | { t: 'par'; xs: Expr[] };
+type Expr = { t: 'leaf'; id: string } | { t: 'ser'; xs: Expr[] } | { t: 'par'; xs: Expr[] };
 
 interface WEdge {
   u: number;
@@ -67,7 +64,18 @@ export function spTree(c: ClassInfo): Expr {
     for (const l of byPair.values()) {
       if (l.length >= 2 && !l.some((x) => x.bat)) {
         es = es.filter((x) => !l.includes(x));
-        es.push({ u: l[0]!.u, v: l[0]!.v, e: { t: 'par', xs: flat(l.map((x) => x.e), 'par') }, bat: false });
+        es.push({
+          u: l[0]!.u,
+          v: l[0]!.v,
+          e: {
+            t: 'par',
+            xs: flat(
+              l.map((x) => x.e),
+              'par',
+            ),
+          },
+          bat: false,
+        });
         changed = true;
         break;
       }
@@ -94,7 +102,13 @@ export function spTree(c: ClassInfo): Expr {
   }
   const rest = es.filter((x) => !x.bat);
   if (rest.length === 1) return rest[0]!.e;
-  return { t: 'par', xs: flat(rest.map((x) => x.e), 'par') };
+  return {
+    t: 'par',
+    xs: flat(
+      rest.map((x) => x.e),
+      'par',
+    ),
+  };
 }
 
 /** Aplatit les nœuds du même type que le parent (série⊂série, dérivation⊂dérivation). */
@@ -160,7 +174,10 @@ function brightnessWord(level: LevelDef, b: number): string {
 }
 
 /** Observations triées : « A brille à pleine lumière, B reste éteinte ». */
-function observe(level: LevelDef, closed: Record<string, boolean>): { text: string; shorted: boolean } {
+function observe(
+  level: LevelDef,
+  closed: Record<string, boolean>,
+): { text: string; shorted: boolean } {
   const res = simulate(level, {
     closed,
     present: Object.fromEntries(level.components.map((c) => [c.id, true])),
@@ -188,7 +205,9 @@ function unscrewSentences(level: LevelDef): string[] {
       .filter((o) => o.id !== l.id)
       .map((o) => {
         const d = Math.abs((res.brightness[o.id] ?? 0) - (base.brightness[o.id] ?? 0));
-        return d > 0.05 ? `${o.label} ${res.brightness[o.id]! < base.brightness[o.id]! ? 's’éteint ou faiblit' : 'brille davantage'}` : null;
+        return d > 0.05
+          ? `${o.label} ${res.brightness[o.id]! < base.brightness[o.id]! ? 's’éteint ou faiblit' : 'brille davantage'}`
+          : null;
       })
       .filter((x): x is string => x !== null);
     if (changes.length > 0) out.push(`Dévissez ${l.label} : ${joinFr(changes)}`);
@@ -217,7 +236,9 @@ const MOTIFS: Array<[keyof ClassInfo['strategies'], string]> = [
 ];
 
 export function buildTitle(c: ClassInfo): string {
-  const motifs = MOTIFS.filter(([k]) => c.strategies[k]).map(([, fr]) => fr).slice(0, 2);
+  const motifs = MOTIFS.filter(([k]) => c.strategies[k])
+    .map(([, fr]) => fr)
+    .slice(0, 2);
   const inv = `${c.nL} lampe${c.nL > 1 ? 's' : ''}${c.mS ? `, ${c.mS} interrupteur${c.mS > 1 ? 's' : ''}` : ''}`;
   return `${joinFr(motifs.length ? motifs : ['Circuit'])} — ${inv}`;
 }
@@ -263,12 +284,30 @@ export function buildPrompt(c: ClassInfo): string {
 }
 
 const LESSON: Array<[keyof ClassInfo['strategies'], string]> = [
-  ['shortCircuit', 'Attention : fermé, l’un des interrupteurs offre un chemin sans aucune lampe — la pile est court-circuitée et les lampes s’éteignent.'],
-  ['shunt', 'Fermer un interrupteur peut détourner le courant d’une lampe : éteinte alors même que le courant passe, mais par un autre chemin.'],
-  ['selective', 'Chaque interrupteur commande sa propre branche : les lampes s’allument et s’éteignent indépendamment.'],
-  ['mixed', 'Ce circuit mélange les deux montages : des lampes se partagent un même chemin, d’autres suivent leur propre branche.'],
-  ['parallel', 'Chaque lampe possède son propre chemin direct entre les bornes de la pile : ce sont des branches en dérivation.'],
-  ['series', 'Le courant n’a qu’un seul chemin : toutes les lampes sont en série sur la même boucle.'],
+  [
+    'shortCircuit',
+    'Attention : fermé, l’un des interrupteurs offre un chemin sans aucune lampe — la pile est court-circuitée et les lampes s’éteignent.',
+  ],
+  [
+    'shunt',
+    'Fermer un interrupteur peut détourner le courant d’une lampe : éteinte alors même que le courant passe, mais par un autre chemin.',
+  ],
+  [
+    'selective',
+    'Chaque interrupteur commande sa propre branche : les lampes s’allument et s’éteignent indépendamment.',
+  ],
+  [
+    'mixed',
+    'Ce circuit mélange les deux montages : des lampes se partagent un même chemin, d’autres suivent leur propre branche.',
+  ],
+  [
+    'parallel',
+    'Chaque lampe possède son propre chemin direct entre les bornes de la pile : ce sont des branches en dérivation.',
+  ],
+  [
+    'series',
+    'Le courant n’a qu’un seul chemin : toutes les lampes sont en série sur la même boucle.',
+  ],
 ];
 
 export function buildHints(c: ClassInfo): LevelDef['hints'] {
@@ -318,7 +357,10 @@ export function buildNewLevels(): NewLevel[] {
     };
     return { candidate: rep, def };
   });
-  out.sort((a, b) => a.candidate.score - b.candidate.score || a.candidate.key.localeCompare(b.candidate.key));
+  out.sort(
+    (a, b) =>
+      a.candidate.score - b.candidate.score || a.candidate.key.localeCompare(b.candidate.key),
+  );
   // Contrôle structurel : l'arbre SP de chaque candidat doit contenir exactement
   // les composants non-pile du niveau (aucune feuille perdue ou inventée).
   for (const nl of out) {
@@ -328,9 +370,14 @@ export function buildNewLevels(): NewLevel[] {
       else x.xs.forEach(walk);
     };
     walk(spTree(nl.candidate));
-    const comps = nl.candidate.level.components.filter((c) => c.kind !== 'battery').map((c) => c.id);
+    const comps = nl.candidate.level.components
+      .filter((c) => c.kind !== 'battery')
+      .map((c) => c.id);
     const same = JSON.stringify([...leaves].sort()) === JSON.stringify([...comps].sort());
-    if (!same) throw new Error(`arbre SP incohérent pour ${nl.candidate.key} : feuilles ${leaves.join(',')} vs ${comps.join(',')}`);
+    if (!same)
+      throw new Error(
+        `arbre SP incohérent pour ${nl.candidate.key} : feuilles ${leaves.join(',')} vs ${comps.join(',')}`,
+      );
   }
   // Les familles « en série » ou « en dérivation » comptent des dizaines de
   // membres de titre identique : numéroter les variantes (ordre = tri).
@@ -357,7 +404,9 @@ if (process.argv.includes('--preview') || process.env['GEN_LEVELS_PREVIEW']) {
   const samples = levels.slice(0, n);
   if (tailIdx >= 0) samples.push(...levels.slice(-Number(process.argv[tailIdx + 1] ?? 2)));
   for (const { candidate, def } of samples) {
-    console.log(`── ${candidate.nL}L${candidate.mS}S  score ${candidate.score.toFixed(1)}  ${candidate.key}`);
+    console.log(
+      `── ${candidate.nL}L${candidate.mS}S  score ${candidate.score.toFixed(1)}  ${candidate.key}`,
+    );
     console.log(`titre : ${def.title}`);
     console.log(`consigne : ${def.prompt}`);
     console.log(`indice 1 : ${def.hints[0]!.text}`);

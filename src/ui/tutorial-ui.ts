@@ -78,7 +78,8 @@ function tutorialViewable(i: number): boolean {
   // (ou comme le trio annoncé par la fanfare #06, cf. `tutorialIntroPages`).
   // Les pages déjà présentées (et celles qui viendront) se retrouvent en
   // consultation, par le bouton « Tutoriel » de l'espace de jeu.
-  if (tutorialIntro) return tutorialIntroPages ? tutorialIntroPages.includes(p.id) : i === tutorialIdx;
+  if (tutorialIntro)
+    return tutorialIntroPages ? tutorialIntroPages.includes(p.id) : i === tutorialIdx;
   // Consultation : les pages eues, rien de plus. (`i === tutorialIdx` ne fait
   // que déverrouiller la page d'atterrissage quand aucune notion n'est encore
   // eue — le joueur démarre et « But du jeu » s'affiche sans clic préalable.)

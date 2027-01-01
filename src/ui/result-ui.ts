@@ -26,7 +26,6 @@ const resultViewToggle = $('result-view-toggle') as HTMLButtonElement;
 const resultRewards = $('result-rewards');
 const schemaPanel = $('schema-panel');
 
-
 // --- Dépendances injectées par initResultUi ----------------------------------
 let progress: Progress;
 let board: Board;
@@ -126,7 +125,9 @@ function syncResultPhotoState(): void {
 function toggleResultPhoto(): void {
   if (!resultHasPhoto) return;
   const open = !resultPhotoOpen;
-  const src = open ? resultRevealedPhoto || (getScene()?.capturePhoto() ?? '') : resultPhotoClosedSrc;
+  const src = open
+    ? resultRevealedPhoto || (getScene()?.capturePhoto() ?? '')
+    : resultPhotoClosedSrc;
   if (!src) return;
   resultPhotoOpen = open;
   resultPhoto.src = src;
@@ -136,14 +137,18 @@ function toggleResultPhoto(): void {
   resultPhoto.animate([{ opacity: 0.15 }, { opacity: 1 }], { duration: 280, easing: 'ease-out' });
 }
 
-
 /**
  * Fenêtre de résultat ouverte après l'animation de fin de niveau : titre,
  * photo du plateau prise avant la révélation du câblage, ligne des récompenses
  * (les nouveautés s'animent l'une après l'autre), puis « Recommencer » et
  * « Niveau suivant ».
  */
-function showResultModal(levelIdx: number, photo: string, gained: RewardKey[], wireScore?: number): void {
+function showResultModal(
+  levelIdx: number,
+  photo: string,
+  gained: RewardKey[],
+  wireScore?: number,
+): void {
   const level = LEVELS[levelIdx]!;
   resultTitle.textContent = `Niveau ${levelIdx + 1} — ${level.title}`;
   if (photo) {
@@ -209,7 +214,8 @@ function showResultModal(levelIdx: number, photo: string, gained: RewardKey[], w
     state.className = `rr-state${isNew ? ' new' : ''}`;
     state.textContent = isNew ? 'Nouveau !' : got[spec.key] ? 'Obtenu' : 'À obtenir';
     li.appendChild(state);
-    if (!li.title) li.title = got[spec.key] ? `Obtenu : ${REWARD_NAMES[spec.key]}.` : spec.criterion;
+    if (!li.title)
+      li.title = got[spec.key] ? `Obtenu : ${REWARD_NAMES[spec.key]}.` : spec.criterion;
     if (isNew) {
       // Animations successives : chaque nouveauté part 0,55 s après la
       // précédente ; la brillante balaie le médaillon une fois le pop fini.
@@ -256,7 +262,6 @@ function closeResultModal(): void {
   followPanelReturn();
   renderCoach(); // la bannière #16 quitte son perchoir au-dessus de la modale
 }
-
 
 /** Dépendances de la modale de résultat, injectées une fois par main.ts. */
 export interface ResultUiDeps {

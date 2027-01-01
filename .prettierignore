@@ -1,0 +1,8 @@
+dist/
+node_modules/
+*.min.js
+coverage/
+scripts/e2e/
+tests/fixtures/
+AGENTS.md
+docs/

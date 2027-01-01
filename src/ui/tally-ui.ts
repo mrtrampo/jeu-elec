@@ -13,10 +13,7 @@ import type { Progress, Tally } from '../state/persistence';
 
 // --- Dépendances injectées par initTallyUi -----------------------------------
 let progress: Progress;
-let checkAchievements: (
-  extra?: Partial<AchievementContext>,
-  when?: 'now' | 'hold',
-) => string[];
+let checkAchievements: (extra?: Partial<AchievementContext>, when?: 'now' | 'hold') => string[];
 
 /**
  * Compteurs cumulés (défis d'usure) : persistés, ils ne dépendent d'aucun
@@ -60,10 +57,7 @@ export function addTally(kind: keyof Tally, n: number): void {
 /** Dépendances des compteurs d'usure, injectées une fois par main.ts. */
 export interface TallyUiDeps {
   progress: Progress;
-  checkAchievements: (
-    extra?: Partial<AchievementContext>,
-    when?: 'now' | 'hold',
-  ) => string[];
+  checkAchievements: (extra?: Partial<AchievementContext>, when?: 'now' | 'hold') => string[];
 }
 
 /** Injecte les dépendances (une fois, au démarrage). */

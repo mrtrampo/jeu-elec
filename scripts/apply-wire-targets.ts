@@ -24,7 +24,17 @@ for (const level of LEVELS) {
   const def = JSON.parse(readFileSync(path, 'utf8')) as Record<string, unknown>;
   def['wireTarget'] = fx.wireTarget;
   // Ordre des clés canonique des fichiers de niveau (wireTarget avant hints).
-  const order = ['id', 'title', 'prompt', 'goal', 'mayShortCircuit', 'components', 'links', 'wireTarget', 'hints'];
+  const order = [
+    'id',
+    'title',
+    'prompt',
+    'goal',
+    'mayShortCircuit',
+    'components',
+    'links',
+    'wireTarget',
+    'hints',
+  ];
   const ordered: Record<string, unknown> = {};
   for (const k of order) if (k in def) ordered[k] = def[k];
   for (const k of Object.keys(def)) if (!(k in ordered)) ordered[k] = def[k];

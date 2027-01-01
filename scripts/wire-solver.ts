@@ -319,7 +319,10 @@ export function solveWireTarget(level: LevelDef, opts: SolveOptions = {}): WireS
    * (somme des MST des réseaux après pose — récompense donc naturellement les
    * coïncidences de bornes et les voisinages), à distance bornée quand même.
    */
-  function candidates(state: PlacementState, def: ComponentDef): Array<{ rot: 0 | 1 | 2 | 3; x: number; y: number }> {
+  function candidates(
+    state: PlacementState,
+    def: ComponentDef,
+  ): Array<{ rot: 0 | 1 | 2 | 3; x: number; y: number }> {
     let minX = Infinity;
     let maxX = -Infinity;
     let minY = Infinity;
@@ -389,7 +392,11 @@ export function solveWireTarget(level: LevelDef, opts: SolveOptions = {}): WireS
    * et fils des autres réseaux. Retourne les arêtes-unités posées et les
    * points couverts, null si le réseau est bloqué.
    */
-  function routeNet(points: Point[], symbolCells: Set<string>, foreignWire: Set<string>): { edges: Set<string>; pts: Set<string> } | null {
+  function routeNet(
+    points: Point[],
+    symbolCells: Set<string>,
+    foreignWire: Set<string>,
+  ): { edges: Set<string>; pts: Set<string> } | null {
     // Une région = un ensemble de points reliés entre eux (borne seule compte
     // comme région ; deux bornes co-localisées sont un même point donc déjà
     // une seule région).
@@ -576,9 +583,18 @@ export function solveWireTarget(level: LevelDef, opts: SolveOptions = {}): WireS
    */
   function buildSeed(): void {
     const spots: Array<{ x: number; y: number; rot: 0 | 1 }> = [
-      { x: 1, y: 1, rot: 0 }, { x: 7, y: 1, rot: 0 }, { x: 1, y: 5, rot: 0 }, { x: 7, y: 5, rot: 0 },
-      { x: 4, y: 1, rot: 1 }, { x: 4, y: 5, rot: 1 }, { x: 1, y: 3, rot: 1 }, { x: 7, y: 3, rot: 1 },
-      { x: 4, y: 0, rot: 0 }, { x: 4, y: 6, rot: 0 }, { x: 2, y: 0, rot: 0 }, { x: 6, y: 6, rot: 0 },
+      { x: 1, y: 1, rot: 0 },
+      { x: 7, y: 1, rot: 0 },
+      { x: 1, y: 5, rot: 0 },
+      { x: 7, y: 5, rot: 0 },
+      { x: 4, y: 1, rot: 1 },
+      { x: 4, y: 5, rot: 1 },
+      { x: 1, y: 3, rot: 1 },
+      { x: 7, y: 3, rot: 1 },
+      { x: 4, y: 0, rot: 0 },
+      { x: 4, y: 6, rot: 0 },
+      { x: 2, y: 0, rot: 0 },
+      { x: 6, y: 6, rot: 0 },
     ];
     const start: PlacementState = {
       placed: [],

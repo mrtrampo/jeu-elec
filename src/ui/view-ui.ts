@@ -61,7 +61,11 @@ function computeViewFocus(panelAway: boolean): ViewFocus {
   const w = window.innerWidth;
   const h = window.innerHeight;
   const rightDock = document.documentElement.dataset['flow'] !== 'stack';
-  if (coachReservesPanelActive() && rightDock && document.documentElement.dataset['ui'] !== 'phone') {
+  if (
+    coachReservesPanelActive() &&
+    rightDock &&
+    document.documentElement.dataset['ui'] !== 'phone'
+  ) {
     // #08 : la scène se centre « panneau déployé » alors que le panneau reste
     // effacé — le texte du didacticiel occupe exactement cette zone réservée.
     const dock = panelDockRect();

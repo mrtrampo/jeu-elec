@@ -276,7 +276,10 @@ export const SCHEMA_DRILL = {
   /** Case d'arrivée du déplacement, puis de la rotation (bornes verticales). */
   moved: { x: 6, y: 2, rot: 1 },
   /** Borne de départ du grand fil (pile) et bute visuelle (ampoule). */
-  wire: [{ x: 2, y: 2 }, { x: 6, y: 3 }] as const,
+  wire: [
+    { x: 2, y: 2 },
+    { x: 6, y: 3 },
+  ] as const,
 };
 
 export function schemaCoachSteps(): CoachStep[] {
@@ -353,7 +356,13 @@ export function schemaCoachSteps(): CoachStep[] {
       allow: ['board'],
       lock: true,
       accepts: (e) => e.kind === 'wire',
-      hint: { rings: [{ x: d.wire[0].x, y: d.wire[0].y }, { x: d.wire[1].x, y: d.wire[1].y }], wire: [{ ...d.wire[0] }, { ...d.wire[1] }] },
+      hint: {
+        rings: [
+          { x: d.wire[0].x, y: d.wire[0].y },
+          { x: d.wire[1].x, y: d.wire[1].y },
+        ],
+        wire: [{ ...d.wire[0] }, { ...d.wire[1] }],
+      },
     },
     {
       text: 'Pour corriger, il y a la gomme : prends-la dans la rangée du haut.',

@@ -80,7 +80,8 @@ export interface LevelDef {
 /** Références de bornes « composant.terminal ». */
 export function parseTerminal(ref: string): { id: string; terminal: string } {
   const i = ref.indexOf('.');
-  if (i < 0) throw new Error(`Référence de borne invalide : « ${ref} » (attendu : « id.terminal »).`);
+  if (i < 0)
+    throw new Error(`Référence de borne invalide : « ${ref} » (attendu : « id.terminal »).`);
   return { id: ref.slice(0, i), terminal: ref.slice(i + 1) };
 }
 

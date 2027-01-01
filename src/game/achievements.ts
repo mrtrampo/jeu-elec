@@ -106,7 +106,7 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   {
     id: 'malin',
     name: 'Malin',
-    desc: "Réussis un niveau après avoir demandé de l’aide (indice ou conseil).",
+    desc: 'Réussis un niveau après avoir demandé de l’aide (indice ou conseil).',
     icon: 'book',
     test: (c) => c.solvedCurrent && c.aidUsed,
   },

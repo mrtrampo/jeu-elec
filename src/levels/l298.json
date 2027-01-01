@@ -6,90 +6,48 @@
     {
       "id": "B1",
       "kind": "battery",
-      "terms": [
-        "pos",
-        "neg"
-      ]
+      "terms": ["pos", "neg"]
     },
     {
       "id": "S1",
       "kind": "switch",
-      "terms": [
-        "a",
-        "b"
-      ],
+      "terms": ["a", "b"],
       "initialClosed": false
     },
     {
       "id": "S2",
       "kind": "switch",
-      "terms": [
-        "a",
-        "b"
-      ],
+      "terms": ["a", "b"],
       "initialClosed": false
     },
     {
       "id": "LA",
       "kind": "lamp",
       "label": "A",
-      "terms": [
-        "a",
-        "b"
-      ]
+      "terms": ["a", "b"]
     },
     {
       "id": "LB",
       "kind": "lamp",
       "label": "B",
-      "terms": [
-        "a",
-        "b"
-      ]
+      "terms": ["a", "b"]
     },
     {
       "id": "LC",
       "kind": "lamp",
       "label": "C",
-      "terms": [
-        "a",
-        "b"
-      ]
+      "terms": ["a", "b"]
     }
   ],
   "links": [
-    [
-      "B1.pos",
-      "S1.a"
-    ],
-    [
-      "S1.b",
-      "LA.a"
-    ],
-    [
-      "LA.b",
-      "LB.b"
-    ],
-    [
-      "LB.a",
-      "B1.neg"
-    ],
-    [
-      "LA.b",
-      "LC.b"
-    ],
-    [
-      "LC.a",
-      "B1.neg"
-    ],
-    [
-      "S2.b",
-      "LA.a"
-    ],
-    [
-      "S2.a",
-      "LA.b"
-    ]
+    ["B1.pos", "S1.a"],
+    ["S1.b", "LA.a"],
+    ["LA.b", "LB.b"],
+    ["LB.a", "B1.neg"],
+    ["LA.b", "LC.b"],
+    ["LC.a", "B1.neg"],
+    ["S2.b", "LA.a"],
+    ["S2.a", "LA.b"]
   ],
   "wireTarget": 5,
   "hints": [

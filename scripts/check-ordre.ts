@@ -18,13 +18,21 @@ for (let i = 1; i < LEVELS.length; i++) {
   if (scores[i]! >= scores[i - 1]! - 1e-9) continue;
   bad++;
   if (bad <= 30)
-    console.log(`inversion : ${LEVELS[i - 1]!.id} (${scores[i - 1]!.toFixed(1)}) > ${LEVELS[i]!.id} (${scores[i]!.toFixed(1)})`);
+    console.log(
+      `inversion : ${LEVELS[i - 1]!.id} (${scores[i - 1]!.toFixed(1)}) > ${LEVELS[i]!.id} (${scores[i]!.toFixed(1)})`,
+    );
 }
-console.log(bad === 0 ? 'ordre canonique : score croissant partout, sans dérogation' : `${bad} inversion(s) — réordonner (integrate-levels) ou assumer`);
+console.log(
+  bad === 0
+    ? 'ordre canonique : score croissant partout, sans dérogation'
+    : `${bad} inversion(s) — réordonner (integrate-levels) ou assumer`,
+);
 
 const shuntsAvantCc = firstShunt >= 0 && firstShunt < firstCc;
 console.log(
   `premier mayShortCircuit : ${LEVELS[firstCc]!.id} (rang ${firstCc + 1}) | ` +
     `premier détournement : ${firstShunt >= 0 ? `${LEVELS[firstShunt]!.id} (rang ${firstShunt + 1})` : 'aucun'} — ` +
-    (shuntsAvantCc ? 'INVERSION didactique (détournement avant danger)' : 'danger avant détournement : OK'),
+    (shuntsAvantCc
+      ? 'INVERSION didactique (détournement avant danger)'
+      : 'danger avant détournement : OK'),
 );

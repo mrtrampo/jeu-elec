@@ -101,7 +101,9 @@ describe('pré-checks : inventaire et boucle fermée', () => {
   it('composants manquants ou en trop → « count »', () => {
     const l = levelOf('l4');
     expect(validateSchematic(loopSchematic(['battery', 'lamp']), l)).toBe('count');
-    expect(validateSchematic(loopSchematic(['battery', 'switch', 'lamp', 'lamp']), l)).toBe('count');
+    expect(validateSchematic(loopSchematic(['battery', 'switch', 'lamp', 'lamp']), l)).toBe(
+      'count',
+    );
   });
 
   it('boucle ouverte → « dangling »', () => {
@@ -167,7 +169,9 @@ describe('validation topologique par niveau', () => {
     const l = levelOf('l7'); // « En dérivation »
     expect(freeTerminalKeys(derivationSchematic()).size).toBe(0);
     expect(validateSchematic(derivationSchematic(), l)).toBe('ok');
-    expect(validateSchematic(loopSchematic(['battery', 'switch', 'lamp', 'lamp']), l)).toBe('topology');
+    expect(validateSchematic(loopSchematic(['battery', 'switch', 'lamp', 'lamp']), l)).toBe(
+      'topology',
+    );
   });
 });
 
@@ -215,7 +219,10 @@ describe('groupes de tracé de la révélation (revealGroups)', () => {
       ['B1.pos', 'LB.b'],
       ['LB.a', 'B1.neg'],
     ];
-    expect(revealGroups([B, LA, LB], links)).toEqual([[0, 2], [1, 3]]);
+    expect(revealGroups([B, LA, LB], links)).toEqual([
+      [0, 2],
+      [1, 3],
+    ]);
   });
 
   it('interrupteur de ligne : la dérivation démarre après lui', () => {

@@ -78,7 +78,14 @@ describe('script d’ouverture : machine à étapes', () => {
 
   it('la branche « Commencer » court-circuite les didacticiels', () => {
     let step: OpeningStep = OPENING_FIRST;
-    for (const ev of ['card-closed', 'card-closed', 'card-closed', 'card-closed', 'card-closed', 'tutorial-closed'] as const) {
+    for (const ev of [
+      'card-closed',
+      'card-closed',
+      'card-closed',
+      'card-closed',
+      'card-closed',
+      'tutorial-closed',
+    ] as const) {
       step = openingNext(step, ev);
     }
     expect(step).toBe('choix');
@@ -124,9 +131,7 @@ describe('script d’ouverture : machine à étapes', () => {
     // didacticiels et le jeu du niveau — jamais avant la fiche « But du jeu »
     // ni après la fin du script.
     for (const s of PATH) {
-      expect(openingShowsGoal(s), s).toBe(
-        openingAtOrAfter(s, 'objectif') && s !== 'done',
-      );
+      expect(openingShowsGoal(s), s).toBe(openingAtOrAfter(s, 'objectif') && s !== 'done');
     }
     expect(openingShowsGoal('off')).toBe(false);
     expect(openingShowsGoal('pose-couvercle')).toBe(false);
@@ -256,7 +261,15 @@ describe('sessions de didacticiel rejouées (rejouer depuis une page du tuto)', 
   it('aucune autre étape du script ne pilote un didacticiel autonome', () => {
     // Le script passe par des étapes où l'élève ne fait aucun geste guidé :
     // une session ne doit jamais s'y déclencher, ni y confisquer la bannière.
-    for (const step of ['pose-pile', 'pose-fils', 'tuto-pages', 'choix', 'acquisition', 'golden', 'done'] as const) {
+    for (const step of [
+      'pose-pile',
+      'pose-fils',
+      'tuto-pages',
+      'choix',
+      'acquisition',
+      'golden',
+      'done',
+    ] as const) {
       expect(sessionKindForStep(step)).toBeNull();
     }
   });

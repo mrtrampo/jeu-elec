@@ -39,13 +39,13 @@
  * Jonction à ≥3 branches : la grille impose le point de jonction, règle
  * toujours satisfaite. Terminaux tous reliés : redondant avec la validation.
  */
-import { componentTerminals } from './graph'
+import { componentTerminals } from './graph';
 import type { Schematic } from './graph';
 import type { LevelDef } from './types';
 
-export type NormViolation = 'overlap' | 'extra-segment' | 'loose-end' | 'needless-corner'
+export type NormViolation = 'overlap' | 'extra-segment' | 'loose-end' | 'needless-corner';
 
-const key = (x: number, y: number): string => `${x},${y}`
+const key = (x: number, y: number): string => `${x},${y}`;
 
 /**
  * Longueur totale des fils, en segments-unités de la grille (chaque arête
@@ -53,20 +53,20 @@ const key = (x: number, y: number): string => `${x},${y}`
  * pas deux fois de fil — la superposition est de toute façon interdite).
  */
 export function wireLength(s: Schematic): number {
-  return unitEdges(s).size
+  return unitEdges(s).size;
 }
 
-type Seg = { a: { x: number; y: number }; b: { x: number; y: number } }
+type Seg = { a: { x: number; y: number }; b: { x: number; y: number } };
 
 /** Ensemble des points de grille parcourus par un segment (axe aligné). */
 function unitPoints(seg: Seg): string[] {
-  const { x, y } = seg.a
-  const dx = Math.sign(seg.b.x - x)
-  const dy = Math.sign(seg.b.y - y)
-  const n = Math.abs(seg.b.x - x) + Math.abs(seg.b.y - y)
-  const pts: string[] = []
-  for (let i = 0; i <= n; i++) pts.push(key(x + i * dx, y + i * dy))
-  return pts
+  const { x, y } = seg.a;
+  const dx = Math.sign(seg.b.x - x);
+  const dy = Math.sign(seg.b.y - y);
+  const n = Math.abs(seg.b.x - x) + Math.abs(seg.b.y - y);
+  const pts: string[] = [];
+  for (let i = 0; i <= n; i++) pts.push(key(x + i * dx, y + i * dy));
+  return pts;
 }
 
 /** Paires de segments qui se superposent (partagent plus d'un point). */
@@ -74,67 +74,67 @@ export function overlappingPairs(s: Schematic): [number, number][] {
   // nb de points partagés par paire de fils ; un seul point partagé est une
   // jonction licite (bout à bout, coude, T, croix), deux ou plus est une
   // superposition.
-  const shared = new Map<string, number>()
-  const pointMap = new Map<string, Set<number>>()
+  const shared = new Map<string, number>();
+  const pointMap = new Map<string, Set<number>>();
   s.wires.forEach((w, wi) => {
-    const pts = new Set(unitPoints(w))
+    const pts = new Set(unitPoints(w));
     for (const p of pts) {
-      let set = pointMap.get(p)
-      if (!set) pointMap.set(p, (set = new Set()))
-      set.add(wi)
+      let set = pointMap.get(p);
+      if (!set) pointMap.set(p, (set = new Set()));
+      set.add(wi);
     }
-  })
+  });
   for (const set of pointMap.values()) {
-    if (set.size < 2) continue
-    const arr = [...set].sort((i, j) => i - j)
+    if (set.size < 2) continue;
+    const arr = [...set].sort((i, j) => i - j);
     for (let i = 0; i < arr.length; i++)
       for (let j = i + 1; j < arr.length; j++) {
-        const k = `${arr[i]}|${arr[j]}`
-        shared.set(k, (shared.get(k) ?? 0) + 1)
+        const k = `${arr[i]}|${arr[j]}`;
+        shared.set(k, (shared.get(k) ?? 0) + 1);
       }
   }
   return [...shared]
     .filter(([, n]) => n >= 2)
-    .map(([k]) => k.split('|').map(Number) as [number, number])
+    .map(([k]) => k.split('|').map(Number) as [number, number]);
 }
 
 /** Toutes les arêtes-unités du tracé, sous la forme `point~voisin` triés. */
 function unitEdges(s: Schematic): Set<string> {
-  const edges = new Set<string>()
+  const edges = new Set<string>();
   for (const w of s.wires) {
-    const pts = unitPoints(w)
+    const pts = unitPoints(w);
     for (let i = 1; i < pts.length; i++) {
-      const a = pts[i - 1]
-      const b = pts[i]
-      edges.add(a < b ? `${a}~${b}` : `${b}~${a}`)
+      const a = pts[i - 1];
+      const b = pts[i];
+      edges.add(a < b ? `${a}~${b}` : `${b}~${a}`);
     }
   }
-  return edges
+  return edges;
 }
 
 /** Vrai si un chemin existe entre a et b dans le graphe des arêtes sauf `skip`. */
 function pathExists(edges: Set<string>, a: string, b: string, skip: string): boolean {
-  const adj = new Map<string, string[]>()
+  const adj = new Map<string, string[]>();
   for (const e of edges) {
-    if (e === skip) continue
-    const [u, v] = e.split('~')
-    if (!adj.has(u)) adj.set(u, [])
-    if (!adj.has(v)) adj.set(v, [])
-    adj.get(u)!.push(v)
-    adj.get(v)!.push(u)
+    if (e === skip) continue;
+    const [u, v] = e.split('~');
+    if (!adj.has(u)) adj.set(u, []);
+    if (!adj.has(v)) adj.set(v, []);
+    adj.get(u)!.push(v);
+    adj.get(v)!.push(u);
   }
-  const seen = new Set<string>([a])
-  const stack = [a]
+  const seen = new Set<string>([a]);
+  const stack = [a];
   while (stack.length) {
-    const cur = stack.pop()!
-    if (cur === b) return true
+    const cur = stack.pop()!;
+    if (cur === b) return true;
     for (const n of adj.get(cur) ?? []) {
-      if (seen.has(n)) continue
-      seen.add(n)
-      stack.push(n)
+      if (seen.has(n)) continue;
+      seen.add(n);
+      stack.push(n);
     }
   }
-  return false
+  return false;
 }
 
 /**
@@ -143,46 +143,46 @@ function pathExists(edges: Set<string>, a: string, b: string, skip: string): boo
  * fermé = un fil de trop : le retirer ne change aucun branchement.
  */
 export function hasExtraSegment(s: Schematic): boolean {
-  const edges = unitEdges(s)
+  const edges = unitEdges(s);
   for (const e of edges) {
-    const [a, b] = e.split('~')
-    if (pathExists(edges, a!, b!, e)) return true
+    const [a, b] = e.split('~');
+    if (pathExists(edges, a!, b!, e)) return true;
   }
-  return false
+  return false;
 }
 
 // --- bouts qui pendent et coudes inutiles -------------------------------------------
 
 const parsePt = (k: string): { x: number; y: number } => {
-  const [x, y] = k.split(',').map(Number)
-  return { x: x!, y: y! }
-}
+  const [x, y] = k.split(',').map(Number);
+  return { x: x!, y: y! };
+};
 
 /** Voisins de chaque point de grille dans le graphe des fils seuls. */
 function wireAdjacency(s: Schematic): Map<string, Set<string>> {
-  const adj = new Map<string, Set<string>>()
+  const adj = new Map<string, Set<string>>();
   const link = (p: string, q: string): void => {
-    let set = adj.get(p)
-    if (!set) adj.set(p, (set = new Set()))
-    set.add(q)
-  }
+    let set = adj.get(p);
+    if (!set) adj.set(p, (set = new Set()));
+    set.add(q);
+  };
   for (const e of unitEdges(s)) {
-    const [a, b] = e.split('~')
-    link(a!, b!)
-    link(b!, a!)
+    const [a, b] = e.split('~');
+    link(a!, b!);
+    link(b!, a!);
   }
-  return adj
+  return adj;
 }
 
 /** Points de grille qui sont des bornes de composant. */
 function terminalKeys(s: Schematic): Set<string> {
-  const out = new Set<string>()
+  const out = new Set<string>();
   for (const c of s.components) {
-    const t = componentTerminals(c)
-    out.add(key(t.a.x, t.a.y))
-    out.add(key(t.b.x, t.b.y))
+    const t = componentTerminals(c);
+    out.add(key(t.a.x, t.a.y));
+    out.add(key(t.b.x, t.b.y));
   }
-  return out
+  return out;
 }
 
 /**
@@ -191,23 +191,23 @@ function terminalKeys(s: Schematic): Set<string> {
  * au milieu de la planche » est une faute de dessin bien réelle.
  */
 export function looseEndKeys(s: Schematic): string[] {
-  const adj = wireAdjacency(s)
-  const terms = terminalKeys(s)
-  const out: string[] = []
-  for (const [p, nbs] of adj) if (nbs.size === 1 && !terms.has(p)) out.push(p)
-  return out
+  const adj = wireAdjacency(s);
+  const terms = terminalKeys(s);
+  const out: string[] = [];
+  for (const [p, nbs] of adj) if (nbs.size === 1 && !terms.has(p)) out.push(p);
+  return out;
 }
 
 /** Cases des composants (ancre + deux bornes) : obstacles au routage, comme le plateau. */
 function componentCells(s: Schematic): Set<string> {
-  const out = new Set<string>()
+  const out = new Set<string>();
   for (const c of s.components) {
-    out.add(key(c.x, c.y))
-    const t = componentTerminals(c)
-    out.add(key(t.a.x, t.a.y))
-    out.add(key(t.b.x, t.b.y))
+    out.add(key(c.x, c.y));
+    const t = componentTerminals(c);
+    out.add(key(t.a.x, t.a.y));
+    out.add(key(t.b.x, t.b.y));
   }
-  return out
+  return out;
 }
 
 /**
@@ -216,50 +216,50 @@ function componentCells(s: Schematic): Set<string> {
  * lui-même, ses coudes compris.
  */
 function wireChains(s: Schematic): string[][] {
-  const adj = wireAdjacency(s)
-  const terms = terminalKeys(s)
-  const isKey = (p: string): boolean => terms.has(p) || (adj.get(p)?.size ?? 0) !== 2
-  const edgeKey = (a: string, b: string): string => (a < b ? `${a}~${b}` : `${b}~${a}`)
-  const used = new Set<string>()
-  const chains: string[][] = []
+  const adj = wireAdjacency(s);
+  const terms = terminalKeys(s);
+  const isKey = (p: string): boolean => terms.has(p) || (adj.get(p)?.size ?? 0) !== 2;
+  const edgeKey = (a: string, b: string): string => (a < b ? `${a}~${b}` : `${b}~${a}`);
+  const used = new Set<string>();
+  const chains: string[][] = [];
   for (const start of adj.keys()) {
-    if (!isKey(start)) continue
+    if (!isKey(start)) continue;
     for (const first of adj.get(start) ?? []) {
-      if (used.has(edgeKey(start, first))) continue
-      const pts = [start, first]
-      used.add(edgeKey(start, first))
-      let cur = first
+      if (used.has(edgeKey(start, first))) continue;
+      const pts = [start, first];
+      used.add(edgeKey(start, first));
+      let cur = first;
       while (!isKey(cur)) {
-        const prevPt = pts[pts.length - 2]!
-        let nxt: string | undefined
-        for (const q of adj.get(cur) ?? []) if (q !== prevPt) nxt = q
-        if (nxt === undefined || used.has(edgeKey(cur, nxt))) break
-        used.add(edgeKey(cur, nxt))
-        pts.push(nxt)
-        cur = nxt
+        const prevPt = pts[pts.length - 2]!;
+        let nxt: string | undefined;
+        for (const q of adj.get(cur) ?? []) if (q !== prevPt) nxt = q;
+        if (nxt === undefined || used.has(edgeKey(cur, nxt))) break;
+        used.add(edgeKey(cur, nxt));
+        pts.push(nxt);
+        cur = nxt;
       }
-      chains.push(pts)
+      chains.push(pts);
     }
   }
-  return chains
+  return chains;
 }
 
 /** Nombre de changements de direction (coudes) le long d'une suite de pas unité. */
 function countCorners(pts: string[]): number {
-  let n = 0
+  let n = 0;
   for (let i = 1; i < pts.length - 1; i++) {
-    const a = parsePt(pts[i - 1]!)
-    const b = parsePt(pts[i]!)
-    const c = parsePt(pts[i + 1]!)
-    if (c.x - b.x !== b.x - a.x || c.y - b.y !== b.y - a.y) n++
+    const a = parsePt(pts[i - 1]!);
+    const b = parsePt(pts[i]!);
+    const c = parsePt(pts[i + 1]!);
+    if (c.x - b.x !== b.x - a.x || c.y - b.y !== b.y - a.y) n++;
   }
-  return n
+  return n;
 }
 
 // Coût encodé « coudes × BIG + longueur » : BIG dépasse toute longueur de
 // chemin simple sur la grille, donc minimiser ce coût = minimiser les coudes,
 // puis la longueur à coudes égaux.
-const CORNER_COST = 10000
+const CORNER_COST = 10000;
 
 /**
  * Plus petit nombre de coudes d'un chemin à angles droits rejoignant `from` à
@@ -285,38 +285,38 @@ function minCorners(
       p.x <= bounds.maxX &&
       p.y >= bounds.minY &&
       p.y <= bounds.maxY &&
-      !blocked.has(key(p.x, p.y)))
+      !blocked.has(key(p.x, p.y)));
   const dirs = [
     [1, 0],
     [-1, 0],
     [0, 1],
     [0, -1],
-  ]
-  const skey = (p: { x: number; y: number }, d: number): string => `${p.x},${p.y},${d}`
-  const dist = new Map<string, number>()
-  const seen = new Set<string>()
-  for (let d = 0; d < 4; d++) dist.set(skey(from, d), 0)
+  ];
+  const skey = (p: { x: number; y: number }, d: number): string => `${p.x},${p.y},${d}`;
+  const dist = new Map<string, number>();
+  const seen = new Set<string>();
+  for (let d = 0; d < 4; d++) dist.set(skey(from, d), 0);
   for (;;) {
-    let bestK: string | null = null
-    let bestV = Infinity
+    let bestK: string | null = null;
+    let bestV = Infinity;
     for (const [k, v] of dist) {
       if (v < bestV && !seen.has(k)) {
-        bestV = v
-        bestK = k
+        bestV = v;
+        bestK = k;
       }
     }
-    if (bestK === null) return null
-    if (bestK.startsWith(`${to.x},${to.y},`)) return Math.floor(bestV / CORNER_COST)
-    seen.add(bestK)
-    const [x, y, d] = bestK.split(',').map(Number)
+    if (bestK === null) return null;
+    if (bestK.startsWith(`${to.x},${to.y},`)) return Math.floor(bestV / CORNER_COST);
+    seen.add(bestK);
+    const [x, y, d] = bestK.split(',').map(Number);
     for (let nd = 0; nd < 4; nd++) {
-      if (nd === (d! ^ 1)) continue // on ne repart jamais en arrière
-      const np = { x: x! + dirs[nd]![0], y: y! + dirs[nd]![1] }
-      if (!allowed(np)) continue
-      const nk = skey(np, nd)
-      if (seen.has(nk)) continue
-      const nv = bestV + (nd === d ? 0 : CORNER_COST) + 1
-      if ((dist.get(nk) ?? Infinity) > nv) dist.set(nk, nv)
+      if (nd === (d! ^ 1)) continue; // on ne repart jamais en arrière
+      const np = { x: x! + dirs[nd]![0], y: y! + dirs[nd]![1] };
+      if (!allowed(np)) continue;
+      const nk = skey(np, nd);
+      if (seen.has(nk)) continue;
+      const nv = bestV + (nd === d ? 0 : CORNER_COST) + 1;
+      if ((dist.get(nk) ?? Infinity) > nv) dist.set(nk, nv);
     }
   }
 }
@@ -327,106 +327,106 @@ function minCorners(
  * composants et les autres fils EN PLACE — un détour forcé n'est jamais puni.
  */
 export function needlessCornerChains(s: Schematic): string[][] {
-  if (s.wires.length === 0) return []
-  const compCells = componentCells(s)
-  let minX = Infinity
-  let maxX = -Infinity
-  let minY = Infinity
-  let maxY = -Infinity
+  if (s.wires.length === 0) return [];
+  const compCells = componentCells(s);
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
   const grow = (x: number, y: number): void => {
-    minX = Math.min(minX, x)
-    maxX = Math.max(maxX, x)
-    minY = Math.min(minY, y)
-    maxY = Math.max(maxY, y)
-  }
-  const allWirePts = new Set<string>()
+    minX = Math.min(minX, x);
+    maxX = Math.max(maxX, x);
+    minY = Math.min(minY, y);
+    maxY = Math.max(maxY, y);
+  };
+  const allWirePts = new Set<string>();
   for (const w of s.wires)
     for (const p of unitPoints(w)) {
-      allWirePts.add(p)
-      const { x, y } = parsePt(p)
-      grow(x, y)
+      allWirePts.add(p);
+      const { x, y } = parsePt(p);
+      grow(x, y);
     }
   for (const c of s.components) {
-    grow(c.x, c.y)
-    const t = componentTerminals(c)
-    grow(t.a.x, t.a.y)
-    grow(t.b.x, t.b.y)
+    grow(c.x, c.y);
+    const t = componentTerminals(c);
+    grow(t.a.x, t.a.y);
+    grow(t.b.x, t.b.y);
   }
   // Marge d'un corridor autour du contenu : c'est exactement ce que le
   // routage du plateau a le droit d'emprunter au-delà des pièces.
-  const bounds = { minX: minX - 1, maxX: maxX + 1, minY: minY - 1, maxY: maxY + 1 }
-  const bad: string[][] = []
+  const bounds = { minX: minX - 1, maxX: maxX + 1, minY: minY - 1, maxY: maxY + 1 };
+  const bad: string[][] = [];
   for (const pts of wireChains(s)) {
-    const corners = countCorners(pts)
-    if (corners === 0) continue
-    const own = new Set(pts)
-    const blocked = new Set<string>(compCells)
-    for (const p of allWirePts) if (!own.has(p)) blocked.add(p)
-    const min = minCorners(parsePt(pts[0]!), parsePt(pts[pts.length - 1]!), own, blocked, bounds)
-    if (min !== null && corners > min) bad.push(pts)
+    const corners = countCorners(pts);
+    if (corners === 0) continue;
+    const own = new Set(pts);
+    const blocked = new Set<string>(compCells);
+    for (const p of allWirePts) if (!own.has(p)) blocked.add(p);
+    const min = minCorners(parsePt(pts[0]!), parsePt(pts[pts.length - 1]!), own, blocked, bounds);
+    if (min !== null && corners > min) bad.push(pts);
   }
-  return bad
+  return bad;
 }
 
 export interface NormReport {
-  violations: NormViolation[]
-  overlaps: [number, number][]
+  violations: NormViolation[];
+  overlaps: [number, number][];
 }
 
 /** Rapport normatif complet d'un schéma. */
 export function checkNorms(s: Schematic): NormReport {
-  const violations: NormViolation[] = []
-  const overlaps = overlappingPairs(s)
-  if (overlaps.length > 0) violations.push('overlap')
-  if (hasExtraSegment(s)) violations.push('extra-segment')
-  if (looseEndKeys(s).length > 0) violations.push('loose-end')
-  if (needlessCornerChains(s).length > 0) violations.push('needless-corner')
-  return { violations, overlaps }
+  const violations: NormViolation[] = [];
+  const overlaps = overlappingPairs(s);
+  if (overlaps.length > 0) violations.push('overlap');
+  if (hasExtraSegment(s)) violations.push('extra-segment');
+  if (looseEndKeys(s).length > 0) violations.push('loose-end');
+  if (needlessCornerChains(s).length > 0) violations.push('needless-corner');
+  return { violations, overlaps };
 }
 
 /** Vrai si le schéma est conforme aux normes applicables. */
 export function meetsNorms(s: Schematic): boolean {
-  return checkNorms(s).violations.length === 0
+  return checkNorms(s).violations.length === 0;
 }
 
-export type RewardKey = 'success' | 'no-help' | 'wire' | 'norms'
+export type RewardKey = 'success' | 'no-help' | 'wire' | 'norms';
 
 export interface RewardContext {
-  validated: boolean
+  validated: boolean;
   /** Un indice a été consulté pendant cet essai. */
-  aidUsed: boolean
+  aidUsed: boolean;
   /** Objectif « Économie de fils » du niveau (absent = pas de badge possible). */
-  wireTarget?: number
+  wireTarget?: number;
 }
 
 /** Évalue les récompenses au moment du succès (« Réussi » requise pour les autres). */
 export function evaluateRewards(s: Schematic, ctx: RewardContext): Set<RewardKey> {
-  const earned = new Set<RewardKey>()
-  if (!ctx.validated) return earned
-  earned.add('success')
-  if (!ctx.aidUsed) earned.add('no-help')
-  if (ctx.wireTarget !== undefined && wireLength(s) <= ctx.wireTarget) earned.add('wire')
-  if (meetsNorms(s)) earned.add('norms')
-  return earned
+  const earned = new Set<RewardKey>();
+  if (!ctx.validated) return earned;
+  earned.add('success');
+  if (!ctx.aidUsed) earned.add('no-help');
+  if (ctx.wireTarget !== undefined && wireLength(s) <= ctx.wireTarget) earned.add('wire');
+  if (meetsNorms(s)) earned.add('norms');
+  return earned;
 }
 
-export type StoredRewards = Partial<Record<RewardKey, boolean>>
+export type StoredRewards = Partial<Record<RewardKey, boolean>>;
 
 /**
  * Fusion « acquisition définitive » (union) : recommande au recommencement —
  * une récompense obtenue une fois reste acquise (motivation de maîtrise).
  */
 export function mergeRewards(old: StoredRewards, fresh: Iterable<RewardKey>): StoredRewards {
-  const merged: StoredRewards = { ...old }
-  for (const k of fresh) merged[k] = true
-  return merged
+  const merged: StoredRewards = { ...old };
+  for (const k of fresh) merged[k] = true;
+  return merged;
 }
 
 /** Nombre total d'ampoules/badges acquis (pour le compteur du HUD). */
 export function rewardCount(all: Iterable<StoredRewards>): number {
-  let n = 0
-  for (const r of all) for (const k of Object.keys(r) as RewardKey[]) if (r[k]) n += 1
-  return n
+  let n = 0;
+  for (const r of all) for (const k of Object.keys(r) as RewardKey[]) if (r[k]) n += 1;
+  return n;
 }
 
 /** Spécification d'une récompense de niveau : critère affiché dans le HUD,
@@ -456,7 +456,12 @@ export const REWARD_NAMES: Record<RewardKey, string> = {
 export function rewardSpecs(level: LevelDef): RewardSpec[] {
   const specs: RewardSpec[] = [
     { key: 'success', icon: 'bulb', label: 'Réussi', criterion: 'Ampoule : trouve le bon schéma.' },
-    { key: 'no-help', icon: 'bulb', label: 'Sans aide', criterion: 'Ampoule : réussis sans ouvrir d’indice.' },
+    {
+      key: 'no-help',
+      icon: 'bulb',
+      label: 'Sans aide',
+      criterion: 'Ampoule : réussis sans ouvrir d’indice.',
+    },
   ];
   if (level.wireTarget !== undefined) {
     const t = level.wireTarget;

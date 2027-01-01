@@ -33,9 +33,13 @@ describe('veille d’inactivité (§ 5)', () => {
 
 describe('modale « bloqué » (§ 5)', () => {
   it('tombe à la 3ᵉ occurrence, pas avant', () => {
-    expect(wantsStuckModal({ count: MODAL_OCCURRENCES - 1, modalSeen: false, off: false })).toBe(false);
+    expect(wantsStuckModal({ count: MODAL_OCCURRENCES - 1, modalSeen: false, off: false })).toBe(
+      false,
+    );
     expect(wantsStuckModal({ count: MODAL_OCCURRENCES, modalSeen: false, off: false })).toBe(true);
-    expect(wantsStuckModal({ count: MODAL_OCCURRENCES + 5, modalSeen: false, off: false })).toBe(true);
+    expect(wantsStuckModal({ count: MODAL_OCCURRENCES + 5, modalSeen: false, off: false })).toBe(
+      true,
+    );
   });
 
   it('au plus une fois par niveau, jamais si « Ne plus proposer » est coché', () => {
@@ -56,6 +60,8 @@ describe('visite guidée de l’impasse (§ 5)', () => {
   });
 
   it('une seule proposition par niveau', () => {
-    expect(wantsImpasseVisit({ fails: 99, emptyMs: 99 * IMPASSE_EMPTY_MS, seen: true })).toBe(false);
+    expect(wantsImpasseVisit({ fails: 99, emptyMs: 99 * IMPASSE_EMPTY_MS, seen: true })).toBe(
+      false,
+    );
   });
 });

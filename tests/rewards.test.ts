@@ -18,7 +18,13 @@ const wire = (ax: number, ay: number, bx: number, by: number): Wire => ({
   a: { x: ax, y: ay },
   b: { x: bx, y: by },
 });
-const comp = (id: string, kind: ComponentKind, x: number, y: number, rot: 0 | 1 = 0): PlacedComponent => ({
+const comp = (
+  id: string,
+  kind: ComponentKind,
+  x: number,
+  y: number,
+  rot: 0 | 1 = 0,
+): PlacedComponent => ({
   id,
   kind,
   x,
@@ -63,15 +69,24 @@ describe('règle — pas de superposition', () => {
 
 describe('règle — pas de segment superflu', () => {
   it('une boucle de fils pure est redondante', () => {
-    const square = onlyWires(wire(1, 1, 2, 1), wire(2, 1, 2, 2), wire(2, 2, 1, 2), wire(1, 2, 1, 1));
+    const square = onlyWires(
+      wire(1, 1, 2, 1),
+      wire(2, 1, 2, 2),
+      wire(2, 2, 1, 2),
+      wire(1, 2, 1, 1),
+    );
     expect(hasExtraSegment(square)).toBe(true);
   });
   it('deux chemins de fils entre les mêmes bornes : le second est superflu', () => {
     const s: Schematic = {
       components: [comp('B1', 'battery', 2, 2)],
       wires: [
-        wire(1, 2, 1, 4), wire(1, 4, 3, 4), wire(3, 4, 3, 2), // chemin du bas
-        wire(1, 2, 1, 5), wire(1, 5, 3, 5), wire(3, 5, 3, 2), // chemin bis
+        wire(1, 2, 1, 4),
+        wire(1, 4, 3, 4),
+        wire(3, 4, 3, 2), // chemin du bas
+        wire(1, 2, 1, 5),
+        wire(1, 5, 3, 5),
+        wire(3, 5, 3, 2), // chemin bis
       ],
     };
     expect(hasExtraSegment(s)).toBe(true);
@@ -85,8 +100,13 @@ describe('règle — pas de segment superflu', () => {
     const s: Schematic = {
       components: [comp('B1', 'battery', 2, 4), comp('LA', 'lamp', 5, 1), comp('LB', 'lamp', 5, 3)],
       wires: [
-        wire(3, 4, 4, 4), wire(4, 4, 4, 3), wire(4, 3, 4, 2), wire(4, 2, 4, 1), // + → bornes a
-        wire(1, 4, 1, 1), wire(1, 1, 6, 1), wire(6, 1, 6, 3), // − → bornes b
+        wire(3, 4, 4, 4),
+        wire(4, 4, 4, 3),
+        wire(4, 3, 4, 2),
+        wire(4, 2, 4, 1), // + → bornes a
+        wire(1, 4, 1, 1),
+        wire(1, 1, 6, 1),
+        wire(6, 1, 6, 3), // − → bornes b
       ],
     };
     expect(hasExtraSegment(s)).toBe(false);
@@ -122,7 +142,10 @@ describe('règle — pas de coude inutile', () => {
     expect(meetsNorms(stair)).toBe(false);
   });
   it('le même raccordement avec un seul coude est soigné', () => {
-    const s: Schematic = { components: stair.components, wires: [wire(3, 2, 3, 4), wire(3, 4, 5, 4)] };
+    const s: Schematic = {
+      components: stair.components,
+      wires: [wire(3, 2, 3, 4), wire(3, 4, 5, 4)],
+    };
     expect(checkNorms(s).violations).toEqual([]);
   });
   it('un détour forcé par un obstacle ne coûte pas le badge', () => {
@@ -138,7 +161,13 @@ describe('règle — pas de coude inutile', () => {
   it('un pas d’escalier de trop sur ce même détour est une faute', () => {
     const s: Schematic = {
       components: [comp('B1', 'battery', 2, 2)],
-      wires: [wire(1, 2, 1, 3), wire(1, 3, 2, 3), wire(2, 3, 2, 4), wire(2, 4, 3, 4), wire(3, 4, 3, 2)],
+      wires: [
+        wire(1, 2, 1, 3),
+        wire(1, 3, 2, 3),
+        wire(2, 3, 2, 4),
+        wire(2, 4, 3, 4),
+        wire(3, 4, 3, 2),
+      ],
     };
     expect(checkNorms(s).violations).toEqual(['needless-corner']);
   });
@@ -213,8 +242,12 @@ describe('évaluation des récompenses', () => {
     expect(r.size).toBe(3);
   });
   it('un fil au-dessus de l’objectif retire le badge économie', () => {
-    expect(evaluateRewards(cleanLoop, { validated: true, aidUsed: false, wireTarget: 13 }).has('wire')).toBe(false);
-    expect(evaluateRewards(cleanLoop, { validated: true, aidUsed: false, wireTarget: 14 }).has('wire')).toBe(true);
+    expect(
+      evaluateRewards(cleanLoop, { validated: true, aidUsed: false, wireTarget: 13 }).has('wire'),
+    ).toBe(false);
+    expect(
+      evaluateRewards(cleanLoop, { validated: true, aidUsed: false, wireTarget: 14 }).has('wire'),
+    ).toBe(true);
   });
   it('sans objectif défini, le badge économie n’est pas accordé', () => {
     expect(evaluateRewards(cleanLoop, { validated: true, aidUsed: false }).has('wire')).toBe(false);
@@ -224,7 +257,9 @@ describe('évaluation des récompenses', () => {
       components: cleanLoop.components,
       wires: [...cleanLoop.wires, wire(3, 2, 3, 3), wire(3, 3, 7, 3), wire(7, 3, 7, 2)],
     };
-    expect(evaluateRewards(redundant, { validated: true, aidUsed: false }).has('norms')).toBe(false);
+    expect(evaluateRewards(redundant, { validated: true, aidUsed: false }).has('norms')).toBe(
+      false,
+    );
   });
   it('sans validation, rien n’est accordé', () => {
     const r = evaluateRewards(cleanLoop, { validated: false, aidUsed: false, wireTarget: 99 });
@@ -234,13 +269,22 @@ describe('évaluation des récompenses', () => {
 
 describe('acquisition définitive', () => {
   it('fusionner garde tout ce qui a été obtenu au moins une fois', () => {
-    let stored = mergeRewards({}, evaluateRewards(cleanLoop, { validated: true, aidUsed: true, wireTarget: 13 }));
-    stored = mergeRewards(stored, evaluateRewards(cleanLoop, { validated: true, aidUsed: false, wireTarget: 5 }));
+    let stored = mergeRewards(
+      {},
+      evaluateRewards(cleanLoop, { validated: true, aidUsed: true, wireTarget: 13 }),
+    );
+    stored = mergeRewards(
+      stored,
+      evaluateRewards(cleanLoop, { validated: true, aidUsed: false, wireTarget: 5 }),
+    );
     expect(rewardCount([stored])).toBe(3); // success, no-help, norms — jamais économie
     expect(stored.wire).toBeUndefined();
   });
   it('fusionner avec vide ne perd rien', () => {
-    const full = mergeRewards({}, evaluateRewards(cleanLoop, { validated: true, aidUsed: false, wireTarget: 14 }));
+    const full = mergeRewards(
+      {},
+      evaluateRewards(cleanLoop, { validated: true, aidUsed: false, wireTarget: 14 }),
+    );
     expect(rewardCount([mergeRewards(full, [])])).toBe(4);
   });
   it('le compteur total ignore les cases vides', () => {

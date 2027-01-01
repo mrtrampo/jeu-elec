@@ -399,7 +399,12 @@ export class Board {
     wireBtn.appendChild(wireBadge);
     const wireSym = wireBtn.querySelector('.tool-icon--symbol');
     if (!wireSym) throw new Error('vignette Fil absente de la palette');
-    this.paletteBtns.set('wire', { btn: wireBtn, badge: wireBadge, sym: wireSym as HTMLElement, infinite: true });
+    this.paletteBtns.set('wire', {
+      btn: wireBtn,
+      badge: wireBadge,
+      sym: wireSym as HTMLElement,
+      infinite: true,
+    });
     // Outils d'édition, dans l'ordre du geste : choisir → tourner →
     // gommer → tout effacer.
     const edits: Array<{
@@ -411,8 +416,19 @@ export class Board {
       act?: () => void;
       action?: 'rotate' | 'clear';
     }> = [
-      { thumb: 'select', label: 'Sélection', hint: 'Déplacer un fil ou un symbole (glisser, ou clic puis clic)', tool: 'select' },
-      { thumb: 'rotate', label: 'Tourner', hint: 'Tourner le symbole (r, ou les flèches ← →)', act: () => this.rotate(), action: 'rotate' },
+      {
+        thumb: 'select',
+        label: 'Sélection',
+        hint: 'Déplacer un fil ou un symbole (glisser, ou clic puis clic)',
+        tool: 'select',
+      },
+      {
+        thumb: 'rotate',
+        label: 'Tourner',
+        hint: 'Tourner le symbole (r, ou les flèches ← →)',
+        act: () => this.rotate(),
+        action: 'rotate',
+      },
       { thumb: 'erase', label: 'Gomme', hint: 'Effacer un élément', tool: 'erase' },
       {
         thumb: 'clear',
@@ -518,8 +534,7 @@ export class Board {
     const from = kinds.indexOf(kind);
     for (let i = 1; i < kinds.length; i++) {
       const k = kinds[(from + i) % kinds.length]!;
-      const left =
-        (this.budget[k] ?? 0) - this.components.filter((c) => c.kind === k).length;
+      const left = (this.budget[k] ?? 0) - this.components.filter((c) => c.kind === k).length;
       if (left > 0) return k;
     }
     return 'wire';
@@ -566,10 +581,20 @@ export class Board {
   private wireAtPoint(p: Point): number | null {
     for (let i = 0; i < this.wires.length; i++) {
       const w = this.wires[i]!;
-      if (w.a.y === w.b.y && w.a.y === p.y && p.x >= Math.min(w.a.x, w.b.x) && p.x <= Math.max(w.a.x, w.b.x)) {
+      if (
+        w.a.y === w.b.y &&
+        w.a.y === p.y &&
+        p.x >= Math.min(w.a.x, w.b.x) &&
+        p.x <= Math.max(w.a.x, w.b.x)
+      ) {
         return i;
       }
-      if (w.a.x === w.b.x && w.a.x === p.x && p.y >= Math.min(w.a.y, w.b.y) && p.y <= Math.max(w.a.y, w.b.y)) {
+      if (
+        w.a.x === w.b.x &&
+        w.a.x === p.x &&
+        p.y >= Math.min(w.a.y, w.b.y) &&
+        p.y <= Math.max(w.a.y, w.b.y)
+      ) {
         return i;
       }
     }
@@ -875,7 +900,12 @@ export class Board {
     // maxIdOf après le push : l'id du composant qui vient d'être posé compte
     // aussi, sinon le suivant porterait le même identifiant.
     this.nextIds[kind] = this.maxIdOf(kind) + 1;
-    this.opts.onAction?.('place', { subject: kind, x: candidate.x, y: candidate.y, rot: candidate.rot });
+    this.opts.onAction?.('place', {
+      subject: kind,
+      x: candidate.x,
+      y: candidate.y,
+      rot: candidate.rot,
+    });
     this.emit();
   }
 
@@ -905,7 +935,9 @@ export class Board {
     this.setTool('select');
     this.selId = comp.id;
     this.selWire = null;
-    this.report('Symbole saisi : clique une case libre pour le déplacer, « Suppr » pour l’effacer.');
+    this.report(
+      'Symbole saisi : clique une case libre pour le déplacer, « Suppr » pour l’effacer.',
+    );
     this.render();
     return true;
   }
@@ -1042,7 +1074,9 @@ export class Board {
     // Un fil branché sur une borne de composant ne se déplace pas tout seul :
     // c'est le composant (ou le re-rout) qui le ferait bouger.
     if (st.n > 0) {
-      this.report('Ce fil est branché sur un composant : déplace le composant pour le faire suivre.');
+      this.report(
+        'Ce fil est branché sur un composant : déplace le composant pour le faire suivre.',
+      );
       return;
     }
     // Fil libre : translation perpendiculaire vers la case cliquée (le fil
@@ -1068,10 +1102,7 @@ export class Board {
   }
 
   /** Extérieurs (premier/dernier point) d'un run aligné. */
-  private runEnds(
-    group: number[],
-    horiz: boolean,
-  ): { min: Point | null; max: Point | null } {
+  private runEnds(group: number[], horiz: boolean): { min: Point | null; max: Point | null } {
     let min: Point | null = null;
     let max: Point | null = null;
     for (const i of group) {
@@ -1129,7 +1160,9 @@ export class Board {
     }
     const path = this.findPath(start, end);
     if (!path) {
-      this.report('Impossible de tracer ce fil sans le faire passer sur un autre élément : déplace des symboles ou efface un fil.');
+      this.report(
+        'Impossible de tracer ce fil sans le faire passer sur un autre élément : déplace des symboles ou efface un fil.',
+      );
       return;
     }
     for (let i = 0; i < path.length - 1; i++) {
@@ -1534,11 +1567,15 @@ export class Board {
       line.setAttribute('y1', String(y1));
       line.setAttribute('x2', String(x2));
       line.setAttribute('y2', String(y2));
-      line.setAttribute('class', `wire${this.hover?.kind === 'wire' && this.hover.ref === i ? ' erase-hover' : ''}`);
+      line.setAttribute(
+        'class',
+        `wire${this.hover?.kind === 'wire' && this.hover.ref === i ? ' erase-hover' : ''}`,
+      );
       this.gWires.appendChild(line);
     });
 
-    for (const c of this.components) this.drawComponent(this.gComps, c, false, this.dragId === c.id ? 'dragging' : '');
+    for (const c of this.components)
+      this.drawComponent(this.gComps, c, false, this.dragId === c.id ? 'dragging' : '');
 
     // « fil jumeau » suggéré à l'élève bloqué : pointillés animés au-dessus des fils.
     if (this.suggestedWire) {
@@ -1617,13 +1654,23 @@ export class Board {
       const p = this.cursor;
       if (this.tool === 'battery' || this.tool === 'lamp' || this.tool === 'switch') {
         const prev: PlacedComponent = { id: '', kind: this.tool, x: p.x, y: p.y, rot: this.rot };
-        this.drawComponent(this.gOverlay, prev, false, this.placementFree(prev) ? 'ghost ghost-ok' : 'ghost ghost-bad');
+        this.drawComponent(
+          this.gOverlay,
+          prev,
+          false,
+          this.placementFree(prev) ? 'ghost ghost-ok' : 'ghost ghost-bad',
+        );
       } else if (this.tool === 'select') {
         const moving = this.components.find((c) => c.id === (this.dragId ?? this.selId));
         if (moving) {
           const target: PlacedComponent = { ...moving, x: p.x, y: p.y };
           const free = this.placementFree(target, moving.id);
-          this.drawComponent(this.gOverlay, target, false, free ? 'ghost ghost-move' : 'ghost ghost-bad');
+          this.drawComponent(
+            this.gOverlay,
+            target,
+            false,
+            free ? 'ghost ghost-move' : 'ghost ghost-bad',
+          );
         }
       }
     }

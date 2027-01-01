@@ -25,7 +25,8 @@ interface FixtureEntry {
 }
 
 const fixturePath = resolve(import.meta.dirname, '../tests/fixtures/wire-targets.json');
-const shardPath = (i: number): string => resolve(import.meta.dirname, `../tests/fixtures/wire-shard-${i}.json`);
+const shardPath = (i: number): string =>
+  resolve(import.meta.dirname, `../tests/fixtures/wire-shard-${i}.json`);
 const failPath = (i: number): string =>
   resolve(import.meta.dirname, `../tests/fixtures/wire-fail-${i < 0 ? 'solo' : i}.json`);
 const argv = process.argv.slice(2);
@@ -50,7 +51,9 @@ if (argv[0] === '--merge') {
     merged += Object.keys(load<FixtureEntry>(shardPath(i))).length;
   }
   writeEntries(fixturePath, fixtures);
-  console.log(`fusion : ${merged} entrée(s) de shard → ${Object.keys(fixtures).length} clés dans la fixture`);
+  console.log(
+    `fusion : ${merged} entrée(s) de shard → ${Object.keys(fixtures).length} clés dans la fixture`,
+  );
   process.exit(0);
 }
 
@@ -101,7 +104,12 @@ missing.forEach((level, i) => {
     console.log(`[${i + 1}/${missing.length}] ${level.id.padEnd(4)} ÉCHEC — ${fails[level.id]}`);
     return;
   }
-  entries[level.id] = { wireTarget: r.wireTarget, clean: r.clean, exhaustive: r.exhaustive, solution: r.solution };
+  entries[level.id] = {
+    wireTarget: r.wireTarget,
+    clean: r.clean,
+    exhaustive: r.exhaustive,
+    solution: r.solution,
+  };
   if ((i + 1) % checkpointEvery === 0 || i === missing.length - 1) writeEntries(outFile, entries);
   const eta = ((t - t0) / (i + 1)) * (missing.length - i - 1);
   console.log(

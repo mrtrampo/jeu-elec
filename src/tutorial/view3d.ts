@@ -103,7 +103,11 @@ export function mountTutorial3D(container: HTMLElement, view: Tutorial3DView): b
       terms: p.kind === 'battery' ? ['neg', 'pos'] : ['a', 'b'],
     };
     const made =
-      p.kind === 'battery' ? makeBattery(def) : p.kind === 'switch' ? makeSwitch(def) : makeLamp(def);
+      p.kind === 'battery'
+        ? makeBattery(def)
+        : p.kind === 'switch'
+          ? makeSwitch(def)
+          : makeLamp(def);
     const group = made.group;
     // Pas d'étiquette L1/B1 ici : elles servent à repérer les composants de
     // la boîte noire, pas à légender une illustration. À noter : retirer un
@@ -118,7 +122,12 @@ export function mountTutorial3D(container: HTMLElement, view: Tutorial3DView): b
     group.rotation.y = p.rotY ?? 0;
     content.add(group);
     if (made.parts.kind === 'lamp') {
-      const st: LampState = { parts: made.parts, lit: p.lit ?? 1, target: p.screwed === false ? 0 : 1, litK: p.lit ?? 1 };
+      const st: LampState = {
+        parts: made.parts,
+        lit: p.lit ?? 1,
+        target: p.screwed === false ? 0 : 1,
+        litK: p.lit ?? 1,
+      };
       made.parts.progress = st.target;
       made.parts.bulb.position.y = BULB_Y_REST + (1 - st.target) * (BULB_Y_OUT - BULB_Y_REST);
       lampStates.push(st);
@@ -355,7 +364,12 @@ export function mountTutorial3D(container: HTMLElement, view: Tutorial3DView): b
     const b = new THREE.Box3().setFromObject(child);
     if (b.isEmpty()) continue;
     partsBounds.union(b);
-    obstacles.push({ x0: b.min.x - 0.015, z0: b.min.z - 0.015, x1: b.max.x + 0.015, z1: b.max.z + 0.015 });
+    obstacles.push({
+      x0: b.min.x - 0.015,
+      z0: b.min.z - 0.015,
+      x1: b.max.x + 0.015,
+      z1: b.max.z + 0.015,
+    });
   }
   /**
    * Couloir de sortie percé le long de la broche : une pièce pivotée a une
@@ -406,7 +420,8 @@ export function mountTutorial3D(container: HTMLElement, view: Tutorial3DView): b
   /** Câble à plat : ancre A → chemin plan (alt. WIRE_Y) → ancre B, coins doux. */
   const flatCurve = (a: End, b: End, route: PlanPoint[]) => {
     const pts: THREE.Vector3[] = [a.pos.clone()];
-    for (let i = 1; i < route.length - 1; i++) pts.push(new THREE.Vector3(route[i]!.x, WIRE_Y, route[i]!.z));
+    for (let i = 1; i < route.length - 1; i++)
+      pts.push(new THREE.Vector3(route[i]!.x, WIRE_Y, route[i]!.z));
     pts.push(b.pos.clone());
     const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal', 0.5);
     const shadow = new THREE.Box3();
@@ -435,7 +450,11 @@ export function mountTutorial3D(container: HTMLElement, view: Tutorial3DView): b
   let plainWire = 0;
   /** false si au moins un câble a dû passer par un arc (routage incomplet). */
   let flatWires = true;
-  const wires: { curve: THREE.Curve<THREE.Vector3>; mat: THREE.MeshStandardMaterial; danger: boolean }[] = [];
+  const wires: {
+    curve: THREE.Curve<THREE.Vector3>;
+    mat: THREE.MeshStandardMaterial;
+    danger: boolean;
+  }[] = [];
   const deckBox = partsBox.clone();
   view.links.forEach((link, wi) => {
     const a = ends[2 * wi]!;
@@ -473,7 +492,11 @@ export function mountTutorial3D(container: HTMLElement, view: Tutorial3DView): b
     new THREE.BoxGeometry(pw, 0.035, pd),
     new THREE.MeshStandardMaterial({ color: COLORS.tray, roughness: 0.62 }),
   );
-  plate.position.set((deckBox.min.x + deckBox.max.x) / 2, -0.019, (deckBox.min.z + deckBox.max.z) / 2);
+  plate.position.set(
+    (deckBox.min.x + deckBox.max.x) / 2,
+    -0.019,
+    (deckBox.min.z + deckBox.max.z) / 2,
+  );
   const plateEdge = new THREE.Mesh(
     new THREE.BoxGeometry(pw + 0.05, 0.022, pd + 0.05),
     new THREE.MeshStandardMaterial({ color: COLORS.trayEdge, roughness: 0.7 }),
@@ -492,7 +515,11 @@ export function mountTutorial3D(container: HTMLElement, view: Tutorial3DView): b
   const cosseRingGeo = new THREE.TorusGeometry(0.028, 0.005, 8, 22);
   cosseRingGeo.rotateX(-Math.PI / 2); // à plat, collée au capot
   const cosseTabGeo = new THREE.BoxGeometry(0.075, 0.005, 0.022);
-  const cosseMat = new THREE.MeshStandardMaterial({ color: COLORS.brass, metalness: 0.85, roughness: 0.3 });
+  const cosseMat = new THREE.MeshStandardMaterial({
+    color: COLORS.brass,
+    metalness: 0.85,
+    roughness: 0.3,
+  });
   for (const e of ends) {
     const g = new THREE.Group();
     const tab = new THREE.Mesh(cosseTabGeo, cosseMat);
@@ -694,7 +721,11 @@ export function mountTutorial3D(container: HTMLElement, view: Tutorial3DView): b
     }
     return {
       lamps: lampStates.map((l) => ({ progress: l.parts.progress, target: l.target, lit: l.litK })),
-      switches: switchStates.map((s) => ({ progress: s.parts.progress, target: s.target, manual: s.manual })),
+      switches: switchStates.map((s) => ({
+        progress: s.parts.progress,
+        target: s.target,
+        manual: s.manual,
+      })),
       pieces,
       flatWires,
       wireColors: wires.map((w) => w.mat.color.getHex()),

@@ -24,21 +24,24 @@ const fixtures = fixturesJson as unknown as Record<string, Fixture>;
 const byId = new Map(LEVELS.map((level) => [level.id, level]));
 
 describe('objectifs « Économie de fils » (wireTarget)', () => {
-  it.each(Object.entries(fixtures))('%s : la solution de référence est valide et tient dans l’objectif', (id, fx) => {
-    const level = byId.get(id);
-    expect(level, `niveau absent pour la fixture ${id}`).toBeDefined();
-    // 0 fil est un objectif valide (bornes qui se touchent, ex. pile + 3
-    // composants disposés en carré) — jamais négatif en revanche.
-    expect(fx.wireTarget).toBeGreaterThanOrEqual(0);
-    expect(validateSchematic(fx.solution, level!)).toBe('ok');
-    // La fixture DÉFIT l'objectif : sa longueur est exactement la cible.
-    expect(wireLength(fx.solution)).toBe(fx.wireTarget);
-    if (fx.clean) expect(meetsNorms(fx.solution)).toBe(true);
-    // mêmes composants que le niveau (mêmes identifiants, multiset de kinds).
-    expect(fx.solution.components.map((c) => c.id).sort()).toEqual(
-      level!.components.map((c) => c.id).sort(),
-    );
-  });
+  it.each(Object.entries(fixtures))(
+    '%s : la solution de référence est valide et tient dans l’objectif',
+    (id, fx) => {
+      const level = byId.get(id);
+      expect(level, `niveau absent pour la fixture ${id}`).toBeDefined();
+      // 0 fil est un objectif valide (bornes qui se touchent, ex. pile + 3
+      // composants disposés en carré) — jamais négatif en revanche.
+      expect(fx.wireTarget).toBeGreaterThanOrEqual(0);
+      expect(validateSchematic(fx.solution, level!)).toBe('ok');
+      // La fixture DÉFIT l'objectif : sa longueur est exactement la cible.
+      expect(wireLength(fx.solution)).toBe(fx.wireTarget);
+      if (fx.clean) expect(meetsNorms(fx.solution)).toBe(true);
+      // mêmes composants que le niveau (mêmes identifiants, multiset de kinds).
+      expect(fx.solution.components.map((c) => c.id).sort()).toEqual(
+        level!.components.map((c) => c.id).sort(),
+      );
+    },
+  );
 
   it.each(LEVELS.map((level) => [level.id, level] as const))(
     '%s : le wireTarget du niveau correspond à la fixture',

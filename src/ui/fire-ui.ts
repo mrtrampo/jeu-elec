@@ -26,10 +26,7 @@ const restartBtn = $('restart-level-btn') as HTMLButtonElement;
 
 // --- Dépendances injectées par initFireUi ------------------------------------
 let board: Board;
-let checkAchievements: (
-  extra?: Partial<AchievementContext>,
-  when?: 'now' | 'hold',
-) => string[];
+let checkAchievements: (extra?: Partial<AchievementContext>, when?: 'now' | 'hold') => string[];
 let setStatus: (text: string, cls: 'ok' | 'warn' | '') => void;
 let andList: (names: string[]) => string;
 
@@ -162,10 +159,7 @@ export function forceFire(): void {
 /** Dépendances du feu, injectées une fois par main.ts. */
 export interface FireUiDeps {
   board: Board;
-  checkAchievements: (
-    extra?: Partial<AchievementContext>,
-    when?: 'now' | 'hold',
-  ) => string[];
+  checkAchievements: (extra?: Partial<AchievementContext>, when?: 'now' | 'hold') => string[];
   setStatus: (text: string, cls: 'ok' | 'warn' | '') => void;
   andList: (names: string[]) => string;
 }

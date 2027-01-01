@@ -81,8 +81,14 @@ export interface PlanRouteResult {
 
 /** Les 8 voisinages de la grille, avec la longueur du pas correspondant. */
 const DIRS: ReadonlyArray<readonly [number, number]> = [
-  [1, 0], [-1, 0], [0, 1], [0, -1],
-  [1, 1], [1, -1], [-1, 1], [-1, -1],
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+  [1, 1],
+  [1, -1],
+  [-1, 1],
+  [-1, -1],
 ];
 const DIR_LEN = [1, 1, 1, 1, Math.SQRT2, Math.SQRT2, Math.SQRT2, Math.SQRT2];
 
@@ -112,8 +118,7 @@ function closestDirIndex(dir: readonly [number, number]): number {
 
 /** Pénalité de rotation entre deux directions (0 pour tout droit, max pour demi-tour). */
 function turnPenalty(a: number, b: number, turnCost: number): number {
-  const dot =
-    (DIRS[a][0] * DIRS[b][0] + DIRS[a][1] * DIRS[b][1]) / (DIR_LEN[a] * DIR_LEN[b]);
+  const dot = (DIRS[a][0] * DIRS[b][0] + DIRS[a][1] * DIRS[b][1]) / (DIR_LEN[a] * DIR_LEN[b]);
   const angle = Math.acos(clamp(dot, -1, 1)); // 0..π
   return turnCost * (angle / (Math.PI / 4)); // 0..4 « quarts de tour »
 }
@@ -263,7 +268,12 @@ export function planWires(opts: PlanRouteOptions): PlanRouteResult {
       const c = queue[head];
       const ci = cellI(c);
       const cj = cellJ(c);
-      for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      for (const [di, dj] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ]) {
         const ni = ci + di;
         const nj = cj + dj;
         if (ni < 0 || nj < 0 || ni >= nx || nj >= nz) continue;

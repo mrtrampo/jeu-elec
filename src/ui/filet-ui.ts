@@ -100,7 +100,8 @@ function filetHighlight(el: Element | null, kind: 'idle' | 'choice' = 'idle'): v
     if (el) filetFocusKind = kind;
     return;
   }
-  if (filetFocusEl && filetFocusEl !== coachTargetElement()) filetFocusEl.classList.remove('coach-target');
+  if (filetFocusEl && filetFocusEl !== coachTargetElement())
+    filetFocusEl.classList.remove('coach-target');
   filetFocusEl = el;
   filetFocusKind = el ? kind : null;
   if (el) el.classList.add('coach-target');
@@ -184,7 +185,13 @@ function runGuidedVisit(): void {
   // La boîte s'ouvre vraiment : deux tours de vis, le couvercle sort du
   // champ, et seulement alors les fils se tracent sous les yeux.
   void getScene()?.removeCover();
-  getScene()?.revealWires(level.links.map(([a, b]) => [a, b] as [string, string]), 1500, undefined, 1600, level.components);
+  getScene()?.revealWires(
+    level.links.map(([a, b]) => [a, b] as [string, string]),
+    1500,
+    undefined,
+    1600,
+    level.components,
+  );
   setStatus('La boîte est ouverte : reproduis sur le plan les fils qui brillent, un par un.', '');
   void wireTargets().then((all) => {
     const first = all[level.id]?.solution.wires[0];
@@ -204,11 +211,23 @@ function filetOccurrence(): void {
   progress.help.errs[id] = count;
   failStreak++;
   saveProgress(progress);
-  if (wantsImpasseVisit({ fails: failStreak, emptyMs: 0, seen: progress.help.impasseSeen.includes(id) })) {
+  if (
+    wantsImpasseVisit({
+      fails: failStreak,
+      emptyMs: 0,
+      seen: progress.help.impasseSeen.includes(id),
+    })
+  ) {
     offerImpasse(); // l'impasse est une sortie plus franche que la fenêtre : prioritaire
     return;
   }
-  if (wantsStuckModal({ count, modalSeen: progress.help.modalSeen.includes(id), off: progress.help.off })) {
+  if (
+    wantsStuckModal({
+      count,
+      modalSeen: progress.help.modalSeen.includes(id),
+      off: progress.help.off,
+    })
+  ) {
     offerStuck();
   }
 }
@@ -231,7 +250,14 @@ function filetTick(): void {
     offerStuck();
     return;
   }
-  if (impassePending && wantsImpasseVisit({ fails: failStreak, emptyMs: 0, seen: progress.help.impasseSeen.includes(id) })) {
+  if (
+    impassePending &&
+    wantsImpasseVisit({
+      fails: failStreak,
+      emptyMs: 0,
+      seen: progress.help.impasseSeen.includes(id),
+    })
+  ) {
     offerImpasse();
     return;
   }

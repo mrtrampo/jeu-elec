@@ -80,7 +80,15 @@ function makeCyl(
   return m;
 }
 
-function makeBox(w: number, h: number, d: number, mat: THREE.Material, x = 0, y = 0, z = 0): THREE.Mesh {
+function makeBox(
+  w: number,
+  h: number,
+  d: number,
+  mat: THREE.Material,
+  x = 0,
+  y = 0,
+  z = 0,
+): THREE.Mesh {
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
   m.position.set(x, y, z);
   return m;
@@ -94,7 +102,11 @@ function makeTerminal(
 ): THREE.Group {
   const g = new THREE.Group();
   const porcelain = new THREE.MeshStandardMaterial({ color: COLORS.porcelain, roughness: 0.55 });
-  const brass = new THREE.MeshStandardMaterial({ color: COLORS.brass, metalness: 0.85, roughness: 0.3 });
+  const brass = new THREE.MeshStandardMaterial({
+    color: COLORS.brass,
+    metalness: 0.85,
+    roughness: 0.3,
+  });
   g.add(makeCyl(0.034, 0.04, 0.035, porcelain, 0, 0.018, 0));
   g.add(makeCyl(0.013, 0.013, 0.05, brass, 0, 0.055, 0));
   g.add(makeCyl(0.02, 0.02, 0.012, brass, 0, 0.082, 0));
@@ -151,12 +163,23 @@ export function makeLamp(def: ComponentDef, variant = 1): { group: THREE.Group; 
   const group = new THREE.Group();
   const socket = new THREE.Group();
   const porcelain = new THREE.MeshStandardMaterial({ color: COLORS.socket, roughness: 0.45 });
-  const brass = new THREE.MeshStandardMaterial({ color: COLORS.brass, metalness: 0.9, roughness: 0.25 });
-  const darkBrass = new THREE.MeshStandardMaterial({ color: 0x8a6a2a, metalness: 0.85, roughness: 0.45 });
+  const brass = new THREE.MeshStandardMaterial({
+    color: COLORS.brass,
+    metalness: 0.9,
+    roughness: 0.25,
+  });
+  const darkBrass = new THREE.MeshStandardMaterial({
+    color: 0x8a6a2a,
+    metalness: 0.85,
+    roughness: 0.45,
+  });
 
   // douille : embase + collier fileté
   socket.add(makeCyl(0.09, 0.1, 0.05, porcelain, 0, 0.025, 0));
-  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.062, 0.055, 20, 1, true), darkBrass);
+  const collar = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.055, 0.062, 0.055, 20, 1, true),
+    darkBrass,
+  );
   collar.position.y = 0.075;
   socket.add(collar);
   const ring = new THREE.Mesh(new THREE.TorusGeometry(0.058, 0.008, 10, 24), brass);
@@ -178,7 +201,9 @@ export function makeLamp(def: ComponentDef, variant = 1): { group: THREE.Group; 
   for (let i = 0; i <= 132; i++) {
     const t = i / 132;
     const a = t * 6 * Math.PI * 2;
-    threadPts.push(new THREE.Vector3(Math.cos(a) * 0.0425, 0.004 + t * 0.054, Math.sin(a) * 0.0425));
+    threadPts.push(
+      new THREE.Vector3(Math.cos(a) * 0.0425, 0.004 + t * 0.054, Math.sin(a) * 0.0425),
+    );
   }
   bulb.add(
     new THREE.Mesh(
@@ -187,7 +212,17 @@ export function makeLamp(def: ComponentDef, variant = 1): { group: THREE.Group; 
     ),
   );
   // Couronne isolante noir + plot de contact sous le capon, comme sur une vraie ampoule.
-  bulb.add(makeCyl(0.04, 0.04, 0.007, new THREE.MeshStandardMaterial({ color: 0x241f1a, roughness: 0.75 }), 0, -0.002, 0));
+  bulb.add(
+    makeCyl(
+      0.04,
+      0.04,
+      0.007,
+      new THREE.MeshStandardMaterial({ color: 0x241f1a, roughness: 0.75 }),
+      0,
+      -0.002,
+      0,
+    ),
+  );
   bulb.add(makeCyl(0.015, 0.015, 0.009, brass, 0, -0.01, 0));
   const tip = makeCyl(0.016, 0.02, 0.014, brass, 0, 0.062, 0);
   bulb.add(tip);
@@ -195,25 +230,55 @@ export function makeLamp(def: ComponentDef, variant = 1): { group: THREE.Group; 
   // Bulbe en verre (profil tourné) : un galbe par variante — col court,
   // épaules, puis globe (1 : lampe de poche, 2 : tube allongé,
   // 3 : gros globe, 4 : boule large).
-  const P = (pts: [number, number][]): THREE.Vector2[] => pts.map(([x, y]) => new THREE.Vector2(x, y));
+  const P = (pts: [number, number][]): THREE.Vector2[] =>
+    pts.map(([x, y]) => new THREE.Vector2(x, y));
   const globe = P([
-    [0.03, 0.052], [0.031, 0.066], [0.037, 0.078], [0.048, 0.09], [0.058, 0.104],
-    [0.066, 0.12], [0.071, 0.138], [0.073, 0.155], [0.0715, 0.172], [0.0665, 0.188],
-    [0.0575, 0.202], [0.045, 0.214], [0.029, 0.223], [0.013, 0.2285], [0, 0.23],
+    [0.03, 0.052],
+    [0.031, 0.066],
+    [0.037, 0.078],
+    [0.048, 0.09],
+    [0.058, 0.104],
+    [0.066, 0.12],
+    [0.071, 0.138],
+    [0.073, 0.155],
+    [0.0715, 0.172],
+    [0.0665, 0.188],
+    [0.0575, 0.202],
+    [0.045, 0.214],
+    [0.029, 0.223],
+    [0.013, 0.2285],
+    [0, 0.23],
   ]);
   const profile =
     v === 2
       ? P([
-          [0.03, 0.052], [0.0305, 0.07], [0.032, 0.092], [0.033, 0.12], [0.0325, 0.155],
-          [0.03, 0.19], [0.025, 0.218], [0.016, 0.24], [0.008, 0.25], [0, 0.253],
+          [0.03, 0.052],
+          [0.0305, 0.07],
+          [0.032, 0.092],
+          [0.033, 0.12],
+          [0.0325, 0.155],
+          [0.03, 0.19],
+          [0.025, 0.218],
+          [0.016, 0.24],
+          [0.008, 0.25],
+          [0, 0.253],
         ])
       : v === 3
         ? globe.map((p) => new THREE.Vector2(p.x * 1.07, p.y * 1.02))
         : v === 4
           ? P([
-              [0.03, 0.05], [0.033, 0.062], [0.042, 0.074], [0.056, 0.09], [0.068, 0.108],
-              [0.076, 0.13], [0.078, 0.152], [0.073, 0.176], [0.061, 0.197], [0.043, 0.213],
-              [0.024, 0.223], [0, 0.227],
+              [0.03, 0.05],
+              [0.033, 0.062],
+              [0.042, 0.074],
+              [0.056, 0.09],
+              [0.068, 0.108],
+              [0.076, 0.13],
+              [0.078, 0.152],
+              [0.073, 0.176],
+              [0.061, 0.197],
+              [0.043, 0.213],
+              [0.024, 0.223],
+              [0, 0.227],
             ])
           : globe;
   const glassMat = new THREE.MeshStandardMaterial({
@@ -230,12 +295,21 @@ export function makeLamp(def: ComponentDef, variant = 1): { group: THREE.Group; 
 
   // tige de verre + plateaux, centrés dans le globe (la 3ᵉ douille a une
   // grosse torsade : plateau plus large, fil plus épais)
-  const stemMat = new THREE.MeshStandardMaterial({ color: 0xe8f2ef, roughness: 0.2, transparent: true, opacity: 0.7 });
+  const stemMat = new THREE.MeshStandardMaterial({
+    color: 0xe8f2ef,
+    roughness: 0.2,
+    transparent: true,
+    opacity: 0.7,
+  });
   bulb.add(makeCyl(0.008, 0.011, 0.08, stemMat, 0, 0.09, 0));
   bulb.add(makeCyl(v === 3 ? 0.032 : 0.026, v === 3 ? 0.032 : 0.026, 0.006, stemMat, 0, 0.133, 0));
 
   // fils de support + filament (source de lumière) — une signature par variante
-  const wireMat = new THREE.MeshStandardMaterial({ color: 0x5a5a5a, metalness: 0.7, roughness: 0.4 });
+  const wireMat = new THREE.MeshStandardMaterial({
+    color: 0x5a5a5a,
+    metalness: 0.7,
+    roughness: 0.4,
+  });
   // Filament éteint = simple fil sombre. S'il émettait un peu de lumière
   // (même 0,05), le joueur verrait une « pastille orange » dans une ampoule
   // hors circuit et croirait à un signal — quand une autre lampe, allumée
@@ -270,12 +344,16 @@ export function makeLamp(def: ComponentDef, variant = 1): { group: THREE.Group; 
       const pts: THREE.Vector3[] = [];
       for (let i = 0; i <= nZig; i++) {
         const t = i / nZig;
-        pts.push(
-          new THREE.Vector3(-half + t * half * 2, 0.166 + (i % 2 === 0 ? 0.007 : 0.018), z),
-        );
+        pts.push(new THREE.Vector3(-half + t * half * 2, 0.166 + (i % 2 === 0 ? 0.007 : 0.018), z));
       }
       return new THREE.Mesh(
-        new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, v === 2 ? 0.0026 : 0.0032, 6, false),
+        new THREE.TubeGeometry(
+          new THREE.CatmullRomCurve3(pts),
+          40,
+          v === 2 ? 0.0026 : 0.0032,
+          6,
+          false,
+        ),
         filamentMat,
       );
     };
@@ -324,7 +402,16 @@ export function makeLamp(def: ComponentDef, variant = 1): { group: THREE.Group; 
 
   return {
     group,
-    parts: { kind: 'lamp', bulb, filamentMat, glowMat, light, progress: 1, target: 1, onAction: () => {} },
+    parts: {
+      kind: 'lamp',
+      bulb,
+      filamentMat,
+      glowMat,
+      light,
+      progress: 1,
+      target: 1,
+      onAction: () => {},
+    },
   };
 }
 
@@ -336,14 +423,25 @@ export function makeLamp(def: ComponentDef, variant = 1): { group: THREE.Group; 
  * planche sombre), 3 = commutateur rotatif bakélite. Le pivot (rotation Z,
  * 0 fermé) et l'empreinte au sol restent communs — interactions inchangées.
  */
-export function makeSwitch(def: ComponentDef, variant = 1): { group: THREE.Group; parts: SwitchParts } {
+export function makeSwitch(
+  def: ComponentDef,
+  variant = 1,
+): { group: THREE.Group; parts: SwitchParts } {
   const v = ((variant - 1) % 3) + 1;
   const group = new THREE.Group();
   const porcelain = new THREE.MeshStandardMaterial({ color: COLORS.porcelain, roughness: 0.5 });
-  const brass = new THREE.MeshStandardMaterial({ color: COLORS.brass, metalness: 0.9, roughness: 0.22 });
+  const brass = new THREE.MeshStandardMaterial({
+    color: COLORS.brass,
+    metalness: 0.9,
+    roughness: 0.22,
+  });
   const woodHandle = new THREE.MeshStandardMaterial({ color: COLORS.wood, roughness: 0.65 });
   const darkWood = new THREE.MeshStandardMaterial({ color: 0x38241d, roughness: 0.78 });
-  const steel = new THREE.MeshStandardMaterial({ color: 0x9aa4ac, metalness: 0.85, roughness: 0.35 });
+  const steel = new THREE.MeshStandardMaterial({
+    color: 0x9aa4ac,
+    metalness: 0.85,
+    roughness: 0.35,
+  });
   const bakelite = new THREE.MeshStandardMaterial({ color: 0x2e1c16, roughness: 0.4 });
   // Le courant de court-circuit traverse toute la partie métallique : elle
   // porte l'émission thermique (intensité pilotée par l'état de jeu).
@@ -461,8 +559,16 @@ export function makeSwitch(def: ComponentDef, variant = 1): { group: THREE.Group
 export function makeBattery(def: ComponentDef): { group: THREE.Group; parts: BatteryParts } {
   const group = new THREE.Group();
   const wood = new THREE.MeshStandardMaterial({ color: COLORS.wood, roughness: 0.72 });
-  const zinc = new THREE.MeshStandardMaterial({ color: COLORS.zinc, metalness: 0.85, roughness: 0.38 });
-  const copper = new THREE.MeshStandardMaterial({ color: COLORS.copper, metalness: 0.9, roughness: 0.32 });
+  const zinc = new THREE.MeshStandardMaterial({
+    color: COLORS.zinc,
+    metalness: 0.85,
+    roughness: 0.38,
+  });
+  const copper = new THREE.MeshStandardMaterial({
+    color: COLORS.copper,
+    metalness: 0.9,
+    roughness: 0.32,
+  });
   // En court-circuit, la résistance interne de la pile dissipe l'essentiel de
   // la puissance : les électrodes (et leurs liaisons) sont ce qui rougeoie.
   zinc.emissive.setHex(HEAT_EMISSIVE);
@@ -491,7 +597,10 @@ export function makeBattery(def: ComponentDef): { group: THREE.Group; parts: Bat
   for (let i = 0; i < cellX.length; i++) {
     const x = cellX[i]!;
     // bacque de verre + électrolyte
-    const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.058, 0.17, 22, 1, true), glassMat);
+    const jar = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.062, 0.058, 0.17, 22, 1, true),
+      glassMat,
+    );
     jar.position.set(x, 0.135, 0);
     group.add(jar);
     const bottom = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.058, 0.01, 22), glassMat);

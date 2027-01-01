@@ -6,8 +6,10 @@ import { collectibleCatalog, collectibleMeta, milestonesByLevel } from '../src/g
 /** Chaîne série pile → interrupteurs → lampes → pile. */
 function seriesLevel(id: string, lamps: number, switches: number): LevelDef {
   const components: LevelDef['components'] = [{ id: 'P', kind: 'battery', terms: ['pos', 'neg'] }];
-  for (let i = 1; i <= switches; i++) components.push({ id: `I${i}`, kind: 'switch', terms: ['a', 'b'] });
-  for (let i = 1; i <= lamps; i++) components.push({ id: `L${i}`, kind: 'lamp', terms: ['a', 'b'] });
+  for (let i = 1; i <= switches; i++)
+    components.push({ id: `I${i}`, kind: 'switch', terms: ['a', 'b'] });
+  for (let i = 1; i <= lamps; i++)
+    components.push({ id: `L${i}`, kind: 'lamp', terms: ['a', 'b'] });
   const links: [string, string][] = [];
   let prev = 'P.pos';
   for (const c of components.slice(1)) {
@@ -71,7 +73,9 @@ describe('milestonesByLevel (campagne canonique)', () => {
         const n = Number(key.slice(dash + 1));
         const kind = KIND[family]!;
         const count = level.components.filter((c) => c.kind === kind).length;
-        expect(count, `${key} distribué hors d'un niveau à ${n} ${kind}s`).toBeGreaterThanOrEqual(n);
+        expect(count, `${key} distribué hors d'un niveau à ${n} ${kind}s`).toBeGreaterThanOrEqual(
+          n,
+        );
       }
     }
   });

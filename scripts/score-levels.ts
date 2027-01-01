@@ -62,4 +62,6 @@ for (const r of rows) {
       ` ${String(r.score).padStart(7)}  ${flags(r.strategies)}   ${r.title}`,
   );
 }
-console.log('\nstratégies : S série · P parallèle · M mixte · C court-circuit · D détournement · B multi-branches');
+console.log(
+  '\nstratégies : S série · P parallèle · M mixte · C court-circuit · D détournement · B multi-branches',
+);

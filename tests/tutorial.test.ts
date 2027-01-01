@@ -18,7 +18,10 @@ describe('données du tutoriel', () => {
     for (const p of TUTORIAL_PAGES) {
       expect(p.notion.length, p.id).toBeGreaterThan(0);
       expect(p.paragraphs.length, p.id).toBeGreaterThanOrEqual(2);
-      expect(p.paragraphs.every((t) => t.length > 20), p.id).toBe(true);
+      expect(
+        p.paragraphs.every((t) => t.length > 20),
+        p.id,
+      ).toBe(true);
       expect(p.figure.svg.startsWith('<svg'), p.id).toBe(true);
       expect(p.figure.caption.length, p.id).toBeGreaterThan(10);
       if (p.alt) {
@@ -45,7 +48,11 @@ describe('données du tutoriel', () => {
   it('la tête didactique couvre les cinq premières notions dès les premiers niveaux', () => {
     const byPage = new Map(TUTORIAL_PAGES.map((p) => [p.id, p.levelId]));
     // Niveau 1 : circuit + schéma normé, pile, ampoule.
-    expect(['l1', 'l1', 'l1']).toEqual([byPage.get('circuit'), byPage.get('pile'), byPage.get('lampe')]);
+    expect(['l1', 'l1', 'l1']).toEqual([
+      byPage.get('circuit'),
+      byPage.get('pile'),
+      byPage.get('lampe'),
+    ]);
     // Puis série (n°2), dérivation (n°3), interrupteur (n°4).
     expect(byPage.get('serie')).toBe('l2');
     expect(byPage.get('derivation')).toBe('l3');
@@ -94,7 +101,9 @@ describe('données du tutoriel', () => {
         expect(v.parts.length, p.id).toBeGreaterThanOrEqual(1);
         expect(v.caption.length, p.id).toBeGreaterThan(10);
         const kinds = v.parts.map((x) => x.kind);
-        expect(kinds, p.id).toContain(p.id === 'lampe' ? 'lamp' : p.id === 'pile' ? 'battery' : 'battery');
+        expect(kinds, p.id).toContain(
+          p.id === 'lampe' ? 'lamp' : p.id === 'pile' ? 'battery' : 'battery',
+        );
         for (const link of v.links) {
           for (const end of [link.a, link.b]) {
             expect(end[0], `${p.id} lien → pièce ${end[0]}`).toBeGreaterThanOrEqual(0);
@@ -111,7 +120,10 @@ describe('données du tutoriel', () => {
           // chaleur d'une vue « danger » se manifeste toujours par des fils
           // « danger » (l'incandescence les suit dans le rendu).
           expect(kinds, p.id).toContain('battery');
-          expect(v.links.some((l) => l.danger), p.id).toBe(true);
+          expect(
+            v.links.some((l) => l.danger),
+            p.id,
+          ).toBe(true);
         }
         // L'inverse n'est PAS vrai : un fil « danger » sans chaleur désigne un
         // court-circuit partiel (une lampe détournée, pile saine) — la nuance
@@ -176,7 +188,9 @@ describe('données du tutoriel', () => {
     // → lampe A de l’autre — soit les deux fils branchés sur la pile d’une
     // part, les deux fils branchés sur la lampe B de l’autre.
     const endColor = (v: Tutorial3DView, part: number) => {
-      const cs = new Set(v.links.filter((l) => l.a[0] === part || l.b[0] === part).map((l) => l.color));
+      const cs = new Set(
+        v.links.filter((l) => l.a[0] === part || l.b[0] === part).map((l) => l.color),
+      );
       expect(cs.size, `pièce ${part} câblée en plusieurs couleurs`).toBe(1);
       return [...cs][0];
     };
