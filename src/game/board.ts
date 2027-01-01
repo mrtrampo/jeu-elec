@@ -1725,7 +1725,9 @@ export class Board {
         for (const p of this.compCells(c)) goldOccupied.add(ptKey(p));
       }
       for (const [a, b] of adapted.wires ?? []) {
-        if (wireMatches(a, b)) continue;
+        // Ne pas dessiner un fil doré si les deux bornes sont déjà reliées
+        // par un fil du joueur (même chemin exact ou connexion indirecte).
+        if (wireMatches(a, b) || this.wiresConnected(this.wires, a, b)) continue;
         const routed = this.routeGoldWire(a, b, goldOccupied);
         if (!routed) continue; // pas de chemin possible : on saute ce fil
         // Marque les cases du chemin routé comme occupées pour les fils
