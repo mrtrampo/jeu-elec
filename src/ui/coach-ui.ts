@@ -156,17 +156,17 @@ function armNudge(step: CoachStep | null): void {
  */
 const GOLD_GOAL: GoldTrace = {
   components: [
-    { id: 'or-B', kind: 'battery', x: 1, y: 2, rot: 0 },
-    { id: 'or-L', kind: 'lamp', x: 1, y: 4, rot: 0 },
+    { id: 'or-B', kind: 'battery', x: 4, y: 2, rot: 0 },
+    { id: 'or-L', kind: 'lamp', x: 4, y: 4, rot: 0 },
   ],
   wires: [
     [
-      { x: 0, y: 2 },
-      { x: 0, y: 4 },
+      { x: 3, y: 2 },
+      { x: 3, y: 4 },
     ],
     [
-      { x: 2, y: 2 },
-      { x: 2, y: 4 },
+      { x: 5, y: 2 },
+      { x: 5, y: 4 },
     ],
   ],
   rings: [],
