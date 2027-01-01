@@ -1969,7 +1969,16 @@ export function createScene3D(
     }
     revealWireMats.clear();
 
-    const WIRE_COLORS = [0x9c2f24, 0x27405e, 0x2c2c30, 0x6b4a1e];
+    const WIRE_COLORS = [
+      0xd94f4f, // rouge corail
+      0x4f7fd9, // bleu
+      0x4fd97a, // vert
+      0xd9a94f, // orange
+      0xa94fd9, // violet
+      0x4fd9c9, // turquoise
+      0xd94f9a, // rose
+      0x8fd94f, // citron vert
+    ];
     // 1) extrémités de chaque fil : pince sur le capot, départ dans l'axe.
     interface End {
       cap: THREE.Vector3;
@@ -2160,6 +2169,23 @@ export function createScene3D(
     ) {
       groups = [built.map((_, i) => i)];
     }
+    // Couleur par groupe de dérivation : chaque branche jumelle reçoit sa
+    // propre teinte pour mieux se représenter visuellement.
+    const GROUP_COLORS = [
+      0xd94f4f, // rouge corail
+      0x4f7fd9, // bleu
+      0x4fd97a, // vert
+      0xd9a94f, // orange
+      0xa94fd9, // violet
+      0x4fd9c9, // turquoise
+    ];
+    groups.forEach((group, gi) => {
+      const color = GROUP_COLORS[gi % GROUP_COLORS.length]!;
+      for (const i of group) {
+        const w = built[i];
+        if (w) (w.tube.material as THREE.MeshStandardMaterial).color.setHex(color);
+      }
+    });
     // Budget global partagé entre groupes, avec un plancher pour que chaque
     // trait reste lisible ; la durée totale peut donc dépasser `durationMs`
     // sur les gros circuits — c'est le tracé qui commande, pas l'horloge.
