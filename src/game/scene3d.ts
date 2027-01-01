@@ -1202,6 +1202,25 @@ export function createScene3D(
     }
   }
 
+  /**
+   * Zone de clic invisible et agrandie autour d'un élément interactif.
+   * Sur téléphone, les petites pièces (ampoule 2, interrupteur…) sont
+   * difficiles à atteindre au doigt : cette sphère transparente (opacité 0,
+   * mais visible pour le raycasting) capte les taps à proximité.
+   */
+  function addHitArea(group: THREE.Group, radius = 0.22): void {
+    const geo = new THREE.SphereGeometry(radius, 8, 8);
+    const mat = new THREE.MeshBasicMaterial({
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.visible = true; // indispensable pour le raycasting
+    group.add(mesh);
+    push(pickables, mesh, false);
+  }
+
   /** Les composants projettent une ombre sur le plateau (pas les verre/halo transparents). */
   function castShadows(obj: THREE.Object3D): void {
     obj.traverse((o) => {
@@ -1224,6 +1243,7 @@ export function createScene3D(
     group.position.set(...pos);
     parts.onAction = onAction;
     castShadows(group);
+    addHitArea(group); // zone de clic agrandie pour le tactile
     trayGroup.add(group);
     partsList.push({ kind: 'lamp', x: pos[0], z: pos[2], rotDeg: 0 });
     push(pickables, group, true);
@@ -1243,6 +1263,7 @@ export function createScene3D(
     group.position.set(...pos);
     parts.onAction = onAction;
     castShadows(group);
+    addHitArea(group); // zone de clic agrandie pour le tactile
     trayGroup.add(group);
     partsList.push({ kind: 'switch', x: pos[0], z: pos[2], rotDeg: 0 });
     push(pickables, group, true);
