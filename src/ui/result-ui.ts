@@ -172,6 +172,7 @@ function showResultModal(
   const got = progress.rewards[level.id] ?? {};
   resultRewards.replaceChildren();
   let rank = 0;
+  let lastAnimatedBadge: HTMLElement | null = null;
   for (const spec of rewardSpecs(level)) {
     const li = document.createElement('li');
     const isNew = gained.includes(spec.key);
@@ -222,6 +223,7 @@ function showResultModal(
       const delay = `${0.2 + rank * 0.55}s`;
       li.style.animationDelay = delay;
       li.style.setProperty('--rr-delay', delay);
+      lastAnimatedBadge = li; // le dernier badge animé commande le flush
       rank++;
     }
     // #16 : les cartes se découvrent au doigt — pointer (ou toucher) une
@@ -241,11 +243,22 @@ function showResultModal(
   ($('result-next') as HTMLButtonElement).hidden = !isUnlocked(levelIdx + 1);
   resultModal.classList.add('open');
   resultModal.setAttribute('aria-hidden', 'false');
-  // La modale est posée : l'écran plein écran des récompenses peut prendre le
-  // relais (accomplissements de la copie, pièces du niveau qui arrive). Le
-  // délai laisse au joueur le temps de lire les badges de fin de niveau
-  // avant que l'écran des récompenses ne s'affiche par-dessus.
-  schedulePrizeFlush(2500);
+  // L'écran plein écran des récompenses prend le relais **quand l'animation
+  // du dernier badge de la modale est terminée** — pas avec une temporisation
+  // fixe : c'est le trigger « animation terminée » qui commande.
+  if (lastAnimatedBadge) {
+    lastAnimatedBadge.addEventListener(
+      'animationend',
+      (e) => {
+        if (e.target !== lastAnimatedBadge) return; // ignore les animations des enfants
+        schedulePrizeFlush(300);
+      },
+      { once: true },
+    );
+  } else {
+    // Aucun badge animé : flush immédiat (léger délai pour la frame).
+    schedulePrizeFlush(300);
+  }
   // #16 : quand c'est cette réussite qui clôt le script d'ouverture, le
   // didacticiel continue ici — six gestes pour apprivoiser la fenêtre.
   if (consumeOpeningJustDone()) startResultCoachSequence();
