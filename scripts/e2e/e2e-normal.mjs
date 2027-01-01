@@ -66,7 +66,7 @@ log.push(`t+${Date.now() - T0} ms · 1ʳᵉ erreur : carte conseil ${cardShown ?
 // niveau 2 : les bonnes pièces, un fil de la solution en moins (« boucle à
 // fermer »), puis retour, puis encore la même impasse.
 const sol = await page.evaluate(async () => {
-  const f = await fetch('/tests/fixtures/wire-targets.json').then((r) => r.json());
+  const f = await fetch('/src/data/wire-targets.json').then((r) => r.json());
   return f['l2'].solution;
 });
 const boards = [

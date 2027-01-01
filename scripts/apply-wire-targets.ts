@@ -1,4 +1,4 @@
-// Injecte les wireTarget calculés (tests/fixtures/wire-targets.json, produit
+// Injecte les wireTarget calculés (src/data/wire-targets.json, produit
 // par scripts/compute-wire-targets.ts) dans les JSON de niveaux.
 // Exécution : npx vite-node scripts/apply-wire-targets.ts
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -10,7 +10,7 @@ interface Fixture {
 }
 
 const fixtures = JSON.parse(
-  readFileSync(resolve(import.meta.dirname, '../tests/fixtures/wire-targets.json'), 'utf8'),
+  readFileSync(resolve(import.meta.dirname, '../src/data/wire-targets.json'), 'utf8'),
 ) as Record<string, Fixture>;
 
 for (const level of LEVELS) {

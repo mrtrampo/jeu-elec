@@ -56,7 +56,7 @@ say('C — indices affichés : ' + JSON.stringify(await page.evaluate(() =>
 // B) joueur compétent : pose directe sans écouter le coach.
 const before = await page.evaluate(() => window.__log.filter((e) => e.tag === 'coach').length);
 await page.evaluate(() => { window.__log.push({ tag: 'marque', text: '— début résolution directe —' }); });
-const fx = JSON.parse(readFileSync('/projects/jeu-elec/tests/fixtures/wire-targets.json', 'utf8'));
+const fx = JSON.parse(readFileSync('/projects/jeu-elec/src/data/wire-targets.json', 'utf8'));
 // Gestes réels : outil Pile déjà pris au chargement → clic grille ; puis Lampe ;
 // puis Fil + deux bornes. On passe par l'API du plan pour les coordonnées.
 const cell = (x, y) => page.evaluate(([gx, gy]) => {

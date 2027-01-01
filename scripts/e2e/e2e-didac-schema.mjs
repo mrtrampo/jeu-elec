@@ -275,7 +275,7 @@ ok(await hintHidden(), 'toujours aucune porte d’indice ouverte d’office');
 
 // --- la réussite du niveau clôt le script -------------------------------------
 const sol = await page.evaluate(
-  async () => (await fetch('/tests/fixtures/wire-targets.json').then((r) => r.json()))['l1'].solution,
+  async () => (await fetch('/src/data/wire-targets.json').then((r) => r.json()))['l1'].solution,
 );
 await page.evaluate((b) => window.__setBoard(b), sol);
 await page.waitForFunction(() => document.getElementById('result-modal').classList.contains('open'), null, { timeout: 10000 });

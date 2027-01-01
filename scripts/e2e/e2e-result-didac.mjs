@@ -64,7 +64,7 @@ async function partie() {
   await p.evaluate(() => document.getElementById('coach-card-dismiss')?.click());
   // Le joueur reproduit le but : la validation clôt le script et ouvre la fenêtre.
   const sol = await p.evaluate(
-    async () => (await fetch('/tests/fixtures/wire-targets.json').then((r) => r.json()))['l1'].solution,
+    async () => (await fetch('/src/data/wire-targets.json').then((r) => r.json()))['l1'].solution,
   );
   await p.evaluate((b) => window.__setBoard(b), sol);
   await p

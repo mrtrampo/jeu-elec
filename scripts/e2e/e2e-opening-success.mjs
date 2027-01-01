@@ -30,7 +30,7 @@ for (let i = 0; i < 5; i++) {
 }
 ok((await page.evaluate(() => window.__opening())) === 'tuto-pages', 'script avancé jusqu’à la lecture des pages (fenêtre ouverte, étapes actives)');
 // Il ne ferme PAS la fenêtre : il trace et valide le bon schéma par-dessus.
-const sol = await page.evaluate(async () => (await fetch('/tests/fixtures/wire-targets.json').then((r) => r.json()))['l1'].solution);
+const sol = await page.evaluate(async () => (await fetch('/src/data/wire-targets.json').then((r) => r.json()))['l1'].solution);
 await page.evaluate((b) => window.__setBoard(b), sol);
 await page.waitForFunction(() => document.getElementById('result-modal').classList.contains('open'), null, { timeout: 10000 });
 ok((await page.evaluate(() => window.__opening())) === 'done', 'réussite pendant le script → done');

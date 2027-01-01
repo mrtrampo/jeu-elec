@@ -50,7 +50,7 @@ export type TwinSolution = {
 let wireTargetsP: Promise<Record<string, { solution: TwinSolution }>> | null = null;
 export function wireTargets(): Promise<Record<string, { solution: TwinSolution }>> {
   if (!wireTargetsP) {
-    wireTargetsP = import('../../tests/fixtures/wire-targets.json').then(
+    wireTargetsP = import('../data/wire-targets.json').then(
       (m) => (m as { default: Record<string, { solution: TwinSolution }> }).default,
     );
   }

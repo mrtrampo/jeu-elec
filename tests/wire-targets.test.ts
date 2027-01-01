@@ -6,7 +6,7 @@
 // propre, dont la longueur tient dans l'objectif. Si un niveau ou un câblage
 // change, ce test casse : relancer `npx vite-node scripts/compute-wire-targets.ts`.
 import { describe, expect, it } from 'vitest';
-import fixturesJson from './fixtures/wire-targets.json';
+import fixturesJson from '../src/data/wire-targets.json';
 import { LEVELS } from '../src/levels';
 import { validateSchematic } from '../src/game/validate';
 import { meetsNorms, wireLength } from '../src/game/rewards';

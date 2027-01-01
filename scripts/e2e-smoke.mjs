@@ -109,7 +109,7 @@ await page.evaluate(() => window.__goto(2));
 // la réinitialisation (progression vierge), on la referme avant de gagner.
 await page.keyboard.press('Escape');
 const fx = JSON.parse(
-  readFileSync(new URL('../tests/fixtures/wire-targets.json', import.meta.url), 'utf8'),
+  readFileSync(new URL('../src/data/wire-targets.json', import.meta.url), 'utf8'),
 );
 await page.evaluate((sol) => {
   window.__board.load(sol);

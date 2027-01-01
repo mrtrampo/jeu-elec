@@ -9,7 +9,7 @@
 //     et src/levels/index.ts ;
 //  4. écrit src/levels/migration.ts (ancien id → nouveau id) pour que la
 //     progression en localStorage suive le renumérotage ;
-//  5. remappe les clés de tests/fixtures/wire-targets.json ;
+//  5. remappe les clés de src/data/wire-targets.json ;
 //  6. met à jour les références d'ids en dur (tutoriel, tests).
 //
 // Lancement : npx vite-node scripts/integrate-levels.ts
@@ -285,7 +285,7 @@ export function applyLatestShift(id: string): string {
 );
 
 // --- 6. fixture wire-targets ----------------------------------------------------------
-const fixturePath = new URL('../tests/fixtures/wire-targets.json', import.meta.url).pathname;
+const fixturePath = new URL('../src/data/wire-targets.json', import.meta.url).pathname;
 const fixture = JSON.parse(readFileSync(fixturePath, 'utf8')) as Record<string, unknown>;
 const remapped: Record<string, unknown> = {};
 for (const [oldId, v] of Object.entries(fixture)) {

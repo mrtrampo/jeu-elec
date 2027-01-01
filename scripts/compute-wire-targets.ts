@@ -1,5 +1,5 @@
 // Calcule hors dépôt les objectifs « Économie de fils » (wireTarget) de chaque
-// niveau, puis écrit la fixture tests/fixtures/wire-targets.json.
+// niveau, puis écrit la fixture src/data/wire-targets.json.
 //
 // Remplace l'ancienne recherche Monte-Carlo (25 000 tirages aléatoires, ~15
 // min, objectifs trop généreux) par la recherche déterministe avec élagage de
@@ -27,7 +27,7 @@ interface FixtureEntry {
 }
 
 const only = process.argv.slice(2);
-const fixturePath = resolve(import.meta.dirname, '../tests/fixtures/wire-targets.json');
+const fixturePath = resolve(import.meta.dirname, '../src/data/wire-targets.json');
 const write = only.length === 0;
 
 // En mode sélectif, on complète la fixture existante sans écraser le reste.

@@ -8,7 +8,7 @@ import { complexityBreakdown } from '../src/game/progression';
 import type { LevelDef } from '../src/game/types';
 
 const fx = JSON.parse(
-  readFileSync(resolve(import.meta.dirname, '../tests/fixtures/wire-targets.json'), 'utf8'),
+  readFileSync(resolve(import.meta.dirname, '../src/data/wire-targets.json'), 'utf8'),
 ) as Record<string, { wireTarget: number }>;
 
 const total = (l: LevelDef): number =>

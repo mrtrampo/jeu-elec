@@ -102,7 +102,7 @@ const closePrizes = async () => {
 const fix = async (id, nWires) => {
   const loaded = await page.evaluate(
     async ([wid, nw]) => {
-      const all = await import('/tests/fixtures/wire-targets.json')
+      const all = await import('/src/data/wire-targets.json')
       const sol = all.default[wid]?.solution
       if (!sol) return false
       window.__setBoard(

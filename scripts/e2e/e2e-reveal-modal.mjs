@@ -66,7 +66,7 @@ async function choreography(levelId, idx) {
   // Le joueur reproduit la solution : la validation lance la chorégraphie.
   const sol = await page.evaluate(
     async (id) =>
-      (await fetch('/tests/fixtures/wire-targets.json').then((r) => r.json()))[id].solution,
+      (await fetch('/src/data/wire-targets.json').then((r) => r.json()))[id].solution,
     levelId,
   )
   const t0 = await page.evaluate(

@@ -1,5 +1,5 @@
 // Calcule les objectifs « Économie de fils » manquants (niveaux sans entrée
-// dans tests/fixtures/wire-targets.json) et complète la fixture SANS toucher
+// dans src/data/wire-targets.json) et complète la fixture SANS toucher
 // aux entrées existantes. Contrairement à compute-wire-targets.ts (mode
 // intégral), le travail est jalonné : une exécution de plusieurs heures peut
 // être interrompue et reprise là où elle s'arrête.
@@ -24,7 +24,7 @@ interface FixtureEntry {
   solution: Schematic;
 }
 
-const fixturePath = resolve(import.meta.dirname, '../tests/fixtures/wire-targets.json');
+const fixturePath = resolve(import.meta.dirname, '../src/data/wire-targets.json');
 const shardPath = (i: number): string =>
   resolve(import.meta.dirname, `../tests/fixtures/wire-shard-${i}.json`);
 const failPath = (i: number): string =>

@@ -189,7 +189,7 @@ await page.screenshot({ path: '/tmp/opencode/l1-c2-erreur.png' });
 
 // Phase 3 : la solution.
 await page.evaluate((sol) => { window.__board.load(sol); window.__check(); },
-  JSON.parse(readFileSync('/projects/jeu-elec/tests/fixtures/wire-targets.json', 'utf8')).l1.solution);
+  JSON.parse(readFileSync('/projects/jeu-elec/src/data/wire-targets.json', 'utf8')).l1.solution);
 await page.waitForSelector('#result-modal.open', { timeout: 15000 });
 await page.waitForTimeout(1500);
 await show('validation (modale ouverte)');

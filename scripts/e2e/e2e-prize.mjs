@@ -9,7 +9,7 @@ const { chromium } = await import(process.env.PLAYWRIGHT_CORE_URL ?? 'playwright
 import { readFileSync } from 'node:fs';
 
 const APP = process.env.APP_URL ?? 'http://localhost:5199/';
-const fx = JSON.parse(readFileSync('/projects/jeu-elec/tests/fixtures/wire-targets.json', 'utf8'));
+const fx = JSON.parse(readFileSync('/projects/jeu-elec/src/data/wire-targets.json', 'utf8'));
 let failed = 0;
 const ok = (cond, msg) => {
   console.log((cond ? 'OK   ' : 'ÉCHEC ') + msg);
