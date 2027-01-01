@@ -242,8 +242,10 @@ function showResultModal(
   resultModal.classList.add('open');
   resultModal.setAttribute('aria-hidden', 'false');
   // La modale est posée : l'écran plein écran des récompenses peut prendre le
-  // relais (accomplissements de la copie, pièces du niveau qui arrive).
-  schedulePrizeFlush(800);
+  // relais (accomplissements de la copie, pièces du niveau qui arrive). Le
+  // délai laisse au joueur le temps de lire les badges de fin de niveau
+  // avant que l'écran des récompenses ne s'affiche par-dessus.
+  schedulePrizeFlush(2500);
   // #16 : quand c'est cette réussite qui clôt le script d'ouverture, le
   // didacticiel continue ici — six gestes pour apprivoiser la fenêtre.
   if (consumeOpeningJustDone()) startResultCoachSequence();
