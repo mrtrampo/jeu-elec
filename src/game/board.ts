@@ -860,6 +860,56 @@ export class Board {
     return out;
   }
 
+  /**
+   * Route un fil de la trace dorée entre deux points, en évitant les
+   * obstacles (composants du joueur, fils posés, composants dorés, fils
+   * dorés déjà routés). Renvoie le chemin simplifié ou `null` si impossible.
+   */
+  private routeGoldWire(start: Point, end: Point, occupied: Set<string>): Point[] | null {
+    if (samePoint(start, end)) return [start, end];
+    const allowed = (p: Point): boolean =>
+      p.x >= -RING &&
+      p.y >= -RING &&
+      p.x <= COLS - 1 + RING &&
+      p.y <= ROWS - 1 + RING &&
+      (!occupied.has(ptKey(p)) || samePoint(p, start) || samePoint(p, end));
+    // BFS : plus court chemin en nombre de cases.
+    const dirs = [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ];
+    const queue: Point[] = [start];
+    const prev = new Map<string, Point | null>();
+    prev.set(ptKey(start), null);
+    let found = false;
+    while (queue.length > 0) {
+      const cur = queue.shift()!;
+      if (samePoint(cur, end)) {
+        found = true;
+        break;
+      }
+      for (const [dx, dy] of dirs) {
+        const np = { x: cur.x + dx!, y: cur.y + dy! };
+        const key = ptKey(np);
+        if (prev.has(key)) continue;
+        if (!allowed(np)) continue;
+        prev.set(key, cur);
+        queue.push(np);
+      }
+    }
+    if (!found) return null;
+    // Reconstruction du chemin.
+    const path: Point[] = [];
+    let cur: Point | null = end;
+    while (cur) {
+      path.unshift(cur);
+      cur = prev.get(ptKey(cur)) ?? null;
+    }
+    return this.simplify(path);
+  }
+
   // --- édition -------------------------------------------------------------
 
   private terminalsAt(p: Point): { comp: PlacedComponent; which: 'a' | 'b' }[] {
@@ -1667,20 +1717,39 @@ export class Board {
       for (const c of adapted.components ?? []) {
         if (!compMatches(c)) this.drawComponent(this.gGold, c, false, 'gold-trace');
       }
+      // Routage des fils dorés : évite les composants du joueur, les fils
+      // déjà posés, les composants dorés et les fils dorés déjà routés.
+      const goldOccupied = this.occupiedCells();
+      // Ajoute les cases occupées par les composants dorés.
+      for (const c of adapted.components ?? []) {
+        for (const p of this.compCells(c)) goldOccupied.add(ptKey(p));
+      }
       for (const [a, b] of adapted.wires ?? []) {
         if (wireMatches(a, b)) continue;
-        const [x1, y1] = this.px(a);
-        const [x2, y2] = this.px(b);
-        // Les fils dorés respectent la grille : chemin orthogonal en « L »
-        // (horizontal puis vertical) au lieu d'une diagonale droite.
-        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-        if (a.x === b.x || a.y === b.y) {
-          // Déjà aligné sur la grille : ligne droite.
-          path.setAttribute('d', `M ${x1} ${y1} L ${x2} ${y2}`);
-        } else {
-          // Chemin en L : horizontal puis vertical (coin à (x2, y1)).
-          path.setAttribute('d', `M ${x1} ${y1} L ${x2} ${y1} L ${x2} ${y2}`);
+        const routed = this.routeGoldWire(a, b, goldOccupied);
+        if (!routed) continue; // pas de chemin possible : on saute ce fil
+        // Marque les cases du chemin routé comme occupées pour les fils
+        // suivants (les fils dorés ne se chevauchent pas entre eux).
+        for (let i = 0; i < routed.length - 1; i++) {
+          const seg = routed[i]!;
+          const segEnd = routed[i + 1]!;
+          const dx = Math.sign(segEnd.x - seg.x);
+          const dy = Math.sign(segEnd.y - seg.y);
+          let p = { x: seg.x + dx, y: seg.y + dy };
+          while (!(p.x === segEnd.x && p.y === segEnd.y)) {
+            goldOccupied.add(ptKey(p));
+            p = { x: p.x + dx, y: p.y + dy };
+          }
         }
+        // Dessine le chemin routé comme un polyline orthogonal.
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        const d = routed
+          .map((p, i) => {
+            const [px, py] = this.px(p);
+            return i === 0 ? `M ${px} ${py}` : `L ${px} ${py}`;
+          })
+          .join(' ');
+        path.setAttribute('d', d);
         path.setAttribute('class', 'suggested-wire gold-trace-wire');
         path.setAttribute('fill', 'none');
         this.gGold.appendChild(path);
