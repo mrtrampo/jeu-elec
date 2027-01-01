@@ -57,6 +57,12 @@ export default defineConfig({
         // Les niveaux sont importés statiquement dans le bundle ; pas de
         // runtime caching nécessaire.
         navigateFallback: 'index.html',
+        // Force la mise à jour immédiate du service worker : sans ces
+        // options, une nouvelle version attend que tous les onglets soient
+        // fermés avant d'être activée, ce qui peut servir une ancienne
+        // version indéfiniment sur mobile.
+        skipWaiting: true,
+        clientsClaim: true,
       },
       devOptions: {
         // Activer le service worker en dev pour tester le hors-ligne.

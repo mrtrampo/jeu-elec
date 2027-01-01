@@ -263,14 +263,6 @@ if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV) {
   hooks['__plancher'] = () => scene?.plancherInfo() ?? null;
   hooks['__cover'] = () => scene?.coverState() ?? null;
   hooks['__support'] = () => scene?.supportInfo() ?? null;
-  // Debug trace dorée : état du script d'ouverture et du trace doré.
-  hooks['__goldDebug'] = () => ({
-    opening: progress.opening,
-    level: currentLevel().id,
-    idx,
-    solved,
-    goldTrace: board.getGoldTrace(),
-  });
   // Script d'ouverture : étape courante et horloge à événements (E2E).
   hooks['__opening'] = (): OpeningStep => progress.opening;
   hooks['__openingFeed'] = (ev: OpeningEvent): OpeningStep => {
