@@ -196,6 +196,46 @@ export class Board {
     this.render();
   }
 
+  /**
+   * Recalcule la trace dorée à partir des composants déjà posés par le joueur.
+   * Chaque composant cible est remplacé par le composant du joueur de même
+   * kind (s'il existe), et les extrémités de fils sont translatées en
+   * conséquence. Cela permet à la trace de s'adapter à n'importe quel
+   * placement sur la grille — il n'y a pas de « bonne » position imposée.
+   */
+  private adaptGoldTrace(gold: GoldTrace): GoldTrace {
+    const playerComps = this.components;
+    // Table : kind → offset (position joueur − position cible)
+    const offsets = new Map<string, { dx: number; dy: number }>();
+    for (const gc of gold.components ?? []) {
+      const pc = playerComps.find((p) => p.kind === gc.kind);
+      if (pc) offsets.set(gc.id, { dx: pc.x - gc.x, dy: pc.y - gc.y });
+    }
+    // Transforme un point : si proche d'un composant cible, applique son offset.
+    const adaptPoint = (p: Point): Point => {
+      for (const gc of gold.components ?? []) {
+        const off = offsets.get(gc.id);
+        if (!off) continue;
+        // Le point est une borne du composant si adjacent (distance ≤ 1).
+        if (Math.abs(p.x - gc.x) <= 1 && Math.abs(p.y - gc.y) <= 1) {
+          return { x: p.x + off.dx, y: p.y + off.dy };
+        }
+      }
+      return p;
+    };
+    // Composants : replaced par les positions du joueur quand disponibles.
+    const components = (gold.components ?? []).map((gc) => {
+      const off = offsets.get(gc.id);
+      if (!off) return gc;
+      return { ...gc, x: gc.x + off.dx, y: gc.y + off.dy };
+    });
+    // Fils : extrémités translatées.
+    const wires = (gold.wires ?? []).map(
+      ([a, b]) => [adaptPoint(a), adaptPoint(b)] as [Point, Point],
+    );
+    return { components, wires, rings: gold.rings ?? [] };
+  }
+
   /** Bouton de la réserve ou de la rangée d'édition pour un outil (surbrillance
    *  du didacticiel : on éclaire le bouton précis que la consigne désigne). */
   toolButton(tool: Tool): HTMLButtonElement | null {
@@ -1595,11 +1635,14 @@ export class Board {
       this.gOverlay.appendChild(line);
     }
     // Invitation dorée du didacticiel (#10, #13) : dessinée **derrière** le
-    // schéma du joueur (couche `gGold`, sous `gWires`/`gComps`). Seuls les
-    // éléments **pas encore posés** sont affichés : la trace s'adapte au
-    // placement réel (position + orientation) et guide la suite du circuit.
+    // schéma du joueur (couche `gGold`, sous `gWires`/`gComps`). La trace est
+    // **recalculée** à partir des composants posés : chaque composant cible
+    // est remplacé par celui du joueur de même kind, et les fils sont
+    // translatés en conséquence. Il n'y a pas de « bonne » position imposée —
+    // la trace suit le placement réel de l'utilisateur.
     const gold = this.goldTrace;
     if (gold) {
+      const adapted = this.adaptGoldTrace(gold);
       const playerComps = this.components;
       const playerWires = this.wires;
       const compMatches = (gc: PlacedComponent): boolean =>
@@ -1611,10 +1654,10 @@ export class Board {
           (w) =>
             (samePoint(w.a, a) && samePoint(w.b, b)) || (samePoint(w.a, b) && samePoint(w.b, a)),
         );
-      for (const c of gold.components ?? []) {
+      for (const c of adapted.components ?? []) {
         if (!compMatches(c)) this.drawComponent(this.gGold, c, false, 'gold-trace');
       }
-      for (const [a, b] of gold.wires ?? []) {
+      for (const [a, b] of adapted.wires ?? []) {
         if (wireMatches(a, b)) continue;
         const [x1, y1] = this.px(a);
         const [x2, y2] = this.px(b);
@@ -1626,7 +1669,7 @@ export class Board {
         line.setAttribute('class', 'suggested-wire gold-trace-wire');
         this.gGold.appendChild(line);
       }
-      for (const p of gold.rings ?? []) this.drawMarker(this.gGold, p, 'gold-ring');
+      for (const p of adapted.rings ?? []) this.drawMarker(this.gGold, p, 'gold-ring');
     }
 
     // surbrillance gomme
