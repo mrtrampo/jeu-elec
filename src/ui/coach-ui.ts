@@ -581,14 +581,15 @@ function syncGoldHint(): void {
     return;
   }
   // Hors drill : l'invitation dorée (le but posé du script — de la fiche
-  // « Compris » à l'invitation finale —, ou badge du drill acquis en jeu
-  // libre), posée tant que le plan est vierge et le niveau non réussi.
+  // « Compris » à l'invitation finale —) reste visible tant que le niveau
+  // n'est pas réussi, même après la pose du premier élément. Le badge du drill
+  // acquis en jeu libre (`earned`) ne s'affiche que sur plan vierge.
   const invited = openingShowsGoal(progress.opening) && currentLevel().id === 'l1';
   const earned =
     !openingActive(progress.opening) &&
     currentLevel().id === 'l1' &&
     progress.achievements.includes('didac-schema');
-  if (currentLevel().id === 'l1' && !isSolved() && (invited || earned) && planIsEmpty()) {
+  if (currentLevel().id === 'l1' && !isSolved() && (invited || (earned && planIsEmpty()))) {
     board.showGoldTrace(GOLD_GOAL);
   } else {
     board.showGoldTrace(null);

@@ -18,7 +18,6 @@ import {
   OPENING_FIRST,
   openingActive,
   openingEntryVitrine,
-  openingShowsGoal,
   type OpeningEvent,
   type OpeningStep,
 } from './game/opening';
@@ -27,7 +26,6 @@ import type { Tally, TutorialSession } from './state/persistence';
 import {
   clearCoachObjective,
   coachFeed,
-  coachSequenceKind,
   didacSchemaFinished,
   didacSceneFinished,
   initCoachUi,
@@ -199,8 +197,9 @@ const board = new Board(
       progress.schemas[currentLevel().id] = schematic;
       saveProgress(progress);
       runCheck(schematic);
-      // L'invitation dorée « indice gratuit » s'efface au premier trait et
-      // revient quand le plan redevient vierge (badge du drill du schéma).
+      // Synchronise le trace doré : l'invitation dorée du script reste visible
+      // tant que le niveau n'est pas réussi ; le badge du drill ne s'affiche
+      // que sur plan vierge.
       syncGoldHint();
     },
     onMessage: (msg) => setStatus(msg, 'warn'),
@@ -218,18 +217,9 @@ const board = new Board(
       if (names[tool]) setStatus(names[tool]!, '');
     },
     onAction: (action, detail) => {
-      // Le premier coup de crayon efface le but posé en doré — la reproduction
-      // est à faire, plus à regarder. (Sélectionner n'est pas encore dessiner ;
-      // pendant le drill du schéma, c'est le fantôme de l'étape qui guide le
-      // geste : un tracé isolé ne doit pas l'effacer.)
-      if (
-        openingShowsGoal(progress.opening) &&
-        coachSequenceKind() !== 'schema' &&
-        currentLevel().id === 'l1' &&
-        action !== 'select'
-      ) {
-        board.showGoldTrace(null);
-      }
+      // Le trace doré (but à reproduire) reste visible jusqu'à la réussite du
+      // niveau : il ne s'efface pas au premier geste, contrairement à l'ancien
+      // comportement qui le masquait dès la pose du premier élément.
       coachFeed({ kind: action, ...detail });
     },
     // Bouton « Tourner », flèches ← → et r : un tour = un pas du défi Twister.

@@ -3,9 +3,10 @@
 // #10 (didac-schema), la suite joue les treize gestes réels — bouton de
 // repli, poignée, poses, sélection, déplacement, rotation, fil, gomme, Tout
 // effacer — puis la fenêtre d'acquisition (« La scène 3D », « Tracer le
-// schéma ») et l'invitation dorée (golden) : la trace dorée montre le but,
-// s'efface au premier coup de crayon, aucune carte du filet ne passe, et
-// c'est la réussite du niveau qui clôt le script (done + modale de résultat).
+// schéma ») et l'invitation dorée (golden) : la trace dorée montre le but et
+// reste visible tant que le niveau n'est pas réussi, aucune carte du filet ne
+// passe, et c'est la réussite du niveau qui clôt le script (done + modale de
+// résultat).
 // Présuppose le serveur de dev : npx vite --port 5199.
 const { chromium } = await import(
   process.env.PLAYWRIGHT_CORE_URL ??
@@ -264,10 +265,11 @@ ok(await hintHidden(), 'indices toujours remisés à l’étape dorée');
 // Prendre un outil n'est pas encore dessiner : la trace reste.
 await clickTool('tools-palette', 'Lampe');
 ok((await goldCount()) > 0, 'prendre un outil ne fait pas tomber la trace dorée');
-// Le premier coup de crayon l'emporte : la reproduction est à faire.
+// La pose du premier élément ne fait pas disparaître la trace dorée :
+// l'invitation dorée reste visible tant que le niveau n'est pas réussi.
 await clickCell(1, 4);
 await page.waitForTimeout(250);
-ok((await goldCount()) === 0, 'premier trait du joueur : la trace dorée s’efface');
+ok((await goldCount()) > 0, 'pose du premier élément : la trace dorée reste visible');
 // Filet muet : le script tient encore la main.
 await page.keyboard.press('Escape');
 await page.waitForTimeout(300);
