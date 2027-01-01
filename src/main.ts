@@ -15,10 +15,7 @@ import { TUTORIAL_PAGES } from './tutorial/pages';
 import {
   evaluateRewards,
   mergeRewards,
-  rewardCount,
   wireLength,
-  type RewardKey,
-  type RewardSpec,
 } from './game/rewards';
 import { collectibleCatalog, collectibleMeta, milestonesByLevel } from './game/collection';
 import { ACHIEVEMENTS, evaluateAchievements, normalizeEarned } from './game/achievements';
@@ -31,7 +28,6 @@ import {
   type OpeningEvent,
   type OpeningStep,
 } from './game/opening';
-import type { LevelDef } from './game/types';
 import { EMPTY_TALLY, loadProgress, saveProgress } from './state/persistence';
 import type { Tally, TutorialSession } from './state/persistence';
 import {
@@ -138,6 +134,7 @@ import {
   stagedDiscoveryKeys,
 } from './ui/discovery-ui';
 import type { PendingDiscovery } from './ui/discovery-ui';
+import { initRewardsUi, renderRewardSlots, updateRewardCounter } from './ui/rewards-ui';
 
 /**
  * Album de collection : jalons « premières fois » calculés sur la campagne
@@ -160,8 +157,6 @@ const nextBtn = $('next-level-btn') as HTMLButtonElement;
 const restartBtn = $('restart-level-btn') as HTMLButtonElement;
 const checkChip = $('check-state');
 const checkLabel = $('check-state-label');
-const rewardCounterN = $('reward-counter-n');
-const rewardSlots = $('reward-slots');
 
 // --- progression de la campagne (déblocage séquentiel) -----------------------
 
@@ -440,64 +435,6 @@ function buildScene(): void {
   refresh();
   updateViewFocus(); // la nouvelle scène doit connaître la zone libre de l'écran
   stagePendingDiscovery();
-}
-
-/** Récompenses du niveau : quatre emplacements toujours visibles dans le
- *  panneau (critères annoncés à l'avance, état vide neutre — jamais rouge). */
-const REWARD_NAMES: Record<RewardKey, string> = {
-  success: 'Ampoule « Réussi »',
-  'no-help': 'Ampoule « Sans aide »',
-  wire: 'Badge « Économie de fils »',
-  norms: 'Badge « Aux normes »',
-};
-
-function rewardSpecs(level: LevelDef): RewardSpec[] {
-  const specs: RewardSpec[] = [
-    { key: 'success', icon: 'bulb', label: 'Réussi', criterion: 'Ampoule : trouve le bon schéma.' },
-    { key: 'no-help', icon: 'bulb', label: 'Sans aide', criterion: 'Ampoule : réussis sans ouvrir d’indice.' },
-  ];
-  if (level.wireTarget !== undefined) {
-    const t = level.wireTarget;
-    // Objectif « 0 fil » atteignable (bornes qui se touchent) : le critère
-    // s'écrit en positif, sinon le badge annoncerait « au plus 0 » bizarrement.
-    const zero = t <= 0;
-    specs.push({
-      key: 'wire',
-      icon: 'medal',
-      label: zero ? 'Fils = 0' : `Fils ≤ ${t}`,
-      criterion: zero
-        ? 'Badge : termine sans poser le moindre carreau de fil — toutes les bornes doivent se toucher. Astuce : fais coïncider tes traits avec ceux du copain invisible.'
-        : `Badge : termine avec au plus ${t} carreau${t > 1 ? 'x' : ''} de fil. Astuce : fais coïncider tes traits avec ceux du copain invisible.`,
-    });
-  }
-  specs.push({
-    key: 'norms',
-    icon: 'medal',
-    label: 'Aux normes',
-    criterion:
-      'Badge : un tracé sans faute — pas de superposition, pas de segment en trop, aucun bout de fil qui pend, aucun coude évitable. La longueur ne compte pas.',
-  });
-  return specs;
-}
-
-function renderRewardSlots(): void {
-  const earned = progress.rewards[currentLevel().id] ?? {};
-  rewardSlots.replaceChildren();
-  for (const spec of rewardSpecs(currentLevel())) {
-    const got = earned[spec.key] === true;
-    const chip = document.createElement('span');
-    chip.className = got ? 'reward-chip earned' : 'reward-chip';
-    chip.title = got ? `Obtenu : ${REWARD_NAMES[spec.key]}.` : spec.criterion;
-    chip.innerHTML =
-      `<svg class="ic" aria-hidden="true"><use href="#ic-${spec.icon}" /></svg>` +
-      `<span>${spec.label}</span>` +
-      `<span class="reward-chip-state">${got ? 'obtenu' : 'à gagner'}</span>`;
-    rewardSlots.appendChild(chip);
-  }
-}
-
-function updateRewardCounter(): void {
-  rewardCounterN.textContent = String(rewardCount(Object.values(progress.rewards)));
 }
 
 /** Flèches du bandeau : on ne peut aller qu'aux niveaux débloqués. */
@@ -1228,14 +1165,14 @@ const { schemaCollapse, sceneToolsCollapse } = initPanelsUi({
   updateViewFocus,
   currentLevel,
 });
+// Les récompenses du HUD reçoivent leurs dépendances avant setLevel.
+initRewardsUi({ progress, currentLevel });
 // La fenêtre des niveaux reçoit ses dépendances avant le reset complet.
 initLevelsUi({
   progress,
   currentIndex: () => idx,
   isUnlocked,
   setLevel,
-  rewardSpecs,
-  rewardNames: REWARD_NAMES,
 });
 // La modale de résultat reçoit ses dépendances avant runCheck (premier flush).
 initResultUi({
@@ -1243,8 +1180,6 @@ initResultUi({
   board,
   getScene: () => scene,
   isUnlocked,
-  rewardSpecs,
-  rewardNames: REWARD_NAMES,
   followPanelReturn,
   restartLevel,
   gotoNextLevel,

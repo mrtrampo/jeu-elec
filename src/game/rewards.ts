@@ -40,7 +40,8 @@
  * toujours satisfaite. Terminaux tous reliés : redondant avec la validation.
  */
 import { componentTerminals } from './graph'
-import type { Schematic } from './graph'
+import type { Schematic } from './graph';
+import type { LevelDef } from './types';
 
 export type NormViolation = 'overlap' | 'extra-segment' | 'loose-end' | 'needless-corner'
 
@@ -436,4 +437,47 @@ export interface RewardSpec {
   label: string;
   /** Critère, affiché tant que la récompense n'est pas obtenue. */
   criterion: string;
+}
+
+/** Noms courts des récompenses, affichés dans le HUD, la grille et la modale. */
+export const REWARD_NAMES: Record<RewardKey, string> = {
+  success: 'Ampoule « Réussi »',
+  'no-help': 'Ampoule « Sans aide »',
+  wire: 'Badge « Économie de fils »',
+  norms: 'Badge « Aux normes »',
+};
+
+/**
+ * Récompenses du niveau : quatre emplacements toujours visibles dans le
+ * panneau (critères annoncés à l'avance, état vide neutre — jamais rouge).
+ * Logique pure : le badge « Économie de fils » n'apparaît que si le niveau
+ * porte un objectif de fil.
+ */
+export function rewardSpecs(level: LevelDef): RewardSpec[] {
+  const specs: RewardSpec[] = [
+    { key: 'success', icon: 'bulb', label: 'Réussi', criterion: 'Ampoule : trouve le bon schéma.' },
+    { key: 'no-help', icon: 'bulb', label: 'Sans aide', criterion: 'Ampoule : réussis sans ouvrir d’indice.' },
+  ];
+  if (level.wireTarget !== undefined) {
+    const t = level.wireTarget;
+    // Objectif « 0 fil » atteignable (bornes qui se touchent) : le critère
+    // s'écrit en positif, sinon le badge annoncerait « au plus 0 » bizarrement.
+    const zero = t <= 0;
+    specs.push({
+      key: 'wire',
+      icon: 'medal',
+      label: zero ? 'Fils = 0' : `Fils ≤ ${t}`,
+      criterion: zero
+        ? 'Badge : termine sans poser le moindre carreau de fil — toutes les bornes doivent se toucher. Astuce : fais coïncider tes traits avec ceux du copain invisible.'
+        : `Badge : termine avec au plus ${t} carreau${t > 1 ? 'x' : ''} de fil. Astuce : fais coïncider tes traits avec ceux du copain invisible.`,
+    });
+  }
+  specs.push({
+    key: 'norms',
+    icon: 'medal',
+    label: 'Aux normes',
+    criterion:
+      'Badge : un tracé sans faute — pas de superposition, pas de segment en trop, aucun bout de fil qui pend, aucun coude évitable. La longueur ne compte pas.',
+  });
+  return specs;
 }

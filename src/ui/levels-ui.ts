@@ -6,8 +6,7 @@
  */
 import { LEVELS } from '../levels';
 import { complexityBreakdown } from '../game/progression';
-import type { RewardSpec } from '../game/rewards';
-import type { LevelDef } from '../game/types';
+import { REWARD_NAMES, rewardSpecs } from '../game/rewards';
 import type { Progress } from '../state/persistence';
 
 const $ = (id: string): HTMLElement => document.getElementById(id)!;
@@ -19,8 +18,6 @@ let progress: Progress;
 let currentIndex: () => number;
 let isUnlocked: (i: number) => boolean;
 let setLevel: (next: number) => void;
-let rewardSpecs: (level: LevelDef) => RewardSpec[];
-let REWARD_NAMES: Record<RewardSpec['key'], string>;
 
 const levelModal = $('level-modal');
 const levelGrid = $('level-grid');
@@ -208,8 +205,6 @@ export interface LevelsUiDeps {
   currentIndex: () => number;
   isUnlocked: (i: number) => boolean;
   setLevel: (next: number) => void;
-  rewardSpecs: (level: LevelDef) => RewardSpec[];
-  rewardNames: Record<RewardSpec['key'], string>;
 }
 
 /** Injecte les dépendances et arme la fenêtre (une fois, au démarrage). */
@@ -218,8 +213,6 @@ export function initLevelsUi(deps: LevelsUiDeps): void {
   currentIndex = deps.currentIndex;
   isUnlocked = deps.isUnlocked;
   setLevel = deps.setLevel;
-  rewardSpecs = deps.rewardSpecs;
-  REWARD_NAMES = deps.rewardNames;
   levelModal.addEventListener('click', (e) => {
     if (e.target === levelModal) closeLevelModal();
   });

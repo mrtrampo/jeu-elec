@@ -7,9 +7,9 @@
  */
 import { LEVELS } from '../levels';
 import type { Board } from '../game/board';
-import type { RewardKey, RewardSpec } from '../game/rewards';
+import { REWARD_NAMES, rewardSpecs } from '../game/rewards';
+import type { RewardKey } from '../game/rewards';
 import type { Scene3D } from '../game/scene3d';
-import type { LevelDef } from '../game/types';
 import type { Progress } from '../state/persistence';
 import { coachFeed, renderCoach, startResultCoachSequence } from './coach-ui';
 import { schedulePrizeFlush } from './prizes-ui';
@@ -32,8 +32,6 @@ let progress: Progress;
 let board: Board;
 let getScene: () => Scene3D | null;
 let isUnlocked: (i: number) => boolean;
-let rewardSpecs: (level: LevelDef) => RewardSpec[];
-let REWARD_NAMES: Record<RewardKey, string>;
 let followPanelReturn: () => void;
 let restartLevel: () => void;
 let gotoNextLevel: () => void;
@@ -266,8 +264,6 @@ export interface ResultUiDeps {
   board: Board;
   getScene: () => Scene3D | null;
   isUnlocked: (i: number) => boolean;
-  rewardSpecs: (level: LevelDef) => RewardSpec[];
-  rewardNames: Record<RewardKey, string>;
   followPanelReturn: () => void;
   restartLevel: () => void;
   gotoNextLevel: () => void;
@@ -280,8 +276,6 @@ export function initResultUi(deps: ResultUiDeps): void {
   board = deps.board;
   getScene = deps.getScene;
   isUnlocked = deps.isUnlocked;
-  rewardSpecs = deps.rewardSpecs;
-  REWARD_NAMES = deps.rewardNames;
   followPanelReturn = deps.followPanelReturn;
   restartLevel = deps.restartLevel;
   gotoNextLevel = deps.gotoNextLevel;
