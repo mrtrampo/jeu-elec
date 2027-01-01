@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#1a1a2e" rx="64"/>
+  <!-- Circuit simple : pile + lampe + fils -->
+  <circle cx="256" cy="256" r="140" fill="none" stroke="#e94560" stroke-width="8"/>
+  <!-- Pile -->
+  <rect x="180" y="200" width="40" height="112" rx="8" fill="#f5a623"/>
+  <rect x="180" y="200" width="40" height="20" rx="4" fill="#d4921a"/>
+  <!-- Ampoule -->
+  <circle cx="340" cy="256" r="40" fill="#f5a623"/>
+  <circle cx="340" cy="256" r="28" fill="#ffd700"/>
+  <rect x="330" y="296" width="20" height="16" rx="4" fill="#888"/>
+  <!-- Fils -->
+  <path d="M 220 256 L 300 256" stroke="#4a90d9" stroke-width="6" fill="none"/>
+  <path d="M 340 216 L 340 180 L 256 180 L 256 200" stroke="#4a90d9" stroke-width="6" fill="none"/>
+  <path d="M 340 296 L 340 332 L 256 332 L 256 312" stroke="#4a90d9" stroke-width="6" fill="none"/>
+</svg>

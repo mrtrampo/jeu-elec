@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite';
+import { VitePWA } from 'vite-plugin-pwa';
 
 // base './' : le build fonctionne aussi bien à la racine que dans un sous-dossier
 // (serveur de l'école, clé USB, ouverture locale).
@@ -12,4 +13,42 @@ export default defineConfig({
     // refuse les requêtes dont l'en-tête Host n'est pas localhost ou une IP (403).
     allowedHosts: ['.tail17add7.ts.net'],
   },
+  plugins: [
+    VitePWA({
+      registerType: 'autoUpdate',
+      includeAssets: ['icon.svg', 'robots.txt'],
+      manifest: {
+        name: 'Jeu Élec — La boîte noire de l’électricité',
+        short_name: 'Jeu Élec',
+        description:
+          'Jeu pédagogique : expérimenter une boîte noire 3D et tracer le schéma électrique normalisé.',
+        lang: 'fr',
+        theme_color: '#1a1a2e',
+        background_color: '#1a1a2e',
+        display: 'standalone',
+        orientation: 'any',
+        scope: './',
+        start_url: './',
+        icons: [
+          {
+            src: 'icon.svg',
+            sizes: 'any',
+            type: 'image/svg+xml',
+            purpose: 'any',
+          },
+        ],
+      },
+      workbox: {
+        // Le jeu est 100 % statique : on précache tout le build.
+        globPatterns: ['**/*.{js,css,html,svg,json,woff2}'],
+        // Les niveaux sont importés statiquement dans le bundle ; pas de
+        // runtime caching nécessaire.
+        navigateFallback: 'index.html',
+      },
+      devOptions: {
+        // Activer le service worker en dev pour tester le hors-ligne.
+        enabled: false,
+      },
+    }),
+  ],
 });
