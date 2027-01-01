@@ -199,37 +199,42 @@ export class Board {
   /**
    * Recalcule la trace dorée à partir des composants déjà posés par le joueur.
    * Chaque composant cible est remplacé par le composant du joueur de même
-   * kind (s'il existe), et les extrémités de fils sont translatées en
-   * conséquence. Cela permet à la trace de s'adapter à n'importe quel
-   * placement sur la grille — il n'y a pas de « bonne » position imposée.
+   * kind (s'il existe), en tenant compte de la **position ET de la rotation**.
+   * Les extrémités de fils sont recalculées depuis les bornes réelles des
+   * composants posés. Il n'y a pas de « bonne » position imposée.
    */
   private adaptGoldTrace(gold: GoldTrace): GoldTrace {
     const playerComps = this.components;
-    // Table : kind → offset (position joueur − position cible)
-    const offsets = new Map<string, { dx: number; dy: number }>();
+    // Pour chaque composant cible présent chez le joueur, précalcule la
+    // correspondance entre les bornes cible et les bornes joueur.
+    // Map : id composant cible → { targetA, targetB, playerA, playerB }
+    const terminalMap = new Map<string, { ta: Point; tb: Point; pa: Point; pb: Point }>();
     for (const gc of gold.components ?? []) {
       const pc = playerComps.find((p) => p.kind === gc.kind);
-      if (pc) offsets.set(gc.id, { dx: pc.x - gc.x, dy: pc.y - gc.y });
+      if (!pc) continue;
+      const gt = componentTerminals(gc);
+      const pt = componentTerminals(pc);
+      terminalMap.set(gc.id, { ta: gt.a, tb: gt.b, pa: pt.a, pb: pt.b });
     }
-    // Transforme un point : si proche d'un composant cible, applique son offset.
+    // Transforme un point d'extrémité de fil : s'il correspond à une borne
+    // d'un composant cible présent chez le joueur, le remplace par la borne
+    // correspondante du composant joueur.
     const adaptPoint = (p: Point): Point => {
       for (const gc of gold.components ?? []) {
-        const off = offsets.get(gc.id);
-        if (!off) continue;
-        // Le point est une borne du composant si adjacent (distance ≤ 1).
-        if (Math.abs(p.x - gc.x) <= 1 && Math.abs(p.y - gc.y) <= 1) {
-          return { x: p.x + off.dx, y: p.y + off.dy };
-        }
+        const map = terminalMap.get(gc.id);
+        if (!map) continue;
+        if (samePoint(p, map.ta)) return map.pa;
+        if (samePoint(p, map.tb)) return map.pb;
       }
       return p;
     };
-    // Composants : replaced par les positions du joueur quand disponibles.
+    // Composants : replaced par la position ET la rotation du joueur.
     const components = (gold.components ?? []).map((gc) => {
-      const off = offsets.get(gc.id);
-      if (!off) return gc;
-      return { ...gc, x: gc.x + off.dx, y: gc.y + off.dy };
+      const pc = playerComps.find((p) => p.kind === gc.kind);
+      if (!pc) return gc;
+      return { ...gc, x: pc.x, y: pc.y, rot: pc.rot };
     });
-    // Fils : extrémités translatées.
+    // Fils : extrémités recalculées depuis les bornes réelles.
     const wires = (gold.wires ?? []).map(
       ([a, b]) => [adaptPoint(a), adaptPoint(b)] as [Point, Point],
     );
@@ -1661,13 +1666,19 @@ export class Board {
         if (wireMatches(a, b)) continue;
         const [x1, y1] = this.px(a);
         const [x2, y2] = this.px(b);
-        const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-        line.setAttribute('x1', String(x1));
-        line.setAttribute('y1', String(y1));
-        line.setAttribute('x2', String(x2));
-        line.setAttribute('y2', String(y2));
-        line.setAttribute('class', 'suggested-wire gold-trace-wire');
-        this.gGold.appendChild(line);
+        // Les fils dorés respectent la grille : chemin orthogonal en « L »
+        // (horizontal puis vertical) au lieu d'une diagonale droite.
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        if (a.x === b.x || a.y === b.y) {
+          // Déjà aligné sur la grille : ligne droite.
+          path.setAttribute('d', `M ${x1} ${y1} L ${x2} ${y2}`);
+        } else {
+          // Chemin en L : horizontal puis vertical (coin à (x2, y1)).
+          path.setAttribute('d', `M ${x1} ${y1} L ${x2} ${y1} L ${x2} ${y2}`);
+        }
+        path.setAttribute('class', 'suggested-wire gold-trace-wire');
+        path.setAttribute('fill', 'none');
+        this.gGold.appendChild(path);
       }
       for (const p of adapted.rings ?? []) this.drawMarker(this.gGold, p, 'gold-ring');
     }
