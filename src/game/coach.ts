@@ -269,19 +269,16 @@ export function sceneCoachSteps(): CoachStep[] {
  * d'arrivée ou les bornes à relier — sans jamais bloquer un autre geste.
  */
 export const SCHEMA_DRILL = {
-  /** Case de pose de la pile — centrée horizontalement (horizontale, bornes
-   *  à gauche et à droite). Toute position est acceptée : l'étape est
-   *  validée dès que la pile est posée, où que ce soit sur le schéma. */
-  battery: { x: 4, y: 2, rot: 0 },
-  /** Case de pose de l'ampoule — centrée horizontalement, sous la pile.
-   *  Toute position est acceptée également. */
-  lamp: { x: 4, y: 4, rot: 0 },
+  /** Case de pose de la pile (horizontale, bornes à gauche et à droite). */
+  battery: { x: 1, y: 2, rot: 0 },
+  /** Case de pose de l'ampoule : loin de la pile, en bas à droite. */
+  lamp: { x: 5, y: 5, rot: 0 },
   /** Case d'arrivée du déplacement, puis de la rotation (bornes verticales). */
   moved: { x: 6, y: 2, rot: 1 },
   /** Borne de départ du grand fil (pile) et bute visuelle (ampoule). */
   wire: [
-    { x: 5, y: 2 },
-    { x: 4, y: 3 },
+    { x: 2, y: 2 },
+    { x: 6, y: 3 },
   ] as const,
 };
 
@@ -329,19 +326,27 @@ export function schemaCoachSteps(): CoachStep[] {
       accepts: (e) => e.kind === 'select' && e.subject === 'lamp',
     },
     {
-      text: 'Fais glisser l’ampoule vers une autre case du schéma.',
+      text: 'Fais-la glisser jusqu’à la case cerclée.',
       target: 'board',
       lock: true,
-      accepts: (e) => e.kind === 'move' && e.subject === 'lamp',
+      accepts: (e) =>
+        e.kind === 'move' && e.subject === 'lamp' && e.x === d.moved.x && e.y === d.moved.y,
+      hint: { rings: [{ x: d.moved.x, y: d.moved.y }] },
     },
     {
       // Le quart de tour se vit aussi au clavier (flèches) ou en tournant la
       // lampe sur le plan : le plan reste donc permis sous ce verrou.
-      text: 'Tourne l’ampoule d’un quart de tour avec le bouton « Tourner » du haut du plan.',
+      text: 'Tourne-la d’un quart de tour avec le bouton « Tourner » du haut du plan.',
       target: 'btn-rotate',
       allow: ['board'],
       lock: true,
-      accepts: (e) => e.kind === 'rotate-piece' && e.subject === 'lamp',
+      accepts: (e) => e.kind === 'rotate-piece' && e.subject === 'lamp' && e.rot === d.moved.rot,
+      hint: {
+        rings: [
+          { x: d.moved.x, y: d.moved.y - 1 },
+          { x: d.moved.x, y: d.moved.y + 1 },
+        ],
+      },
     },
     {
       text: 'Prends le Fil et relie une borne de la pile à une borne de l’ampoule.',
@@ -349,6 +354,13 @@ export function schemaCoachSteps(): CoachStep[] {
       allow: ['board'],
       lock: true,
       accepts: (e) => e.kind === 'wire',
+      hint: {
+        rings: [
+          { x: d.wire[0].x, y: d.wire[0].y },
+          { x: d.wire[1].x, y: d.wire[1].y },
+        ],
+        wire: [{ ...d.wire[0] }, { ...d.wire[1] }],
+      },
     },
     {
       text: 'Pour corriger, il y a la gomme : prends-la dans la rangée du haut.',

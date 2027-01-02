@@ -223,13 +223,13 @@ describe('coach #10 : le didacticiel schéma du script d’ouverture', () => {
     expect(coach.feed({ kind: 'resize' })).toBe(false);
     expect(coach.feed({ kind: 'panel' })).toBe(true);
     expect(coach.feed({ kind: 'resize' })).toBe(true);
-    // Une pose à la mauvaise case n'est pas le geste attendu.
+    // Toute position de pose de la pile est acceptée (position-indépendant).
     expect(
       coach.feed({ kind: 'place', subject: 'battery', x: d.battery.x, y: d.battery.y + 1 }),
-    ).toBe(false);
+    ).toBe(true);
     expect(coach.feed({ kind: 'place', subject: 'battery', x: d.battery.x, y: d.battery.y })).toBe(
-      true,
-    );
+      false,
+    ); // déjà posée : l'étape est close
     // Un outil Sélection pris d'avance ne saute pas l'étape 4 : la pose de
     // l'ampoule reste le seul geste qui la ferme. (Étapes 1 et 2 déjà closes.)
     expect(coach.feed({ kind: 'tool', tool: 'select' })).toBe(false);
