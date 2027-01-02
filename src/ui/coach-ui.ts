@@ -310,16 +310,15 @@ function coachFeed(e: CoachEvent): void {
     progress.coach = true;
     saveProgress(progress);
     // Badge de fin de didacticiel : menée **par le geste** (jamais après un
-    // « Passer »), la séquence décerne le sien — scène 3D ou schéma. La carte
-    // part en file ; le script la tient muette jusqu'à l'invitation dorée, une
-    // session la rend à sa fermeture (endTutorialSession).
+    // « Passer »), la séquence décerne le sien **immédiatement**, avant
+    // d'enchaîner sur le didacticiel suivant.
     if (coachSeqKind === 'scene' && !didacSceneDone) {
       didacSceneDone = true;
-      checkAchievements({}, 'hold');
+      checkAchievements({}, 'now');
     }
     if (coachSeqKind === 'schema' && !didacSchemaDone) {
       didacSchemaDone = true;
-      checkAchievements({}, 'hold');
+      checkAchievements({}, 'now');
     }
     // Didacticiel terminé par le geste (ou passé) : la machine d'ouverture
     // enchaîne — ou, en session rejouée, `openingFeed` intercepte l'événement
