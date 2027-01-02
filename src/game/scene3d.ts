@@ -1955,42 +1955,33 @@ export function createScene3D(
    * (chaque fil posé bloque la grille pour les suivants), puis tubes. Le
    * plateau ne bouge pas : les câbles naissent posés dessus.
    */
-  function buildRevealWires(links: [string, string][]): RevealWire[] {
-    // Les fils ne se dessinent jamais sous le bois : si le couvercle est
-    // encore posé (et qu'on ne lève pas déjà), il s'efface sans façon.
-    if (coverAnim && coverAnim.mode === 'on') clearCoverAnim();
-    if (!(coverAnim && coverAnim.mode === 'off')) coverGroup.visible = false;
-    // Reconstruction (indice « tout révéler » après une révélation) : on
-    // repart de zéro pour ne pas doubner les tubes ni les pinces.
-    for (const child of [...revealGroup.children]) {
-      const mesh = child as THREE.Mesh;
-      if (mesh.isMesh) mesh.geometry.dispose();
-      revealGroup.remove(child);
-    }
-    revealWireMats.clear();
+  // --- Routage des fils révélés ------------------------------------------------
+  // Les interfaces et la fonction de routage sont extraites de
+  // `buildRevealWires` pour pouvoir essayer les deux orientations de la pile
+  // (normale / tournée de 180°) et garder celle qui minimise la longueur totale
+  // des câbles et les croisements.
+  interface End {
+    cap: THREE.Vector3;
+    dir: THREE.Vector3;
+    term: string;
+    start: THREE.Vector3; // talon de la pince, pointe de départ du tube
+  }
+  interface Pair {
+    a: End;
+    b: End;
+    link: [string, string];
+  }
+  interface RoutingResult {
+    pairs: Pair[];
+    pins: PlanPin[];
+    routes: Array<PlanPoint[] | null>;
+    crossed: boolean[];
+    score: number;
+  }
 
-    const WIRE_COLORS = [
-      0xd94f4f, // rouge corail
-      0x4f7fd9, // bleu
-      0x4fd97a, // vert
-      0xd9a94f, // orange
-      0xa94fd9, // violet
-      0x4fd9c9, // turquoise
-      0xd94f9a, // rose
-      0x8fd94f, // citron vert
-    ];
-    // 1) extrémités de chaque fil : pince sur le capot, départ dans l'axe.
-    interface End {
-      cap: THREE.Vector3;
-      dir: THREE.Vector3;
-      term: string;
-      start: THREE.Vector3; // talon de la pince, pointe de départ du tube
-    }
-    interface Pair {
-      a: End;
-      b: End;
-      link: [string, string];
-    }
+  /** Construit les paires de bornes et route les fils pour l'orientation
+   *  courante de la pile. Le score combine longueur totale et croisements. */
+  function computeRouting(links: [string, string][]): RoutingResult {
     const pairs: Pair[] = [];
     for (const link of links) {
       const capA = terminalPoint(link[0], new THREE.Vector3(0, CAP_TOP, 0));
@@ -2039,8 +2030,7 @@ export function createScene3D(
         e.start.z = Math.min(plancher.cz + inZ, Math.max(plancher.cz - inZ, e.start.z));
       }
     }
-    // 2) routage planaire de l'ensemble, dans le rectangle du plateau : les
-    // câbles restent posés SUR le bois, même le long des bords.
+    // Routage planaire de l'ensemble, dans le rectangle du plateau.
     const pins: PlanPin[] = [];
     for (const p of pairs) {
       for (const e of [p.a, p.b]) {
@@ -2074,7 +2064,72 @@ export function createScene3D(
       if (!res.ok)
         console.warn('révélation 3D : câblage à plat incomplet, un fil passera en arcade');
     }
-    // 3) tubes + pinces.
+    // Score : longueur totale des fils + pénalité par croisement.
+    let totalLength = 0;
+    for (const route of routes) {
+      if (!route) continue;
+      for (let i = 1; i < route.length; i++) {
+        totalLength += Math.hypot(route[i]!.x - route[i - 1]!.x, route[i]!.z - route[i - 1]!.z);
+      }
+    }
+    const crossingPenalty = crossed.filter(Boolean).length * 0.5;
+    const nullPenalty = routes.filter((r) => r === null).length * 10;
+    const score = totalLength + crossingPenalty + nullPenalty;
+    return { pairs, pins, routes, crossed, score };
+  }
+
+  function buildRevealWires(links: [string, string][]): RevealWire[] {
+    // Les fils ne se dessinent jamais sous le bois : si le couvercle est
+    // encore posé (et qu'on ne lève pas déjà), il s'efface sans façon.
+    if (coverAnim && coverAnim.mode === 'on') clearCoverAnim();
+    if (!(coverAnim && coverAnim.mode === 'off')) coverGroup.visible = false;
+    // Reconstruction (indice « tout révéler » après une révélation) : on
+    // repart de zéro pour ne pas doubner les tubes ni les pinces.
+    for (const child of [...revealGroup.children]) {
+      const mesh = child as THREE.Mesh;
+      if (mesh.isMesh) mesh.geometry.dispose();
+      revealGroup.remove(child);
+    }
+    revealWireMats.clear();
+
+    const WIRE_COLORS = [
+      0xd94f4f, // rouge corail
+      0x4f7fd9, // bleu
+      0x4fd97a, // vert
+      0xd9a94f, // orange
+      0xa94fd9, // violet
+      0x4fd9c9, // turquoise
+      0xd94f9a, // rose
+      0x8fd94f, // citron vert
+    ];
+    // 1) routage : on essaie l'orientation courante de la pile, puis — si une
+    // pile est présente — on la tourne de 180° et on compare les deux scores.
+    // La meilleure orientation est conservée (la pile reste tournée si elle
+    // donne un câblage plus court et moins croisé).
+    let result = computeRouting(links);
+    const batteryGroup = componentGroups.find(
+      (g) => (g.userData as { interactive?: { kind?: string } })?.interactive?.kind === 'battery',
+    );
+    if (batteryGroup && links.length > 0) {
+      const savedOk = lastRevealOk;
+      const savedNulls = lastRevealNulls;
+      batteryGroup.rotation.y += Math.PI;
+      scene.updateMatrixWorld(true);
+      const flipped = computeRouting(links);
+      if (flipped.score < result.score) {
+        result = flipped; // on garde la pile tournée
+        // lastRevealOk/lastRevealNulls gardent les valeurs du routage flipped
+      } else {
+        batteryGroup.rotation.y -= Math.PI; // on remet la pile à l'original
+        scene.updateMatrixWorld(true);
+        lastRevealOk = savedOk;
+        lastRevealNulls = savedNulls;
+      }
+    }
+    const { pairs, pins, routes, crossed } = result;
+    const obstacles = partFootprints();
+    const rect = routeRect();
+    // 2) tubes + pinces.
     const built: RevealWire[] = [];
     let arcs = 0;
     pairs.forEach(({ a, b, link }, ci) => {
