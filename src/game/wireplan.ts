@@ -185,21 +185,9 @@ class MinHeap {
  * posé deviennent des obstacles pour les fils suivants).
  */
 export function planWires(opts: PlanRouteOptions): PlanRouteResult {
-  const clearance = opts.clearance ?? 0.1;
+  const clearance = opts.clearance ?? 0.16;
   const turnCost = opts.turnCost ?? 0.6;
-  const { rect, pins, obstacles } = opts;
-  // Route les connexions du plus court au plus long : les fils courts se
-  // placent d'abord sans être bloqués par des fils longs, ce qui réduit les
-  // détours et améliore la lisibilité globale du câblage.
-  const connections = [...opts.connections].sort((a, b) => {
-    const pa = pins[a[0]]!;
-    const pb = pins[a[1]]!;
-    const qa = pins[b[0]]!;
-    const qb = pins[b[1]]!;
-    const distA = Math.hypot(pa.x - pb.x, pa.z - pb.z);
-    const distB = Math.hypot(qa.x - qb.x, qa.z - qb.z);
-    return distA - distB;
-  });
+  const { rect, pins, obstacles, connections } = opts;
 
   const nx = Math.max(3, Math.round((rect.x1 - rect.x0) / (opts.cell ?? 0.055)));
   const nz = Math.max(3, Math.round((rect.z1 - rect.z0) / (opts.cell ?? 0.055)));
@@ -302,7 +290,7 @@ export function planWires(opts: PlanRouteOptions): PlanRouteResult {
   /** Point de départ d'un fil : décalé hors de la zone de sécurité du composant. */
   const pushedPin = (p: PlanPin): PlanPoint => {
     const n = Math.hypot(p.dir[0], p.dir[1]) || 1;
-    const dist = clearance + 0.3 * Math.max(sx, sz);
+    const dist = clearance + 0.75 * Math.max(sx, sz);
     return { x: p.x + (p.dir[0] / n) * dist, z: p.z + (p.dir[1] / n) * dist };
   };
 
