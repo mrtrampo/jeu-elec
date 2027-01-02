@@ -620,18 +620,17 @@ export function makeBattery(def: ComponentDef): { group: THREE.Group; parts: Bat
     }
   }
   // liaisons bornes ← première/dernière électrode
-  group.add(makeBox(0.06, 0.014, 0.02, copper, -0.25, 0.285, 0));
-  group.add(makeBox(0.06, 0.014, 0.02, zinc, 0.25, 0.285, 0));
+  group.add(makeBox(0.06, 0.014, 0.02, zinc, -0.25, 0.285, 0));
+  group.add(makeBox(0.06, 0.014, 0.02, copper, 0.25, 0.285, 0));
 
-  // bornes extérieures : alignées sur `componentTerminals` (2D) — pos à
-  // gauche (x−1), neg à droite (x+1). Ainsi la révélation 3D suit le même
-  // câblage que le schéma 2D, sans contourner la pile.
+  // bornes extérieures : (−) côté zinc à gauche, (+) côté cuivre à droite,
+  // quel que soit l'ordre des bornes dans la définition du composant.
   const tPlus = def.terms.find((t) => t === 'pos') ?? def.terms[1]!;
   const tMinus = def.terms.find((t) => t !== 'pos') ?? def.terms[0]!;
-  const neg = makeTerminal(terminalRef(def.id, tMinus), [1, 0, 0], '-');
-  neg.position.set(0.31, 0.05, 0);
-  const pos = makeTerminal(terminalRef(def.id, tPlus), [-1, 0, 0], '+');
-  pos.position.set(-0.31, 0.05, 0);
+  const neg = makeTerminal(terminalRef(def.id, tMinus), [-1, 0, 0], '-');
+  neg.position.set(-0.31, 0.05, 0);
+  const pos = makeTerminal(terminalRef(def.id, tPlus), [1, 0, 0], '+');
+  pos.position.set(0.31, 0.05, 0);
   group.add(neg, pos);
 
   group.userData['interactive'] = { kind: 'battery', id: def.id, action: 'none' };
